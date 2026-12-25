@@ -37,6 +37,8 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 **Languages**
 - macOS can write down English and Hindi, but no Kannada, Telugu or Tamil. So the ears write everything in English letters by its sound, and Claude reads the other languages out of that. It answers in the mix you used.
 - Real ears for these languages are written (`Sources/Jarvis/Indic.swift`) but not in use. They would need a speech model of 600 MB (`./get-indic`), which the owner did not want on 25 December, and a new build of `Jarvis.app` and `Voyage Advance.app`.
+- Better ones are written too (`Sources/Listening`, `Sources/Jarvis/Bodhan.swift`), and only their model is missing: Indic-Transcribe-Flex by Bodhan AI / AI4Bharat knows 27 languages, Kannada, Telugu, Hindi, Tamil and Indian English among them, also mixed in one sentence, and can write all of them in English letters. `./get-bodhan` would fetch it (1.2 GB from Hugging Face, free for own use), and the two apps would have to be built anew. Nothing of it was tried yet: the owner has not said yes to the model. When it is there it takes the place of the first one, and it is only in memory while the microphone is open.
+- `swift run -c release SecondEars FILE.wav` shows what that model makes of one recording, without Jarvis and without a microphone (`mixed` or `native` behind it for other letters). One word in `units.txt` beside the model says what it runs on: `gpu`, `ane`, `all` or `cpu`.
 
 **Limits**
 - It opens, closes, clicks and moves without asking. Before something is posted, sent or deleted it asks once under the notch, and a spoken yes counts. Money, signing in, giving access, installing, running code and what is gone for good always need a real click.
