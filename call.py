@@ -36,10 +36,15 @@ TACTICS = {
 }
 TACTICS = {k: (re.compile(v[0], re.I), v[1], v[2:]) for k, v in TACTICS.items()}
 
-_NUM = r"(?:\d[\d,.]*|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty|fifty|hundred)"
+_UNIT = r"(?:k|lakhs?|lacs?|crores?|thousand)"
+_MONEY = r"(?:rupees|rs|inr|dollars|bucks)"
+_PER = r"(?: (?:per|an?|each|every|for (?:one|an?|each|every)) (?:month|week|year|video|reel|film|ad|shoot|day))?"
+_COUNTED = r"(?! ?%| (?:followers?|views?|subscribers?|people|persons?|likes?|users?|customers?|clients?|visitors?|members?|impressions?|times|percent|km|kilometers?|copies|units?|pieces|products?|orders?|employees|reels?|videos?|films?|posts?|shops?|stores?|students?|square)\b)"     # "two lakh followers" is no money
+_NUM = r"(?:\d[\d,.]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)"
 _DAY = r"(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|week|month|quarter|year|diwali|pongal|sankranti|ugadi|holi|new year)"
 # What is worth a note: a word for it, and what has to be said. Only the words of the other side get onto the card, never something that was made up from them.
-FACTS = [('Budget', re.compile(rf"(?:(?:\b(?:rs|inr)\.?|₹|\$) ?\d[\d,.]*|\b{_NUM}(?: {_NUM})?)(?: ?(?:k|lakhs?|lacs?|crores?|thousand|hundred))?(?: (?:rupees|rs|dollars|bucks|per (?:month|video|reel|film)|a (?:month|video|reel)))\b|\b{_NUM}(?: {_NUM})? ?(?:k|lakhs?|lacs?|crores?|thousand)\b|₹ ?\d[\d,.]*", re.I)),
+FACTS = [('Budget', re.compile(rf"(?:\b(?:rs|inr)\.? ?|[₹$] ?)\d[\d,.]*(?: ?{_UNIT}\b)?(?: {_MONEY}\b)?{_PER}|\b{_NUM}(?: {_NUM})? ?{_UNIT}\b(?: {_MONEY}\b)?{_COUNTED}{_PER}"
+                                rf"|\b{_NUM}(?: {_NUM})?(?: ?(?:{_UNIT}|hundred))? {_MONEY}\b{_PER}|\b(?:\d{{1,2}},\d{{2}},\d{{3}}|\d{{1,3}},\d{{3}}|\d{{5}})\b{_COUNTED}{_PER}", re.I)),
          ('Wants', re.compile(rf"\b{_NUM}(?: (?:or|to) {_NUM})? (?:[a-z]+ )?(?:reels?|videos?|films?|ads?|posts?|shoots?|episodes?|shorts?|campaigns?)(?: (?:a|per|every|each) (?:week|month|day|year))?\b", re.I)),
          ('Problem', re.compile(r"\b(?:(?:our|my|the|main|biggest|only) (?:problem|issue|challenge|pain point) (?:is|was)|we(?:'re| are)(?: \w+)? (?:struggling|facing|not getting|not happy)|we (?:don'?t|do not|didn'?t) get) (?P<x>.+)", re.I)),
          ('Needs', re.compile(r"\b(?:we|i)(?:'re| are| am|'m)? (?:(?:also|really|just|mainly|basically|actually|only|now) )*(?:need|want|require|looking for|planning(?: for| on)?|would like)(?: to (?:have|get|make|do|see|create|shoot|show))?(?: (?:some|a|an|the))? (?P<x>.+)", re.I)),
@@ -73,6 +78,7 @@ class Call(threading.Thread):
 
     def forget(self):
         self.file, self.at, self.node, self.changed, self.began = '', 0, 0, -999, 0     # which notes, how far they were read, and when something was last added
+        self.till = {}     # up to when each side was heard, so that no line counts twice, however the file is written
         self.said, self.news, self.notes, self.told = collections.deque(maxlen=900), collections.deque(maxlen=12), [], {}     # (when, who, words), what happened since somebody asked, what the other side wants, and when each piece of advice was last given
         self.theirs, self.line = collections.deque(maxlen=8), ''     # the last pieces of the other side, and their sentence that has no end yet
 
@@ -102,7 +108,7 @@ class Call(threading.Thread):
             if not f: return
             if f != self.file:
                 with self.pen: self.forget(); self.file, self.began = f, time.time()
-        s = os.stat(self.file); fresh = self.node != s.st_ino or s.st_size < self.at     # just found, or written anew as a whole, which Flow does at the end
+        s = os.stat(self.file); first = not self.node; fresh = self.node != s.st_ino or s.st_size < self.at     # just found, or written anew as a whole, which Flow does at least at the end
         if not fresh and s.st_size == self.at: return
         with open(self.file, 'rb') as o: o.seek(0 if fresh else self.at); raw = o.read()
         end = raw.rfind(b'\n') + 1; rows = []
@@ -110,13 +116,13 @@ class Call(threading.Thread):
             try: r = json.loads(l) if l.strip() else {}
             except ValueError: continue
             who = r.get('speaker') if isinstance(r, dict) else None
-            if isinstance(who, dict) and str(r.get('text') or '').strip(): rows.append(((r.get('endEpochMs') or 0) / 1000 or time.time(), 'them' if who.get('source') == 'system' else 'me', ' '.join(str(r['text']).split()), (r.get('startEpochMs') or 0) / 1000))
+            if isinstance(who, dict) and str(r.get('text') or '').strip(): rows.append(((r.get('endEpochMs') or 0) / 1000 or (0 if fresh else time.time()), 'them' if who.get('source') == 'system' else 'me', ' '.join(str(r['text']).split()), (r.get('startEpochMs') or 0) / 1000))
         with self.pen:
             if fresh: self.said.clear()
             self.node, self.at, self.changed = s.st_ino, end if fresh else self.at + end, s.st_mtime
             for when, who, text, start in rows:
-                self.said.append((when, who, text))
-                if not fresh: self.hears(when, who, text, start)     # what was said before it came is known, but nobody needs an answer to that any more
+                self.said.append((when, who, text)); last = self.till.get(who, 0); self.till[who] = max(last, when)
+                if not first and when > last and time.time() - when < 30: self.hears(when, who, text, start)     # what was said before it came, or while it slept, is known, but nobody needs an answer to that any more
 
     def hears(self, when, who, text, start=0):
         """One more piece of the talk. The pieces are only a few words long, so they are read together with the ones just before."""
@@ -125,7 +131,7 @@ class Call(threading.Thread):
             return self.ends()
         before = ' '.join(t for w, t in self.theirs if when - w < 12); both = (before + ' ' + text).strip()
         for kind, (what, *_) in TACTICS.items():
-            if when - self.told.get(kind, -999) > 100 and any(m.end() > len(before) for m in what.finditer(both)): self.told[kind] = when; self.news.append(('advice', kind)); break
+            if when - self.told.get(kind, -999) > 100 and not (kind == 'ready' and when - self.began < 300) and any(m.end() > len(before) for m in what.finditer(both)): self.told[kind] = when; self.news.append(('advice', kind)); break
         if self.theirs and start and start - self.theirs[-1][0] > 1.6: self.ends()     # a pause ends a sentence as well
         self.theirs.append((when, text)); self.line = (self.line + ' ' + text).strip()
         if text[-1] in '.?!' or len(self.line.split()) > 34: self.ends()
@@ -135,7 +141,7 @@ class Call(threading.Thread):
         line, self.line = self.line, ''
         for word, text in notes(line) if len(line.split()) > 2 else ():
             new = set(text.lower().strip('…').split()); old = next((n for n in self.notes if n[0] == word and (word in ('Decides',) or len(new & set(n[1].lower().strip('…').split())) * 2 >= len(new))), None)     # said once more, perhaps better
-            if old and len(old[1]) >= len(text): continue
+            if old and (old[1].lower() == text.lower() or word != 'Budget' and len(old[1]) >= len(text)): continue     # of a budget the last word counts
             if old: self.notes[self.notes.index(old)] = (word, text)
             else: self.notes = (self.notes + [(word, text)])[-6:]
             self.news.append(('note', word))

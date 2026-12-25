@@ -139,6 +139,15 @@ def start(found):
     else: subprocess.run(['open', path], check=True, timeout=15); print('opened ' + name)
 
 
+def seat(a, to):
+    """Opens an app and puts its window in a place. One that only just starts gets a few seconds to show its window."""
+    start(a); end = clock() + 5
+    while clock() < end:
+        time.sleep(.3); w = d.hands.ask(op='windows')
+        if any(bare(v['app']) == bare(w['front']) for v in w['windows']): break
+    d.run('place ' + to)
+
+
 def claude():
     """Brings the app of Claude to the front, like a click in the Dock, and only when its owner says so. Voyage Advance does nothing in that window, whatever comes next."""
     subprocess.run(['open', '-b', 'com.anthropic.claudefordesktop'], check=True, timeout=15); print('Claude is in front')
@@ -356,8 +365,8 @@ def one(c):
     m = re.fullmatch(r'(?:(?:put|move|place|make|snap|keep|shift|push|dock|bring|set|send|go)\s+)?(?:(?:it|this|that|(?:(?:the|this|that|my) )?window)\s*)?(?:(?:to|on|in|at|into)\s+)?(?:the )?(left|right|top|bottom|center|centre|middle|full screen|full)(?: (?:side|half|mode|of the screen))*', low)
     if m and low != 'full' and not re.match(r'go (?!full)', low): return Plan(step('place ' + {'centre': 'center', 'middle': 'center', 'full screen': 'full'}.get(m[1], m[1])))
     m = re.fullmatch(r'(?:make|put|move|open|bring|show|get|keep|set|turn|take|place|snap|shift|maximi[sz]e)(?: up| me)? (?:(?:the|my|this) )?(.+?)(?: (?:window|app))?(?: (?:to|on|in|at|into|as|go|be))*(?: (?:the|my|a))*(?: (?:whole|entire|completely|fully))? (full ?screen|full|maximi[sz]ed?|left|right|cent(?:er|re)|middle)(?: (?:side|half|size|mode|part|of the screen|screen))*', low)
-    a = m and m[1] not in ORDINARY and (m[2] not in ('left', 'right') or re.search(r'\b(?:to|on|in|at|side|half)\b', low)) and APPS.get(key(ALIAS.get(m[1], m[1])))     # only the whole name of an app: "the picture" is none. And "open Chrome, right?" is only a question
-    if a and a[0] != 'Claude': to = {'left': 'left', 'right': 'right', 'cen': 'center', 'mid': 'center'}.get(m[2] if m[2] in ('left', 'right') else m[2][:3], 'full'); return Plan(does(f'open {a[0]} {to}', lambda: (start(a), time.sleep(.3), d.run('place ' + to))))
+    a = m and m[1] not in ORDINARY and m[1] not in ('screenshot', 'tv', 'magnifier', 'console', 'dictionary') and (m[2] not in ('left', 'right') or re.search(r'\b(?:to|on|in|at|side|half)\b', low)) and APPS.get(key(ALIAS.get(m[1], m[1])))     # only the whole name of an app: "the picture" is none. And "open Chrome, right?" is only a question
+    if a and a[0] != 'Claude': to = {'left': 'left', 'right': 'right', 'cen': 'center', 'mid': 'center'}.get(m[2] if m[2] in ('left', 'right') else m[2][:3], 'full'); return Plan(does(f'open {a[0]} {to}', lambda: seat(a, to)))
     if re.fullmatch(r'maximi[sz]e(?: (?:it|this|that|(?:(?:the|this|that) )?window))?', low): return Plan(step('place full'))
     if re.fullmatch(r'cent(?:er|re) (?:it|(?:the|this|that) window)', low): return Plan(step('place center'))
     for pattern, k in KEYS.items():
@@ -423,17 +432,22 @@ def plan(c):
 
 def complete(said):
     """Whether these words are a clear command all by themselves, one that needs no name and that nobody has to guess."""
-    p = plan(said); return bool(p and p.sure == 1 and p.closed is not None and not p.named and p.code != 'stop')
+    p = plan(said)
+    if not (p and p.sure == 1 and p.closed is not None and not p.named) or p.code in ('stop', 'key cmd a'): return False
+    if p.code.startswith(('place ', 'corner ')): return bool(PUTS.match(said))     # "in the middle" is a piece of a sentence
+    return not (p.code.startswith('media ') and re.search(r"\b(?:is|are|was|were)\b|['’]s\b", said, re.I))     # and "the screen is too dark" can be one
 
 
 def twice(low):
     """An app or a website that is named twice in a few words: "yo WhatsApp man WhatsApp". Nobody says it like that who does not want to have it."""
-    w = low.replace(',', ' ').replace('.', ' ').split(); names = [x for x in w if x not in ORDINARY and (x in SITES or x in ALIAS or key(x) in APPS)] if len(w) < 7 else []; return next((x for x in names if names.count(x) > 1), '')
+    w = low.replace(',', ' ').replace('.', ' ').split(); names = [x for x in w if x not in ORDINARY and (x in SITES or x in ALIAS or key(x) in APPS)] if len(w) < 7 else []; x = next((x for x in names if names.count(x) > 1), '')
+    return x if x and all(o == x or o in FILLER for o in w) else ''     # "close Chrome, close Chrome" is no wish to have it
 
 
 # ---- what somebody means who does not use a fixed phrase
 ORDINARY = set('home music notes photos messages mail calendar maps news books clock weather reminders contacts games tips preview phone journal passwords stocks podcasts shortcuts files code drive canva notion'.split())
 START = r"^(?:(?:so|and|but|see|yo|hey|okay|ok|all ?right|thank you|thanks|forget (?:it|that)|man|bro|uh|um|like|wait|now|actually|can you|could you|please|just) )*"
+PUTS = re.compile(START + r'(?:put|move|place|make|snap|keep|shift|push|dock|bring|set|send|go|take|get|maximi[sz]e|cent(?:er|re)|full)\b', re.I)
 ASKS = re.compile(START + r"(?:what|who|which|whose|why|when|how|is there|are there|is this|is it|is the|are the|has the|did the|are these|are they|does|do i|did i|any|explain|summari[sz]e|read|tell me|describe|give me (?:a |the )?(?:summary|idea))\b", re.I)
 WHERE = re.compile(r"\bwhere(?:'s| is| are| can| do| did| was)?\b", re.I)
 LOOKUP = re.compile(r"\b(?:find out|look up|google|search(?: the (?:web|internet))?|check online|look online)(?: for| about)? (.+)", re.I)
@@ -916,7 +930,7 @@ class Eyes(threading.Thread):
             if NO_WINDOW in str(t): self.now, self.words, self.why = bareless(t), [], ''; return     # all its windows were closed
             if 'I do not touch' not in str(t): raise
             behind = next((v['app'] for v in self.wire.ask(op='windows', wait=12)['windows'] if bare(v['app']) not in MINE), None)
-            if not behind: raise
+            if not behind: self.now = {**(self.now or bareless('Claude')), 'behind': True}; raise     # it stands alone on its desktop. The words go there all the same
             app = {'app': behind}; s = self.wire.ask(op='scan', wait=12, **app); s['behind'] = True
         s['name'], s['at'], s['cost'] = bare(s['app']), clock(), clock() - began; self.note(s)
         if self.deep and d.hands.version > 4: self.chosen = not app and self.marked(s)     # somebody begins to speak, and maybe about these words
@@ -1082,6 +1096,7 @@ ROOTS = {'.'.join(h.split('.')[-2:]) for h in SITES.values()} | set('wikipedia.o
 # A sentence that begins like this is a wish. WISH may stand anywhere in it: "this headline is too small, can you fix that".
 # "Tell Rahul the sixth is fine", "ask her if she comes", "let them know": a message, or words for somebody in the room.
 TELLS = re.compile(START + r"(?:and |then |also )*(?:(?:tell|ask|remind|inform|invite|thank|congratulate) (?!me\b|us\b|you\b|it\b|your|claude\b|jarvis\b)((?:the |my |our )?[a-z]+)|let (?!me\b|us\b|it\b)((?:the |my |our )?[a-z]+) know)\b(?=.* )", re.I)
+WRITTEN = re.compile(r"chatgpt|gemini|perplexity|claude|grok|copilot|deepseek|\bnotes\b|\bpages\b|\bword\b|textedit|google docs|docs\.google|notion|obsidian|\bstickies\b", re.I)     # what is dictated there is most likely a text as well
 CHATS = re.compile(r"whatsapp|\bmessages\b|\bmail\b|gmail|telegram|slack|discord|signal|instagram|linkedin|messenger|teams|outlook|inbox", re.I)
 # Half Hindi, the way it is spoken: "wo camera wala video chala do", "awaaz kam karo", "mera board dikhao"
 HINDI = re.compile(r"\b(?:(?:chala|khol|bhej|likh|hata|bana|bata|dikha|laga|daal|dal|rakh|nikal|dhoond|dhund|suna|rok|badha|ghata|mita|jod|bula|uda|ghuma|mod|kaat|chipka|bada|chota) (?:do|de|dena|dijiye|dijiyega)|(?:band|bada|badaa|chota|chhota|kam|zyada|tez|dheere|saaf|theek|thik|open|play|send|close|search|delete|copy|paste|save|export|import|start|stop|scroll|cut|crop|trim|move|select|undo|mute|pause|type|mail|share|upload|download|render|zoom|group|align|change|add|remove|replace|rename|check|fix|adjust|blur|highlight|mini\w+|maxi\w+|post|reply|translate|print|payment) (?:\w+ )?(?:karo|kar ?do|kar de|kar lo|karna|kar dena|kijiye|kariye)"
@@ -1106,6 +1121,10 @@ EDIT = re.compile(START + r"(?:no|nope|not|instead|change|make it|add|remove|wri
 _END = r"(?:[ ,]+(?:away|off|down|up|now|too|also|again|jarvis|man|bro|yaar|please|quickly|there|right now|for now|once|(?:from|on|off) (?:the |my )?(?:left |right )?(?:screen|side|left)(?: side)?))*"
 # While its own card is on the screen, "close it" means that card. "Close this window", "close the tab" and "close Chrome" are what they always were.
 UNSHOW = re.compile(rf"(?:(?:close|hide|dismiss|clear|shut|take(?= .*\baway\b)|put(?= .*\baway\b))(?: (?:off|away))? (?:it|this|that|them|these|those)|(?:close|hide|dismiss|clear|shut|remove|take(?= .*\b(?:away|off|down)\b)|put(?= .*\baway\b)|get rid of)(?: (?:off|away|down|up))? (?:(?:all|the|this|that|those|these|your|my|of) )*(?:left |sales |small |little )?(?:notes?|cards?|points?|answers?|tips?|tactics|box|panel|pop ?up)){_END}", re.I)
+def unshows(low):
+    """Whether that closes its own card, also as "bro close it", "wait, close it", "close it for me" or "exit"."""
+    few = AROUND.sub('', TAIL.sub('', low)).strip(); return bool(UNSHOW.fullmatch(low) or not OTHER.search(low) and (UNSHOW.fullmatch(few) or re.fullmatch(r'(?:close|exit|quit|hide|dismiss)(?: (?:it|this|that))?', few)))
+OTHER = re.compile(r'\b(?:windows?|tabs?|pages?|apps?|applications?|programs?|chrome|safari|browser)\b', re.I)     # these are never its card
 # "Keep it on the left side" while its card is there: that is where it always is. "Put this window on the left" is what it always was.
 LEFT = re.compile(r"(?:keep|put|move|place|shift|bring|show|leave|make|push|pin)(?: (?:it|this|that|these|those|them|everything|all|of|the|your|my|only|just|things?|cards?|notes?|points?|answers?|text|box|panel|small|always))* (?:(?:only|just|fully|completely|always|totally|small|there|to|on|at|in|the|my|a|far|full|very) )*left(?: (?:side|hand|corner|edge|part|only|always|fully|please|man|bro|now|(?:on|of) (?:the |my )?screen|screen))*", re.I)
 # Help in a sales call: on, off, and what to say to somebody who finds the price too high
@@ -1416,7 +1435,13 @@ class Painter(threading.Thread):
 
 front, shown = d.Wire('stage.sock', 'Voyage Stage'), None
 def sign(s): return {'a': 'jarvis', 'state': s[0], 'text': s[1], 'small': s[2], 'dot': s[3]}
-SIGNS, MARKS = Painter(front, lambda: ([sign(shown)] if shown else []) + ([front.what] if front.what and (front.what.get('keep') or clock() - front.card < 15) else [])), Painter(d.stage)
+def standing():
+    """The card that comes back when the page was loaded anew: as long as the page itself would have left it there (showCard)."""
+    q = front.what; t = (q or {}).get('text') or ''
+    if q and (q.get('keep') or clock() - front.card < (90 if q.get('rows') or len(re.findall(r'(?m)^\s*(?:[-*•+]|\d+[.)])\s', t)) > 1 else max(14, 5 + .09 * len(t)))): return [q]
+    if front.what is q: front.card, front.what = 0, None
+    return []
+SIGNS, MARKS = Painter(front, lambda: ([sign(shown)] if shown else []) + standing()), Painter(d.stage)
 def page(*cmds): MARKS.draw(*cmds, wait=page.most)
 page.most = .2     # slow: until the hand has arrived where everybody can see it (dress)
 d.page = page     # the cursor that glides, rings and notes: a step waits a moment for them, and never fails because of them
@@ -1785,6 +1810,7 @@ class Jarvis:
         self.mind, self.alone, self.owner = Mind(), 0, collections.deque(maxlen=8)     # Claude, until when to go on without it, and what the owner said lately
         self.drawn, self.inked = 0, -999; self.taste = chosen(); SIGNS.beat = lambda: [self.rim()]
         self.call, self.sales, self.met, self.joined, self.tip, self.due, self.coached = Call(), None, '', '', ('', 0), False, 0     # the call that is going on, whether to help in it (None: by itself in Google Meet), which one was seen there and which one was greeted, the last piece of advice, whether the card is to be drawn anew, and when it last looked
+        self.mute = ''     # the call for which they wanted no help
         self.talked, self.flowed = -99, -99     # when somebody last told something longer, and when it last said that Wispr Flow is writing
         self.wants = self.typing = self.esc = self.stepped = 0; self.tap = False     # when somebody asked for the field to type in, since when it is open, until when an Escape was only for it, and when the last step was given to the hands
         self.crowd, self.asks, self.worked, self.why, self.lately, self.tail, self.at_end = 0, 0, -9, '', collections.deque(maxlen=2), False, False     # until when it waits for its name, because others talk a lot, until when a question of Claude is open, when it last finished something, why the words are not for it, what was said just before a wish, whether heard words stand beside the sign, and whether the name came last
@@ -1888,12 +1914,12 @@ class Jarvis:
         way = speed(low) if talk else None
         if way is not None: return Plan(does('pace', lambda: self.pace(way)), closed=False)
         if free and self.drawn and WIPE.fullmatch(low) and (self.tidy or now - self.inked < FIRMLY or re.search(_DRAWN, low)): return Plan(does('wipe', lambda: self.wipe()), closed=bool(re.search(_DRAWN, low)))
-        if (front.card or now - front.gone < 3) and UNSHOW.fullmatch(low): return Plan(does('card away', lambda: self.unshow()), closed=len(low.split()) > 2)
-        if front.card and LEFT.fullmatch(low): return Plan(does('card left', lambda: self.stands()), closed=False)
+        if (front.card or now - front.gone < 3) and unshows(low): return Plan(does('card away', lambda: self.unshow()), closed=len(low.split()) > 2)
+        if self.lefts(low): return Plan(does('card left', lambda: self.stands()), closed=False)
         sells = SALES.fullmatch(low)
         if sells and (talk or 'sales' in low): return Plan(does('sales help', lambda: self.sells(not (sells['off'] or low.endswith(' off')))), closed=False)
         tip = self.tip_for(said)
-        if tip and (talk or CLIENT.search(low)): return Plan(does('sales tip', lambda: self.tips(tip)), closed=False)     # that is known here, so it is there at once and costs nothing
+        if tip and (talk or CLIENT.search(low)) and (self.call.on or not CHATS.search(' '.join((self.eyes.now or {}).get(k) or '' for k in ('name', 'title')))): return Plan(does('sales tip', lambda: self.tips(tip)), closed=False)     # that is known here, so it is there at once and costs nothing
         if self.small[0] and self.small[1] <= self.last > now - 25 and not self.hand.busy() and now >= max(self.asks, self.other):     # "more", "again", "too much": the same small command once more, or some of it back
             few = TAIL.sub('', low); line = self.small[0] if AGAIN.fullmatch(few) else undone(self.small[0]) if ENOUGH.fullmatch(few) else None
             if line: self.small = (line, now); return Plan(step(line) if line != 'bigger' else does('bigger', bigger))
@@ -1991,8 +2017,10 @@ class Jarvis:
         now = clock()
         if 'dictate' in why:     # silence would look as if it did not listen
             s = self.eyes.now or {}
-            if s.get('behind') or now - self.flowed < 25 or now < self.hold or self.hand.busy() or self.offer or not 2 < len(said.split()) < 15 or CHATS.search(f"{s.get('name') or ''} {s.get('title') or ''} {urllib.parse.urlparse(s.get('url') or '').netloc}") or not (REQUEST.match(said) or order(said)): return False
-            self.flowed = now; pill('awake', 'For me? Then say “Jarvis” first', 'Wispr Flow is writing this down'); self.hold = now + 2.6; return True
+            if s.get('behind') or self.hand.busy() or self.offer or not 2 < len(said.split()) < 15 or CHATS.search(f"{s.get('name') or ''} {s.get('title') or ''} {urllib.parse.urlparse(s.get('url') or '').netloc}") or not (REQUEST.match(said) or order(said)): return False
+            self.missed = (now, said)     # so that its name alone is enough, right after it (again)
+            if now - self.flowed < 25 or now < self.hold: return False
+            self.flowed = now; pill('awake', 'For me? Just say “Jarvis”', 'Wispr Flow is writing this down'); self.hold = now + 2.6; return True
         if why not in UNSURE or 'Claude' in why or not 2 <= len(said.split()) < 10 or REMARK.fullmatch(said.strip()) or PEOPLE.match(said) or self.nagged() or now < max(self.shy, self.crowd) or front.card or self.offer or self.hand.busy() or not self.smart() or self.room.has('claude', after=30): return False
         def yes(): self.unanswered = [0, 0]; self.with_claude(said, ', and said yes when you asked whether that was for you. Maybe some of it was heard wrong or is missing. If you can guess what they want, do it, otherwise ask with choose')
         self.unanswered = [self.unanswered[0] + 1, now]; self.offer = [('Yes, that was for you', Plan(does('claude', yes), closed='claude')), ('No', Plan(does('leave it', lambda: print('left it')), back=False))]; self.offered = now + 8; self.hold = now + 1.2
@@ -2018,16 +2046,22 @@ class Jarvis:
     def elsewhere(self, said):
         """Why these words belong to another program that hears them too. The name always gets through."""
         now, s = clock(), self.eyes.now or {}; near = now < self.awake; low = POLITE.sub('', said.lower().strip(' .,!?'))
-        if (front.card or now - front.gone < 3) and UNSHOW.fullmatch(low) or front.card and LEFT.fullmatch(low): return ''     # its own card, or one that went away while they said it. Never the window behind it
+        if (front.card or now - front.gone < 3) and unshows(low) or self.lefts(low): return ''     # its own card, or one that went away while they said it. Never the window behind it
         guest = self.room.has('call', 'recording', 'assistant')
-        if guest and not (near and (self.offer or (complete(said) if self.call.on else REQUEST.match(said)))): return Room.SAYS[guest] + ', so it waits for its name'     # "so what do you want" is for the client
+        if guest and not (near and (self.offer or (complete(said) if self.call.on or guest == 'call' else REQUEST.match(said)))): return Room.SAYS[guest] + ', so it waits for its name'     # "so what do you want" is for the client
         if not self.room.has('dictation', after=1): return ''
         # Wispr Flow writes down what is said, often for minutes, and they speak to Jarvis in between. A clear command that stands alone is for it, and right after it did something every wish is. In front of Claude, in a chat and in a long text the words are for those.
-        if s.get('behind'): return 'they dictate a text'
-        if 1 < len(low.split()) < 9 and now - self.talked > 8 and complete(said): return ''
+        if s.get('behind') or not self.eyes.now: return 'they dictate a text'     # with closed eyes nobody knows where it goes
+        where = f"{s.get('name') or ''} {s.get('title') or ''} {urllib.parse.urlparse(s.get('url') or '').netloc}"; chat = bool(CHATS.search(where) or WRITTEN.search(where))
+        if 1 < len(low.split()) < 9 and now - self.talked > 8 and complete(said) and not (chat and re.search(r'\b(?:it|this|that|them|these|those|me|us|him|her|back|home)\b', low)): return ''     # "close it" can be a whole message in a chat, "open Chrome" hardly
         if CLIENT.search(low) and self.tip_for(said): return ''     # "if a client says ..., what should I say?" is a question for it, and all that comes is a card
-        if near and not CHATS.search(f"{s.get('name') or ''} {s.get('title') or ''} {urllib.parse.urlparse(s.get('url') or '').netloc}") and (self.offer or REQUEST.match(said) or front.card and WISH.search(said)): return ''
+        if self.answers(low): return ''
+        if near and not chat and now - self.talked > 8 and (REQUEST.match(said) or front.card and WISH.search(said) and len(low.split()) < 12): return ''
         return 'they dictate a text'
+
+    def answers(self, low):
+        """Whether that answers the small question that stands on the card."""
+        return bool(self.offer and len(low.split()) < 6 and (YES.fullmatch(low) or NO.fullmatch(low) or number(low) or re.search(r'\b(?:first|second|third|last)\b', low) or any(len(key(low)) > 2 and key(low) in key(r[0]) for r in self.offer)))
 
     def touches(self, said):
         """Whether this is about the words that are selected."""
@@ -2060,6 +2094,7 @@ class Jarvis:
         if not said or 'with Claude' in why or 'dictate' in why: return
         if why in UNSURE or why == 'one word alone' and not REMARK.fullmatch(said): self.missed = (clock(), said)
         if why == 'no wish in it': self.lately.append((clock(), said))
+        if self.call.on or self.room.has('call', 'dictation', after=3): return     # what is said on a call is never written down here
         try:
             rows = open(IGNORED).read().split('\n')[-40:] if os.path.exists(IGNORED) else []
             with os.fdopen(os.open(IGNORED, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w') as o: o.write('\n'.join([r for r in rows if r] + [f'{time.strftime("%H:%M:%S")} {d.cut(said, 160)} | {why}']) + '\n')
@@ -2085,6 +2120,7 @@ class Jarvis:
         now = clock(); busy, near = self.hand.busy(), now < self.awake; self.small = ('', 0)
         how = '' if called or d.hands.ai and TO_AI.match(said) and not self.room.has('claude', after=3) else ', without your name, while you were working for them' if busy else ', without your name, but right after you did something for them' if near else ', without your name, while Claude listens as well, so maybe to Claude' if self.room.has('claude', after=3) else ', without your name, and the window of Claude is in front, so maybe to Claude' if (self.eyes.now or {}).get('behind') \
             else ', without your name, and a moment ago they talked with Claude, so maybe not to you' if now - self.hey < 90 else ', without your name'
+        if how and self.room.has('dictation', after=1): how += ', while Wispr Flow writes down what they say, so it may only be a text that they dictate'
         p = Plan(does('claude', lambda: self.with_claude(said, how)), closed='claude'); p.sure = .9; p.loose = not (called or busy or near or REQUEST.match(said)); return p
 
     def with_claude(self, said, how='', chose=False):
@@ -2199,7 +2235,7 @@ class Jarvis:
         else: raise d.Stop('This takes long, so I stopped in between. Say go on, and I go on')     # it never ends as if everything were done
         job['acts'] = acts
         self.mind.past.append(f'they said "{d.cut(said, 160)}", you did: {d.cut("; ".join(acts + ["said " + " ".join(told)] if told else acts) or "nothing", 260)}')
-        print('answered: ' + d.cut(' '.join(told), 90) if told else acts[-1] if acts else 'nothing to do')
+        print('answered: ' + ('about the call' if self.talk(said) else d.cut(' '.join(told), 90)) if told else acts[-1] if acts else 'nothing to do')
 
     def unfinished(self, said, job):
         """Their sentence broke off in the middle. What they say next joins it, see go(). When nothing comes, Claude does what fits best."""
@@ -2280,7 +2316,11 @@ class Jarvis:
             if clock() - last > 25: raise Gone('it took too long')
             time.sleep(.01)
 
-    def card(self, told, v, more): pill('done', 'Here'); draw({'a': 'card', 'title': v.s.get('name', ''), 'text': '\n'.join(told), 'more': more, 'r': v.s.get('window')})
+    def card(self, told, v, more):
+        job = self.hand.job or {}
+        if job.get('shut'): return     # they closed it while it was written
+        job['carded'] = True
+        pill('done', 'Here'); draw({'a': 'card', 'title': v.s.get('name', ''), 'text': '\n'.join(told), 'more': more, 'r': v.s.get('window')})
 
     def carry(self, verb, rest, v, job):
         """Does one line that Claude wrote, and says in a few words what was done. Everything goes through Voyage Advance with its questions."""
@@ -2873,17 +2913,23 @@ class Jarvis:
 
     def unshow(self):
         """Its own card goes away. In a call it comes back when there is something new."""
-        self.offer, self.due = [], False; draw({'a': 'clear', 'what': 'card'})
+        self.offer, self.due, self.tip = [], False, ('', 0); job = self.hand.job
+        if job and job.get('carded'): job['shut'] = True     # an answer that is still being written does not bring it back (card). The next answer, which is only thought about yet, still comes
+        draw({'a': 'clear', 'what': 'card'})
         if not self.hand.busy(): pill('done', 'Closed'); self.hold = clock() + .9
 
     # ---- help in a sales call
     def sells(self, on):
-        self.sales = on
+        self.sales, self.mute = on, '' if on or not self.call.on else self.call.file
         if not on:
             if (front.what or {}).get('sales'): draw({'a': 'clear', 'what': 'card'})
             pill('done', 'No sales help now', 'say “sales help” to have it back'); self.hold = clock() + 2.4; return
         self.due = True; pill('done', 'I am with you in the call 🤝'); self.hold = clock() + 2.4
         if not self.call.on: draw({'a': 'card', 'title': 'Sales call', 'text': '# Ready when you are\n- Start the notetaker of Wispr Flow | then I can follow the call\n- What to say comes up here by itself\n- Their points stay below it\n- Share only a tab | in your whole screen they would see this too\n---\n- Or ask me now | “what do I say when it is too expensive?”'})
+
+    def lefts(self, low):
+        """Whether "keep it on the left side" is about its own card. "Put it there" is so only while the card is new, and later it is about the window."""
+        return bool(front.card and LEFT.fullmatch(low) and (clock() - front.card < 12 or not re.match(r'(?:put|move|shift|push|place|bring|pin)\b', low)))
 
     def stands(self): pill('done', 'Always here on the left 👈'); self.hold = clock() + 1.6
 
@@ -2904,12 +2950,15 @@ class Jarvis:
         c, now = self.call, clock()
         if now - self.coached < .3: return
         self.coached = now; mine = bool((front.what or {}).get('sales'))
+        if self.sales is False and self.mute and c.file != self.mute: self.sales, self.mute = None, ''     # that was for the call before
         if not c.on or self.sales is False:
             if mine and time.time() - c.changed > 240: draw({'a': 'clear', 'what': 'card'})     # the call is over. Their points stay a little longer
             return
         s = self.eyes.now or {}
         if MEET.search(s.get('url') or '') or MEET.search(s.get('title') or ''): self.met = c.file
-        if self.sales is None and self.met != c.file: return
+        if self.sales is None and self.met != c.file:
+            with c.pen: c.news.clear()     # advice for what was said minutes ago helps nobody
+            return
         if self.joined != c.file: self.joined = c.file; pill('awake', 'I follow this call', 'tips come up on the left. Share only a tab, or they see them too'); self.hold = now + 5     # whoever shares the whole screen shares this card as well
         with c.pen: news, points = list(c.news), list(c.notes); c.news.clear()
         new = next((k for what, k in reversed(news) if what == 'advice'), '')
@@ -3107,7 +3156,8 @@ class Jarvis:
         if not ok and re.search('the owner (?:moved the mouse|clicked|pressed a key)|you have the mouse', did):     # they took over
             log(job['said'], 'they took over: ' + did); self.awake = max(self.awake, now + AWAKE); pill('done', 'You have it', 'say go on, and I finish it'); self.hold = now + 2; return
         if not ok: self.awake = max(self.awake, now + AWAKE)
-        elif p.back: self.awake = max(self.awake, now + (NEAR_CLAUDE if job['behind'] else AWAKE))
+        elif p.back and (job.get('called') or not self.room.has('dictation', after=1)): self.awake = max(self.awake, now + (NEAR_CLAUDE if job['behind'] else AWAKE))
+        elif p.back: pass     # while somebody dictates only its name makes this time longer. Otherwise one sentence of a text would bring the next one along
         else: self.awake = 0
         log(job['said'], (did if ok else 'NOT DONE: ' + did) + ('' if p.sure == 1 else f' (Claude, first line after {(job.get("first", now) - job["began"]) * 1000:.0f} ms)' if p.code == 'claude' else f' (guessed: {p.code}, {p.sure:.2f})'), (job['end'] - job['ended']) * 1000, (job['began'] - job['ended']) * 1000)
         if len(job.get('acts') or []) > 1: log(job['said'], '   steps: ' + ' / '.join(d.cut(a, 70) for a in job['acts']))

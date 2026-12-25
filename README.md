@@ -17,6 +17,7 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 - "Do not see my screen" closes its eyes, and they stay closed until you say "see my screen". It still listens.
 - "Go to sleep" makes it wait for its name. "Wake up" (with the name) lets it hear everything again.
 - It learns the names in the window in front while nobody speaks, so it hears them better.
+- **While Wispr Flow writes along** it hears you as well. A clear command that stands alone is done. What could be a part of your text is left alone, and its name is enough to have it done after all, also right behind the sentence. In front of Claude it waits for its name.
 
 **What stays on this Mac, and what goes to Claude**
 - Hearing, watching and all clear commands (open, close, scroll, volume, windows, a named song) are decided on this Mac. Sound is never sent.

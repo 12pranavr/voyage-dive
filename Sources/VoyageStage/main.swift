@@ -130,10 +130,16 @@ final class Floor: NSView { override var isFlipped: Bool { true } }
             while !Task.isCancelled, let self {
                 let m = NSEvent.mouseLocation, p = CGPoint(x: m.x - self.panel.frame.minX, y: self.panel.frame.maxY - m.y)
                 if p != was { was = p; self.call("stage.mouse(\(p.x),\(p.y))") }
-                self.panel.ignoresMouseEvents = !self.hot.contains { $0.contains(p) }
-                try? await Task.sleep(for: .milliseconds(16))
+                let free = !self.hot.contains { $0.contains(p) }
+                if self.panel.ignoresMouseEvents != free { self.panel.ignoresMouseEvents = free }
+                let pause = max(16, min(120, Int(self.away(p) / 6)))     // from far away it looks less often, and still in time for the fastest hand: that one makes six points in a thousandth of a second
+                try? await Task.sleep(for: .milliseconds(pause), tolerance: .milliseconds(pause / 4))
             }
         }
+    }
+    /// How far the mouse is from the next thing that can be clicked. 0 as well while the page wants to hear of every movement, which it says with a place of no size.
+    private func away(_ p: CGPoint) -> Double {
+        hot.map { $0.width <= 0 ? 0 : hypot(max($0.minX - p.x, 0, p.x - $0.maxX), max($0.minY - p.y, 0, p.y - $0.maxY)) }.min() ?? 0
     }
 }
 
