@@ -829,8 +829,12 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
     @discardableResult private func spot(_ p: CGPoint, _ what: String, _ f: Front, right: Bool, free: Bool = false) async throws -> Bool {
         guard Eyes.open, let seen = eyes.last, seen.area.contains(p) else { throw Miss("take a picture of that place first") }
         guard ProcessInfo.processInfo.systemUptime - seen.at < 90 else { throw Miss("the last picture is too old, so look again") }
-        guard try await eyes.same(p, as: seen) else { throw Miss("that spot looks different now, so look again") }
+        let calm = try await eyes.same(p, as: seen), other = Miss("that spot looks different now, so look again\(Safety.moves(f.bundle) ? ". If a film plays there, stop it first" : "")")
+        // Where a film plays it is enough that only the light changed there, or only the spot itself and nothing around it.
+        if !calm { guard Safety.moves(f.bundle), try await eyes.close(p, as: seen) else { throw other } }
         guard await mine(p, f) else { throw Miss("that spot belongs to another app, not \(f.name)") }
+        // That is never enough for what sends, deletes, pays or would ask, also when the owner switched the questions off.
+        if !calm, await weighs(called(p, what, f), f) { throw other }
         guard !right, !free else { return false }
         // One click, one question, whatever number of names it goes by.
         for t in await called(p, what, f) {
@@ -838,6 +842,11 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
             if try await gate(.click(1), t, nil, f, said: said) { return true }
         }
         return false
+    }
+    /// Whether a press on something that goes by these names could do more than a person would do without thinking.
+    private func weighs(_ names: [Target], _ f: Front) async -> Bool {
+        let place = await readers(f), drafting = await waiting(f)
+        return names.contains { Safety.risky($0.label) || Safety.agrees($0.label) || Safety.check(.click(1), target: $0, focus: nil, bundle: f.bundle, drafting: drafting, place: place) != .allow }
     }
     /// All names of a spot, see `Safety.names`. `what` is Claude's.
     private func called(_ p: CGPoint, _ what: String, _ f: Front) async -> [Target] {

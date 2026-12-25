@@ -89,14 +89,28 @@ import Vision
         guard let was = old.image.cropping(to: CGRect(x: (box.minX - old.area.minX) * s, y: (box.minY - old.area.minY) * s, width: box.width * s, height: box.height * s)) else { return false }
         return Self.apart(was, try await look(box, scale: 1, keep: false).image) < 16
     }
+    /// The same question for a program in which the picture never stands still, see `Alike`. It looks three times, because one look can meet the moment of a change.
+    func close(_ p: CGPoint, as old: Picture) async throws -> Bool {
+        let r = Alike.reach, box = CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r).intersection(old.area).integral
+        let s = Double(old.image.width) / old.area.width, wide = Int(box.width / Alike.cell), high = Int(box.height / Alike.cell)
+        guard wide > 2, high > 2, let was = old.image.cropping(to: CGRect(x: (box.minX - old.area.minX) * s, y: (box.minY - old.area.minY) * s, width: box.width * s, height: box.height * s)) else { return false }
+        let then = Self.small(was, wide, high), spot = (x: Int((p.x - box.minX) / Alike.cell), y: Int((p.y - box.minY) / Alike.cell))
+        for i in 0..<3 {
+            if i > 0 { try await sleepMS(110) }
+            // As sharp as the old picture was, or the letters would differ by that alone.
+            if Alike.same(then, Self.small(try await look(box, scale: s, keep: false).image, wide, high), wide: wide, spot: spot) { return true }
+        }
+        return false
+    }
+    /// A picture in few cells, four bytes each, from the top left.
+    nonisolated static func small(_ i: CGImage, _ wide: Int, _ high: Int) -> [UInt8] {
+        var px = [UInt8](repeating: 0, count: wide * high * 4)
+        CGContext(data: &px, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)?.draw(i, in: CGRect(x: 0, y: 0, width: wide, height: high))
+        return px
+    }
     /// How far two pictures are apart: 0 is the same, 255 is black against white.
     nonisolated static func apart(_ a: CGImage, _ b: CGImage) -> Double {
-        func small(_ i: CGImage) -> [UInt8] {
-            var px = [UInt8](repeating: 0, count: 16 * 16 * 4)
-            CGContext(data: &px, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 64, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)?.draw(i, in: CGRect(x: 0, y: 0, width: 16, height: 16))
-            return px
-        }
-        let x = small(a), y = small(b)
+        let x = small(a, 16, 16), y = small(b, 16, 16)
         return zip(x, y).reduce(0.0) { $0 + abs(Double($1.0) - Double($1.1)) } / Double(x.count) * 4 / 3
     }
 }

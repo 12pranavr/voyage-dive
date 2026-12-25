@@ -182,6 +182,8 @@ public enum Safety {
     }
     /// Apps for film, pictures, sound and 3D. Command Z brings back what was deleted there.
     public static func edits(_ bundle: String) -> Bool { hit(#"(?i)^(com\.(blackmagic-design\.(davinciresolve|fusion)|adobe\.(photoshop|premiere|aftereffects|illustrator|indesign|audition|animate)|apple\.(finalcut|motionapp|logic|garageband|imovie)|lemon\.)|org\.blenderfoundation\.)"#, bundle) }
+    /// Programs in which the picture never stands still: a film plays, a scene is drawn all the time.
+    public static func moves(_ bundle: String) -> Bool { edits(bundle) || hit(#"(?i)^com\.epicgames\."#, bundle) }
     /// Programs for film in which a bin is a folder.
     private static func folders(_ bundle: String) -> Bool { hit(#"(?i)^com\.(blackmagic-design|adobe\.premiere)"#, bundle) }
     /// Work on a timeline or a canvas. A project, a preset, a cache and a file do not come back, so they are left out.
