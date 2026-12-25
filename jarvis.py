@@ -1519,7 +1519,7 @@ class Hand(threading.Thread):
         with self.pen:
             if self.job is not job: return
             self.round += 1; self.loose(); job.update(did='it hung', ok=False, end=clock()); self.job = None; self.done.append(job); old = d.hands
-            d.hands = Line(old.name, old.app); vars(d.hands).update({k: v for k, v in vars(old).items() if k not in ('s', 'rest', 'pen', 'shut', 'asked')})
+            d.hands = Line(old.name, old.app); vars(d.hands).update({k: v for k, v in vars(old).items() if k not in ('s', 'rest', 'pen', 'shut', 'asked', 'along')})
         old.cut(); threading.Thread(target=self.run, daemon=True).start(); self.bell.set()
 
     def cut(self, job):
@@ -2015,7 +2015,7 @@ class Jarvis:
             self.why = self.others(said)
             if self.why: return None
         now = clock(); busy, near = self.hand.busy(), now < self.awake; self.small = ('', 0)
-        how = '' if called else ', without your name, while you were working for them' if busy else ', without your name, but right after you did something for them' if near else ', without your name, while Claude listens as well, so maybe to Claude' if self.room.has('claude', after=3) else ', without your name, and the window of Claude is in front, so maybe to Claude' if (self.eyes.now or {}).get('behind') \
+        how = '' if called or d.hands.ai and TO_AI.match(said) and not self.room.has('claude', after=3) else ', without your name, while you were working for them' if busy else ', without your name, but right after you did something for them' if near else ', without your name, while Claude listens as well, so maybe to Claude' if self.room.has('claude', after=3) else ', without your name, and the window of Claude is in front, so maybe to Claude' if (self.eyes.now or {}).get('behind') \
             else ', without your name, and a moment ago they talked with Claude, so maybe not to you' if now - self.hey < 90 else ', without your name'
         p = Plan(does('claude', lambda: self.with_claude(said, how)), closed='claude'); p.sure = .9; p.loose = not (called or busy or near or REQUEST.match(said)); return p
 
