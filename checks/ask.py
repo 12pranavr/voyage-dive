@@ -192,6 +192,15 @@ if '5' in group:     # files, pictures and waiting, and what Claude is told abou
         if isinstance(t, Exception): raise t
         return t
     d.find = late; V.poor = True; a = does('click', '"Export"')[0]; V.poor = False; check('in an app that draws itself it reads the picture again until the right word stands there', true=acts == ['click Export'] and found == [300, 300, 300] or print('   got', a, acts, found)); files_over(); rest()
+    files_ready(); acts.clear(); d.use = use; t = time.time(); d.find = lambda name, **k: (_ for _ in ()).throw(d.Trouble('FAILED', f'more than one control is named "{name}", so use its number')); a = does('click', '"Send"')[0]
+    check('two things of one name do not get clearer by waiting', true=not acts and 'more than one' in a and time.time() - t < 1 or print('   got', a, acts, time.time() - t)); a = does('double', '644 318 100.00 %')[0]
+    check('a spot whose words begin with a number', true=acts == ['doubletap 1388 686 "100.00 %"'] or print('   got', a, acts)); files_over(); rest()
+    class Page(View):
+        def __init__(self, eyes, forward=False): super().__init__(eyes); self.s = {'name': where, 'items': [{'n': 1, 'role': 'link', 'label': 'A film'}, {'n': 2, 'role': 'textarea', 'label': 'Text'}]}
+        def below(self): pass
+    j.View, waited, before = Page, [], j.settle; j.settle = lambda *a: did.append('waits'); got = []
+    for where, lines_ in (('Google Chrome', ('click 1', 'key f', 'media quieter')), ('Google Chrome', ('click 2', 'key cmd a')), ('Finder', ('click 1', 'menu File > Move')), ('Finder', ('double 1', 'menu Edit > Paste')), ('Resolve', ('menu File > Import > Media…', 'attach F1', 'key tab')), ('Resolve', ('double 503 526 100', 'key tab'))): M.script.append(list(lines_)); say('Jarvis do that thing with this one', after=2.5); got.append(' '.join(did)); rest()
+    check('a key or a command waits for what the step before it brings up', true=got == ['1 waits f quieter', '2 cmd a', '1 File > Move', '1 waits Edit > Paste', 'File > Import > Media… waits F1 tab', '503 526 100 tab'] or print('   got', got)); j.View, j.settle = View, before; rest()
     files_ready(('Play',)); acts.clear(); d.use = use; d.find = lambda name, **k: {'label': name}; a = does('type', '"Play" hello')[0]; b = does('click', '"Play"')[0]; d.scan = lambda *a, **k: {'items': [{'label': 'Play'}, {'label': 'Rohan'}]}; c = does('type', '"Play" hello')[0]; check('a name that stood there before the last step', true='nothing has changed' in a and acts == ['click Play', 'type Play "hello"'] or print('   got', a, b, c, acts)); files_over(); rest()
     def looks(*steps, was=('Chrome', 'Inbox', 2), page=0):     # how long it waits, when the window goes through these outlines: (seconds, title, things)
         t = time.time(); j.settle.page = j.clock() - 9 + page; rows = lambda: next((n, k) for s_, n, k in reversed(steps) if time.time() - t >= s_); d.scan = lambda *a, **k: (lambda n, k: {'app': 'Chrome', 'title': n, 'items': [0] * k})(*rows()); settle(2.6, was); return time.time() - t, rows()[0]

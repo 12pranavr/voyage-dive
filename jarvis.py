@@ -824,6 +824,10 @@ def settle(most=2.6, was=None):
         if now and now == last and (now != was or clock() > since + .9): return
         last = now; time.sleep(.16)
 settle.page = 0     # when a web page was opened
+def brings(line, s):
+    """Whether this step may bring up another page or window. A key or a command that comes right after it is meant for that one."""
+    n = re.match(r'click (\d+)\b', line); role = next((i['role'] for i in s['items'] if n and i.get('n') == int(n[1])), '')
+    return bool(re.match(r'(?:double(?! \d+[ ,x]+\d)|open|url|search|play|front)\b|menu .*(?:…|\.{3})\W*$', line) or role not in ('', 'field', 'textarea', 'checkbox', 'radio', 'slider') and s.get('name') != 'Finder')     # one click in Finder only selects
 
 
 # ---- the signs. They have a line of their own, so they never wait for something that is being done.
@@ -1268,7 +1272,7 @@ class Jarvis:
         if v.s.get('name') == 'Finder' and re.search(r'\b(?:this|that|it)\b', said, re.I): job['this'] = bare((v.below() or {}).get('label'))     # the file they point at
         head = (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"') + self.before(job) + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '')
         while tries < (9 if len(acts) < 6 else 30):     # a big task, such as tidying a whole board, may take longer as long as it gets on
-            tries += 1; again = failed = idles = False; did = len(acts)
+            tries += 1; again = failed = idles = before = False; did = len(acts)
             try: n = self.mind.ask(head + ('\n' + v.text() + self.guide(v) if v else ''), v.file if v else None, tries > 1)
             except (OSError, ValueError) as e: raise Gone(f'the line to Claude is broken ({e})')
             v = v or old
@@ -1287,7 +1291,7 @@ class Jarvis:
                     if job.get('off'): raise d.Stop('stopped')
                     job['acted'] = True
                 if verb == 'say': told.append(line[4:].strip()); self.card(told, v, True); continue
-                try: job['step'], job['verb'] = clock(), verb; acts.append(self.carry(verb, line[len(verb):].strip(), v, job)); job['step'] = 0; v.used = True
+                try: job['step'], job['verb'] = clock(), verb; before and re.match(r'(?:key|menu|scroll|attach)\b', line) and settle(2.6, outline(v.s)); before = brings(line, v.s); acts.append(self.carry(verb, line[len(verb):].strip(), v, job)); job['step'] = 0; v.used = True
                 except (Ask, Gone): raise
                 except d.Stop as t:
                     if 'the owner moved the mouse' in str(t) and not job.get('off') and pauses < 5: pauses += 1; self.rests(job); acts.append(f'"{d.cut(line, 60)}" was not done, because they moved the mouse themselves for a moment. Respect what they changed'); failed = again = True; continue
@@ -1357,9 +1361,9 @@ class Jarvis:
         """Does one line that Claude wrote, and says in a few words what was done. Everything goes through Voyage Advance with its questions."""
         said = ' '.join(self.owner)
         if DRY: print(f'(not done, only a test: {verb} {rest})'); return f'{verb} {rest}'
-        if verb in ('double', 'right') and re.match(r'\d+[ ,x]+\d+\s+\D', rest):     # a spot in the picture
+        if verb in ('double', 'right') and re.match(r'\d+[ ,x]+\d+(?:\s|$)', rest):     # a spot in the picture
             if not v.file: raise d.Trouble('FAILED', 'there is no picture')
-            m = re.match(r'(\d+)[ ,x]+(\d+)\s+(.*)', rest); x, y = v.back(int(m[1]), int(m[2])); name = d.cut(m[3].strip('"'), 50); pill('do', f'{"Opening" if verb == "double" else "Right-clicking"} “{name}”')
+            m = re.match(r'(\d+)[ ,x]+(\d+)\s*(.*)', rest); x, y = v.back(int(m[1]), int(m[2])); name = d.cut(m[3].strip('"') or 'that spot', 50); pill('do', f'{"Opening" if verb == "double" else "Right-clicking"} “{name}”')
             d.act(f'{verb}tap {x:.0f} {y:.0f} {d.quote(name)}', [x - 12, y - 12, 24, 24]); return f'{verb} "{name}"'
         if verb in ('click', 'double', 'right'):
             t = self.coming(rest, v) or v.thing(rest); name = d.cut(bare(t['label']), 50) or t['role']; self.fetches(name, said, lambda: d.use(verb, d.find(t['label'])))
@@ -1443,7 +1447,7 @@ class Jarvis:
                 if called(t['label'], m[1]): return t
                 raise d.Trouble('FAILED', f'there is only “{d.cut(bare(t["label"]), 50)}”')
             except d.Trouble as e:     # what is only called alike stood there before. The right one may still come
-                if e.kind != 'FAILED' or e.rule or clock() > end: raise
+                if e.kind != 'FAILED' or e.rule or clock() > end or 'more than one' in str(e): raise
                 wait = 300; time.sleep(.1)
 
     def file(self, verb, rest, said, this=None):
