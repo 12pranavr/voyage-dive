@@ -38,6 +38,7 @@ class Wire:
     def __init__(self, name, app):
         self.name, self.app, self.s, self.rest, self.pen, self.shut = name, app, None, b'', threading.RLock(), False
         self.version, self.reflex, self.extra = 0, False, dict     # what the app can do, whether it has live eyes (still) and the reflex (react), and what goes along with every step
+        self.acted = 0, 0, 0     # when the first and the last step since the last look began, and when the last one ended. The live eyes have to know
 
     def connect(self):
         self.drop()
@@ -146,11 +147,14 @@ def scan(texts=False, still=False, app=None):
 def clock(): return time.clock_gettime(time.CLOCK_UPTIME_RAW)     # seconds since the Mac started, the clock of the apps. time.monotonic() starts anew in every program
 
 
+def did(line, since): line.acted = line.acted[0] or since, since, clock()     # a step that began then is over now, whatever came of it
+
+
 def still(since=None, quiet=150, first=500, most=2600):
     """Waits until the window in front has changed after `since` and rests again, or until it is clear that nothing happens. `since` is clock() right before the step.
     Gives {'changed', 'still', 'ms', 'seen'}. seen is False when the live eyes only opened after the step: then nobody knows what happened before.
-    With most=0 it only opens them, ahead of the first step. They close by themselves 20 seconds after the last call."""
-    return hands.ask(op='still', since=clock() if since is None else since, quiet=quiet, first=first, most=most)
+    With most=0 it only opens them, ahead of the first step, and when they are open it tells at once what they have seen so far. They close by themselves 20 seconds after the last call."""
+    return hands.ask(wait=most / 1000 + 2, op='still', since=clock() if since is None else since, quiet=quiet, first=first, most=most)
 
 
 def react(x, y, what, seconds=60, on=None, most=0, area=None, stop=None):
@@ -241,8 +245,9 @@ def act(line, rect=None, grace=0):
     if rect: first.append({'a': 'go', 'fast': True, **middle(rect)})
     k = re.match(r'key\s+(.+)|with\s+(\w+) ', line)     # keys are shown on the screen, also one that is held down with the mouse
     if k: first.append({'a': 'keys', 'keys': (k[1] or k[2]).replace('+', ' ').split()})
-    page(*first)
-    r = hands.ask(op='do', step=line, grace=grace or GRACE, **hands.extra())
+    page(*first); mine, since = hands, clock()
+    try: r = mine.ask(op='do', step=line, grace=grace or GRACE, **mine.extra())
+    finally: did(mine, since)
     if r.get('rect'): page({'a': 'go', 'fast': True, **middle(r['rect'])}, {'a': 'ripple', **middle(r['rect'])}) if not rect else page({'a': 'ripple', **middle(r['rect'])})
     print(f'{r["did"]} ({(time.monotonic() - began) * 1000:.0f} ms)', flush=True)
     return r
