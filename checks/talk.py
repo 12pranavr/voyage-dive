@@ -21,6 +21,7 @@ def scenes_after(name, a):
 def forbidden(*a, **k): raise RuntimeError('THE TEST TOUCHED THE REAL SCREEN')
 d.stage.ask = d.hands.connect = forbidden
 def look_only(**q):     # only a picture of a part is allowed, and it shows the made-up page
+    if q.get('op') == 'words' and not q.get('all'): return {'words': [i['label'] for i in now['items']]}     # it reads along whether the window still says the same while Claude writes
     if q.get('op') != 'see' or not (q.get('area') or q.get('window')): forbidden()
     if q.get('scale') != .25: did.append((T(), 'picture of ' + (' '.join(str(round(a)) for a in q['area']) if q.get('area') else 'the window')))     # the small one only shows whether something still moves
     return {'file': now['file'] or O + '/page.jpg'}
@@ -42,7 +43,7 @@ d.find = find
 d.hands.cut = lambda: setattr(d.hands, 'shut', True)
 for f in ('web', 'play', 'start', 'message', 'close', 'lines', 'desktop', 'return_all'): setattr(j, f, note(f))
 j.slide = forbidden; j.chat = lambda who: (note('chat')(who), time.sleep(.6), 'Rohan 101')[2]
-j.settle = lambda *a: time.sleep(.3); j.DRY = False
+j.settle = lambda *a, **k: time.sleep(.3); j.DRY = False
 def draw(c): j.front.card = j.clock() if c['a'] == 'card' else 0 if c['a'] == 'clear' and c.get('what', 'all') in ('all', 'card') else j.front.card; shows.append((T(), c))
 j.draw = draw; j.log = lambda *a: logs.append((T(), a))
 from PIL import Image, ImageDraw, ImageFont

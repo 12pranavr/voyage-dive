@@ -111,7 +111,7 @@ click N               press the thing with this number (also: double N, right N,
 click "NAME"          press what is not on the list yet, because only the line before brings it up. It is waited for, and needs exactly this name (also: type "NAME" TEXT, double "NAME")
 tap X Y WORDS         press a spot in the picture, in its pixels, for things that are not on the list. WORDS say what is there
 drag X Y X2 Y2 WORDS  drag from one spot in the picture to another: cards and tools on a board, sliders, files. WORDS say what is dragged
-type N TEXT           write into field number N, no click needed before it (type - TEXT writes where the cursor is). \\n in the TEXT starts a new line
+type N TEXT           write into field number N, no click needed before it, or choose TEXT in the popup N (type - TEXT writes where the cursor is). \\n in the TEXT starts a new line
 key KEYS              such as key cmd t, key escape, key space
 menu File > Save      a command of the app in front, also deeper: menu Format > Font > Bold. An app they want closed: menu NAME > Quit NAME
 scroll down 12        also: scroll up 12, scroll down end, scroll up end
@@ -179,6 +179,7 @@ How you talk: like a warm, quick friend with a light sense of humour. Short and 
 # ORDERS is written for Voyage Advance 4. What version 5 can do besides: the place in ORDERS where that belongs, and how it reads there. {} is what stood there before.
 NEWER = [
     (r'^scroll down 12 .*$', """scroll down 12        also: scroll up 12, scroll down end, scroll up end, scroll left 12, scroll right 12. With a spot, such as scroll down 12 at X Y, only what lies there moves: a list, a chat, a panel, a timeline
+scroll down 12 x6     goes on up to six times and shows you a picture of every stop, all at once (also scroll down 12 at X Y x6). The quickest way to find something that is further down. Like look it is the last line. Then page 2 takes the window back to picture 2, and the lines after it count there
 with cmd click N      a click while a key is held down: cmd adds one more thing to what is selected, and opens a link in a new tab. with shift click N selects everything up to there. Also with cmd tap X Y WORDS, and with option drag X Y X2 Y2 WORDS, which drags a copy
 read                  gives you all the words of the window in front, also what is further down, and nothing moves. For a long page, mail, chat or document, whenever the answer may go on outside the picture. Like look it is the last line, and then you get them"""),
     (r'^Understanding them:$', """{}
@@ -327,7 +328,9 @@ class Mind:
             if not self.p or self.p.poll() is not None: self.start()
             if self.turns == 0 and self.past: words = 'Before this: ' + ' / '.join(self.past) + '\n\n' + words
             c = [{'type': 'text', 'text': words}]
-            if picture: c.insert(0, {'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/jpeg', 'data': base64.b64encode(light(picture)).decode()}})
+            image = lambda raw: {'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/jpeg', 'data': base64.b64encode(raw).decode()}}
+            if isinstance(picture, list): c[:0] = [x for k, raw in enumerate(picture, 1) for x in ({'type': 'text', 'text': f'Picture {k}:'}, image(raw))]     # several at once, already light
+            elif picture: c.insert(0, image(light(picture)))
             self.trouble, self.used = '', time.time(); self.turns += 1; self.serial += 1; self.open.append(self.serial)
             try: self.write({'type': 'user', 'message': {'role': 'user', 'content': c}})
             except (OSError, ValueError): self.start(); self.lines.clear(); self.open.append(self.serial); self.write({'type': 'user', 'message': {'role': 'user', 'content': c}})
