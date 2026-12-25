@@ -133,6 +133,7 @@ chat NAME             opens the WhatsApp chat with that name, wherever you are. 
 remember TEXT         keeps one short fact or habit of theirs for good. forget TEXT takes it out again
 sketch COLOUR X,Y X,Y X,Y   one stroke of a drawing by hand on top of the screen, round through these spots of the picture, so 3 to 9 are enough. sketch COLOUR circle X,Y R is a circle (R,R2 an oval), sketch COLOUR X,Y a dot. Colours: white, black, red, orange, yellow, green, blue, light blue, pink, purple, brown. thick or thin may follow the colour
 style text #8EC5FF    how your own sign, card and notes look, when they ask for that: background #RRGGBB, text #RRGGBB, size 20 (dark and 16 are usual), one or more in one line, style normal is as before. After it say one short line, so that they see it
+pace slow             how fast you work: slow, normal or fast. Only when they ask for it
 choose QUESTION | A | B | C     asks them, with buttons. Rarely needed
 doing TEXT            one short line on the screen that says what you do, five to twelve words, for example: doing Dark blue, a bigger headline, the sun to the right. Only for a task with several steps, once per task, right after your first action line, never before it. Only a drawing begins with it
 more                  their sentence has clearly broken off in the middle, such as "open the" or "send this to". You get the rest when they go on. Then it is your only line
