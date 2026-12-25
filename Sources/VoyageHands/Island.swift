@@ -33,6 +33,7 @@ struct Saying: Equatable {
         case .looking(let app): return Saying(emoji: "👀", title: "Jarvis is looking at \(app)")
         case .acting(let app): return Saying(emoji: "🖐️", title: "Jarvis is controlling \(app)", detail: h.detail, hint: "Esc stops")
         case .playing(let app): return Saying(emoji: "🎮", title: "Jarvis is playing in \(app)", hint: "Esc stops")
+        case .reacting(let app): return Saying(emoji: "⚡️", title: "Jarvis is clicking by itself in \(app)", hint: "Esc stops")
         case .stopped(let why): return Saying(emoji: "⏹️", title: "Stopped", detail: why)
         case .here: return Saying(emoji: "💬", title: h.note.isEmpty ? "Jarvis is here" : h.note)
         case .none: return h.note.isEmpty ? nil : Saying(emoji: "💬", title: h.note)

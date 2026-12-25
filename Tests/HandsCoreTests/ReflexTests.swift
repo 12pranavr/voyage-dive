@@ -161,26 +161,64 @@ private func square(_ n: Int) -> CGRect { CGRect(x: 10 + n % 16 * 24, y: 10 + n 
     #expect(r.quiet(now: 1.5) == .wait && r.see([square(2)], at: 1.4, now: 1.51) == .press(square(2)))
 }
 
-private final class World: @unchecked Sendable { var now = 5.0, shown = [square(3)], checks: [CGPoint] = [], presses: [CGPoint] = [], pictures = 0 }
+/// A screen that is not there. Its clock only goes on when somebody waits for a picture or for a look.
+private final class World: Ground, @unchecked Sendable {
+    var now = 5.0, pointer = CGPoint(x: 200, y: 200), shown = [square(3)], over: String?, checks: [CGPoint] = [], presses: [(p: CGPoint, at: Double)] = [], moves: [(p: CGPoint, at: Double)] = [], asked = 0.0, told = 0
+    /// What a picture shows, when it is not always the same. `says`: what the look finds, `takes`: how long it needs, `during`: what happens meanwhile.
+    var world: ((Double) -> [CGRect])?, says: String?, takes = 0.012, during: (() -> Void)?, may = true
+    func picture(_ wait: Double) async -> (found: [CGRect], at: Double)? { now += min(wait, 0.008); return (world?(now - 0.02) ?? shown, now - 0.02) }
+    func check(_ p: CGPoint) { checks.append(p); asked = now }
+    func verdict() async -> String? { now = max(now, asked + takes); during?(); return says }
+    func move(_ p: CGPoint) { pointer = p; moves.append((p, now)) }
+    func press(_ p: CGPoint) async -> Bool { if may { presses.append((p, now)) }; return may }
+    func told(_: Reflex) { told += 1 }
+}
+private func run(_ w: World, most: Int = 0, seconds: Double = 60) async -> String { var r = Reflex(start: w.now, seconds: seconds, most: most, asked: .zero); return await r.run(w) }
 
-@Test func nothingIsPressedWithoutTheCheckRightBefore() async {
-    // The check takes 12 ms. In the first case the thing goes away in that time, so nothing is pressed.
-    for leaves in [true, false] {
-        let w = World(); var r = Reflex(start: 5, seconds: 60, most: 1, asked: .zero)
-        let why = await r.run(clock: { w.now }, picture: { wait in w.now += wait ? 0.01 : 0; w.pictures += 1; return (w.shown, w.now) },
-                              check: { p in w.checks.append(p); w.now += 0.012; if leaves { w.shown = [] }; return nil }, press: { w.presses.append($0); return true }, told: { _ in })
-        #expect(why == (leaves ? "there was nothing to press for 5 seconds" : "that was all, 1 times") && w.presses.count == (leaves ? 0 : 1) && w.checks.count == 1)
+@Test func nothingIsPressedWithoutTheLookRightBefore() async {
+    // It goes away while macOS is asked: nothing is pressed.
+    let gone = World(); gone.during = { gone.shown = [] }
+    #expect(await run(gone) == "there was nothing to press for 5 seconds" && gone.presses.isEmpty && gone.checks.count == 1)
+    // The look says no: that ends it, and nothing was pressed.
+    let no = World(); no.says = "“Send” needs the owner's own yes"
+    #expect(await run(no) == no.says! && no.presses.isEmpty)
+    // The thing went on to another place meanwhile: that place is looked at too, and only a point that passed is pressed.
+    let on = World(); on.during = { on.shown = [square(9)] }
+    #expect(await run(on, most: 1) == "that was all, 1 times" && on.checks.count == 2 && on.presses.count == 1 && on.presses[0].p == on.checks[1] && square(9).contains(on.presses[0].p))
+    // The owner takes over between the look and the press, or on the way there.
+    let late = World(); late.may = false; late.during = { late.over = "the owner pressed Escape" }
+    #expect(await run(late) == "the owner pressed Escape" && late.presses.isEmpty && late.told == 0)
+    let early = World(); early.world = { t in if t > 5.02 { early.over = "the owner clicked" }; return [square(250)] }
+    #expect(await run(early) == "the owner clicked" && early.presses.isEmpty)
+}
+
+@Test func theHandGlidesAndFollows() async throws {
+    // About 90 ms for 470 points, in small steps that never jump.
+    let far = World(); far.pointer = CGPoint(x: 490, y: 20); far.shown = [square(0)]
+    _ = await run(far, most: 1)
+    let press = try #require(far.presses.first), way = far.moves.map(\.p.x), took = press.at - far.moves[0].at
+    #expect(way.count >= 8 && took > 0.08 && took < 0.12 && zip([490] + way, way).allSatisfy { $0 - $1 >= -0.01 && $0 - $1 < 130 }, "\(way.count) \(took) \(way)")
+    // Something that rolls 300 points a second is met where it is, not where it was: the pictures are 20 ms old. After a hit it goes on in the next lane.
+    let ball = World()
+    func lane(_ t: Double) -> CGRect { CGRect(x: 40 + (t - 5) * 300, y: 20 + Double(ball.presses.filter { $0.at < t }.count) * 50, width: 30, height: 30) }
+    ball.world = { t in [lane(t)] }
+    _ = await run(ball, most: 4)
+    #expect(ball.presses.count == 4 && ball.presses.allSatisfy { lane($0.at).contains($0.p) }, "\(ball.presses.map { ($0.p, lane($0.at)) })")
+    // The grid at a normal pace: the look and the way go side by side.
+    let grid = World(); grid.world = { t in [square(grid.presses.filter { $0.at < t - 0.012 }.count * 97 % 256)] }
+    _ = await run(grid, seconds: 60)
+    let hits = grid.presses.enumerated().filter { square($0.offset * 97 % 256).contains($0.element.p) }.count
+    #expect(hits == grid.presses.count && hits > 400, "\(hits) of \(grid.presses.count)")
+}
+
+@Test func whatTheReflexNeverPresses() {
+    func no(_ role: String, _ names: [String], _ bundle: String = "com.google.Chrome", drafting: Bool = false, _ place: Safety.Readers = .other) -> Bool { Reflex.refuses(role: role, names: names, bundle: bundle, drafting: drafting, place: place) != nil }
+    #expect(!no("AXGroup", ["the blue square", Safety.bare("the blue square"), ""]) && !no("", ["the red ball", "", "Board"]))
+    for name in ["Send", "Delete", "Pay now", "Allow", "Install", "Buy", "Sign in", "Post", "Invia", "Löschen"] {
+        #expect(no("button", ["the blue square", "", name]), "\(name)")                                          // macOS says so
+        #expect(no("AXGroup", ["the \(name) button", Safety.bare("the \(name) button"), ""]), "\(name)")        // Claude says so
     }
-    // A check that says no ends it, and nothing was pressed.
-    let w = World(); var r = Reflex(start: 5, seconds: 60, asked: .zero)
-    let why = await r.run(clock: { w.now }, picture: { _ in w.now += 0.01; return (w.shown, w.now) }, check: { _ in "“Send” needs the owner" }, press: { w.presses.append($0); return true }, told: { _ in })
-    #expect(why == "“Send” needs the owner" && w.presses.isEmpty)
-    // The thing moved on to another place while it was checked: that place is checked too.
-    let m = World(); var g = Reflex(start: 5, seconds: 60, most: 1, asked: .zero)
-    _ = await g.run(clock: { m.now }, picture: { _ in m.now += 0.01; return (m.shown, m.now) }, check: { p in m.checks.append(p); m.shown = [square(9)]; return nil }, press: { m.presses.append($0); return true }, told: { _ in })
-    #expect(m.checks.count == 2 && m.presses.count == 1 && square(9).contains(m.presses[0]))
-    // The owner took over between the check and the press.
-    let o = World(); var s = Reflex(start: 5, seconds: 60, asked: .zero), told = 0
-    _ = await s.run(clock: { o.now }, picture: { _ in o.now += 0.01; return (o.shown, o.now) }, check: { _ in nil }, press: { _ in false }, told: { _ in told += 1 })
-    #expect(told == 0 && s.presses == 0)
+    for role in ["password", "field", "textarea", "search"] { #expect(no(role, ["the blue square", "", ""])) }
+    // Words are waiting and nothing has a name: it could be the arrow that sends them. The same in a chat app.
+    #expect(no("AXGroup", ["", ""], drafting: true) && !no("AXGroup", ["", ""]) && no("AXGroup", [""], "net.whatsapp.WhatsApp"))
 }

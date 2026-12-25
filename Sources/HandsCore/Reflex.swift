@@ -78,29 +78,78 @@ public struct Reflex: Sendable {
     }
 }
 
+/// What the engine needs from outside: the pictures, the look before a press, and the hand. The app gives it the real screen, a test a made-up one.
+public protocol Ground {
+    var now: Double { get }
+    var pointer: CGPoint { get }
+    /// The newest picture that was not looked at yet. Nil when none comes in so many seconds.
+    func picture(_ wait: Double) async -> (found: [CGRect], at: Double)?
+    /// Starts to look at what is there, while the hand is still on its way.
+    func check(_ p: CGPoint)
+    /// Waits for that look. It says why the place must not be pressed, or nil.
+    func verdict() async -> String?
+    func move(_ p: CGPoint)
+    /// False when nothing may be pressed any more.
+    func press(_ p: CGPoint) async -> Bool
+    /// Why it has to end now, for example because the owner took over.
+    var over: String? { get }
+    func told(_ r: Reflex)
+}
+
 extension Reflex {
-    /// Goes on until something ends it, and gives back what that was. `picture` gives the newest one that was not looked at yet, or nil when none comes in a moment; with `false` it does not wait.
-    /// `check` says why a place must not be pressed. Nothing is pressed that did not pass it right before, and the newest picture has to show the thing still there.
-    public mutating func run(clock: () -> Double, picture: (Bool) async -> (found: [CGRect], at: Double)?, check: (CGPoint) async -> String?, press: (CGPoint) async -> Bool, told: (Reflex) -> Void) async -> String {
-        var passed: (rect: CGRect, at: Double)?, wait = true
-        while !Task.isCancelled {
-            let new = await picture(wait), move = new.map { see($0.found, at: $0.at, now: clock()) } ?? quiet(now: clock())
-            wait = true
-            switch move {
-            case .wait: passed = nil
-            case .end(let why): return why
-            case .press(let r):
-                let p = CGPoint(x: r.midX, y: r.midY)
-                if let ok = passed, ok.rect.contains(p), clock() - ok.at < 0.06 {
-                    passed = nil
-                    guard await press(p) else { return "" }
-                    pressed(r, now: clock()); told(self)
-                } else {
-                    if let why = await check(p) { return why }
-                    passed = (r, clock()); wait = false
-                }
-            }
+    /// The way of the hand to a thing: 20 ms for 70 points, 40 for 140 and 90 for 470, quick in the middle and always towards where the thing is now.
+    struct Trip {
+        var rect: CGRect
+        let from: CGPoint, start, time: Double
+        init(from: CGPoint, to r: CGRect, at: Double) { let d = hypot(r.midX - from.x, r.midY - from.y); self.from = from; rect = r; start = at; time = d < 3 ? 0 : min(0.12, 0.09 * pow(d / 470, 0.75)) }
+        func at(_ now: Double) -> CGPoint {
+            let t = time > 0 ? max(0, min(1, (now - start) / time)) : 1, part = t * t * (3 - 2 * t)
+            return CGPoint(x: from.x + (rect.midX - from.x) * part, y: from.y + (rect.midY - from.y) * part)
         }
-        return ""
+    }
+
+    /// Goes on until something ends it, and gives back what that was. Nothing is pressed that did not pass the check on just that point,
+    /// and right before the press the newest picture has to show the thing still under it.
+    public mutating func run(_ g: some Ground) async -> String {
+        var trip: Trip?, looked: CGPoint?, passed: (p: CGPoint, at: Double)?, wait = 0.04
+        while !Task.isCancelled {
+            let new = await g.picture(wait), now = g.now, move = new.map { see($0.found, at: $0.at, now: now) } ?? quiet(now: now)
+            if let why = g.over { return why }
+            wait = 0.04
+            guard case .press(let r) = move else {
+                if case .end(let why) = move { return why }
+                trip = nil; looked = nil; passed = nil; continue
+            }
+            if let ok = passed, r.contains(ok.p), now - ok.at < 0.05 {
+                guard await g.press(ok.p) else { return g.over ?? "" }
+                pressed(r, now: g.now); g.told(self)
+                trip = nil; passed = nil; continue
+            }
+            passed = nil
+            if trip.map({ !Self.same($0.rect, r) }) ?? true { trip = Trip(from: g.pointer, to: r, at: now); looked = nil }
+            trip!.rect = r
+            let left = trip!.start + trip!.time - now, step = max(0.003, trip!.time / 9)
+            // The look takes some milliseconds, so it starts on the way. A thing that went on from there is looked at again where it is now.
+            if left < 0.03, looked.map({ !r.insetBy(dx: r.width * 0.2, dy: r.height * 0.2).contains($0) }) ?? true { looked = CGPoint(x: r.midX, y: r.midY); g.check(looked!) }
+            if left > 0 { g.move(trip!.at(now + step)); wait = min(step, left); continue }
+            g.move(looked!)
+            if let why = await g.verdict() { return why }
+            passed = (looked!, g.now); looked = nil; wait = 0
+        }
+        return g.over ?? ""
+    }
+
+    /// Why a thing must not be pressed by the reflex, or nil. It never asks, so whatever would need a question is left alone, and so is everything that takes words.
+    /// `names` are all it goes by: what Claude called it and what macOS says. Without any, it could be the arrow that sends what was written.
+    public static func refuses(role: String, names: [String], bundle: String, drafting: Bool, place: Safety.Readers) -> String? {
+        if role == "password" { return "that is a password field" }
+        if ["field", "textarea", "search"].contains(role) { return "that is a text field" }
+        for (i, name) in (names.contains { !$0.isEmpty } ? names.filter { !$0.isEmpty } : [""]).enumerated() {
+            let t = Target(role: i == 0 && !role.isEmpty ? role : "button", label: name)
+            func passes(_ drafting: Bool, _ place: Safety.Readers) -> Bool { Safety.check(.click(1), target: t, focus: nil, bundle: bundle, drafting: drafting, place: place) == .allow }
+            if passes(true, .other) || passes(true, place) || (!drafting && passes(false, place)) { continue }
+            return name.isEmpty ? "words are waiting there, and nothing says whether a click would send them" : "“\(String(name.prefix(40)))” needs the owner's own yes"
+        }
+        return nil
     }
 }

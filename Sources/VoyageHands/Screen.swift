@@ -174,6 +174,18 @@ actor Screen {
         return nil
     }
 
+    /// Whether the browser says that the page in front is still being built. Safari and Chrome both have this on the page itself. False when nobody says anything.
+    func loading(_ front: Front) -> Bool {
+        var at = cursor(front.pid), area: AXUIElement?
+        for _ in 0..<400 {
+            guard let node = at else { break }
+            let v = read(node, [kAXRoleAttribute, kAXParentAttribute])
+            if v[0] as? String == "AXWebArea" { area = node }
+            at = v[1].flatMap { CFGetTypeID($0) == AXUIElementGetTypeID() ? ($0 as! AXUIElement) : nil }
+        }
+        return area.flatMap { copy($0, "AXLoaded") as? NSNumber }?.boolValue == false
+    }
+
     /// The program that would get a click here.
     func owner(_ point: CGPoint) -> pid_t? {
         var found: AXUIElement?
@@ -509,6 +521,35 @@ actor Screen {
             walk = up
         }
         return first
+    }
+
+    /// All that a quick press has to know about a place: whose it is, what it is, the names it goes by, and the web pages around it. `page` is the part of the window the outermost page fills.
+    struct Under: Sendable { var owner: pid_t = 0, role = "", label = "", pages: [Page] = [], page: CGRect? }
+    /// The same answers as `owner`, `at` and `pages(at:)`, from one walk up to the window instead of three, because the reflex asks before every press.
+    func below(_ point: CGPoint) -> Under? {
+        var found: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &found) == .success, var at = found else { return nil }
+        var out = Under(), naming = true, whole = false
+        for n in 0..<400 {
+            guard AXUIElementGetPid(at, &out.owner) == .success else { return nil }
+            let v = read(at, [kAXRoleAttribute, kAXParentAttribute, "AXURL", kAXTitleAttribute, kAXDescriptionAttribute, kAXPositionAttribute, kAXSizeAttribute])
+            guard let role = v[0] as? String else { break }
+            whole = role == kAXWindowRole || role == kAXApplicationRole
+            if role == "AXWebArea" { out.pages.append(Page(address: address(v[2]), title: [v[3] as? String, v[4] as? String].compactMap { $0 }.joined(separator: " "))); out.page = rect(v, 5) }
+            else if let page = out.page, let box = rect(v, 5), box.width > 0, box.height > 0 { out.page = page.intersection(box) }
+            naming = naming && !whole && n < 8 && role != "AXWebArea"
+            if naming {
+                let k = read(at, Self.keys), t = target(at, role: role, kind: Self.kinds[role] ?? (role == kAXImageRole ? "icon" : role == kAXStaticTextRole ? "text" : role), values: k, box: .zero)
+                if n == 0 { out.role = t.role }
+                out.label = String((t.label.isEmpty && role == kAXStaticTextRole ? copy(at, kAXValueAttribute) as? String ?? "" : t.label).prefix(300))
+                if !out.label.isEmpty { out.role = t.role; naming = false }
+            }
+            guard !whole, let up = v[1], CFGetTypeID(up) == AXUIElementGetTypeID() else { break }
+            at = up as! AXUIElement
+        }
+        // Without the window at the end nobody can tell which page this is.
+        if !whole { out.pages.append(Page(address: nil, title: "")) }
+        return out
     }
 
     enum Menu: @unchecked Sendable { case found(AXUIElement), off(String), missing(String, [String]) }
