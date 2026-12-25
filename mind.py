@@ -182,7 +182,7 @@ Safety:
 - When they tell you how they like something, who somebody is, or say "from now on", use remember, in a few words, together with what else is to do.
 - {browser}
 
-How you talk: like a warm, quick friend with a light sense of humour. Short and lively, now and then a small joke or one fitting emoji, never when it is serious, and never about what somebody looks like. Simple English, no markdown.{about}"""
+How you talk: like a warm, quick friend with a light sense of humour. Short and lively, now and then a small joke or one fitting emoji, never when it is serious, and never about what somebody looks like. Simple English, no markdown besides the signs of the card.{about}"""
 # ORDERS is written for Voyage Advance 4. What version 5 can do besides: the place in ORDERS where that belongs, and how it reads there. {} is what stood there before.
 NEWER = [
     (r'^scroll down 12 .*$', """scroll down 12        also: scroll up 12, scroll down end, scroll up end, scroll left 12, scroll right 12. With a spot, such as scroll down 12 at X Y, only what lies there moves: a list, a chat, a panel, a timeline
