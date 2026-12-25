@@ -218,18 +218,18 @@ final class TalkKey: @unchecked Sendable {
     func off() { if let key { UnregisterEventHotKey(key) }; key = nil }
 }
 
-/// The button of Jarvis in the menu bar, beside the Wi-Fi symbol: a plain J while it sleeps, a white one on orange while it is awake. One click wakes it, one click closes it.
+/// The button of Jarvis in the menu bar, as near to the Wi-Fi symbol as macOS lets an app go: a plain J while it sleeps, a white one on orange while it is awake. One click wakes it, one click closes it.
 @MainActor final class Mark: NSObject {
     var pressed: () -> Void = {}
     private var item: NSStatusItem?, awake: Bool?
-    private let name = "Jarvis", place = "NSStatusItem Preferred Position Jarvis"
+    private let place = "NSStatusItem Preferred Position Item-0"     // the name that macOS gives the first sign of an app. It reads this place at the moment the sign is made, so the sign gets no name of its own afterwards
 
     func show(awake now: Bool) {
         if item == nil {
-            // macOS notes for each sign how far its middle is from the right edge of the screen, and puts them in that order. The first time this one asks for the place left of Wi-Fi. Where its owner drags it later, with the command key, it stays.
-            let d = UserDefaults.standard, wifi = CFPreferencesCopyAppValue("NSStatusItem Preferred Position WiFi" as CFString, "com.apple.controlcenter" as CFString) as? Double
-            if d.object(forKey: place) == nil { d.set((wifi ?? 197) + 15, forKey: place) }
-            let i = NSStatusBar.system.statusItem(withLength: 26); i.autosaveName = name
+            // macOS notes for each sign how far it is from the right edge of the screen, and puts them in that order, but its own (battery, Control Centre, Wi-Fi) always stand right of those of other apps. So the smallest number is the place directly left of them. It is only asked for the first time: where its owner drags it later, with the command key, it stays.
+            let d = UserDefaults.standard
+            if d.object(forKey: place) == nil { d.set(1, forKey: place) }
+            let i = NSStatusBar.system.statusItem(withLength: 26)
             i.button?.target = self; i.button?.action = #selector(press); i.button?.sendAction(on: [.leftMouseUp, .rightMouseUp]); item = i
         }
         guard awake != now else { return }

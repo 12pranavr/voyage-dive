@@ -1497,7 +1497,7 @@ def pill(state, text='', small='', dot=False):
     if shown == (state, text, small, dot): return
     shown = (state, text, small, dot); draw(sign(shown))
 def button(awake):
-    """The J in the menu bar, beside the Wi-Fi symbol. Says whether its owner can see it right now."""
+    """The J in the menu bar, near the Wi-Fi symbol. Says whether its owner can see it right now."""
     try: front.ask(op='page', cmds=[{'a': 'button', 'awake': awake}], wait=1); return front.ask(op='hello', wait=1).get('seen') is True
     except (d.Stop, OSError, ValueError): return False
 
@@ -2965,7 +2965,7 @@ class Jarvis:
     def mark(self): return {'a': 'button', 'awake': not (self.off or self.away)}     # the J in the menu bar: orange while it is awake, plain while it sleeps
 
     def leave_j(self):
-        """Asleep only its J is left, beside the Wi-Fi symbol, where its owner wants it. A window that fills the whole screen hides the menu bar, and then a small J stands left of the notch, because without any of them nobody could wake Jarvis."""
+        """Asleep only its J is left, near the Wi-Fi symbol, where its owner wants it. A window that fills the whole screen hides the menu bar, and then a small J stands left of the notch, because without any of them nobody could wake Jarvis."""
         if clock() - self.j_at > 1.5: self.j_at = clock(); pill('gone') if button(False) else pill('off', 'J', dot=True)
 
     def rim(self): return {'a': 'edge', 'on': not (self.off or self.away or Sight.off or self.taste.get('edge') == 'off')}
