@@ -62,7 +62,7 @@ class World:
         """The program itself stood still: nothing is heard, shown or stopped in that time."""
         where = [f.name for f in traceback.extract_stack() if f.filename.endswith(('jarvis.py', '/dive', 'mind.py')) and f.name not in ('live', 'turn', '<lambda>')]
         if self.J and where: self.stalls[' > '.join(where)] += t; self.note('stands', f'{t:.1f} s in {" > ".join(where)}'); self.stood.append((self.now, t, ' > '.join(where)))
-    J, stood, jumped, garbled, hung = None, collections.deque(maxlen=50), 0, -9, -99
+    J, stood, jumped, garbled, hung, heavy = None, collections.deque(maxlen=50), 0, -9, -99, (0, 0)
 
     def slip(self):
         if not self.over and self.rng.random() < self.slips: self.block(self.now + self.rng.choice((0, .001, .004, .02, .08)))
@@ -496,11 +496,12 @@ def meaning(word):
 
 class Brain(Process):
     """The small model of macOS. Here words that are alike are close, and nothing more."""
-    def __init__(self, w): super().__init__(w); w.brain = self; self.out({'answers': True})
+    def __init__(self, w): super().__init__(w); w.brain = self; self.ready = 0; self.out({'answers': True})
     def took(self, m):
         if self.hung > self.w.now: return
         if 'near' in m:
-            v = [[round(float(x), 3) for x in sum((meaning(t) for t in re.findall(r"[a-z']+", s.lower())), np.zeros(48))] for s in m['near']]; self.w.at(.004, self.out, {'id': m['id'], 'near': [[a, a] for a in v]})
+            v = [[round(float(x), 3) for x in sum((meaning(t) for t in re.findall(r"[a-z']+", s.lower())), np.zeros(48))] for s in m['near']]; now = self.w.now
+            self.ready = max(now, self.ready) + (self.w.heavy[1] * self.w.rng.uniform(.5, 1.6) if self.w.heavy[0] > now else .004); self.w.at(self.ready - now, self.out, {'id': m['id'], 'near': [[a, a] for a in v]})     # one after the other
         elif 'ask' in m:
             for k in range(1, 5): self.w.at(.3 * k, self.out, {'id': m['id'], 'text': 'This is a page about cars.'[:7 * k], 'end': k == 4})
     def flush(self):
@@ -786,7 +787,8 @@ class Life:
         elif x < .5: w.lost = w.now + r.choice((20, 200)); w.claude and w.claude.kill(); self.wish()
         elif x < .55: w.signed = False; w.claude and w.claude.kill(); w.at(r.choice((40, 400)), lambda: setattr(w, 'signed', True)); self.wish()
         elif x < .7: w.claude and w.claude.kill()
-        elif x < .85: w.brain.kill(); w.note('trouble', 'the small model died')
+        elif x < .8: w.brain.kill(); w.note('trouble', 'the small model died')
+        elif x < .92: w.heavy = w.now + r.choice((30, 300, 3000)), r.choice((.2, .6, 1.2, 2.5)); w.note('trouble', f'the Mac renders, so the small model takes {w.heavy[1]} s'); self.wish()
         else: w.brain.hung = w.now + r.choice((2, 20, 200)); w.note('trouble', 'the small model hangs')
         self.pause(0, 4)
     def disk(self): self.w.full = self.w.now + self.rng.choice((5, 60)); self.w.note('trouble', 'the disk is full'); self.plain()
