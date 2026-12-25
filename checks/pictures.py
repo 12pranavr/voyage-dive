@@ -156,4 +156,18 @@ def notebook(file, text=(), title=''):
     p = Page(file); p.g.rectangle((0, 0, 330, 900), fill=(246, 245, 243)); [(p.put(24, 90 + k * 64, t, 17, INK, 'row', r=[0, 80 + k * 64, 330, 60]), p.put(24, 114 + k * 64, s, 14, GREY)) for k, (t, s) in enumerate(((('New Note', 'No additional text'),) if title else ()) + (('Shot list', 'Oven at five, hands, flour'), ('Shopping', 'Tape, batteries, gels'), ('Ideas', 'A film without words')))]
     p.box(1340, 14, 40, 34, role='button', name='New Note', t='+', size=24); p.rows.append(['textarea', 'Note body', [340, 60, 1060, 840]]); p.text(370, 80, text or ([] if title else ['Shot list', '', 'Oven at five in the morning', 'Hands and flour, very close', 'The street wakes up']), 19); p.save()
 notebook('notes.jpg'); notebook('note.jpg', title='new')
+# Windows that come up in the middle of a task: a reply, a new mail, the export and its progress, the speed of a clip, a name for a file and for a folder.
+mailbox('replying.jpg', SIDE, mail=('Bangalore shoot, new dates', 'Rahul Menon', 'Hi, can we move the Bangalore shoot to the 6th?', 'We would need you there for five days, the fee stays as agreed.', 'Let me know soon, I have to book the crew.', 'Rahul'), answers=True)
+def window(file, base, title, fields=(), picks=(), rows=(), buttons=(), at=(410, 240, 580), ink=INK, back=(246, 246, 248), low=(255, 255, 255)):
+    p = Page(file); p.im.paste(Image.open(O + '/' + base)); x, y, w = at; h = 116 + sum(t + 16 for *_, t in fields) + 48 * bool(picks) + 30 * len(rows); p.box(x, y, w, h, back, (130, 130, 136), 12); p.words.clear(); p.put(x + 24, y + 18, title, 18, ink); y += 62
+    for name, value, tall in fields: p.put(x + 24, y + 8, name, 15, ink); p.box(x + 190, y, w - 214, tall, low, (150, 150, 156), 6, 'textarea' if tall > 60 else 'field', name, value, ink, 15); y += tall + 16
+    for k, t in enumerate(picks): p.box(x + 24 + k * (w - 40) // len(picks), y, (w - 40) // len(picks) - 8, 34, back, (150, 150, 156), 6, 'radio', t=t, ink=ink, size=13)
+    y += 48 * bool(picks); [p.put(x + 24, y + k * 30, t, 15, ink) for k, t in enumerate(rows)]; y += 30 * len(rows)
+    for k, t in enumerate(reversed(buttons)): p.box(x + w - 124 - k * 116, y + 8, 104, 34, back, (150, 150, 156), 7, 'button', t=t, ink=ink, size=15)
+    p.save()
+night = dict(ink=(225, 225, 230), back=(44, 44, 50), low=(28, 28, 32))
+window('compose.jpg', 'mail.jpg', 'New Message', [('To recipients', '', 36), ('Subject', '', 36), ('Message Body', '', 210)], buttons=('Discard draft', 'Attach files', 'Send'), at=(780, 360, 600))
+window('quick.jpg', 'resolve.jpg', 'Quick Export', picks=('H.264 Master', 'H.265 Master', 'ProRes', 'YouTube', 'Vimeo'), rows=('Porsche promo, 3840 x 2160, 24 fps',), buttons=('Cancel', 'Export'), **night); window('exporting.jpg', 'resolve.jpg', 'Rendering in progress', rows=('Porsche promo.mp4 for YouTube', '6 %, about 1:40 left'), buttons=('Stop Render',), **night)
+window('clipspeed.jpg', 'resolve.jpg', 'Change Clip Speed', [('Speed', '100.00 %', 36), ('Frames per second', '24.000', 36)], rows=('Ripple Timeline: off', 'Reverse Speed: off'), buttons=('Cancel', 'Change'), **night)
+window('save.jpg', 'poster.jpg', 'Export as PDF', [('Save As:', 'Bakery_poster_v3_final', 34), ('Tags:', '', 34)], rows=('Where: Downloads',), buttons=('Cancel', 'Save')); window('named.jpg', 'notes.jpg', 'New Folder', [('Name:', 'New Folder', 34)], rows=('Make into Smart Folder: off',), buttons=('Cancel', 'OK'))
 json.dump(WORDS, open(O + '/words.json', 'w')); json.dump(THINGS, open(O + '/things.json', 'w'))

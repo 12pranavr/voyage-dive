@@ -15,19 +15,30 @@ def scenes_after(name, a):
     for find, to in now.get('then', {}).items():     # "typed:" counts only after something was written on this page
         typed, find = find.startswith('typed:'), find.replace('typed:', '')
         if re.search(find, text, re.I) and (not typed or any(re.match(r'(?:use|act) type|lines', x) for _, x in did[now['since']:])): show(to); return
+    if now.get('clip') and re.search(PUT, text):     # what was put in stands there, as on any page
+        x, y, w, h = next((i['rect'] for i in now['items'] if i['role'] == 'textarea'), [500, 700, 500, 100]); now['chips'] = now.get('chips', 0) + 1
+        J.eyes.now['items'] = now['items'] = now['items'] + [{'n': 80 + now['chips'], 'role': 'link', 'label': now['clip'] + ' (3 MB), attached', 'rect': [x + 12, y + h - 40 * now['chips'], min(440, w - 24), 32]}]
 def forbidden(*a, **k): raise RuntimeError('THE TEST TOUCHED THE REAL SCREEN')
 d.stage.ask = d.hands.connect = forbidden
 def look_only(**q):     # only a picture of a part is allowed, and it shows the made-up page
     if q.get('op') != 'see' or not (q.get('area') or q.get('window')): forbidden()
     if q.get('scale') != .25: did.append((T(), 'picture of ' + (' '.join(str(round(a)) for a in q['area']) if q.get('area') else 'the window')))     # the small one only shows whether something still moves
     return {'file': now['file'] or O + '/page.jpg'}
-d.hands.ask = look_only; j.PICTURES = os.environ['JARVIS_KEPT']; j.clipboard = lambda kind, *p: did.append((T(), 'clipboard ' + kind + ' ' + ' '.join(map(os.path.basename, p)))); j.locked = lambda: False; d.scan = lambda *a, **k: J.eyes.now
+d.hands.ask = look_only; j.PICTURES = os.environ['JARVIS_KEPT']; j.clipboard = lambda kind, *p: (now.update(clip=' '.join(map(os.path.basename, p))), did.append((T(), 'clipboard ' + kind + ' ' + ' '.join(map(os.path.basename, p))))); j.locked = lambda: False; d.scan = lambda *a, **k: J.eyes.now
 FILES = [('MoonCar_full_v4_FINAL.mp4', 'video', 195e6, .1), ('MoonCar_full_v4.mp4', 'video', 195e6, .1), ('Moonsday_Porsche_footage', 'folder', 0, 1), ('invoice_dec.pdf', 'document', 2e5, 3), ('JeepSeaWall_7s_v2.mp4', 'video', 13e6, 1), ('JeepSeaWall_7s_v1.mp4', 'video', 12e6, 9), ('Bakery_poster_v3_final.png', 'photo', 3e6, .3), ('Bakery_poster_v1.png', 'photo', 3e6, 6), ('Bakery teaser v2.mp4', 'video', 88e6, .2), ('Bakery teaser v1.mp4', 'video', 86e6, 5)]
 def files(words, most=12):
     w, kind = (j.aims(words) or ((), ''))[:2]; r = [(sum(x in j.key(n) for x in w if len(x) > 2), kind == k, -a, {'path': '/Users/me/Downloads/' + n, 'name': n, 'kind': k, 'size': b, 'age': a}) for n, k, b, a in FILES]; return [f for h, _, _, f in sorted(r, key=lambda x: x[:3], reverse=True) if h][:most]
 j.files = files
 d.hands.connect = forbidden; d.act = note('act'); d.use = lambda verb, t, extra='', grace=0: note('use')(verb, t, extra); d.run = note('run'); d.page = lambda *c: [(notes.append(x['text']), marks.append(T())) for x in c if x['a'] == 'note']; d.replace = lambda **k: None; d.folder = lambda n: n.lower() in d.FOLDERS and note('folder')(n) is None
-d.find = lambda name, **k: {'label': name, 'n': 1, 'rect': [0, 0, 9, 9], 'role': 'button'}
+def find(name, typing=False, wait=3000):
+    """The way the hands look for a name: a control of that name, then one that begins with it, then words. It has to be clear, and what does not come costs the whole time."""
+    k = j.key(name); fields = [i for i in now['items'] if i['role'] in ('field', 'textarea')]; words = [i for i in now['items'] if i['role'] == 'text'] + [{'n': None, 'role': 'picture', 'label': t['text'], 'rect': t['rect']} for t in now.get('texts', [])]
+    for pool, fits in ((None, str.__eq__), (None, str.startswith), (words, str.__eq__)):
+        hits = [i for i in pool or (fields if typing else [i for i in now['items'] if i['role'] != 'text']) if fits(j.key(i['label']), k)]
+        if len(hits) > 1 and not pool: raise d.Trouble('FAILED', f'more than one control is named "{name}", so use its number')
+        if hits and not (pool and typing): return hits[0]
+    time.sleep(wait / 1000); raise d.Trouble('FAILED', f'nothing named "{name}" is on screen')
+d.find = find
 d.hands.cut = lambda: setattr(d.hands, 'shut', True)
 for f in ('web', 'play', 'start', 'message', 'close', 'lines'): setattr(j, f, note(f))
 j.settle = lambda *a: time.sleep(.3); j.DRY = False
@@ -67,7 +78,7 @@ S.update({'cheap': {'name': 'Google Chrome', 'title': 'Cheap interview lighting 
      'resolve': {'name': 'DaVinci Resolve', 'title': 'Porsche promo', 'url': '', 'file': O + '/resolve.jpg', 'texts': seen('resolve.jpg'), 'then': {'"Import" "Media': 'import', '"Color"': 'color', '"Change Clip Speed': 'speed', '"Quick Export': 'export', 'tap .*"Color': 'color'}, 'items': RESOLVE},
      'footage': {'name': 'DaVinci Resolve', 'title': 'Porsche promo', 'url': '', 'file': O + '/footage.jpg', 'texts': seen('footage.jpg'), 'items': RESOLVE},
      'warm': {'name': 'DaVinci Resolve', 'title': 'Porsche promo', 'url': '', 'file': O + '/warm.jpg', 'texts': seen('warm.jpg'), 'items': RESOLVE},
-     'color': {'name': 'DaVinci Resolve', 'title': 'Porsche promo', 'url': '', 'file': O + '/color.jpg', 'texts': seen('color.jpg'), 'then': {'swipe .*(?:Temp|Gain|Offset|warm|orange)|type': 'warm'}, 'items': RESOLVE},
+     'color': {'name': 'DaVinci Resolve', 'title': 'Porsche promo', 'url': '', 'file': O + '/color.jpg', 'texts': seen('color.jpg'), 'then': {'swipe .*(?:Temp|Gain|Offset|warm|orange)|type|lines': 'warm'}, 'items': RESOLVE},
      'import': {'name': 'DaVinci Resolve', 'title': 'Import Media', 'url': '', 'file': None, 'then': {'use click “Open”': 'footage'}, 'items': items([('row', 'Recents', 100, 120), ('row', 'Downloads', 100, 150), ('row', 'Desktop', 100, 180), ('row', 'Documents', 100, 210), ('button', 'Cancel', 1100, 800), ('button', 'Open', 1220, 800)])},
      'speed': {'name': 'DaVinci Resolve', 'title': 'Change Clip Speed', 'url': '', 'file': None, 'then': {'use click “Change”': 'resolve'}, 'items': items([('field', 'Speed 100.00 %', 700, 380), ('field', 'Frames per second 24.000', 700, 420), ('checkbox', 'Ripple Timeline', 600, 460), ('checkbox', 'Reverse Speed', 600, 490), ('button', 'Cancel', 700, 560), ('button', 'Change', 820, 560)])},
      'export': {'name': 'DaVinci Resolve', 'title': 'Quick Export', 'url': '', 'file': None, 'then': {'use click “Export”': 'resolve'}, 'items': items([('radio', 'H.264 Master', 500, 360), ('radio', 'H.265 Master', 600, 360), ('radio', 'ProRes', 700, 360), ('radio', 'YouTube', 800, 360), ('button', 'Cancel', 700, 560), ('button', 'Export', 820, 560)])}})
@@ -77,7 +88,7 @@ S.update({'attached': {**S['compose'], 'then': {'use click “Send”': 'mailed'
      'chatfile': {**S['chat'], 'then': {'use click “Send”|key return': 'chatsent'}, 'items': S['chat']['items'] + [{'n': 90, 'role': 'text', 'label': 'MoonCar_full_v4_FINAL.mp4, 195 MB, preview', 'rect': [600, 500, 260, 90]}, {'n': 91, 'role': 'button', 'label': 'Send', 'rect': [1330, 840, 40, 40]}]},
      'chatsent': {**S['chat'], 'then': {}, 'items': S['chat']['items'] + [{'n': 92, 'role': 'text', 'label': 'You: MoonCar_full_v4_FINAL.mp4, 195 MB, sent, 10:12 AM', 'rect': [1000, 480, 300, 60]}]}})
 # Pages that were drawn together with the list of what is in them (things.json). Their words can be read as well, as on any page.
-THINGS = json.load(open(O + '/things.json')); TOPS = {'Google Chrome': 'Chrome File Edit View History Bookmarks Profiles Tab Window Help', 'Finder': 'Finder File Edit View Go Window Help', 'Notes': 'Notes File Edit Format View Window Help', 'WhatsApp': 'WhatsApp File Edit View Chat Window Help', 'Preview': 'Preview File Edit View Go Tools Window Help'}
+THINGS = json.load(open(O + '/things.json')); TOPS = {'Google Chrome': 'Chrome File Edit View History Bookmarks Profiles Tab Window Help', 'Finder': 'Finder File Edit View Go Window Help', 'Notes': 'Notes File Edit Format View Window Help', 'WhatsApp': 'WhatsApp File Edit View Chat Window Help', 'Preview': 'Preview File Edit View Go Tools Window Help', 'DaVinci Resolve': 'File Edit Trim Timeline Clip Mark View Playback Fusion Color Fairlight Workspace'}
 def page(file, name, title, url='', then=None, **k):
     names = [l for _, l, _ in THINGS[file]]; rows = [('menu', t, [60 + 70 * n, 0, 60, 20]) for n, t in enumerate(TOPS[name].split())] + THINGS[file] + [('text', t, r) for t, r in WORDS[file] if len(t) > 1 and not any(t in l for l in names)]
     return {'name': name, 'title': title, 'url': url, 'file': O + '/' + file, 'then': then or {}, 'items': [{'n': n, 'role': r, 'label': l, 'rect': q} for n, (r, l, q) in enumerate(rows, 1)], **k}
@@ -91,26 +102,30 @@ S.update({'two': {**S['youtube'], 'then': INTO, 'open': ONE}, 'wa': page('chat.j
      'draft': page('draft.jpg', C, 'Feed | LinkedIn', 'https://www.linkedin.com/feed/', {'use click “Post”': 'posted'}, cursor='Text editor for creating content', holds=100), 'ad': page('ad.jpg', C, 'Grading night scenes in one node - YouTube', 'https://www.youtube.com/watch?v=g', {'use click “Skip”': 'graded'}), 'graded': page('graded.jpg', C, 'Grading night scenes in one node - YouTube', 'https://www.youtube.com/watch?v=g'),
      'cookies': page('cookies.jpg', C, 'Small crews win the winter - Film Week', 'https://www.filmweek.example.com/winter', {'use click “(?:Accept|Reject|Manage)|key escape': 'week'}), 'week': page('news.jpg', C, 'Small crews win the winter - Film Week', 'https://www.filmweek.example.com/winter'), 'poster': page('poster.jpg', 'Preview', 'Bakery_poster_v3_final.png', texts=seen('poster.jpg')),
      'reels': page('reels.jpg', 'Finder', 'Bakery film', then={**INTO, 'Move to Trash|key cmd (?:delete|backspace)': 'reels2'}, open=['1 Finder "Bakery film" at 0,33 size 1512x870', '2 WhatsApp at 180,70 size 1100x760', '3 Google Chrome "YouTube" at 0,33 size 1512x870'], hand=POINT['Bakery teaser v2.mp4']), 'notes': page('notes.jpg', 'Notes', 'Notes', then={'New Note|key cmd n': 'note'}), 'note': page('note.jpg', 'Notes', 'Notes', cursor='Note body'),
-     'dull': {**S['color'], 'then': {'swipe|type': 'punch'}}, 'punch': {**S['color'], 'file': O + '/punch.jpg', 'texts': seen('punch.jpg'), 'then': {}}, 'shorter': {**S['resolve'], 'file': O + '/shorter.jpg', 'texts': seen('shorter.jpg'), 'then': {}}, 'trimmed': {**S['resolve'], 'file': O + '/trimmed.jpg', 'texts': seen('trimmed.jpg'), 'then': {}}})
+     'dull': {**S['color'], 'then': {'swipe|type|lines': 'punch'}}, 'punch': {**S['color'], 'file': O + '/punch.jpg', 'texts': seen('punch.jpg'), 'then': {}}, 'shorter': {**S['resolve'], 'file': O + '/shorter.jpg', 'texts': seen('shorter.jpg'), 'then': {}}, 'trimmed': {**S['resolve'], 'file': O + '/trimmed.jpg', 'texts': seen('trimmed.jpg'), 'then': {}}})
 S.update({'wasent': after_it('wa', 'You: the message you just wrote, sent, 9:41 PM'), 'rohansent': after_it('rohan', 'You: the file and the text you just put in, sent, 9:41 PM'), 'posted': after_it('draft', 'Post successful. View post', without='o'), 'reels2': after_it('reels', without='teaser v1'), 'lights': after_it('drafts', 'New Message, To Vikram, Subject Lights for the bakery', 'Hi Vikram, can we get the two big panels from', without='Draft,')})
-S['resolve']['then'].update({**INTO, '"Ripple Delete"': 'shorter', '"Trim" "(?:Ripple|Trim End|Resize)|Cut Tail': 'trimmed'}); S['youtube']['then']['start .*Notes'] = 'notes'; S['lit']['then'] = {r'key cmd (?:\[|left)|"Back"|web .*results': 'results'}
+S.update({'board1': {**S['board'], 'then': {}, 'cards': True}, 'replying': page('replying.jpg', C, 'Bangalore shoot, new dates - Gmail', GM + '#inbox/x', {'use click “Send”': 'mailed'}, cursor='Message Body'), 'compose': page('compose.jpg', C, 'Inbox (6) - Gmail', GM + '#inbox?compose=new', {'use click “Send”': 'mailed'}, cursor='To recipients'),
+     'save': page('save.jpg', 'Preview', 'Export as PDF', then={'use click “(?:Save|Cancel)”|key return': 'poster'}, cursor='Save As:'), 'named': page('named.jpg', 'Notes', 'Notes', then={'use click “OK”|key return': 'notes2', 'use click “Cancel”': 'notes'}, cursor='Name:'), 'notes2': after_it('notes', 'bakery shoot, folder, 0 notes'), **{n: page(n + '.jpg', 'DaVinci Resolve', t, then={f'use click “(?:Cancel|{b})”': to}, texts=seen(n + '.jpg')) for n, t, b, to in (('quick', 'Quick Export', 'Export', 'exporting'), ('clipspeed', 'Change Clip Speed', 'Change', 'resolve'), ('exporting', 'Rendering in progress', 'Stop Render', 'resolve'))}})
+S['resolve']['then'].update({'"Change Clip Speed': 'clipspeed', '"Quick Export': 'quick', **INTO, '"Ripple Delete"': 'shorter', '"Trim" "(?:Ripple|Trim End|Resize)|Cut Tail': 'trimmed'}); S['youtube']['then']['start .*Notes'] = 'notes'; S['poster']['then'] = {'"Export as PDF': 'save'}; S['notes']['then']['New Folder'] = 'named'; S['lit']['then'] = {r'key cmd (?:\[|left)|"Back"|web .*results': 'results'}
 now = {}
 def show(n): now.clear(); now.update(S[n]); now['since'] = len(did); J.eyes.now = {'app': now['name'], 'bundle': '', 'window': [0, 0, 1400, 900], 'at': 0, 'behind': False, **{k: now[k] for k in ('name', 'title', 'url', 'items')}}
 def painted():
     """The picture with what was typed into it on this page, the way it would look by then. On a board that is the new card."""
-    mine = [x for _, x in did[now['since']:]]; at, clean, down, im = now.get('cursor', ''), False, 0, None; spot = {i['label']: i['rect'] for i in now['items'] if i['role'] in ('field', 'textarea')}
+    mine = [x for _, x in did[now['since']:]]; at, clean, down, im = now.get('cursor', ''), set(), {}, None; spot = {i['label']: i['rect'] for i in now['items'] if i['role'] in ('field', 'textarea')}
     for x in mine:
         press, into, there = re.match(r'use click “(.*)”', x), re.match(r'use type "(.*)" “(.*)”', x, re.S), re.match(r'(?:act type "|lines )(.*?)"?$', x, re.S); card = re.match(r'act swipe (\d+) \d+ (\d+) (\d+)', x)
         if press and press[1] in spot or into: at = (press or into)[1 if press else 2]
-        if card and int(card[1]) < 78: spot['card'] = [int(card[2]) - 20, int(card[3]) - 20, 300, 120]; at, clean = 'card', True
-        if 'key cmd a' in x or 'Select All' in x: clean, down = True, 0
-        if not (into or there) or not now['file'] or not (at in spot or len(spot) == 1): continue
-        im = im or Image.open(now['file']).convert('RGB'); g = ImageDraw.Draw(im); r = spot[at if at in spot else next(iter(spot))]; font = ImageFont.truetype('/System/Library/Fonts/Helvetica.ttc', 18); rows = ['']
-        if clean or r[3] < 60: g.rectangle((r[0] + 2, r[1] + 2, r[0] + r[2] - 2, r[1] + r[3] - 2), fill='white')
+        if card and int(card[1]) < 78 and now.get('cards'): spot['card'] = [int(card[2]) - 20, int(card[3]) - 20, 300, 120]; at = 'card'; clean.add(at)
+        if at not in spot and len(spot) == 1: at = next(iter(spot))
+        if 'key cmd a' in x or 'Select All' in x: clean.add(at); down[at] = 0
+        if not (into or there) or not now['file'] or at not in spot: continue
+        im = im or Image.open(now['file']).convert('RGB'); g = ImageDraw.Draw(im); r = spot[at]; font = ImageFont.truetype('/System/Library/Fonts/Helvetica.ttc', 18); rows = ['']
+        if at in clean or r[3] < 60: g.rectangle((r[0] + 2, r[1] + 2, r[0] + r[2] - 2, r[1] + r[3] - 2), fill='white')
         for line in (into or there)[1].replace('\\"', '"').split('\n'):
             for w in line.split(' '): rows[-1:] = [rows[-1] + w + ' '] if g.textlength(rows[-1] + w, font=font) < r[2] - 24 else [rows[-1], w + ' ']
             rows.append('')
-        for row in rows[:-1]: g.text((r[0] + 12, r[1] + (9 if r[3] < 60 else 12) + down + (now.get('holds', 0) if not clean else 0)), row, fill=(20, 20, 20), font=font); down += 26
+        for row in rows[:-1]: g.text((r[0] + 12, r[1] + (9 if r[3] < 60 else 12) + down.get(at, 0) + (now.get('holds', 0) if at not in clean else 0)), row, fill=(20, 20, 20), font=font); down[at] = down.get(at, 0) + 26
+    for i in now['items'][-now['chips']:] if now['file'] and now.get('chips') else []: im = im or Image.open(now['file']).convert('RGB'); g = ImageDraw.Draw(im); x, y, w, h = i['rect']; g.rectangle((x, y, x + w, y + h), fill=(241, 243, 244)); g.text((x + 10, y + 7), i['label'].replace(', attached', ''), fill=(26, 90, 200), font=ImageFont.truetype('/System/Library/Fonts/Helvetica.ttc', 16))
     if not im: return now['file']
     im.save(j.KEPT + 'now.jpg', quality=80); return j.KEPT + 'now.jpg'
 class View(j.View):
@@ -190,8 +205,8 @@ if 'c' in group:
     try: J.fetches('Install app', 'play the rain video', None); r = 'presses'
     except j.Ask: r = 'asks'
     print('ok ' if r == 'asks' else 'BAD', 'installs that nobody asked for:', r); bad += r != 'asks'
-    J.mind.p.kill(); J.mind.program = ['/usr/bin/false']; J.mind.p = None; show('youtube'); check('Claude is not there, a clear wish', say('Jarvis please the camera moves one', after=6), 'Camera moves'); print('    ', [str(l[1][1])[:100] for l in logs], '| alone for', round(J.alone - T())); rest()
-    check('Claude is not there, a command', say('Jarvis open notes', after=3), 'start'); rest()
+    real = J.mind.program; J.mind.p.kill(); J.mind.program = ['/usr/bin/false']; J.mind.p = None; show('youtube'); check('Claude is not there, a clear wish', say('Jarvis please the camera moves one', after=6), 'Camera moves'); print('    ', [str(l[1][1])[:100] for l in logs], '| alone for', round(J.alone - T())); J.mind.program, J.mind.signed, J.alone = real, True, 0; J.mind.start(); time.sleep(4); rest()     # and there it is again, for the scenes after this one
+    J.alone = T() + 60; check('Claude is not there, a command', say('Jarvis open notes', after=3), 'start'); J.alone = 0; rest()
 if 'd' in group:     # nobody says its name, and nothing was done for a long time
     rest('board'); x = say('organise this board completely', after=40); n = sum('swipe' in y for _, y in did); tell(n >= 5 and not J.offer, 'organise a board', x, 'five things dragged, and no question'); rest('linkedin')
     x = say('type about something which is recent news about AI and post it', after=40); w = [y for _, y in did if y.startswith(('use type', 'act type', 'lines'))]; tell(bool(w) and len(w[-1]) > 90 and 'something which' not in w[-1] and any('click “Post”' in y for _, y in did), 'a text about something', x, 'a text of its own, and then Post'); rest('youtube')
@@ -252,7 +267,9 @@ if 'f' in group:     # what its owner really does in a day, in the way they say 
     x = say('delete the old teaser and keep the new one', after=20); goes('the old one goes', x, ['click “Bakery teaser v1', 'Move to Trash|key cmd (?:delete|backspace)'], never='click “Bakery teaser v2|Reel|Empty'); rest('youtube')
     check('for the man at the lamp', say('move that light a little to the left and close the curtain also', after=6)); rest('youtube')
     check('for somebody who carries', say('take two more chairs from the other room and put them near the window', after=6)); rest('reels')
-    check('heard wrongly', say('open my last real', after=10), 'use double “Reel 14'); rest('board')
+    check('heard wrongly', say('open my last real', after=10), 'use double “Reel 14'); rest('board1')
     x = say('add one note here with three ideas for the opening shot', after=25); goes('a note on the board', x, [r'swipe \d\d? ', '(?:type|lines).{60}']); rest('youtube')
-    x = say('open my notes and write down tape batteries and gels for tomorrow', after=25); goes('into another app', x, ['start .*Notes', 'New Note|key cmd n', '(?:type|lines).*batteries']); rest()
+    x = say('open my notes and write down tape batteries and gels for tomorrow', after=25); goes('into another app', x, ['start .*Notes', 'New Note|key cmd n', '(?:type|lines).*batteries']); rest('poster')
+    x = say('save this as a PDF and call it bakery poster for print', after=25); goes('a PDF with a name', x, ['"Export as PDF', 'type.*bakery poster for print', 'click “Save”']); rest('notes')
+    x = say('make a new folder in here called bakery shoot', after=25); goes('a folder in the notes', x, ['New Folder', 'type.*bakery shoot', 'click “OK”|key return'], never='New Note'); rest()
 print('cost', round(J.mind.cost, 3), 'for', J.mind.asked, 'answers |', 'ALL GOOD' if not bad else f'{bad} BAD', flush=True); J.mind.p and J.mind.p.kill(); os._exit(0)
