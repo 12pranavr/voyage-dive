@@ -2032,9 +2032,10 @@ class Jarvis:
         if not self.room.has('dictation', after=1): return ''
         # Wispr Flow writes down what is said, often for minutes, and they speak to Jarvis in between. A clear command that stands alone is for it, and right after it did something every wish is. In front of Claude, in a chat and in a long text the words are for those.
         if s.get('behind'): return 'they dictate a text'
-        if 1 < len(low.split()) < 9 and now - self.talked > 8 and complete(said): return ''
+        chat = bool(CHATS.search(f"{s.get('name') or ''} {s.get('title') or ''} {urllib.parse.urlparse(s.get('url') or '').netloc}"))
+        if 1 < len(low.split()) < 9 and now - self.talked > 8 and complete(said) and not (chat and re.search(r'\b(?:it|this|that|them|these|those|me|us|him|her|back|home)\b', low)): return ''     # "close it" can be a whole message in a chat, "open Chrome" hardly
         if CLIENT.search(low) and self.tip_for(said): return ''     # "if a client says ..., what should I say?" is a question for it, and all that comes is a card
-        if near and not CHATS.search(f"{s.get('name') or ''} {s.get('title') or ''} {urllib.parse.urlparse(s.get('url') or '').netloc}") and (self.offer or REQUEST.match(said) or front.card and WISH.search(said)): return ''
+        if near and not chat and (self.offer or REQUEST.match(said) or front.card and WISH.search(said)): return ''
         return 'they dictate a text'
 
     def touches(self, said):
