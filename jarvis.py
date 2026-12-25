@@ -1644,6 +1644,7 @@ class Jarvis:
         self.voice, self.need, self.place, self.left, self.echo = False, '', -1, None, 0     # how the open question can be answered, where in the sound the last words were, what was cut off, and until when its own voice may be heard
         d.hands.extra = self.beside
         self.ears = self.mine = self.page = self.keys = None; self.deaf = self.checked = self.moved = self.mute = self.since = self.calls = 0
+        self.ends = collections.deque(maxlen=9)     # the last pieces that the ears have closed
         self.till = self.asked = self.looked = 0     # until when it waits for its name, since when a question is open, and when words were last thought about
         self.want, self.tape, self.alive, self.patience, self.stumbled = False, None, clock(), 6, 0     # whether the ears are to be opened, the recording in place of the microphone, when anything last came from the ears, how long nothing may come, and how often in a row the thinking went wrong
         self.room, self.guest, self.missed, self.hellos = Room(), '', (-99, ''), 0     # who else hears them, and since when, the last sentence that was left alone, and how often it said hello
@@ -1684,17 +1685,17 @@ class Jarvis:
 
     def begins(self):
         """The ears have started over, and their clock with them. What was heard before stays, and what comes now is new."""
-        self.finals = [w for w, *_ in self.heard]; self.place, self.done_to, self.closed, self.old, self.seen, self.speaking, self.since, self.cut = -1, -1, None, [], None, False, 0, 0
+        self.finals = [w for w, *_ in self.heard]; self.place, self.done_to, self.closed, self.old, self.seen, self.speaking, self.since, self.cut = -1, -1, None, [], None, False, 0, 0; self.ends.clear()
 
     def words(self, e):
-        if e['final'] and (not e['text'].strip() or (e['from'], e['to']) == self.closed): return     # an end without words takes nothing back, and the same final words once more say nothing new
+        if e['final'] and (not e['text'].strip() or (e['from'], e['to']) in self.ends): return     # an end without words takes nothing back, and the same final words once more say nothing new
         if self.closed and e['from'] < self.closed[1] - 1: self.begins()     # they never go back behind words that are final. So their clock began again and nobody told, and nothing of this was heard before
         last, was, rest = self.seen, self.heard, []
         if was and last and e['from'] >= (self.cut or 1e9 * last['final'] or last['to']) - .05: self.finals = [w for w, *_ in was]     # what everybody saw is not lost, although the ears never closed it
         self.seen, now = e, clock(); full = self.finals + self.fresh(e, e['text'].split()); n = len(full)
         if e['final'] and last and not last['final'] and abs(e['from'] - last['from']) < .05 and e['to'] < last['to'] - .05 and n < len(was):     # the ears close only the first part. The rest comes again in a moment, as a piece of its own, and until then it stays
             rest = was[next((k for k in (n, n + 1, n - 1, n + 2) if 0 < k <= len(was) and key(was[k - 1][0]) == key(full[-1])), n) if n else 0:]; was = was[:n] + rest
-        if e['final']: self.finals, self.closed, self.sealed = full, (e['from'], e['to']), now + 1e-6
+        if e['final']: self.finals, self.closed, self.sealed = full, (e['from'], e['to']), now + 1e-6; self.ends.append(self.closed)
         self.cut = last['to'] if rest else 0; self.place = max(e['to'], self.cut); full = full + [w for w, *_ in rest]
         same = [i < len(was) and key(was[i][0]) == key(w) for i, w in enumerate(full)]
         self.heard = [(w, was[i][1] if same[i] else now, was[i][2] if i < len(was) else now) for i, w in enumerate(full)]
