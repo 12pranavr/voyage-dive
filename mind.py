@@ -111,7 +111,7 @@ click N               press the thing with this number (also: double N, right N,
 click "NAME"          press what is not on the list yet, because only the line before brings it up. It is waited for, and needs exactly this name (also: type "NAME" TEXT, double "NAME")
 tap X Y WORDS         press a spot in the picture, in its pixels, for things that are not on the list. WORDS say what is there
 drag X Y X2 Y2 WORDS  drag from one spot in the picture to another: cards and tools on a board, sliders, files. WORDS say what is dragged
-type N TEXT           write into field number N (type - TEXT writes where the cursor is). \\n in the TEXT starts a new line
+type N TEXT           write into field number N, or choose TEXT in the popup N (type - TEXT writes where the cursor is). \\n in the TEXT starts a new line
 key KEYS              such as key cmd t, key escape, key space
 menu File > Save      a command of the app in front, also deeper: menu File > Import > Media…  An app they want closed: menu WhatsApp > Quit WhatsApp
 scroll down 12        also: scroll up 12, scroll down end, scroll up end

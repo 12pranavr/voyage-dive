@@ -79,6 +79,13 @@ def changed_wish(s):
     check('where the words never stand still it does it all the same', s.noted() == ['kitchen'] and 2 < len(m.asks) < 8, (s.noted(), len(m.asks)))
 
 
+@scene
+def menu_in_a_form(s):
+    s.play('''<form id=f><input aria-label="Name" id=who><select aria-label="Tickets" id=much><option>1<option>2<option>3<option>12</select><button>Save</button></form><script>f.onsubmit=()=>{said(who.value+' '+much.value);return false}</script>''', [['type {Name} Meera', 'type {Tickets} 2', 'click {Save}']])
+    check('a line of a menu is chosen in the same answer as the rest of the form', s.noted() == ['Meera 2'] and len(s.m.asks) == 1, (s.noted(), len(s.m.asks), [x[-1] for x in s.rig.logs]))
+    s.play('''<select aria-label="Tickets" id=much><option>1<option>2</select>''', [['type {Tickets} 7', 'look'], ['key escape']]); check('what is not in it is said, and nothing is chosen', s.js('much.value') == '1' and len(s.m.asks) == 2 and 'did not work' in s.m.asks[1][1], (s.js('much.value'), [w[:200] for _, w, _ in s.m.asks]))
+
+
 def main(args):
     k, n = map(int, args[0].split('/')) if args and re.fullmatch(r'\d+/\d+', args[0]) else (1, 1); todo = [f for f in SCENES if not args or n > 1 or args[0] in f.__name__][k - 1::n]
     if not todo: return print('ALL GOOD (0 good)')

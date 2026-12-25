@@ -267,11 +267,11 @@ class Hands:
         return {'id': self.shots, 'file': file, 'area': [x, y, w, h], 'scale': k, 't': time.time(), 'ms': round((time.time() - t) * 1000, 1), 'front': 'Google Chrome', 'pointer': list(self.at), 'texts': found}
 
     def do_find(self, name, typing=False, texts=False, wait=3000):
-        """Exactly this name, or else the start of one, and only one of them. Twice the same in a row counts."""
+        """Exactly this name, or else the start of one, and only one of them. Plain words count only when no control has the name. Twice the same in a row counts."""
         want, last, end = ' '.join(name.lower().split()), None, time.time() + min(8000, max(0, wait)) / 1000; low = lambda i: ' '.join(i['label'].lower().split())
         while True:
             rows = [i for i in self.read(texts=texts and not typing, keep=True)[1] if not typing or i['role'] in TYPES[:3]]
-            hit = [i for i in rows if want in (low(i), i['role'] + ' ' + low(i))] or [i for i in rows if low(i).startswith(want)]; now = (hit[0]['label'], hit[0]['rect']) if len(hit) == 1 else None
+            hit = next((h for h in ([i for i in rows if (i['role'] != 'text') == control and fits(i)] for control in (True, False) for fits in (lambda i: want in (low(i), i['role'] + ' ' + low(i)), lambda i: low(i).startswith(want))) if h), []); now = (hit[0]['label'], hit[0]['rect']) if len(hit) == 1 else None
             if now and now == last: return {**self.shown(hit[0]), 'app': 'Google Chrome', 'window': WINDOW}
             if time.time() > end and not now: self.fail(f'more than one control is named "{name}", so use its number' if hit else f'nothing named "{name}" is on screen')
             last = now; self.still(); time.sleep(.05)
