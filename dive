@@ -442,6 +442,10 @@ def run(line):
 def folder(name):
     """Opens a folder in Finder and waits until its window is in front."""
     key = re.sub(r'\s+folder$', '', name.strip().strip('"'), flags=re.I); path = os.path.expanduser(FOLDERS.get(key.lower(), key))
+    if not path.startswith('/'):     # a drive, however it is called: "the Seagate hard drive"
+        plain = lambda t: re.sub(r'[\W_]+', '', t.lower()); want = plain(re.sub(r'\b(?:the|my|external|hard|drives?|dis[ck]|ssd|volume)\b', '', key.lower()))
+        try: path = next(('/Volumes/' + v for v in os.listdir('/Volumes') if want and plain(v) == want), path)
+        except OSError: pass
     if not (path.startswith('/') and os.path.isdir(path)): return False
     subprocess.run(['open', path], check=True); want = os.path.basename(path.rstrip('/'))
     for _ in range(40):

@@ -119,7 +119,7 @@ type N TEXT           write into field number N, no click needed before it, or c
 key KEYS              such as key cmd t, key escape, key space
 menu File > Save      a command of the app in front, also deeper: menu Format > Font > Bold. An app they want closed: menu NAME > Quit NAME
 scroll down 12        also: scroll up 12, scroll down end, scroll up end
-open NAME             an app, a well-known website or a folder
+open NAME             an app, a well-known website, a folder or a drive
 url https://...       a web page
 search WORDS          a web search
 play WORDS            finds it on YouTube and plays it
