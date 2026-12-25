@@ -1997,8 +1997,10 @@ class Jarvis:
         now = clock()
         if 'dictate' in why:     # silence would look as if it did not listen
             s = self.eyes.now or {}
-            if s.get('behind') or now - self.flowed < 25 or now < self.hold or self.hand.busy() or self.offer or not 2 < len(said.split()) < 15 or CHATS.search(f"{s.get('name') or ''} {s.get('title') or ''} {urllib.parse.urlparse(s.get('url') or '').netloc}") or not (REQUEST.match(said) or order(said)): return False
-            self.flowed = now; pill('awake', 'For me? Then say “Jarvis” first', 'Wispr Flow is writing this down'); self.hold = now + 2.6; return True
+            if s.get('behind') or self.hand.busy() or self.offer or not 2 < len(said.split()) < 15 or CHATS.search(f"{s.get('name') or ''} {s.get('title') or ''} {urllib.parse.urlparse(s.get('url') or '').netloc}") or not (REQUEST.match(said) or order(said)): return False
+            self.missed = (now, said)     # so that its name alone is enough, right after it (again)
+            if now - self.flowed < 25 or now < self.hold: return False
+            self.flowed = now; pill('awake', 'For me? Just say “Jarvis”', 'Wispr Flow is writing this down'); self.hold = now + 2.6; return True
         if why not in UNSURE or 'Claude' in why or not 2 <= len(said.split()) < 10 or REMARK.fullmatch(said.strip()) or PEOPLE.match(said) or self.nagged() or now < max(self.shy, self.crowd) or front.card or self.offer or self.hand.busy() or not self.smart() or self.room.has('claude', after=30): return False
         def yes(): self.unanswered = [0, 0]; self.with_claude(said, ', and said yes when you asked whether that was for you. Maybe some of it was heard wrong or is missing. If you can guess what they want, do it, otherwise ask with choose')
         self.unanswered = [self.unanswered[0] + 1, now]; self.offer = [('Yes, that was for you', Plan(does('claude', yes), closed='claude')), ('No', Plan(does('leave it', lambda: print('left it')), back=False))]; self.offered = now + 8; self.hold = now + 1.2
