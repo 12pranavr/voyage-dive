@@ -48,8 +48,8 @@ final class Floor: NSView { override var isFlipped: Bool { true } }
 @MainActor final class Overlay: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     let panel: Pane, web: WKWebView, tell: ([String: Any]) -> Void
     private var hot: [CGRect] = [], busy = false, loaded = false, waiting: [CheckedContinuation<Void, Never>] = [], pump: Task<Void, Never>?
-    // Not NSGlassEffectView: its header promises nothing for a panel that is never key, and offers no way to keep it active. This one blends with what lies behind the window and stays active, and of its dark materials fullScreenUI is the thinnest, half see-through. The others are nearly grey plates.
-    private var blurs: [NSVisualEffectView] = [], bends: [Double] = []
+    // Not NSGlassEffectView: its header promises nothing for a panel that is never key, and offers no way to keep it active. This one blends with what lies behind the window and stays active, and fullScreenUI is its thinnest material, half see-through in the light look and in the dark one. The others are nearly grey plates.
+    private var blurs: [NSVisualEffectView] = [], bends: [Double] = [], whites: [Bool?] = []
 
     init(level: Int, tell: @escaping ([String: Any]) -> Void) {
         self.tell = tell
@@ -58,7 +58,7 @@ final class Floor: NSView { override var isFlipped: Bool { true } }
         super.init()
         web.setValue(false, forKey: "drawsBackground"); web.navigationDelegate = self
         c.userContentController.add(self, name: "stage")
-        c.userContentController.addUserScript(WKUserScript(source: "document.documentElement.classList.add('glass')", injectionTime: .atDocumentStart, forMainFrameOnly: true))     // here is somebody who blurs, so the page may tint its glass less
+        c.userContentController.addUserScript(WKUserScript(source: "document.documentElement.classList.add('glass','white')", injectionTime: .atDocumentStart, forMainFrameOnly: true))     // here is somebody who blurs, in white and in dark, so the page may tint its glass less
         let floor = Floor(); floor.wantsLayer = true; web.autoresizingMask = [.width, .height]; floor.addSubview(web)
         panel.contentView = floor; panel.page = web
         panel.clicked = { [weak self] p in self?.call("stage.click(\(p.x),\(p.y))") }
@@ -106,16 +106,17 @@ final class Floor: NSView { override var isFlipped: Bool { true } }
         if let b = d["busy"] as? Bool { busy = b; if !b { pour([]); panel.orderOut(nil) } }
         if hot.isEmpty { pump?.cancel(); pump = nil; panel.ignoresMouseEvents = true } else if pump == nil { follow() }
     }
-    /// Lays the blur under the glass of the page. Each pane (the card, the sign, the field, the line about the work, the notes) is x, y, width, height, the bend of its corners and how visible it is, or empty when it is away. The page tells it in every frame while a pane moves or fades, so nothing is animated here.
+    /// Lays the blur under the glass of the page. Each pane (the card, the sign, the field, the line about the work, the notes) is x, y, width, height, the bend of its corners, how visible it is and 1 for white glass, or empty when it is away. The page tells it in every frame while a pane moves or fades, so nothing is animated here.
     private func pour(_ panes: [[Double]]) {
         while blurs.count < min(panes.count, 40) {
-            let v = NSVisualEffectView(); v.material = .fullScreenUI; v.blendingMode = .behindWindow; v.state = .active; v.appearance = NSAppearance(named: .darkAqua); v.isHidden = true
-            web.superview?.addSubview(v, positioned: .below, relativeTo: web); blurs.append(v); bends.append(0)
+            let v = NSVisualEffectView(); v.material = .fullScreenUI; v.blendingMode = .behindWindow; v.state = .active; v.isHidden = true
+            web.superview?.addSubview(v, positioned: .below, relativeTo: web); blurs.append(v); bends.append(0); whites.append(nil)
         }
         for (i, v) in blurs.enumerated() {
-            guard i < panes.count, panes[i].count == 6 else { v.isHidden = true; continue }
-            let p = panes[i]; v.frame = CGRect(x: p[0], y: p[1], width: p[2], height: p[3]); v.alphaValue = p[5]; v.isHidden = false
+            guard i < panes.count, panes[i].count >= 6 else { v.isHidden = true; continue }
+            let p = panes[i], white = p.count > 6 && p[6] > 0; v.frame = CGRect(x: p[0], y: p[1], width: p[2], height: p[3]); v.alphaValue = p[5]; v.isHidden = false
             if p[4] != bends[i] { bends[i] = p[4]; v.maskImage = Self.rounded(p[4]) }
+            if white != whites[i] { whites[i] = white; v.appearance = NSAppearance(named: white ? .aqua : .darkAqua) }
         }
     }
     /// A small picture with round corners. Only its middle is stretched, so the corners stay round at every size.
