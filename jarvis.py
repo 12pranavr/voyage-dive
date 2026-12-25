@@ -1125,6 +1125,7 @@ class Jarvis:
         if p and self.smart() and p.code.startswith(('play ', 'search ')) and (len(low.split()) > 8 or p.code == 'play '): p = None     # with other voices in it, or without a name: Claude knows better
         who = None if talk else self.tells(said)
         if who: return self.shall(said, who)
+        if p and self.smart() and self.touches(said): p = None     # "make it bigger": the words, and not the window
         if p and p.code.startswith('message ') and self.smart(): p = None     # Claude makes a good message of it
         if p: self.why = 'this short command needs the name'; return self.here(p, said) if free or not p.named or p.code.startswith('quit ') and p.code != 'quit it' or CLOSES.fullmatch(low) else None
         self.best = guess(said, self.eyes.now, self.quick)
