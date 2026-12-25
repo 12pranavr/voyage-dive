@@ -636,8 +636,8 @@ class Eyes(threading.Thread):
             if not behind: raise
             app = {'app': behind}; s = self.wire.ask(op='scan', **app); s['behind'] = True
         s['name'], s['at'], s['cost'] = bare(s['app']), clock(), clock() - began
-        if self.deep and d.hands.version > 4: self.chosen = not app and self.marked(s)     # somebody begins to speak, and maybe about these words
         fresh = not self.now or (self.now['name'], self.now['title']) != (s['name'], s['title']); self.now, self.why = s, ''
+        if self.deep and d.hands.version > 4: self.chosen = not app and self.marked(s)     # somebody begins to speak, and maybe about these words
         if self.deep or fresh: self.deep = False; w = self.wire.ask(op='words', most=260, **app); self.words = w['words'] if isinstance(w['words'], list) else [str(w['words'])]
 
     def run(self):
@@ -655,7 +655,7 @@ class Eyes(threading.Thread):
     def marked(self, s):
         """Whether words are selected there right now."""
         try: w = bare(self.wire.ask(op='focus', wait=3).get('selected')); return bool(w) and not own(w, s)
-        except d.Trouble: return False
+        except (d.Stop, OSError, ValueError): return False
 
     def anew(self): self.wire.s, self.wire.rest = None, b''
 
