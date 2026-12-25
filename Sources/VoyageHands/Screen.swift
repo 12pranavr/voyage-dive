@@ -272,8 +272,8 @@ actor Screen {
         return best
     }
 
-    /// `texts` adds the words and pictures on the screen after the controls, so Jarvis can point at them. `also` names more roles to list as controls.
-    func scan(_ front: Front, budget: Duration = .milliseconds(300), texts: Bool = false, also: [String: String] = [:], most: Int = 260) -> Shot? {
+    /// `texts` adds the words and pictures on the screen after the controls, so Jarvis can point at them. `also` names more roles to list as controls. `deep` leaves nothing out that the window shows, also not what is greyed out.
+    func scan(_ front: Front, budget: Duration = .milliseconds(300), texts: Bool = false, also: [String: String] = [:], most: Int = 260, deep: Bool = false) -> Shot? {
         let began = ContinuousClock.now, deadline = began + budget
         let app = AXUIElementCreateApplication(front.pid)
         guard let window = window(front) else { return nil }
@@ -291,7 +291,7 @@ actor Screen {
         if let extras = element(app, "AXExtrasMenuBar") { queue += children(extras).map { ($0, false, nil) } }
         let finder = front.bundle == "com.apple.finder"
         var items: [Item] = [], plain: [Item] = [], index = 0, page: Page?, web = false
-        while index < queue.count, index < (most > 1000 ? 9000 : texts ? 6000 : 3000), items.count < most, .now < deadline {
+        while index < queue.count, index < (deep ? 20000 : most > 1000 ? 9000 : texts ? 6000 : 3000), items.count < most, .now < deadline {
             // Everything that came in since the last turn hangs under the thing read last.
             while webs.count < queue.count { webs.append(web) }
             let (node, inWindow, outer) = queue[index]
@@ -304,17 +304,17 @@ actor Screen {
             if page == nil, role == "AXWebArea" { page = Page(address: address(copy(node, "AXURL")), title: [v[2] as? String, v[3] as? String].compactMap { $0 }.joined(separator: " ")) }
             let box = rect(v, 5)
             if inWindow, index > 1, let box, box.width > 0, box.height > 0, !box.intersects(frame), role != kAXMenuRole, role != kAXSheetRole { continue }
-            if let kind = Self.kinds[role] ?? also[role] ?? ((v[1] as? String)?.hasPrefix("AXNotificationCenter") == true ? "notification" : nil), let box, box.width > 2, box.height > 2, (v[4] as? Bool) != false {
+            if let kind = Self.kinds[role] ?? also[role] ?? ((v[1] as? String)?.hasPrefix("AXNotificationCenter") == true ? "notification" : nil), let box, box.width > 2, box.height > 2, deep || (v[4] as? Bool) != false {
                 items.append(Item(target: target(node, role: role, kind: kind, values: v, box: box, files: finder), element: node, row: row, inPage: web))
                 if kind == "row" { row = items.count - 1 }
-            } else if texts || finder, plain.count < 400, let box, box.width > 2, box.height > 2, let found = said(node, role: role, values: v, files: finder), texts || found.icon {
+            } else if texts || finder, plain.count < (deep ? 4000 : 400), let box, box.width > 2, box.height > 2, let found = said(node, role: role, values: v, files: finder), texts || found.icon {
                 plain.append(Item(target: Target(role: found.icon ? "icon" : "text", label: Safety.brief(found.text, 200), rect: box), element: node, row: row, inPage: web))
             }
             if role == kAXMenuBarItemRole || role == kAXStaticTextRole || role == kAXTextFieldRole || role == kAXTextAreaRole { continue }
             if role == kAXTableRole || role == kAXOutlineRole, let rows = copy(node, kAXVisibleRowsAttribute) as? [AXUIElement], !rows.isEmpty {
                 queue += rows.prefix(200).map { ($0, inWindow, row) }
             } else if let kids = v[7] as? [AXUIElement] {
-                queue += kids.prefix(400).map { ($0, inWindow && role != kAXMenuRole, row) }
+                queue += kids.prefix(deep ? 5000 : 400).map { ($0, inWindow && role != kAXMenuRole, row) }
             }
         }
         let took = began.duration(to: .now)
@@ -674,6 +674,48 @@ actor Screen {
         case .actionUnsupported, .attributeUnsupported, .notImplemented, .invalidUIElement, .illegalArgument, .apiDisabled: return .no
         default: return .sent
         }
+    }
+    /// Whether the cursor is in this very thing.
+    func holds(_ node: AXUIElement, _ pid: pid_t) -> Bool { cursor(pid).map { CFEqual($0, node) } ?? false }
+    /// What stands in a text field. Nil for everything else, and when the app does not say.
+    func written(_ node: AXUIElement) -> String? {
+        guard let t = current(node), ["textarea", "field"].contains(t.role) else { return nil }
+        return copy(node, kAXValueAttribute) as? String
+    }
+    /// Whether a thing stands in a box of its own: a sheet, a popover, a dialog in a page. When nobody can tell, it does.
+    func inBox(_ node: AXUIElement) -> Bool {
+        var at = node
+        for _ in 0..<400 {
+            let v = read(at, [kAXRoleAttribute, kAXSubroleAttribute, kAXParentAttribute])
+            guard let role = v[0] as? String, ![kAXSheetRole, kAXPopoverRole].contains(role), !["AXApplicationDialog", "AXApplicationAlertDialog"].contains(v[1] as? String ?? "") else { return true }
+            if role == kAXWindowRole { return false }
+            guard let up = v[2], CFGetTypeID(up) == AXUIElementGetTypeID() else { return true }
+            at = up as! AXUIElement
+        }
+        return true
+    }
+    /// Whether a thing stands in the list at the left side of a page: in its navigation, or in a part that calls itself a sidebar.
+    func listed(_ node: AXUIElement, in window: CGRect) -> Bool {
+        guard let r = rect(read(node, [kAXPositionAttribute, kAXSizeAttribute]), 0), r.midX < window.minX + window.width * 0.45 else { return false }
+        var at = node
+        for _ in 0..<400 {
+            guard let up = element(at, kAXParentAttribute) else { return false }
+            at = up
+            let v = read(at, [kAXRoleAttribute, kAXSubroleAttribute, kAXTitleAttribute, kAXDescriptionAttribute])
+            if v[0] as? String == kAXWindowRole { return false }
+            if v[1] as? String == "AXLandmarkNavigation" || [v[2], v[3]].contains(where: { ($0 as? String)?.localizedCaseInsensitiveContains("sidebar") == true }) { return true }
+        }
+        return false
+    }
+    /// Where a link leads, also one that stands inside a row. Nil when there is none.
+    func leads(_ node: AXUIElement) -> String? {
+        var queue = [node], i = 0
+        while i < queue.count, i < 16 {
+            let v = read(queue[i], [kAXRoleAttribute, "AXURL", kAXChildrenAttribute]); i += 1
+            if v[0] as? String == "AXLink", let a = address(v[1]), !a.isEmpty { return a }
+            queue += (v[2] as? [AXUIElement] ?? []).prefix(8)
+        }
+        return nil
     }
     /// Puts the cursor into a text field, without the mouse.
     func enter(_ node: AXUIElement, _ pid: pid_t) async -> Bool {

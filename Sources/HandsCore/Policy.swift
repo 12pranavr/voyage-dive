@@ -17,7 +17,7 @@ public enum Policy {
 
     public static func reach(_ bundle: String) -> Reach {
         if bundle.isEmpty { return .look("this program has no name macOS can check") }
-        if Claude.app(bundle) { return .talk("what it asks is for the owner alone") }
+        if Claude.app(bundle) { return .talk(Claude.limits) }
         if hit(approvals, bundle) { return .none("that window is for the owner alone") }
         if hit(secrets, bundle) { return .none("that app holds passwords") }
         if hit(moneyApps, bundle) { return .look("it is about money, and that stays in the owner's hands") }
@@ -29,7 +29,7 @@ public enum Policy {
         switch reach(bundle) {
         case .none(let why): return why
         case .look(let why): return need == .look ? nil : "I only look there, because \(why)"
-        case .talk(let why): return need == .look ? nil : "I only look, open a chat, write and send, because \(why)"
+        case .talk(let why): return need == .look ? nil : why
         case .press(let why): return need == .full ? "I only press things there, because \(why)" : nil
         case .full: return nil
         }

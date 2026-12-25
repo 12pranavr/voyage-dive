@@ -54,7 +54,7 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
     /// One request from Jarvis's line, one answer.
     func handle(_ q: [String: Any], _ peer: Peer? = nil) async -> [String: Any] {
         let op = q["op"] as? String ?? ""
-        if op == "hello" { return ["ok": true, "name": "Voyage Advance", "version": 5, "browsers": true, "quiet": true, "voice": true, "reflex": true, "hands": AXIsProcessTrusted() && ready, "eyes": Eyes.open, "allowed": allowed, "paused": paused] }
+        if op == "hello" { return ["ok": true, "name": "Voyage Advance", "version": 5, "browsers": true, "quiet": true, "voice": true, "reflex": true, "ai": true, "hands": AXIsProcessTrusted() && ready, "eyes": Eyes.open, "allowed": allowed, "paused": paused] }
         if op == "note" { note = String((q["text"] as? String ?? "").prefix(90)); return ["ok": true] }
         if paused { return ["error": "PAUSED", "why": "the owner paused Jarvis from the menu bar"] }
         let looks = ["see", "still"].contains(op)
@@ -150,12 +150,14 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
 
     /// A page can need more care than the browser around it. Nothing is pressed or typed in a page about money or passwords, in whatever app it is open,
     /// nor in a browser page that nobody can name. Pass the pages around the very thing that gets the press or the keys.
-    private func usable(_ pages: [Screen.Page]?, _ f: Front) throws {
+    /// Claude's page has a narrow way of its own, see `claude`. `reading`: nothing is pressed or typed, so there it is a page like others.
+    private func usable(_ pages: [Screen.Page]?, _ f: Front, reading: Bool = false) throws {
         let browser = Policy.isBrowser(f.bundle)
         if pages == nil, browser { throw Miss("I cannot tell which page this is, so I only look at it", rule: "page") }
         for p in pages ?? [] {
             guard let address = p.address, !address.isEmpty else { if browser { throw Miss("I cannot tell which page this is, so I only look at it", rule: "page") }; continue }
             if let why = Policy.handsOff(address, title: p.title) { throw Miss("I only look at this page, because \(why)", rule: "page") }
+            if !reading, Claude.page(address) { throw Miss("in Claude \(Claude.limits)", rule: "page") }
         }
     }
     /// The pages around a spot. A busy page can leave macOS without an answer for a moment, so it is asked twice. Where notes and boards are, the page that fills the spot counts then.
@@ -179,7 +181,7 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
     /// Whether more than what stands on the screen may be told. Not of pages about money or passwords, wherever the cursor is: it can stand in the address bar.
     private func tells(_ f: Front, _ page: Screen.Page?) async -> Bool {
         guard let around = await keyed(f), !Policy.isBrowser(f.bundle) || page != nil else { return false }
-        return (try? usable(around + [page].compactMap { $0 }, f)) != nil
+        return (try? usable(around + [page].compactMap { $0 }, f, reading: true)) != nil
     }
     /// A page that shows passwords is not even read.
     private func seen(_ shot: Shot?) throws {
@@ -194,16 +196,16 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
         return Front(pid: a.processIdentifier, name: a.localizedName ?? "App", bundle: a.bundleIdentifier ?? "")
     }
 
-    private func look(_ f: Front, texts: Bool = false, budget: Int = 300, also: [String: String] = [:]) async throws -> Shot {
+    private func look(_ f: Front, texts: Bool = false, budget: Int = 300, also: [String: String] = [:], most: Int = 260, deep: Bool = false) async throws -> Shot {
         if !working { show(.looking(f.name), app: f.pid) }
         let time = Duration.milliseconds(max(100, min(1500, budget)))
-        var found = await screen.scan(f, budget: time, texts: texts, also: also)
+        var found = await screen.scan(f, budget: time, texts: texts, also: also, most: most, deep: deep)
         // Browser-based apps build their control list only when asked, and need a moment for it.
         if !awake.contains(f.pid), found?.hasPage != true || Screen.isBrowser(f.bundle) || !f.bundle.hasPrefix("com.apple.") {
             await screen.prepare(f.pid, f.bundle)
             for n in 0..<15 where found?.hasPage != true {
                 if n == 5, !f.bundle.hasPrefix("com.apple.") { await screen.prepare(f.pid, f.bundle, force: true) }
-                try await sleepMS(200); found = await screen.scan(f, budget: time, texts: texts, also: also)
+                try await sleepMS(200); found = await screen.scan(f, budget: time, texts: texts, also: also, most: most, deep: deep)
             }
             awake.insert(f.pid)
         }
@@ -463,6 +465,7 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
     private func did(_ words: String, _ r: CGRect? = nil) -> [String: Any] { ["ok": true, "did": words, "rect": r.map(Self.list) ?? []] }
 
     private func act(_ c: Command.Parsed, _ line: String, back: Bool) async throws -> [String: Any] {
+        if let done = try await claude(c, line) { return done }
         switch c.command {
         case .step(.click(let n)):
             var (shot, i) = try await pick(n, c.named, .press)
@@ -553,7 +556,7 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
             show(.acting("your windows"), "Minimising all")
             var n = 0, names: [String] = []
             for a in NSWorkspace.shared.runningApplications where a.activationPolicy == .regular && !a.isHidden {
-                if Policy.stops(a.bundleIdentifier ?? "", .look) != nil { continue }
+                if Policy.stops(a.bundleIdentifier ?? "", .look) != nil || Claude.app(a.bundleIdentifier ?? "") { continue }
                 try Task.checkCancellation()
                 let k = await screen.minimize(Front(pid: a.processIdentifier, name: a.localizedName ?? "App", bundle: a.bundleIdentifier ?? ""), all: true)
                 if k > 0 { n += k; names.append(a.localizedName ?? "App") }
@@ -694,6 +697,131 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
             return did("brought the \(Prompt.quote(place.app, 40)) window to the front", place.rect)
         default: throw Miss("I cannot do that here")
         }
+    }
+
+    // MARK: Claude
+
+    /// Claude's own app, and its page in a browser, have a narrow way of their own, see `Claude`. Nil for a line that has nothing to do with it or only looks there, and for one that the usual way refuses.
+    private func claude(_ c: Command.Parsed, _ line: String) async throws -> [String: Any]? {
+        switch c.command {
+        case .step(.open), .step(.window), .media, .minimize(all: true): return nil     // they name another app, or none
+        default: break
+        }
+        guard let f = Front.current() else { return nil }
+        let app = Claude.app(f.bundle)
+        if !app { guard Policy.isBrowser(f.bundle), let at = await screen.page(f)?.address, Claude.page(at) else { return nil } }
+        try await access(f.name, f.bundle)
+        let limits = "in Claude \(Claude.limits)"
+        switch c.command {
+        case .step(.scroll), .step(.glide), .wheel, .hover, .minimize, .place:
+            _ = try await room(f)
+            return nil
+        case .step(.click(let n)):
+            let (shot, i) = try await pick(n, c.named, .look), it = shot.items[i], quote = Prompt.quote(it.target.label, 50)
+            if !app, !it.inPage { return nil }     // the browser's own buttons and tabs
+            let now = try await room(f), box = await box(now, app)
+            guard let k = now.items.firstIndex(where: { CFEqual($0.element, it.element) }), now.targets[k].role == it.target.role, now.targets[k].label == it.target.label else { throw Miss("that control changed, so look again") }
+            guard c.hold == nil, await ours(it.element, app) else { throw Miss(limits, rule: "app") }
+            let t = now.targets[k]
+            if let box, CFEqual(box.element, it.element) {
+                guard await screen.enter(it.element, f.pid) else { throw Miss("the message box did not take the cursor") }
+                return did("put the cursor into Claude's message box", t.rect)
+            }
+            if let box, Claude.sends(t, box: box.target) { return try await send(f, now, now.items[k], box, app) }
+            let leads = await screen.leads(it.element), listed = await screen.listed(it.element, in: now.window), boxed = await screen.inBox(it.element)
+            guard !boxed, Claude.opens(t, address: leads, listed: listed, app: app) else { throw Miss(limits, rule: "app") }
+            try same(f); show(.acting(f.name), "Opening \(t.label)", app: f.pid)
+            guard await screen.press(it.element) != .no else { throw Miss("\(quote) did not take the press") }
+            return did("clicked \(t.role) \(quote)", t.rect)
+        case .step(.type(let n, let raw)):
+            var meant: Item?
+            if let n {
+                let (shot, i) = try await pick(n, Command.fieldName(line).map { "click \(n) \($0)" } ?? "click \(n)", .look)
+                meant = shot.items[i]
+                if !app, !shot.items[i].inPage { return nil }
+            } else if !app, await keyed(f)?.isEmpty == true { return nil }     // the address bar has the cursor
+            let text = raw.trimmingCharacters(in: .whitespaces)
+            if case .deny(let why) = Safety.check(.type(nil, text), target: nil, focus: nil, bundle: "claude") { throw Halt(why) }
+            if let why = Claude.refuses(text) { throw Miss("I do not write that to Claude: \(why)") }
+            let now = try await room(f)
+            guard let box = await box(now, app) else { throw Miss("I cannot tell which is Claude's message box, so I typed nothing") }
+            if let meant, !CFEqual(meant.element, box.element) { throw Miss(limits, rule: "app") }
+            guard await !screen.inBox(box.element), await screen.enter(box.element, f.pid) else { throw Miss("Claude's message box did not take the cursor, so I typed nothing") }
+            // The cursor can open something, and a question can come up at any time. So the window is read once more before the first key.
+            let next = try await room(f), still = await self.box(next, app)
+            guard next.win == now.win, let still, CFEqual(still.element, box.element) else { throw Miss("something changed in Claude, so I typed nothing. Look again") }
+            try await keysGo(to: f)
+            show(.acting(f.name), "Typing", app: f.pid)
+            await writing(f, text)
+            for part in Claude.pieces(text) {
+                guard await screen.holds(box.element, f.pid) else { throw Miss("the cursor left Claude's message box, so I stopped typing") }
+                try await Input.type(part) { try self.same(f) }
+            }
+            return did("typed \(text.count) characters into Claude's message box. Nothing is sent yet: for that click “Send”", box.target.rect)
+        case .step(.key(let keys)):
+            if !app {
+                if await keyed(f)?.isEmpty == true || Claude.tabs(keys) { return nil }     // the browser gets them, not the page
+                if Safety.leaves(keys) { _ = try await room(f); return nil }
+            }
+            let why = "in Claude I press no keys, because a key could answer one of its questions"
+            switch Keys.same(keys).last ?? "" {
+            case "return": throw Miss(why + ". To send, click “Send”")
+            case "n" where keys.count == 2: throw Miss(why + ". Click “New chat” or “New session”")
+            case "up", "down", "pageup", "pagedown", "home", "end": throw Miss(why + ". Scroll instead")
+            default: throw Miss(why, rule: "app")
+            }
+        case .tap(let x, let y, _, _, _):
+            let there = app ? true : await screen.pages(at: CGPoint(x: x, y: y))?.contains { $0.address.map(Claude.page) == true } == true
+            if there { throw Miss("in Claude I press only by name, so use click with a number from the list") }
+            return nil
+        default: return nil
+        }
+    }
+
+    /// Claude's window, read to its end. While Claude asks its owner something there, nothing is done in it at all.
+    private func room(_ f: Front) async throws -> Shot {
+        for n in 0..<3 {
+            if n > 0 { try await sleepMS(150) }
+            let shot = try await look(f, texts: true, budget: 1500, most: 1500, deep: true)
+            for it in shot.items where Claude.asks(it.target) {
+                // The name of an old chat in the list at the side can sound like a question: "Allow all origins in the server".
+                if it.target.label.split(separator: " ").count > 3, await screen.listed(it.element, in: shot.window) { continue }
+                throw Miss("Claude is asking the owner something, so I do nothing there", rule: "app")
+            }
+            try same(f)
+            if shot.complete { return shot }
+        }
+        throw Miss("I could not read Claude's window to its end, so I do nothing there")
+    }
+    /// Whether a thing belongs to Claude's own page, and not to something that is only shown in it: an artifact, a preview, a site.
+    private func ours(_ node: AXUIElement, _ app: Bool) async -> Bool {
+        await screen.pages(node).first?.address.map { Claude.own($0, app: app) } ?? false
+    }
+    /// The box for the next message.
+    private func box(_ shot: Shot, _ app: Bool) async -> Item? {
+        var fields: [Item] = []
+        for it in shot.items where ["textarea", "field"].contains(it.target.role) { if await ours(it.element, app) { fields.append(it) } }
+        return Claude.box(fields.map(\.target)).map { fields[$0] }
+    }
+    /// Sends what stands in the message box. The owner sees the words and says yes every time, also when the other questions are off.
+    private func send(_ f: Front, _ was: Shot, _ button: Item, _ field: Item, _ app: Bool) async throws -> [String: Any] {
+        guard await !screen.inBox(button.element), await !screen.inBox(field.element) else { throw Miss("in Claude \(Claude.limits)", rule: "app") }
+        guard let text = await screen.written(field.element)?.trimmed, !text.isEmpty else { throw Miss("I cannot read what stands in Claude's message box, so I do not send it") }
+        let (quote, whole) = Safety.quoted(text), m = await moment(f)
+        guard try await ask("Send this to Claude?", "“\(quote)”", hand: !whole, f, m, strict: Claude.agrees(text)) else { throw Halt("the owner said no to sending that to Claude") }
+        // The answer took a while. The yes was for these words, in this chat, by this button.
+        let now = try await room(f), box = await box(now, app)
+        guard now.win == was.win, let box, CFEqual(box.element, field.element), await screen.written(box.element)?.trimmed == text,
+              let b = now.items.first(where: { CFEqual($0.element, button.element) })?.target, b.label == button.target.label, Claude.sends(b, box: box.target),
+              await ours(button.element, app), await !screen.inBox(button.element) else { throw Miss("something changed in Claude since I asked, so I sent nothing. Look again") }
+        try same(f); show(.acting(f.name), "Sending", app: f.pid)
+        guard await screen.press(button.element) != .no else { throw Miss("“Send” did not take the press") }
+        // Only an empty box says that the words are on their way. A second press could send them twice.
+        for _ in 0..<20 {
+            try await sleepMS(100)
+            if await screen.written(field.element)?.trimmed != text { wrote = nil; return did("sent it to Claude", b.rect) }
+        }
+        return did("pressed “Send”, but the words still stand in Claude's message box, so look", b.rect)
     }
 
     /// Checks a spot from the last picture: it must still look the same, belong to the app in front, and every name it goes by passes the same rules as a control.
@@ -896,8 +1024,8 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
         }
         let heavy = Safety.heavy(words), (quote, whole) = Safety.quoted(words)
         if blind, asking(m, focus) {
-            if case .type = step { throw Miss("\(f.name) is asking for leave to do something, and I cannot tell where the words would go") }
-            guard try await ask("\(f.name) is asking for leave. \(key.isEmpty ? "Click there" : "Press \(key) there")?", heavy ? "“\(quote)”" : nil, hand: true, f, m) else { throw Halt("the owner said no to that") }
+            if case .type = step { throw Miss("I cannot tell where the words would go, and \(f.name) may be asking for leave to do something") }
+            guard try await ask("\(f.name) may be asking for leave to do something. \(key.isEmpty ? "Click “\(Safety.plain(target?.label ?? ""))” there" : "Press \(key) there")?", heavy ? "“\(quote)”" : nil, hand: true, f, m) else { throw Halt("the owner said no to that") }
             return true
         }
         guard goes else { return nil }
@@ -970,9 +1098,10 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
     }
     /// Shows a question and waits for the owner: a real click, or a spoken yes or no when `hand` is false. No answer in 60 seconds is a no.
     /// With `f` and `m` a yes only counts for what was in front when the question came.
-    private func ask(_ title: String, _ detail: String? = nil, hand: Bool, _ f: Front? = nil, _ m: Moment? = nil) async throws -> Bool {
+    /// `strict`: a bare "yes" is not enough, it has to say to what.
+    private func ask(_ title: String, _ detail: String? = nil, hand: Bool, _ f: Front? = nil, _ m: Moment? = nil, strict: Bool = false) async throws -> Bool {
         try await free()
-        let words = title + (detail.map { " " + $0 } ?? ""), before = talk, full = SpokenAnswer.full(title)
+        let words = title + (detail.map { " " + $0 } ?? ""), before = (old: talk.old, strict: talk.strict || strict), full = SpokenAnswer.full(title)
         asked += 1; answer = nil; by = "nobody"; came = .now
         way = hand ? .click : .voice(before.strict ? full : nil); question = words
         let ear = hand ? nil : await Ear.open(f?.bundle ?? ""), id = asked

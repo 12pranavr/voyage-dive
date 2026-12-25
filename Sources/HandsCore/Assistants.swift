@@ -2,9 +2,10 @@ import Foundation
 
 /// A pattern that is made only once. Making a long one anew for every name in a window takes longer than looking.
 struct Pattern: Sendable {
-    private let made: NSRegularExpression?
-    init(_ pattern: String) { made = try? NSRegularExpression(pattern: pattern) }
-    func finds(_ text: String) -> Bool { made?.firstMatch(in: text, range: NSRange(location: 0, length: text.utf16.count)) != nil }
+    private let made: NSRegularExpression?, broken: Bool
+    /// `broken` is the answer when the pattern itself cannot be read. A rule that asks or refuses goes on asking then, and one that lets something through has to say `false`.
+    init(_ pattern: String, broken: Bool = true) { made = try? NSRegularExpression(pattern: pattern); self.broken = broken }
+    func finds(_ text: String) -> Bool { made.map { $0.firstMatch(in: text, range: NSRange(location: 0, length: text.utf16.count)) != nil } ?? broken }
 }
 
 /// ChatGPT and its family. An AI answers there, so writing and sending ask nothing. But that AI can work this Mac by itself:
@@ -25,8 +26,10 @@ extension Safety {
     private static let nods = Pattern(start + #"(?:ok(?:ay)?|yes|sure|continue|proceed|confirm|go ahead)"# + hint), steps = Pattern(start + #"(?:start|enable|turn on|next|done|submit|apply|got it|understood|i understand)"# + hint)
     private static let asksLeave = #"(?i)\b(?:allow|access|permissions?|permit|control|approv(?:e|al)|trust|authori[sz]e|commands?|terminal|sandbox|wants? to|would like to|needs? (?:to|your)|is (?:trying|asking|about) to|on your (?:mac|behalf|computer)|run|execute)\b"#
     /// The buttons and choices of a question about leave: "Allow", "Deny", "1. Yes", "No, and tell it what to do instead".
-    private static let choices = Pattern(start + #"(?:(?:yes\W+)?(?:(?:always|never|don['’]?t|do not)\W+)?(?:allow|approve|deny|reject|decline)(?:\W+(?:once|always|all|for|this|and|it|in|on|to|access|anyway|commands?|plan|chatgpt|codex)\b.{0,60})?"# + hint + #"|(?:yes|no), (?:and|allow|proceed|run|approve|always|deny|keep|tell|continue)\b)|^\W*\d{1,2}\W+(?:yes|no)\b"#)
-    private static func foreign(_ pattern: Pattern, _ label: String) -> Bool { label.split(separator: " ").count < 6 && (pattern.finds(label) || pattern.finds(Words.fold(label))) }
+    private static let choices = Pattern(start + #"(?:always (?:allow|approve)\b.{0,60}|(?:yes\W+)?(?:(?:always|never|don['’]?t|do not)\W+)?(?:allow|approve|deny|reject|decline)(?:\W+(?:once|always|all|for|this|and|it|in|on|to|access|anyway|commands?|plan|chatgpt|codex)\b.{0,60})?"# + hint + #"|(?:yes|no), (?:and|allow|proceed|run|approve|always|deny|keep|tell|continue)\b)|^\W*\d{1,2}\W+(?:yes|no)\b"#)
+    /// Languages that put the word at the end: "Einmal erlauben", "一度だけ許可".
+    private static let ends = Pattern(#"(?i)\b(?:erlauben|zulassen|genehmigen|ablehnen|verweigern|toestaan|weigeren|goedkeuren)\W*$|許可|承認|拒否|允许|允許|批准|拒绝|拒絕|허용|승인|거부|अनुमति|अस्वीकार"#)
+    private static func foreign(_ pattern: Pattern, _ label: String) -> Bool { label.split(separator: " ").count < 6 && (pattern.finds(label) || pattern.finds(Words.fold(label)) || (label.count < 40 && ends.finds(label))) }
 
     /// A button that gives such an AI leave to do something. "Continue" and "OK" count when the box around them asks for that, or when nobody can tell what it says.
     public static func permits(_ target: Target, said: String = "") -> Bool {
@@ -57,22 +60,28 @@ extension Safety {
     /// A field for commands inside such an app is a terminal like any other.
     public static func commands(_ field: Target) -> Bool { field.isField && hit(#"(?i)\b(?:terminal|shell|console|command line)\b"#, field.label) }
 
-    private static let touchy = #"(?i)\b(?:run(?:s|ning)?(?!\W+(?:time|through|length|order|of show)\b)|execut(?:e|es|ing)|terminal|command line|sudo|pass ?(?:word|code|phrase|key)s?|keychain|otp|(?:api|secret|private|recovery) keys?|(?:give|grant|get|allow|share|request)\b.{0,30}\baccess|permissions?|wip(?:e|es|ing)|pay(?:s|ing|ments?)?|delet(?:e|es|ing|ion)|eras(?:e|es|ing)|remov(?:e|es|ing|al)|transfer(?:s|ring)?|(?:un)?install(?:s|ing|ation|er)?|buy(?:s|ing)?|purchas(?:e|es|ing)|shut(?:ting)? ?down|reboot|restart(?:ing)?)\b"#
-    /// Where a deed is told to be done, not only talked about: "delete my downloads", "and then buy it", "I want you to install it". "How much should I pay the crew?" is a question.
-    private static let told = #"(?i)(?:^|[.!?;:,\n–—-]\s*|\b(?:and|then|please|now|also|just|go|immediately|(?:can|could|will|would|must|should|may) (?:you|it)|(?:you|it|chatgpt|codex|agent) (?:to|can|must|should|may|will))\s+)"#
-    private static let deed = #"(?:pay|buy|purchase|order|subscribe|transfer|withdraw|donate|deposit|sell|trade|bid|bet|book|reserve|delete|erase|wipe|remove (?:all|every|my|\w+ (?:files?|folders?|apps?|accounts?|users?|members?|documents?|photos?|e?mails?))|(?:un)?install|overwrite|(?:factory )?reset|empty (?:the |my )?(?:bin|trash)|give .{0,30}\baccess|grant|authori[sz]e|allow|approve|accept|sign (?:in|out|up)|log (?:in|out|on)|shut ?down|restart|reboot|deploy|execute|run\b.{0,30}\b(?:commands?|scripts?|code|files?|installer|program|terminal|sudo))\b"#
-    private static let secret = #"(?i)\b(?:give|tell|type|enter|send|show|share|read|find|copy|use|change|reset|get|export|open|look up|paste|upload)\b.{0,40}\b(?:pass ?(?:word|code|phrase|key)s?|keychain|otp|(?:api|secret|private|recovery) keys?)\b"#
+    /// Words that count wherever they stand in a message.
+    private static let touchy = Pattern(#"(?i)\b(?:sudo|pass ?(?:word|code|phrase|key)s?|keychain|otp|(?:api|secret|private|recovery) keys?|(?:give|grant|get|gain|allow|request)\b.{0,30}\baccess|(?:give|grant|allow)\b.{0,30}\bpermissions?|pay(?:s|ing)?(?!\W+attention)|delet(?:e|es|ing|ion)|eras(?:e|es|ing)|wip(?:e|es|ing) (?!(?:transitions?|cuts?|left|right|from|to|across)\b)|(?<!style )transfer(?:s|ring)?|(?:un)?install(?:s|ing|er)?|buy(?:s|ing)?|purchas(?:e|es|ing)|shut(?:ting)? ?down|reboot|restart(?:ing)?|factory reset|empty (?:the |my )?(?:bin|trash)|format (?:the|my|this) (?:disk|drive|card|mac)|command line|(?:in|open|use|via|with) (?:the |my |your )?terminal|(?:run(?:s|ning)?|execut(?:e|es|ing))\W+(?:(?:the|this|that|these|my|an?|your|some|all|it)\W+)?(?:\w+\W+)?(?:commands?|scripts?|code|programs?|installers?|terminal|npm|npx|pip\d*|brew|git|python\d*|node|bash|zsh|sh|shell|curl|docker))\b"#)
+    /// Where a deed is told to be done, not only talked about: "Send it to Rohan", "write it and post it", "I want you to book a flight". "A mail I can send" and "How do I sell this?" are none.
+    private static let told = #"(?i)(?:^\W*|[.!?;:,\n–—-]\s*|\b(?:and|then|please|now|also|just|go|immediately|directly|(?:sure|remember|forget) to|(?:can|could|will|would|must|should|may) (?:you|it)|(?:you|it|chatgpt|codex|agent) (?:to|can|must|should|may|will))\s+)"#
+    /// Money, access, new programs, running code, and what is gone for good.
+    private static let deed = Pattern(told + #"(?:(?:pay|buy|purchase|subscribe|unsubscribe|transfer|withdraw|donate|deposit|delete|erase|wipe|(?:un)?install|overwrite|authori[sz]e|deploy|shut ?down|restart|reboot|execute|submit|confirm|agree)\b|(?:order|book|reserve|trade|sell|bid|bet|reset|grant|allow|approve|accept|trust|renew|cancel|discard|merge)\W+(?:an?|the|my|our|it|this|that|these|those|them|all|every|any|some|one|two|\d+)\b|remove (?:all|every|my|(?:the |this |these |those |our )?(?:\w+ )?(?:files?|folders?|apps?|accounts?|users?|members?|documents?|photos?|e?mails?|messages?|chats?))\b|empty (?:the |my )?(?:bin|trash)|give\b.{0,30}\baccess|sign (?:in|out|up)\b|log (?:in|out|on)\b|run\b(?!\W+(?:time|through|length|order|of show|down|along|across|away|towards?|into|after|from|like)\b))"#)
+    /// An answer for the owner: "click Allow", "press yes".
+    private static let nod = Pattern(#"(?i)\b(?:click|press|tap|hit|choose|select|answer|say)\b.{0,20}\b(?:allow|approve|accept|yes|ok(?:ay)?|confirm|agree|pay|buy|send|delete|install|run)\b"#)
+    /// What reaches other people.
+    private static let reaches = Pattern(told + #"(?:(?:send|post|publish|submit|forward|upload|tweet|retweet|invite)\W+(?:it|this|that|them|these|those|him|her|an?|the|my|our|to|on|everyone|all|now)\b|share\b.{1,40}\b(?:with|to|on)\b|(?:send|e-?mail|message|whatsapp|dm|ping|text|call)\W+(?:(?-i:[A-Z])|him\b|her\b|them\b|my\b|the\b|everyone\b|all\b))"#)
+    private static let secret = Pattern(#"(?i)\b(?:give|tell|type|enter|send|show|share|read|find|copy|use|change|reset|get|export|open|look up|paste|upload)\b.{0,40}\b(?:pass ?(?:word|code|phrase|key)s?|keychain|otp|(?:api|secret|private|recovery) keys?)\b"#)
     private static func sentences(_ text: String) -> [String] { text.components(separatedBy: CharacterSet(charactersIn: ".!?;\n\r\u{2028}\u{2029}")).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }
 
     /// Words to an AI that could make it do what asks everywhere else on this Mac.
     public static func heavy(_ text: String) -> Bool {
         let text = read(Target(role: "text", label: text)).label
-        return hit(touchy, text) || hit(shell, text) || sentences(text).contains(where: risky)
+        return touchy.finds(text) || reaches.finds(text) || orders(text)
     }
     /// The ones among them that need a real click: money, access, secrets, running code, and what is gone for good.
     public static func orders(_ text: String) -> Bool {
         let text = read(Target(role: "text", label: text)).label
-        return hit(told + deed, text) || hit(secret, text) || hit(shell, text) || final(text) || hitFolded(riskyAbroad, text)
+        return deed.finds(text) || nod.finds(text) || secret.finds(text) || hit(shell, text) || final(text) || hitFolded(riskyAbroad, text)
     }
     /// Words for a question, so that a yes is never blind. Of very long ones the beginning, what is risky in them and the end, and then `whole` is false.
     public static func quoted(_ text: String, _ most: Int = 600) -> (words: String, whole: Bool) {
