@@ -18,6 +18,7 @@ from mind import SOFT, STOPPED, TIPS, Mind, Quick, forget, light, named, remembe
 KEPT = os.environ.get('JARVIS_KEPT') or d.HOME     # the tests keep their notes somewhere else
 LOG, IGNORED = KEPT + 'jarvis.log', KEPT + 'ignored.log'     # what it did, and what it heard but left alone. Both are short and stay on this Mac
 CLOSED = KEPT + 'jarvis.closed'     # what its owner closed stays closed, also when the program is started again
+OPENED = KEPT + 'jarvis.open'     # its owner woke it. It begins asleep, with its sign at the notch, and hears and sees nothing before a click. Only when this program is started anew in between it goes on being awake
 UNSEEN = KEPT + 'eyes.closed'     # "do not look at my screen" holds until they say otherwise, also when the program is started again
 
 NAME = re.compile(r"(?:\b(?:hey|hi|ok|okay|yo|hello|and|now)\b[ ,]*)*\b(?:jarvis|jarvis's|jarvish|jarves|jarvus|jarviss|jarvys|jervis|jarwis|jarbis|javis|jarvi|jar vis|charvis|garvis|travis|jarvice)\b[ ,.!?']*", re.I)
@@ -1395,6 +1396,14 @@ def draw(cmd):
     if cmd['a'] == 'card': front.card, front.what = clock(), cmd
     elif cmd['a'] == 'clear' and cmd.get('what', 'all') in ('all', 'card'): front.card, front.what = 0, None
     return SIGNS.draw(cmd, wait=1 if cmd.get('state') == 'gone' else 3.3 if 'idle' in cmd else .7 if cmd['a'] == 'type' and not cmd['on'] else 0)     # the next step may be a key, so the field has to be closed by then. idle: the hands ask that, and they wait until the page has answered or is given up (keyboard)
+
+
+def woken():
+    """Whether its owner woke it since the Mac was started, and has not closed it since."""
+    try:
+        began = int(re.search(r'sec = (\d+)', subprocess.run(['/usr/sbin/sysctl', '-n', 'kern.boottime'], capture_output=True, text=True, timeout=5).stdout)[1])
+        return not os.path.exists(CLOSED) and os.path.getmtime(OPENED) > began
+    except (OSError, TypeError, subprocess.SubprocessError): return False     # when in doubt it stays asleep
 
 
 TONGUES = {'kn': 'Kannada', 'te': 'Telugu', 'hi': 'Hindi', 'ta': 'Tamil'}
@@ -3048,7 +3057,7 @@ class Jarvis:
 
     def sleep(self):
         self.off = clock(); self.lay_down(); self.edge(); pill('off', 'Eyes and ears closed', 'click here to open me again')
-        try: open(CLOSED, 'w').close()
+        try: open(CLOSED, 'w').close(); os.path.exists(OPENED) and os.remove(OPENED)
         except OSError: pass
 
     def lay_down(self):
@@ -3056,7 +3065,7 @@ class Jarvis:
         self.eyes.open = self.room.open = False; self.mine and self.mine.drop(); self.done(); self.hand.stop(); self.offer, self.asking, self.awake, self.answer['on'], self.held, self.let = [], None, 0, False, 0, 0; draw({'a': 'clear'})
 
     def rise(self):
-        try: os.path.exists(CLOSED) and os.remove(CLOSED)
+        try: os.path.exists(CLOSED) and os.remove(CLOSED); open(OPENED, 'w').close()
         except OSError: pass
         self.off, self.eyes.open, self.room.open, self.always, self.other = 0, True, True, True, 0; self.crowd = self.shy = 0; self.open_ears(); self.done(); self.eyes.wake.set(); self.edge(); self.hint = clock() + 6; pill('awake', IDLE)
 
@@ -3157,14 +3166,14 @@ class Jarvis:
             pill('hear', 'Press Allow, so I can hear you'); h = self.ears.ask(op='ask', wait=900)
             if not h.get('mic'): pill('off', 'No microphone yet'); print('the microphone is not allowed', flush=True); time.sleep(4); return
         first = threading.Thread(target=d.choose, daemon=True); first.start(); first.join(4)     # which hands there are, and when that takes longer it is found out later
-        if not file and os.path.exists(CLOSED): self.off = clock()
+        if not file and not woken(): self.off = clock()
         for look in (self.tend_ears, self.open_page, self.open_keys): threading.Thread(target=self.tend, args=[look], daemon=True).start()
         self.eyes.open = self.room.open = not self.off; self.eyes.start(); self.room.start(); threading.Thread(target=self.warm, daemon=True).start(); threading.Thread(target=voices, daemon=True).start()
         if file:
             while not self.mine: time.sleep(.05)
             self.recording(os.path.abspath(file))
         self.hint = clock() + 8
-        if self.off: pill('off', 'Eyes and ears closed', 'click here to open me again'); print(f'closed by its owner, waiting for a click, with {d.hands.app}', flush=True)
+        if self.off: pill('off', 'Jarvis is off. Click to wake'); print(f'asleep, waiting for a click, with {d.hands.app}', flush=True)
         else: pill('awake', IDLE); print(f'listening and watching, with {d.hands.app}', flush=True)
         began = clock()
         while not file or clock() < (self.over + 2.5 if self.over else began + 24):

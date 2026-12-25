@@ -1,6 +1,6 @@
 # Jarvis (Voyage Dive)
 
-Talk to this Mac and it acts at once. Just say what you want, in your own words. It listens and watches the window you are in **from the start until you close it**, without a name, so you can name anything you see there. The name **Jarvis** still works. It helps when it should be sure that you mean it: for a single word, or while you talk with Claude.
+Talk to this Mac and it acts at once. Just say what you want, in your own words. It waits asleep at the notch, and one click on its sign wakes it. Then it listens and watches the window you are in **until you close it**, without a name, so you can name anything you see there. The name **Jarvis** still works. It helps when it should be sure that you mean it: for a single word, or while you talk with Claude.
 
 - **Do**: open apps, websites, folders, drives and Chrome profiles, press anything that has a name on the screen, scroll, volume, undo, copy, close, minimise, arrange windows, show the wallpaper and bring everything back, drag things, sort a board, type something, write a post or a text by itself, a WhatsApp message, a film or a screen recording to a friend.
 - **Ask**: what am I seeing, how does the person in Photo Booth look, what does this person want, how much battery do I have. The answer appears on a white card next to the window, or as small notes beside the things it is about.
@@ -25,7 +25,7 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 - To switch it off: delete `~/Library/Application Support/VoyageDive/claude-allowed` and start Jarvis again. It then goes on with what this Mac can do alone, but without eyes for pictures.
 
 **What you see**
-- A small orange sign right of the notch: it is listening and watching. To close it, click the sign and then the ■, or tell it by name to turn itself off. Another click on the sign opens it again.
+- A small orange sign right of the notch: it is listening and watching. To close it, click the sign and then the ■, or tell it by name to turn itself off. Then the sign shows 💤, and nothing is heard or seen until you click it again.
 - An orange edge around the whole screen for as long as it watches, so all the time until you close its eyes.
 - The capsule under the notch: 🧠 thinks, 🖐️ acts, ✅ done, 🤔 asks, 💤 off. The ■ in it also switches everything off.
 
@@ -46,7 +46,7 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 - It never touches password apps, permission windows or the Claude app, and never types into password fields. With Claude in front it watches the window behind it.
 - Move the mouse and it waits until you are done. Click or press a key and it hands over to you, and finishes when you say go on. The menu bar sign pauses or quits it.
 
-**Start**: `./jarvis.py`. The apps start by themselves. `./jarvis.py log` shows the last sixty things it did. Ordinary talk is never written down.
+**Start**: `./jarvis.py`. The apps start by themselves. It begins asleep, with 💤 at the notch, and waits for your click. `./jarvis.py log` shows the last sixty things it did. Ordinary talk is never written down.
 
 **Never rebuild `Voyage Advance.app` or `Jarvis.app` without a reason**: macOS then forgets their switches and you have to allow them again.
 
