@@ -50,3 +50,22 @@ What its owner sees:
 - A line that trails behind the hand while it drags.
 - It went on working while its owner talked with somebody else.
 - Both runs together, with the listening in between, took 8 % of the trial (38 % to 30 %).
+
+## Third recording, 11:23: eight wishes in everyday words
+
+103 seconds, spoken freely, one after the other. The names are made up here. Times count from the end of what was said, if nothing else stands there.
+
+| what was said | what it did | time |
+|---|---|---|
+| "I will give you some tasks, you have to do them accordingly. Understood?" | a note: "Understood. Ready for your tasks." | 1.3 s |
+| "make some doodle on this" | a smiling cloud, a sun and a star by hand on the empty part of the window, 3 s of drawing. It stays until the next step | 4.4 s to the first stroke |
+| "minimise all the tabs until I see my wallpaper" | put the first window away before the sentence was over, then one after the other through the menu. It hung in an open menu for 10 s. After 19 s three windows were away and the wallpaper was still not to be seen. "okay okay, forget it" | never |
+| "now I need to send this film, the mooncar full v4 final, to Rohan in WhatsApp" ... "as a document file" | found the file and copied it, pressed the wrong symbol in the Dock (a film editor opened), found WhatsApp with Spotlight, looked for the person, plus menu, file window, preview. "Checking this action for safety" stood there twice. Sent without a question | 33.5 s |
+| "okay thank you, now open Claude" | in front | 0.65 s |
+| "now stop the screen recording and upload it here" | opened the bar of the recording, checked for safety, the recording ended | 4 s, the rest is not in the film |
+
+What follows for Jarvis:
+- All windows aside is one step of the system and not one step per window.
+- A small wish right after "thank you" or "forget it" has to work without the name.
+- A drawing on the screen is one of the first things people try.
+- Its slowest part was finding WhatsApp and the chat. Both have a direct way.
