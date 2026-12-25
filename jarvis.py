@@ -3180,6 +3180,7 @@ class Jarvis:
         now = clock(); mute = self.mute + (now - self.since if self.speaking and self.since else 0)
         if mute < 5 * 3 ** min(self.calls, 5) or self.hand.busy(): return
         self.calls += 1; self.mute, self.since = 0, now if self.speaking else 0; print(f'{time.strftime("%H:%M:%S")} a voice for {mute:.0f} s and no word, so the ears start over', flush=True); self.ears.ask(op='tune', wait=5)
+        if self.calls == 1 and now >= self.hold and not self.offer and not (self.eyes.now or {}).get('behind') and not self.room.has('call', 'dictation', 'recording'): pill('awake', 'I heard you, but no words came', 'say it once more?'); self.hold = now + 2.6     # silence would look as if it did not listen
 
     def sleep(self):
         self.off = clock(); self.lay_down(); self.edge(); pill('off', 'Eyes and ears closed', 'click here to open me again')
