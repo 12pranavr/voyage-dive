@@ -3238,7 +3238,7 @@ class Jarvis:
             tap = self.tap and self.held and not self.full and e.get('held', now - self.held) < TAP; self.held, self.let = 0, now if self.held and not tap else 0
             if tap: self.awake = max(self.awake, now + 15); self.field()
         elif ev == 'jarvis_card':     # the page took the card away by itself. What it says about the one before may arrive when the next one is there already
-            if not e.get('on') and now - front.card > .6: front.card, front.what, front.gone = 0, None, now
+            if not e.get('on') and now - front.card > .6: front.card, front.what, front.gone = 0, None, now if front.card else front.gone     # when they closed it themselves, the next "close it" is for the window
         elif self.off: pass
         elif ev == 'choice' and self.offer and e['i'] < len(self.offer): label, p = self.offer[e['i']]; self.ended = now; self.go(label, p, 0)
         elif ev == 'pick': self.ended = now; self.go(f'number {e["n"]}', Plan(does('pick', lambda: d.pick(e['n'], 'open', grace=900))), 0)
