@@ -2,6 +2,7 @@
 # ./build-app stage     builds "Voyage Stage.app", which only draws. Rebuild it as often as you like.
 # ./build-app advance   builds "Voyage Advance.app", the hands and eyes. It holds the two Mac switches. After a rebuild both have to be switched on again.
 # ./build-app jarvis    builds "Jarvis.app", the ears. Every rebuild changes its signature, so macOS asks for the microphone again.
+# ./build-app start     builds "Jarvis Start.app", which starts Jarvis together with this Mac. It holds the yes for three folders, so it is built once and then left alone. See tools/at-login.sh
 # ./build-app brain     builds bin/brain: closeness of meaning and short answers, with what Apple built in. It has no permission.
 # Apps with switches are only replaced with a second word: ./build-app advance again. The old one is kept in build/old.
 # The hands know the ears by their signature. After a new Jarvis.app build the hands once more. Another place for it: JARVIS_APP=/path/Jarvis.app ./build-app advance
@@ -13,7 +14,13 @@ advance) name=Advance; exe=VoyageHands; bin=VoyageAdvance; app="Voyage Advance.a
 stage) name=Stage; exe=VoyageStage; app="Voyage Stage.app";;
 jarvis) name=Jarvis; exe=Jarvis; app="Jarvis.app"; held=1;;
 brain) mkdir -p bin; swiftc -O Sources/Brain/main.swift -o bin/brain.new && mv bin/brain.new bin/brain && echo 'Built bin/brain'; exit;;
-*) sed -n 2,7p "$0"; exit 1;; esac
+start)     # It lies outside of Downloads, so that macOS can start it before its owner has said yes to that folder.
+    app="$HOME/Library/Application Support/VoyageDive/Jarvis Start.app"; new="build/new/Jarvis Start.app"
+    if [ -d "$app" ] && [ "$2" != again ]; then echo "$app is there already. A new build loses the yes for its folders, and macOS asks again. If that is meant: ./build-app start again"; exit 1; fi
+    rm -rf "$new"; mkdir -p "$new/Contents/MacOS" "$(dirname "$app")"; cp Support/Start.plist "$new/Contents/Info.plist"
+    swiftc -O Sources/Start/main.swift -o "$new/Contents/MacOS/JarvisStart"; codesign --force --sign - --options runtime "$new"; codesign --verify --strict "$new"
+    rm -rf "$app"; mv "$new" "$app"; echo "Built $app"; exit;;
+*) sed -n 2,8p "$0"; exit 1;; esac
 if [ -n "$held" ] && [ -d "$app" ] && [ "$2" != again ]; then echo "$app is there already. A new build loses its switches. If that is meant: ./build-app $1 again"; exit 1; fi
 # A spoken yes only counts from the ears whose signature is sealed into the app. Better no build than one that knows no ears.
 if [ "$1" = advance ]; then

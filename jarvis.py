@@ -7,7 +7,7 @@ What needs thinking goes to Claude Opus 5.6, with a picture of the window in fro
  ./jarvis.py hear FILE  the same as listening, with a recording in place of the microphone, for tests
 
 It listens and watches until its owner closes it, and needs no name. "Go to sleep" closes it down to its small sign, "wait for your name" lets it hear only that. Escape stops everything."""
-import collections, difflib, functools, importlib.machinery, importlib.util, io, json, math, os, re, select, signal, subprocess, sys, threading, time, traceback, urllib.parse
+import collections, difflib, fcntl, functools, importlib.machinery, importlib.util, io, json, math, os, re, select, signal, subprocess, sys, threading, time, traceback, urllib.parse
 
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -1511,11 +1511,31 @@ def draw(cmd):
 
 
 def woken():
-    """Whether its owner woke it since the Mac was started, and has not closed it since."""
+    """Whether its owner woke it since they logged in, and has not closed it since. It starts together with the Mac, and there it has to begin asleep, also when they only logged out and in again."""
     try:
         began = int(re.search(r'sec = (\d+)', subprocess.run(['/usr/sbin/sysctl', '-n', 'kern.boottime'], capture_output=True, text=True, timeout=5).stdout)[1])
+        for row in subprocess.run(['/bin/ps', '-axo', 'lstart=,comm='], capture_output=True, text=True, timeout=5, env={**os.environ, 'LC_ALL': 'C'}).stdout.split('\n'):
+            if row.endswith('/loginwindow.app/Contents/MacOS/loginwindow'): began = max(began, time.mktime(time.strptime(row[:24].strip(), '%a %b %d %H:%M:%S %Y')))
         return not os.path.exists(CLOSED) and os.path.getmtime(OPENED) > began
-    except (OSError, TypeError, subprocess.SubprocessError): return False     # when in doubt it stays asleep
+    except (OSError, TypeError, ValueError, subprocess.SubprocessError): return False     # when in doubt it stays asleep
+
+
+def finds():
+    """For the log. macOS hides the files of a folder from a program that has no yes for it, and Spotlight says nothing about that. So these numbers tell whether it can find there what its owner asks for."""
+    def many(folder):
+        try: return subprocess.run(['mdfind', '-count', '-onlyin', HOMELY + folder, 'kMDItemContentTypeTree == "public.data"'], capture_output=True, text=True, timeout=30).stdout.strip() or '?'
+        except (OSError, subprocess.SubprocessError): return '?'
+    print('files it can find: ' + ', '.join(f'{f} {many(f)}' for f in ('Downloads', 'Documents', 'Desktop')), flush=True)
+
+
+def only():
+    """One Jarvis at a time. macOS starts it, and a second one by hand would hear and do everything twice. The one before it may still be on its way out, so this waits a little."""
+    global LOCK
+    os.makedirs(KEPT, exist_ok=True); LOCK = open(KEPT + 'jarvis.lock', 'w')
+    for _ in range(40):
+        try: fcntl.flock(LOCK, fcntl.LOCK_EX | fcntl.LOCK_NB); return True
+        except OSError: time.sleep(.2)
+    return False
 
 
 TONGUES = {'kn': 'Kannada', 'te': 'Telugu', 'hi': 'Hindi', 'ta': 'Tamil', 'en': 'English'}
@@ -3476,16 +3496,16 @@ class Jarvis:
         elif w is self.keys: self.asking = None
 
     def live(self, file=None):
-        self.ears, self.tape, h = d.Wire('jarvis.sock', 'Jarvis'), file, {}; SIGNS.start(); MARKS.start()
+        self.ears, self.tape, h = d.Wire('jarvis.sock', 'Jarvis'), file, {}; up = bool(file) or woken(); SIGNS.start(); MARKS.start()
         while not h:
             try: h = self.ears.ask(op='hello', wait=5)
-            except (d.Stop, OSError, ValueError) as e: print(f'{time.strftime("%H:%M:%S")} no ears yet: {e}', flush=True); pill('no', 'I cannot hear yet', 'my ears do not start. I try again'); time.sleep(1)
+            except (d.Stop, OSError, ValueError) as e: print(f'{time.strftime("%H:%M:%S")} no ears yet: {e}', flush=True); up and pill('no', 'I cannot hear yet', 'my ears do not start. I try again'); time.sleep(1)     # while the Mac is still starting that can take a while, and one that begins asleep says nothing about it
         if not h.get('mic') and not file:
             pill('hear', 'Press Allow, so I can hear you'); h = self.ears.ask(op='ask', wait=900)
             if not h.get('mic'): pill('off', 'No microphone yet'); print('the microphone is not allowed', flush=True); time.sleep(4); return
         first = threading.Thread(target=d.choose, daemon=True); first.start(); first.join(4)     # which hands there are, and when that takes longer it is found out later
         self.looks.start()
-        if not file and not woken(): self.off = clock()
+        if not up: self.off = clock()
         elif not file: self.room.look(); self.safely(self.cover)     # before anything is drawn
         for look in (self.tend_ears, self.open_page, self.open_keys): threading.Thread(target=self.tend, args=[look], daemon=True).start()
         self.eyes.open = self.room.open = self.call.open = not self.off; self.eyes.start(); self.room.start(); self.call.start(); threading.Thread(target=self.warm, daemon=True).start(); threading.Thread(target=voices, daemon=True).start()
@@ -3493,6 +3513,7 @@ class Jarvis:
             while not self.mine: time.sleep(.05)
             self.recording(os.path.abspath(file))
         self.hint = clock() + 8
+        if not file: threading.Thread(target=finds, daemon=True).start()
         if self.off: button(False); time.sleep(.5); self.leave_j(); print(f'asleep, waiting for a click, with {d.hands.app}', flush=True)
         else: pill('awake', IDLE); threading.Thread(target=self.beg, daemon=True).start(); print(f'listening and watching, with {d.hands.app}', flush=True)
         began = clock()
@@ -3507,6 +3528,7 @@ def main():
         for c in a[1:]: p = plan(c); print(f'{c!r}:', 'not for Jarvis' if not p else f'closed={p.closed}' + (' needs the name' if p.named else ''))
         return
     if a[:1] not in ([], ['hear']): print(__doc__); return
+    if not a and not DRY and not os.environ.get('JARVIS_KEPT') and not only(): print('Jarvis is there already, so this one leaves', flush=True); return
     if d.install(): d.stage.ask(op='reload'); time.sleep(.4)
     me = Jarvis(); signal.signal(signal.SIGTERM, lambda *_: (threading.Timer(1.5, os._exit, [0]).start(), me.looks.stop(), pill('gone'), os._exit(0)))
     try: me.live(a[1] if a else None)
