@@ -44,7 +44,7 @@ private func played(_ c: Carry, stop: Int = 0, mac: Bool = false) async -> (hand
 }
 @Test func whatMacOSCarriesHasMoreTimeAtTheGoal() async {
     let c = Carry.quick(from: .zero, to: CGPoint(x: 300, y: 0)), own = await played(c), mac = await played(c, mac: true)
-    #expect(mac.ms - own.ms == 110 && c.rest + c.more == Carry.slow(from: .zero, to: .zero).rest)
+    #expect(mac.ms - own.ms == 100 && c.rest > 50 && c.rest + c.more == Carry.slow(from: .zero, to: .zero).rest)
 }
 @Test func theSameDragOnceMoreIsNotTheQuickOne() {
     var d = Dragged()

@@ -93,6 +93,7 @@ class Chrome:
             threading.Thread(target=self.read, daemon=True).start()
             t = self.call('Target.createTarget', url='about:blank', whole=True)['targetId']; self.session = self.call('Target.attachToTarget', targetId=t, flatten=True, whole=True)['sessionId']
             for what in ('Page.enable', 'Runtime.enable'): self.call(what)
+            self.call('Input.setInterceptDrags', enabled=True)     # what a page lets be dragged (draggable, a picture, a link) never gets to macOS, where it would hang on the owner's own pointer
             # A page swings back at its end only under the fingers on a trackpad. The wheel that Voyage Advance turns does not do that, and here it would even stand still half way until the next picture.
             self.call('Page.addScriptToEvaluateOnNewDocument', worldName='look', source="const s = new CSSStyleSheet(); s.replaceSync('html { overscroll-behavior: none }'); document.adoptedStyleSheets = [s]")
             self.call('Emulation.setDeviceMetricsOverride', width=WIDE, height=900 - FRAME, deviceScaleFactor=2, mobile=False); self.call('Emulation.setFocusEmulationEnabled', enabled=True)
@@ -107,6 +108,7 @@ class Chrome:
             *whole, rest = got.split(b'\0')
             for w in whole:
                 m = json.loads(b''.join(parts + [w])); parts = []; f = self.waits.pop(m.get('id'), None)
+                if 'method' in m: self.told(m)
                 if m.get('method') == 'Page.screencastFrame': self.frame(m['params'])
                 if f: f.set_exception(ValueError(m['error'].get('message', ''))) if 'error' in m else f.set_result(m['result'])
             if rest: parts.append(rest)
@@ -120,6 +122,8 @@ class Chrome:
         import cv2, numpy as np
         self.send('Page.screencastFrameAck', sessionId=q['sessionId'])
         if self.eye and q['metadata']['deviceWidth'] == WIDE: self.eye(cv2.imdecode(np.frombuffer(base64.b64decode(q['data']), np.uint8), cv2.IMREAD_GRAYSCALE).astype(np.int16), uptime())     # while a picture is taken the page has another size for a moment
+
+    def told(self, m): pass     # what the browser says by itself
 
     def send(self, method, whole=False, **q):
         """Without waiting for the answer. The browser does everything in the order in which it is sent."""

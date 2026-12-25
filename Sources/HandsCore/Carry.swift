@@ -10,9 +10,9 @@ public struct Carry: Equatable, Sendable {
     /// Files, other windows and held keys need their time: folders open by themselves, and a window has to come up under the pointer.
     public static func slow(from a: CGPoint, to b: CGPoint) -> Carry { Carry(from: a, way: spots(a, b, 24) { $0 }, hold: 120, pause: 14, rest: 160, more: 0) }
 
-    /// Inside one window, about as quick as a sure hand. It starts and arrives gently: an app takes it for a drag only after three to ten points and often counts from there, and a list makes room while the last steps are close together.
+    /// Inside one window, about as quick as a sure hand. It starts and arrives gently: an app takes it for a drag only after three to ten points and often counts from there, and a list makes room while the last steps are close together. Some lists look only every 50 ms where the pointer is, so it stays a little longer than that.
     public static func quick(from a: CGPoint, to b: CGPoint) -> Carry {
-        Carry(from: a, way: spots(a, b, min(16, 8 + Int(hypot(b.x - a.x, b.y - a.y) / 100))) { $0 * $0 * (3 - 2 * $0) }, hold: 50, pause: 8, rest: 50, more: 110)
+        Carry(from: a, way: spots(a, b, min(16, 8 + Int(hypot(b.x - a.x, b.y - a.y) / 100))) { $0 * $0 * (3 - 2 * $0) }, hold: 50, pause: 8, rest: 60, more: 100)
     }
 
     /// Which of the two it is. `one`: both ends are in the same window. `again`: the same drag once more, so the quick way did not do it.
