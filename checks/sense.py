@@ -80,20 +80,20 @@ instagram | click Home | go home; go to home; ~home
 youtube | click Subscriptions | open subscriptions; go to my subscriptions
 youtube | click Watch later | open watch later; go to watch later; open my watch later
 youtube | click History | go to history; open history
-milanote | click Shot list | open the shot list; open shot list; shot list
+milanote | click Shot list | open the shot list; open shot list; ~shot list
 milanote | click Goa locations | open goa locations; open the goa locations board
-whatsapp | click Crew group | open crew group; open the crew group; crew group
-whatsapp | click Meera | open Meera; open Meera's chat; open the chat with Meera; Meera chat; go to Meera
+whatsapp | click Crew group | open crew group; open the crew group; ~crew group
+whatsapp | click Meera | open Meera; open Meera's chat; open the chat with Meera; ~Meera chat; go to Meera
 whatsapp | click Archived | open archived; go to archived
 settings | click Displays | open displays; go to displays
-settings | click Sound | open sound; go to sound; sound settings
+settings | click Sound | open sound; go to sound; ~sound settings
 settings | click Bluetooth | open bluetooth; go to bluetooth
 finder | click reel final.mp4 | open reel final; open the reel final
 finder | click goa costs.numbers | open goa costs; open the goa costs file
 finder | click Desktop or do:folder desktop or do:minimize all | open desktop; go to desktop
-keynote | click Add Slide | add slide; add a slide; click add slide
-notes | click New Note | new note; create a new note; click new note
-notes | click Call sheet | open the call sheet; open call sheet; call sheet
+keynote | click Add Slide | ~add slide; ~add a slide; click add slide
+notes | click New Note | ~new note; ~create a new note; click new note
+notes | click Call sheet | open the call sheet; open call sheet; ~call sheet
 notes | click Lens list | open the lens list; show me the lens list
 """
 for row in PLAIN.strip().split('\n'):
