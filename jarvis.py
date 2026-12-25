@@ -2039,7 +2039,7 @@ class Jarvis:
         if near: return ''
         if said.lower().strip(' .,!?') in ALONE: return ''     # "darker", in a window where only Claude knows what is meant
         if len(said.split()) < 2: return 'one word alone'
-        if now < self.crowd: return 'a lot of talk around, so it waits for its name'
+        if now < self.crowd and not order(said): return 'a lot of talk around, so it waits for its name'     # an order about something on the screen still counts
         talk = PEOPLE.match(said) and not SEES.search(said) and not order(said) and not (SPOKEN.search(said) and VIDEOS.search(front)) and not (REPLIES.match(said) and CHATS.search(front)) and not re.match(START + r'(?:can|could|will|would) (?:you|u)\b', said, re.I)
         if talk: return 'it sounds like talk with somebody'
         if d.hands.ai and TO_AI.match(said) and not self.room.has('claude', after=3): return ''
