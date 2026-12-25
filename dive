@@ -83,7 +83,9 @@ class Wire:
         one, self.rest = self.rest.split(b'\n', 1)
         return json.loads(one)
 
-    def ask(self, wait=95, **q):
+    def ask(self, wait=95, ms=None, **q):
+        """`wait`: so many seconds this side waits for the answer. `ms`: so long the other side may look for something. There it is called wait too, and under that name it never arrived."""
+        if ms is not None: q['wait'] = ms
         with self.pen:
             try: self.send(q); r = self.line(wait)
             except (OSError, ValueError, Stop): self.drop(); raise
@@ -149,7 +151,7 @@ def item(n):
 
 def find(name, typing=False, wait=3000):
     """The one thing with this name: a control first, then words or an icon, then words in the picture."""
-    try: return hands.ask(op='find', name=name, typing=typing, texts=not typing, wait=wait)
+    try: return hands.ask(op='find', name=name, typing=typing, texts=not typing, ms=wait)
     except Trouble as t:
         if typing or t.kind != 'FAILED' or 'nothing named' not in str(t): raise
         want, best = re.sub(r'\W+', ' ', name).lower().strip(), None

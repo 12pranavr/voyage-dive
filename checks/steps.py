@@ -86,6 +86,14 @@ def menu_in_a_form(s):
     s.play('''<select aria-label="Tickets" id=much><option>1<option>2</select>''', [['type {Tickets} 7', 'look'], ['key escape']]); check('what is not in it is said, and nothing is chosen', s.js('much.value') == '1' and len(s.m.asks) == 2 and 'did not work' in s.m.asks[1][1], (s.js('much.value'), [w[:200] for _, w, _ in s.m.asks]))
 
 
+@scene
+def what_is_not_there(s):
+    s.play('<button>One</button>', []); t = time.time()
+    try: s.j.d.find('Zebra crossing', wait=600); got = 'found it'
+    except s.j.d.Trouble as e: got = str(e)
+    took = next(b - a for a, b, o, _ in reversed(s.h.times) if o == 'find'); check('something that is not there is looked for as long as was asked, and no longer', 'nothing named' in got and .5 < took < 1.5, (got, round(took, 2)))
+
+
 def main(args):
     k, n = map(int, args[0].split('/')) if args and re.fullmatch(r'\d+/\d+', args[0]) else (1, 1); todo = [f for f in SCENES if not args or n > 1 or args[0] in f.__name__][k - 1::n]
     if not todo: return print('ALL GOOD (0 good)')
