@@ -22,7 +22,7 @@ def judge(kind, want, sure, k, w, floor):
     w = str(w or ''); low = w.lower()
     if kind == 'none': return k == 'none' or sure < floor
     if sure < floor: return None     # it asks instead of guessing
-    if kind == 'click': return k in ('click', 'show') and low == want.lower() or k == 'rule' and (low == 'click ' + want.lower() or low.startswith('click ') and j.key(low[6:]) in j.key(want)) or want == 'Back' and 'key cmd [' in (k, w) or want == 'Search' and k in ('search', 'key cmd f') or want == 'Zoom In' and w == 'key cmd =' or want == 'Forward' and 'key cmd ]' in (k, w) or want == 'Applications' and (k == 'apps' or 'folder' in low)
+    if kind == 'click': return k in ('click', 'show') and low == want.lower() or k == 'rule' and (low == 'click ' + want.lower() or low.startswith('click ') and j.key(low[6:]) in j.key(want)) or want == 'Back' and 'key cmd [' in (k, w) or want == 'Search' and k in ('search', 'key cmd f') or (want, w) in (('Zoom In', 'key cmd ='), ('Zoom Out', 'key cmd -')) or want == 'Forward' and 'key cmd ]' in (k, w) or want == 'Applications' and (k == 'apps' or 'folder' in low)
     if kind == 'ask': return k in ('ask', 'show', 'numbers')
     if want == 'search': return k == 'search' or k == 'rule' and low.startswith('search')
     if want.startswith('open '): return k == 'open' and j.key(want[5:]) in j.key(w) or k == 'rule' and low.startswith('open') and j.key(want[5:]) in j.key(w)

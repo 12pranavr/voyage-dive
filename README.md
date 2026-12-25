@@ -2,12 +2,17 @@
 
 Talk to this Mac and it acts at once. Just say what you want, in your own words. It listens and watches the window you are in **from the start until you close it**, without a name, so you can name anything you see there. The name **Jarvis** still works. It helps when it should be sure that you mean it: for a single word, or while you talk with Claude.
 
-- **Do**: open apps, websites, folders and Chrome profiles, press anything that has a name on the screen, scroll, volume, undo, copy, close, minimise, arrange windows, drag things, sort a board, type something, write a post or a text by itself, a WhatsApp message.
-- **Ask**: what am I seeing, how does the person in Photo Booth look, what does this person want, how much battery do I have. The answer appears on a white card next to the window.
-- **Whole tasks**: "find me a good video about interview lighting", "open all Chrome profiles and put one into each corner". It types, clicks, looks again and goes on until it is done.
+- **Do**: open apps, websites, folders and Chrome profiles, press anything that has a name on the screen, scroll, volume, undo, copy, close, minimise, arrange windows, show the wallpaper and bring everything back, drag things, sort a board, type something, write a post or a text by itself, a WhatsApp message, a film or a screen recording to a friend.
+- **Ask**: what am I seeing, how does the person in Photo Booth look, what does this person want, how much battery do I have. The answer appears on a white card next to the window, or as small notes beside the things it is about.
+- **Whole tasks**: "find me a good video about interview lighting", "open all Chrome profiles and put one into each corner". A line on the screen says what it is doing. It types, clicks, looks again and goes on until it is done. When a click changed nothing, it notices and tries another way.
+- **Draw**: "make a doodle", "show me how that works". It draws right on the screen, stroke by stroke. "Clear that" wipes it off.
 - **Where is**: it points at the thing instead of pressing it.
-- When it is not sure, it asks, with answers to click. Saying the answer works too.
-- "Stop" or Escape ends whatever it is doing. It hears you while it works.
+- **This**: what the pointer is on, or the words you have selected ("make it shorter").
+- **Type instead of speaking**: a short tap on Control and Space, or a click on the small keyboard in the sign, opens a field under the notch.
+- **Looks**: "make your text blue", "make it bigger" (its own sign, card and notes).
+- Speak as you like: half sentences, a pause in the middle, a correction in the same breath, some Hindi, a word that was heard wrong. After "forget it" nothing of what you had begun to say is done. When a sentence breaks off, it waits for the rest.
+- It asks only when a wrong guess would cost you something, with answers to click. Saying the answer works too.
+- "Stop" or Escape ends whatever it is doing. It hears you while it works, and what you add goes into the work that is going on.
 - "Go to sleep" makes it wait for its name. "Wake up" (with the name) lets it hear everything again.
 - It learns the names in the window in front while nobody speaks, so it hears them better.
 
@@ -42,6 +47,6 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 
 **For Claude**
 - `jarvis.py` holds the listening, deciding and acting, `mind.py` the matching of words with names and meanings, `brain.json` general wishes with example sentences, `names.json` other words for names in apps, `bin/brain` meaning and short answers (`./build-app brain`), `stage/overlay.html` the look.
-- `sh checks/all.sh` runs every check without Claude in about a minute, `sh checks/claude.sh` the ones with the real Claude on made-up screens, `checks/one.py sim2 "words"` single ones. Run single ones again when the Mac was busy.
+- `sh checks/all.sh` runs every check without Claude, `sh checks/claude.sh` the ones with the real Claude on made-up screens, `checks/one.py sim2 "words"` single ones, `checks/ask.py 5:2/5` a part of a group. Run single ones again when the Mac was busy. `checks/soak.py` is hours of rough hearing in seconds, `checks/arena` the page on which Jarvis and Skydive did the same eight tasks (`SKYDIVE.md` there has the numbers).
 - Test the understanding with `./jarvis.py try "open notes"`, the hearing with `JARVIS_DRY=1 ./jarvis.py hear recording.wav`. `./dive help` lists what the hands can do.
 - `Mind` in `mind.py` is the line to Claude Opus 5.6 (`claude -p`, kept open, warmed up, can be interrupted). `ORDERS` there is what Claude is told. In `jarvis.py`, `View` is what Claude gets to see, `with_claude` the loop of looking and acting, `carry` what each line does. Without Claude everything falls back to `guess`.
