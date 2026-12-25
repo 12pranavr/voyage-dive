@@ -130,7 +130,7 @@ const c={x:-60,y:-60,tx:0,ty:0,vx:0,vy:0,on:false};let last=0,running=false,anch
 function step(t){
   const dt=Math.min(.032,(t-last)/1000||.016);last=t;
   const k=230,d=25,w=c.way;
-  if(w){const p=clamp((t-w.t)/w.ms,0,1),x=w.x+(c.tx-w.x)*p,y=w.y+(c.ty-w.y)*p;c.vx=p<1?(x-c.x)/dt:0;c.vy=p<1?(y-c.y)/dt:0;c.x=x;c.y=y;if(p===1)c.way=null}
+  if(w){let p=clamp((t-w.t)/w.ms,0,1);if(w.soft)p*=p*(3-2*p);const x=w.x+(c.tx-w.x)*p,y=w.y+(c.ty-w.y)*p;c.vx=p<1?(x-c.x)/dt:0;c.vy=p<1?(y-c.y)/dt:0;c.x=x;c.y=y;if(p===1)c.way=null}
   else for(let i=0;i<2;i++){const h=dt/2;c.vx+=(k*(c.tx-c.x)-d*c.vx)*h;c.vy+=(k*(c.ty-c.y)-d*c.vy)*h;c.x+=c.vx*h;c.y+=c.vy*h}
   const sway=clamp(c.vx/140,-13,13),bob=Math.hypot(c.vx,c.vy)<4?Math.sin(t/520)*1.6:0;
   me.style.transform=`translate(${c.x}px,${c.y+bob}px) rotate(${sway}deg)`;
@@ -151,11 +151,15 @@ function trace(t){
   const [a,b]=[track[0],track[n-1]],g=$('fade');for(const [k,v] of [['x1',a[0]],['y1',a[1]],['x2',b[0]],['y2',b[1]]])g.setAttribute(k,v.toFixed(1));
 }
 function show(){if(!c.on){c.on=true;me.classList.add('on');if(!running){running=true;last=performance.now();requestAnimationFrame(step)}}}
+// How fast it goes. slow: every way can be followed with the eyes, and is waited for. fast: the arrow is simply there, nothing waits that is only for show.
+let pace='normal',coming=Promise.resolve();
 /** from: where it starts. ms: it moves evenly and takes so long. drag: with a trail, and the answer comes at once, so that the real drag can run beside it. */
 async function go(x,y,fast,{from,ms,drag}={}){
   if(from){c.x=c.tx=from.x;c.y=c.ty=from.y;c.vx=c.vy=0;c.on||show()}
   if(!c.on){c.x=c.tx=clamp(x+(x>W()/2?-150:150),0,W());c.y=c.ty=clamp(y+110,0,H());c.vx=c.vy=0}
-  show();c.tx=x;c.ty=y;trails=!!drag||Math.hypot(c.x-x,c.y-y)>260;c.way=ms?{x:c.x,y:c.y,t:performance.now(),ms:clamp(+ms,16,8000)}:null;
+  show();c.tx=x;c.ty=y;const far=Math.hypot(c.x-x,c.y-y),soft=pace==='slow'&&!ms&&far>7;if(soft)ms=clamp(far*1.1,420,950);
+  if(pace==='fast'&&!ms){c.x=x;c.y=y;c.vx=c.vy=0}
+  trails=!!drag||Math.hypot(c.x-x,c.y-y)>260;c.way=ms?{x:c.x,y:c.y,t:performance.now(),ms:clamp(+ms,16,8000),soft}:null;
   if(drag)return;
   const end=performance.now()+(ms?clamp(+ms,16,8000)+60:fast?230:420);
   while(performance.now()<end&&Math.hypot(c.x-x,c.y-y)>7)await wait(12);
@@ -439,8 +443,10 @@ const stage=window.stage={
   hots:()=>hots().map(z=>({k:z.k,r:z.r,n:z.t?.n})),
   async take(list){let out=null;
     if(list.length===1&&list[0].a==='loud'){loud(list[0].v);return null}
-    for(const q of list){switch(q.a){
-      case'go':await go(q.x,q.y,q.fast,q);break;
+    for(const [i,q] of list.entries()){switch(q.a){
+      // Before a step the arrow has to be there. What only shows afterwards where it was (go and then ripple) goes on by itself, so that the next step need not wait.
+      case'go':coming=go(q.x,q.y,q.fast,q);if(list[i+1]?.a!=='ripple'||pace==='slow')await coming;break;
+      case'pace':if(['slow','normal','fast'].includes(q.v))pace=q.v;break;
       case'say':await speak(q);break;
       case'hush':hush();break;
       case'tags':tag(q);break;
@@ -454,7 +460,7 @@ const stage=window.stage={
       // With `idle` it closes only when nobody has pressed a key for so many seconds. The answer says whether it is open.
       case'type':if(q.on||performance.now()-keyed>=(q.idle||0)*1000)field(!!q.on);out=ask.classList.contains('on');break;
       case'card':showCard(q);break;
-      case'ripple':ripple(q.x,q.y);break;
+      case'ripple':coming.then(()=>ripple(q.x,q.y));break;
       case'keys':{const k={cmd:'⌘',shift:'⇧',option:'⌥',ctrl:'⌃',return:'↩',space:'space',escape:'esc',up:'↑',down:'↓',left:'←',right:'→',delete:'⌫',tab:'⇥'};$('keys').innerHTML=q.keys.map((s,i)=>`<kbd style="animation-delay:${i*70}ms">${esc(k[s]||s.toUpperCase())}</kbd>`).join('');busy();const mine=$('keys').innerHTML;setTimeout(()=>{if($('keys').innerHTML===mine)drop('keys')},q.ms||1600);break}
       case'wait':await wait(q.ms);break;
       case'clear':drop(q.what);break;

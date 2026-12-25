@@ -701,7 +701,7 @@ class Ask(d.Stop):
     def __init__(self, question, rows): super().__init__(question); self.rows = rows
 
 
-VERBS = set('say note click double right tap drag type key menu scroll open url search play front window media ring message remember forget files show copy attach shot wait choose look skip style'.split())
+VERBS = set('say note click double right tap drag type key menu scroll open url search play front window media ring message remember forget files show copy attach shot wait choose look skip style pace'.split())
 ROOTS = {'.'.join(h.split('.')[-2:]) for h in SITES.values()} | set('wikipedia.org spotify.com whatsapp.com apple.com microsoft.com chatgpt.com openai.com claude.ai anthropic.com reddit.com imdb.com adobe.com blender.org unrealengine.com vimeo.com'.split())
 # A sentence that begins like this is a wish. WISH may stand anywhere in it: "this headline is too small, can you fix that".
 # "Tell Rahul the sixth is fine", "ask her if she comes", "let them know": a message, or words for somebody in the room.
@@ -851,6 +851,24 @@ def readable(t, back, text):
     """Background and letters for the sign or the card, which are `back` and `text` when nothing was chosen. Only letters chosen, and they are too weak there: then the background changes from dark to white or the other way. Weak on a chosen background: then the letters are white or black."""
     if 'text' in t and 'background' not in t and contrast(back, t['text']) < WEAK: back = max((DARK, WHITE), key=lambda c: contrast(c, t['text']))
     back, text = t.get('background', back), t.get('text', text); return [back, text if contrast(back, text) >= WEAK else max((WHITE, '#000000'), key=lambda c: contrast(back, c))]
+
+
+# ---- how fast it goes, and drawings that are to go. Both are done at once on this Mac, also while something is done
+SPEEDS, REST = ('slow', 'normal', 'fast'), .5     # slow: so long it stands at the place before each step, so that a person can follow
+# Only words about its own speed and the small words around them. "Make the clip faster" and "scroll faster" are about something else.
+OF_SPEED = set("a an and are as at back be because before bit bro but can can't cannot could couldn't do does doing don't down even everything fast faster follow following for full go going hurry i i'm if is it jarvis just keep keeping learn less like little lot man me more move moving much my need no normal not now of okay or pace please quick quicker quickly really regular same see should slow slower slowly so speed step steps take than that that's the then things this time to too top understand up usual very want was watch way we what while with work working yaar you you're your".split())
+def speed(low):
+    """How it should go on: -1 slower, 1 faster, 0 as usual, or 'fast'. None: the words are about something else, or they are an order that has to be done ("do it quickly")."""
+    low = low.replace('\u2019', "'"); words = re.findall(r"[a-z']+", low)
+    if not words or len(words) > 18 or not OF_SPEED.issuperset(words) or re.match(r'(?:are|is|am|was|do you|does|can i)\b', low) or re.search(r'\b(?:speed|slow) (?:it|this|that)\b', low): return None
+    if re.search(r'\b(?:normal|usual|regular)\b|\b(?:as|like) before\b', low): return 0 if re.search(r'\b(?:speed|pace|fast|slow|quick)\b', low) else None
+    if re.search(r"\b(?:slower|slow down|(?:too|so|that) (?:fast|quick|quickly)|(?:go|going|be|work|working|move|moving|more|take it) (?:\w+ )?slow(?:ly)?)\b|^slow(?:ly)?\b|\b(?:can't|can ?not|couldn't) (?:follow|keep up)\b", low): return -1
+    if re.search(r'\b(?:full|top) speed\b', low): return 'fast'
+    return 1 if re.search(r'\b(?:faster|quicker|hurry|speed up|(?:too|so|that) slow(?:ly)?|(?:go|be|work|move) (?:\w+ )?(?:fast|quick|quickly))\b', low) else None
+
+
+_DRAWN = r'(?:drawings?|rings?|circles?|doodles?|sketch(?:es)?|scribbles?|notes?|marks?|markings?|lines?|arrows?|strokes?|highlights?|annotations?)'
+WIPE = re.compile(rf"(?:(?:clear|clean|remove|hide|wipe|erase|get rid of)(?: (?:off|away|out|up))?|take(?= .*\b(?:away|off|down)\b)(?: (?:away|off|down))?) (?:(?:(?:all )?(?:of )?(?:the|this|that|these|those|your|all) (?:\w+ )?{_DRAWN}|drawings?|doodles?)|that|this|it|them|those|these|all(?: of (?:it|that|them|this))?|(?:(?:the|my) )?screen)(?: (?:off|away|down|up|again|now|please|jarvis|man|bro|there|you (?:drew|made)|(?:from|off) (?:the|my) screen))*", re.I)
 
 
 # ---- the hand
@@ -1080,6 +1098,9 @@ class Jarvis:
         if free and re.fullmatch(r'(?:go to sleep|sleep(?: now)?|stop listening(?: to everything)?|(?:only )?(?:listen )?(?:only )?when i (?:call|say) (?:you|your name)|wait for your name)', low): return Plan(does('sleep', lambda: self.keep(False)), back=False)
         if talk and SHUT.fullmatch(low): return Plan(does('close Jarvis', lambda: setattr(self, 'shut', True)), back=False)
         if called and (re.fullmatch(r'(?:shut|turn|switch|power|close) (?:down|off)|shut', low) or self.at_end and low in ('close', 'quit', 'exit')): return Plan(does('close Jarvis?', lambda: self.leaves()))
+        way = speed(low) if talk else None
+        if way is not None: return Plan(does('pace', lambda: self.pace(way)), closed=False)
+        if free and WIPE.fullmatch(low) and self.lies(): return Plan(does('wipe', self.wipe), closed=bool(re.search(_DRAWN, low)))
         if re.search(r'\bprofiles?\b', low) and (WANTS.search(low) or re.search(r'\b(?:other|another|change|different)\b', low)) and ('chrome' in low or 'Chrome' in (self.eyes.now or {}).get('name', '')):
             try: return self.profiles(low)
             except (OSError, ValueError, KeyError): pass
@@ -1408,6 +1429,10 @@ class Jarvis:
         if verb == 'files':
             pill('do', f'Looking for “{d.cut(rest, 50)}”'); rows = self.found(rest.strip('"')); job.setdefault('news', []).append(f'Files for "{d.cut(rest, 60)}":\n' + '\n'.join(rows) if rows else f'No file or folder fits "{d.cut(rest, 60)}". Try one other word, or ask them.'); return f'looked for "{d.cut(rest, 60)}"'
         if verb == 'style': return self.style(rest)
+        if verb == 'pace':
+            way = next((w for w in SPEEDS if w in rest.lower()), None)
+            if not way: raise d.Trouble('FAILED', 'pace takes slow, normal or fast')
+            return self.pace(way)
         if verb in ('show', 'copy', 'attach') or verb == 'open' and re.match(r'F\d', rest): return self.file(verb, rest, said)
         if verb == 'shot': return self.shot(rest, v)
         if verb == 'wait':
@@ -1711,11 +1736,11 @@ class Jarvis:
         if p: self.go(said, p)
         else: self.ask_back(said); self.done()
 
-    # ---- how it looks
+    # ---- how it looks, and how fast it goes
     def dress(self):
-        """Tells the page how its owner wants the signs. A page that was just loaded knows nothing of it."""
+        """Tells the page how its owner wants the signs, and how fast. A page that was just loaded knows nothing of it."""
         t = self.taste; colours = {'sign': readable(t, DARK, WHITE), 'card': readable(t, WHITE, '#15110F')} if 'text' in t or 'background' in t else {}
-        draw({'a': 'style', **colours, 'k': t.get('size', 16) / 16}); return colours
+        draw({'a': 'style', **colours, 'k': t.get('size', 16) / 16}); draw({'a': 'pace', 'v': t.get('pace', 'normal')}); return colours
 
     def prefers(self, **new):
         """Kept from one day to the next. None takes a part out again."""
@@ -1733,6 +1758,26 @@ class Jarvis:
         if not new: raise d.Trouble('FAILED', 'style takes background #RRGGBB, text #RRGGBB and size 12 to 30, or normal')
         got = self.prefers(**new); t = {k: v for k, v in self.taste.items() if k != 'pace'}; pill('do', 'Like this? 🎨' if t else 'Like before 🎨')
         return ('a new look: ' + ', '.join(f'{k} {v}' for k, v in t.items()) if t else 'the look is as before') + (f'. That text was too hard to read there, so it is {"white" if got["sign"][1] == WHITE else "black"}' if 'text' in t and got['sign'][1] != t['text'] else '')
+
+    def pace(self, way):
+        """slow, normal or fast. -1 is one step slower than now, 1 one step faster, 0 as usual."""
+        was = self.taste.get('pace', 'normal'); new = way if way in SPEEDS else 'normal' if way == 0 else SPEEDS[max(0, min(2, SPEEDS.index(was) + way))]; self.prefers(pace=None if new == 'normal' else new)
+        text = {'slow': 'Slow and easy 🐢', 'normal': 'Normal speed 🙂', 'fast': 'Full speed 🚀'}[new]
+        if self.hand.busy() and shown: pill(shown[0], shown[1], text)
+        else: pill('done', text); self.hold = clock() + 1.6
+        return f'the speed is {new} now'
+
+    def lies(self): return bool((draw({'a': 'state'}) or {}).get('works'))     # whether something drawn lies on the screen
+    def wipe(self):
+        self.tidy = 0; draw({'a': 'clear', 'what': 'marks'})
+        if not self.hand.busy(): pill('done', 'All gone ✨'); self.hold = clock() + 1
+
+    def easy(self):
+        """Slow means also: it stands at the place for a moment before it does something there."""
+        job, end = self.hand.job or {}, clock() + REST
+        while self.taste.get('pace') == 'slow' and clock() < end:
+            if job.get('off'): raise d.Stop('stopped')
+            time.sleep(.03)
 
     # ---- typing in place of speaking
     def field(self):
@@ -1771,7 +1816,7 @@ class Jarvis:
 
     def beside(self):
         """Goes along with every step. A spoken yes counts only when it was said after this, and beside another talk it has to say what: "yes, send it"."""
-        self.keyboard(); now = clock(); return {'heard': self.place, 'strict': now < self.other or bool(self.skips) and now - self.skips[-1] < 25 or bool(self.room.has('claude', 'call', 'recording', 'assistant'))}
+        self.easy(); self.keyboard(); now = clock(); return {'heard': self.place, 'strict': now < self.other or bool(self.skips) and now - self.skips[-1] < 25 or bool(self.room.has('claude', 'call', 'recording', 'assistant'))}
 
     def invite(self):
         """How the question under the notch can be answered."""
@@ -1803,7 +1848,7 @@ class Jarvis:
     # ---- doing
     def go(self, said, p, used=None, cut=False, typed=False):
         ended = self.spoken or self.ended or self.changed; self.spoken = 0; self.done(used); self.thought = (None, None); self.near = 0
-        if p.code == 'hello': return p.do()
+        if p.code in ('hello', 'pace', 'wipe'): p.do(); p.code != 'hello' and log(said, p.code); return     # at once, and what is being done goes on
         if p.code == 'stop': return self.halt(said)
         longer = 0; loose = getattr(p, 'loose', False); turn = False
         with self.hand.pen:

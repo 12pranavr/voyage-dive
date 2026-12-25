@@ -60,6 +60,12 @@ function run(argv) {
   check('a long way has one too, a short one has none', js(`const run=async x=>{track.length=0;c.x=c.tx=100;c.vx=0;stage.take([{a:'go',x,y:300,fast:true}]);window.clockt=last=performance.now();return frames16(6).some(a=>a[1])};return [await run(900),await run(220)]`), [true, false]);
   js(`await stage.take([{a:'clear'}])`);
 
+  // ---- how fast it goes: what is waited for before a step (go) and after it (go and ripple)
+  js(`window.took=async(pace,...list)=>{await stage.take([{a:'pace',v:pace}]);c.x=c.tx=100;c.y=c.ty=300;c.vx=c.vy=0;c.way=null;const t=performance.now();await stage.take(list);return Math.round(performance.now()-t)};window.G={a:'go',x:900,y:300,fast:true};window.R={a:'ripple',x:900,y:300}`);
+  check('as usual: the arrow is waited for before a step, not after it', js(`const a=await took('normal',G),b=await took('normal',G,R);return [a>150&&a<300,b<40]`), [true, true]);
+  check('fast: it is simply there, and nothing waits', js(`const a=await took('fast',G),x=c.x,b=await took('fast',G,R);await wait(20);return [a<40,x,b<40,document.querySelectorAll('.rip').length>0]`), [true, 900, true, true]);
+  check('slow: a way that can be followed, also when it only shows where it was', js(`const a=await took('slow',G),b=await took('slow',G,R),s=await took('slow',{a:'go',x:104,y:300});await took('normal');return [a>600&&a<1100,b>600&&b<1100,s<60]`), [true, true, true]);
+
   // ---- the owner's own pointer, while the real one is away
   const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
   check('it stands there for so long, then it is gone at once', js(`await stage.take([{a:'ghost',x:300,y:200,ms:150}]);const a=[ghost.style.transform,ghost.classList.contains('on'),!!ghost.querySelector('svg')];await wait(220);return [...a,ghost.classList.contains('on'),stage.hots().length]`), ['translate(300px, 200px)', true, true, false, 0]);

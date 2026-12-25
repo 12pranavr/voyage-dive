@@ -130,6 +130,7 @@ wait 5                waits some seconds, while something loads, uploads or rend
 message NAME | TEXT   a WhatsApp message to the chat with that exact name
 remember TEXT         keeps one short fact or habit of theirs for good. forget TEXT takes it out again
 style text #8EC5FF    how your own sign, card and notes look, when they ask for that: background #RRGGBB, text #RRGGBB, size 20, one or more in one line. What you leave out stays. The sign is dark and 16 is the usual size. style normal is as before. After it say one short line, so that they see it
+pace slow    how fast you work: slow, normal or fast. Only when they ask for it
 choose QUESTION | A | B | C     asks them, with buttons. Rarely needed
 look                  shows you the screen again after your actions. Always the last line
 skip                  they were not talking to you
