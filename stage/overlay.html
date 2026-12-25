@@ -240,13 +240,38 @@ function stroke(d,o={}){
   }
   busy();return g;
 }
+/** A stroke that grows: the same `id` again brings more points, and the pen goes on from where it is, as one curve. The next point still bends the last piece, so the pen draws that piece only when nothing follows for a moment, or with `end`: then the stroke is complete, and the same id is a new one. So what was drawn never moves. */
+const pens=new Map(),STALE=6000;
+function goOn(q,p,into){
+  const now=performance.now();let s=pens.get(q.id);
+  if(!s||s.end||now-s.heard>=STALE||!s.two[0].isConnected){
+    const ink=plain(q.color),w=clamp(+q.w||4.5,1,60),doodle=into();
+    pens.set(q.id,s={p:[],at:0,v:0,from:now+clamp(+q.delay||0,0,60000),two:[[rim(ink),w+4.5],[ink,w]].map(([col,wd],i)=>{const e=document.createElementNS(NS,'path');e.setAttribute('stroke',col);e.setAttribute('stroke-width',wd);e.style.visibility='hidden';doodle.children[i].append(e);return e})});
+  }
+  s.heard=now;s.end=!!q.end;for(const a of p){const l=s.p[s.p.length-1];if(!l||l[0]!==a[0]||l[1]!==a[1])s.p.push(a)}
+  const d=smooth(s.p);s.two[0].setAttribute('d',d.slice(0,d.lastIndexOf('L')));s.firm=s.p.length>2?s.two[0].getTotalLength():0;
+  for(const e of s.two)e.setAttribute('d',d);s.all=s.two[0].getTotalLength();
+  s.till=Math.max(now,s.from)+clamp(+q.ms||500,1,20000);if(!s.runs){s.runs=true;s.last=now;draws(s)}busy();
+}
+/** Moves the pen. While more may come it stays a little behind what it knows, so that it does not stop between two messages. The last piece gets a short time of its own. */
+function draws(s){
+  const t=performance.now(),was=Math.min(50,t-s.last),whole=s.end||t-s.heard>260,to=whole?s.all:s.firm,on=s.two[0].isConnected;
+  if(t>=s.from){
+    if(whole&&!s.whole)s.till=Math.max(s.till,t+Math.min(160,(to-s.at)/1.2));s.whole=whole;
+    const want=(to-s.at)/Math.max(whole?16:140,s.till-t+was);s.v=whole?want:s.v+(want-s.v)*Math.min(1,was/50);
+    s.at=Math.max(s.at,Math.min(to,s.at+s.v*was));if(to-s.at<.5)s.at=Math.max(s.at,to);
+    for(const e of s.two){e.style.visibility='';e.style.strokeDasharray=whole&&s.at>=s.all?'':`${s.at} ${s.all+40}`}
+  }
+  s.last=t;if(!on||whole&&t>=s.from&&s.at>=s.all)return void(s.runs=false);
+  document.hidden?setTimeout(()=>draws(s),16):requestAnimationFrame(()=>draws(s));
+}
 // ---- what was drawn, thing by thing: one command is one drawing (a ring and its words), and strokes and handwriting that follow each other are one doodle. A drawing goes as a whole.
 let works=[],over=null,leaves=0;const wipe=$('wipe'),pieces=()=>[...marks.children,...things.querySelectorAll('.word,.hand,.note'),...$('holes').children].filter(e=>!e.classList.contains('out'));
 const joins=()=>{const w=works[works.length-1];return w&&w.doodle&&performance.now()<w.until?w:null};
 function own(els,q){
-  const doodle=q.a==='line'||q.a==='write';let w=doodle&&joins();
+  const doodle=q.a==='line'||q.a==='write';let w=doodle&&(works.find(w=>w.els.some(e=>e.contains(pens.get(q.id)?.two[0]??null)))||joins());
   if(!w){if(!els.length)return;works.push(w={els:[],doodle})}
-  w.els.push(...els);if(doodle)w.until=Math.max(w.until||0,performance.now()+(+q.delay||0)+(+q.ms||500)+6000);
+  w.els.push(...els);if(doodle)w.last=performance.now(),w.until=Math.max(w.until||0,performance.now()+(+q.delay||0)+(+q.ms||500)+6000);
   let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const e of w.els){const [x,y,p,q]=rect(e);a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x+p);d=Math.max(d,y+q)}w.r=[a,b,c-a,d-b];if(w===over)cross(w);zones();
 }
 /** The ✕ stands at the upper right corner, where it covers nothing of the drawing. */
@@ -257,7 +282,9 @@ function hover(x,y){
   const w=works.filter(w=>near(w.r,10)).sort((a,b)=>a.r[2]*a.r[3]-b.r[2]*b.r[3])[0];
   if(w){if(w!==over)cross(w);clearTimeout(leaves);leaves=0}else if(over&&!leaves)leaves=setTimeout(()=>cross(null),420);     // time enough to reach the ✕
 }
-function away(w){works=works.filter(x=>x!==w);if(over===w)cross(null);for(const e of w.els){if(e.parentNode===$('holes')){e.remove();holes--}else{e.classList.add('out');setTimeout(()=>e.remove(),220)}}if(!holes)$('dim').classList.remove('on');zones();setTimeout(busy,260)}
+// Taken away while Claude still draws it, the rest of a doodle stays away too: every stroke that comes before a pause, because a new drawing needs new words first.
+let gone=0;const PAUSE=2500,rest=w=>{const t=performance.now();if(w?.doodle&&t-w.last<PAUSE)gone=t+PAUSE};
+function away(w){rest(w);works=works.filter(x=>x!==w);if(over===w)cross(null);for(const e of w.els){if(e.parentNode===$('holes')){e.remove();holes--}else{e.classList.add('out');setTimeout(()=>e.remove(),220)}}if(!holes)$('dim').classList.remove('on');zones();setTimeout(busy,260)}
 const j=n=>(Math.random()-.5)*n;
 function oval([x,y,w,h]){const p=11,a=x-p,b=y-p,W=w+2*p,H=h+2*p,cx=a+W/2,cy=b+H/2,pts=[];for(let i=0;i<=27;i++){const t=-2+i/25*Math.PI*2.13,r=1+(i/27)*.035;pts.push([cx+Math.cos(t)*W/2*1.07*r+j(1.6),cy+Math.sin(t)*H/2*1.14*r+j(1.6)])}return smooth(pts)}
 function smooth(p){let d=`M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;for(let i=1;i<p.length-1;i++){const a=p[i],b=p[i+1];d+=`Q${a[0].toFixed(1)} ${a[1].toFixed(1)} ${((a[0]+b[0])/2).toFixed(1)} ${((a[1]+b[1])/2).toFixed(1)}`}const e=p[p.length-1];return d+`L${e[0].toFixed(1)} ${e[1].toFixed(1)}`}
@@ -291,7 +318,8 @@ const draw={
   spot:q=>{const [x,y,w,h]=q.r,r=document.createElementNS(NS,'rect');for(const [k,v] of Object.entries({x:x-9,y:y-9,width:w+18,height:h+18,rx:14,fill:'#000'}))r.setAttribute(k,v);$('holes').append(r);holes++;$('dim').classList.add('on');busy();word(q,q.r)},
   // A freehand stroke. p: its points, also only one or two of them (a dot, a dash).
   line:q=>{const p=(Array.isArray(q.p)?q.p:[]).map(a=>[+a?.[0],+a?.[1]]).filter(a=>isFinite(a[0])&&isFinite(a[1])),d=q.d||(p.length?smooth(p):'');if(!d)return;
-    let g=joins()?.els.find(e=>e.dataset.kind==='doodle');if(!g){g=layer('doodle');layer('rims',g);layer('inks',g)}stroke(d,{color:q.color,w:q.w,ms:q.ms||500,delay:q.delay,into:g})},
+    const g=()=>{let g=joins()?.els.find(e=>e.dataset.kind==='doodle');if(!g){g=layer('doodle');layer('rims',g);layer('inks',g)}return g};
+    if(q.id!=null&&!q.d)return goOn(q,p,g);stroke(d,{color:q.color,w:q.w,ms:q.ms||500,delay:q.delay,into:g()})},
   write:async q=>{const el=document.createElement('div');el.className='hand';el.style.cssText=`left:${q.x}px;top:${q.y}px;font-size:${q.size||44}px;color:${plain(q.color||'#fff')};-webkit-text-stroke:.09em ${rim(plain(q.color||'#fff'))};paint-order:stroke fill;stroke-linejoin:round;rotate:${q.turn||0}deg`;const s=String(q.text),g=q.gap||24;el.innerHTML=[...s].map((ch,i)=>ch==='\n'?'<br>':`<s style="animation-delay:${i*g}ms">${esc(ch)}</s>`).join('');things.append(el);busy();if(q.wait)await wait(s.length*g)},
 };
 // ---- how the sign, the card and the notes look, as its owner wants them: two colours each, and the size. Orange and green keep their meaning. Without anything it is as before.
@@ -395,7 +423,7 @@ function loud(v){bars.forEach((b,i)=>b.style.transform=`scaleY(${clamp(.22+v*(i=
 function drop(what='all'){
   const all=what==='all',out=el=>{el.classList.add('out');setTimeout(()=>el.remove(),220)};
   if(all||what==='tags'){for(const t of tags)out(t.el);tags=[]}
-  if(all||what==='marks'){for(const g of [...marks.children])out(g);for(const e of things.querySelectorAll('.word,.hand,.note'))out(e);$('holes').replaceChildren();holes=0;$('dim').classList.remove('on');works=[];cross(null)}
+  if(all||what==='marks'){for(const g of [...marks.children])out(g);for(const e of things.querySelectorAll('.word,.hand,.note'))out(e);$('holes').replaceChildren();holes=0;$('dim').classList.remove('on');works=[];pens.clear();cross(null)}
   if(all||what==='say')hush();
   if(all)field(false);
   if(all||what==='task')tell({});
@@ -463,9 +491,9 @@ const stage=window.stage={
       case'ripple':coming.then(()=>ripple(q.x,q.y));break;
       case'keys':{const k={cmd:'⌘',shift:'⇧',option:'⌥',ctrl:'⌃',return:'↩',space:'space',escape:'esc',up:'↑',down:'↓',left:'←',right:'→',delete:'⌫',tab:'⇥'};$('keys').innerHTML=q.keys.map((s,i)=>`<kbd style="animation-delay:${i*70}ms">${esc(k[s]||s.toUpperCase())}</kbd>`).join('');busy();const mine=$('keys').innerHTML;setTimeout(()=>{if($('keys').innerHTML===mine)drop('keys')},q.ms||1600);break}
       case'wait':await wait(q.ms);break;
-      case'clear':drop(q.what);break;
+      case'clear':if(q.rest)rest(works.find(w=>w.doodle&&performance.now()-w.last<PAUSE));else if(!q.what||q.what==='marks'||q.what==='all')gone=0;drop(q.what);break;     // rest: also what is still being drawn
       case'state':out={tags:tags.length,marks:marks.children.length,words:things.children.length,works:works.length,task:doing,say:say.classList.contains('on'),me:c.on,size:[W(),H()]};break;
-      default:{if(!Object.hasOwn(draw,q.a))throw new Error('unknown drawing '+q.a);const was=new Set(pieces()),drawn=draw[q.a](q);own(pieces().filter(e=>!was.has(e)),q);await drawn}}}
+      default:{if(!Object.hasOwn(draw,q.a))throw new Error('unknown drawing '+q.a);if((q.a==='line'||q.a==='write')&&performance.now()<gone){gone=performance.now()+PAUSE;break}const was=new Set(pieces()),drawn=draw[q.a](q);own(pieces().filter(e=>!was.has(e)),q);await drawn}}}
     // Left alone, my arrow goes away by itself.
     clearTimeout(idle);idle=setTimeout(()=>{if(!tags.length&&!marks.children.length&&!things.children.length&&!say.classList.contains('on'))drop('me')},4500);
     return out},

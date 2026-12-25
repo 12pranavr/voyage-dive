@@ -2312,7 +2312,7 @@ class Jarvis:
 
     def lies(self): return bool((draw({'a': 'state'}) or {}).get('works'))     # whether something drawn lies on the screen
     def wipe(self):
-        self.tidy = 0; draw({'a': 'clear', 'what': 'marks'})
+        self.tidy = 0; draw({'a': 'clear', 'what': 'marks', 'rest': True})     # and the strokes that Claude is still writing
         if not self.hand.busy(): pill('done', 'All gone ✨'); self.hold = clock() + 1
 
     def easy(self):
