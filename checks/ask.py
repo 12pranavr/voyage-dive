@@ -1,7 +1,7 @@
 # A question under the notch that is answered by voice, and new words while something is being done. No microphone, no screen and no Claude: its lines are played from here.
 # ask.py 2/6 runs the second of six parts.
 import os, sys, time, contextlib, io, importlib.util, threading, collections, re
-os.environ['JARVIS_DRY'] = '1'; os.environ['JARVIS_KEPT'] = __import__('tempfile').mkdtemp() + '/'; sys.dont_write_bytecode = True; group = sys.argv[1:] or ['1', '2', '3', '4', '5', '6', '7', '8']; sys.argv = ['x']; B = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, B); os.chdir(os.path.dirname(B))
+os.environ['JARVIS_DRY'] = '1'; os.environ['JARVIS_KEPT'] = __import__('tempfile').mkdtemp() + '/'; sys.dont_write_bytecode = True; group = sys.argv[1:] or ['1', '2', '3', '4', '5', '6', '7', '8', '10']; sys.argv = ['x']; B = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, B); os.chdir(os.path.dirname(B))
 spec = importlib.util.spec_from_file_location('jarvis', 'jarvis.py'); j = importlib.util.module_from_spec(spec); spec.loader.exec_module(j); d = j.d; bad = 0
 def forbidden(*a, **k): raise RuntimeError('THE TEST TOUCHED THE REAL SCREEN')
 d.hands.ask = d.stage.ask = d.hands.connect = forbidden; d.page = lambda *c: None; j.settle = lambda *a: time.sleep(.1); lines = j.lines
@@ -134,6 +134,13 @@ def takes(line, said='', v=None):
         except d.Stop as t: r = 'NO ' + str(t)
     J.carry = carry; return [q['step'] for q in sent if q['op'] == 'do'], r, job
 def same_(got, want): return got == want or print('   got', *[(k, x) for k, x in got.items() if x != want.get(k)] if isinstance(got, dict) else [got], sep='\n       ')
+import numpy as np; from PIL import Image; K, after_ = os.environ['JARVIS_KEPT'], [None]     # two pictures of a window: before and after a click
+for n_, light in (('a.jpg', 90), ('b.jpg', 200)): grey_ = np.full((520, 800, 3), 90, dtype=np.uint8); grey_[100:160, 200:420] = light; Image.fromarray(grey_).save(K + n_)
+class Same(View):
+    def __init__(self, *a, **k): super().__init__(*a, **k); self.file = K + 'a.jpg'
+    def now(self): return j.dots(K + after_[0])
+def pictures(name): after_[0] = name; j.View = Same if name else View     # from now on the window looks like this after a step
+def tasks(): return [c['text'] for _, c in shows if c['a'] == 'task']
 if '/' in group[0]: import parts; exec(parts.part(open(B + '/ask.py').read(), group[0])); group = []
 if '1' in group:     # yes and no
     ask(); check('it says how to answer', last='Say yes or no', did=[]); say('yes'); check('the yes is shown', last='yes', says=[]); answer(True); check('understood', says=['understood'], sign=['Understood']); spin(1.5); check('and it goes on', did=['Send', 'Next'], says=['understood']); rest()
@@ -340,4 +347,30 @@ if '8' in group:     # it must never stop listening. Most of these were found by
         a = out.getvalue().count('not the faintest sound')
         for k in range(900): t[0] += 1; J.event({'ev': 'loud', 'v': 0.0 if k % 40 else .001})
     j.clock = keep; J.dead, J.noted = 0, -600; check('a microphone without the faintest sound is written down, seldom', true=(a, out.getvalue().count('not the faintest sound')) == (2, 2) and not shows or print('   got', a, out.getvalue())); rest()
+if '10' in group:     # what Skydive's own recordings taught: the line about the task, a sentence that breaks off, a click that went nowhere, doodles, the wallpaper
+    M.script.append(['click One', 'doing Dark blue, and a bigger headline', 'click Two']); say('Jarvis make the poster dark blue and the headline bigger', after=1.4); check('a line about the task', did=['One', 'Two'], true=tasks()[:1] == ['Dark blue, and a bigger headline'] and len(prompts) == 1); spin(1.5); check('and it goes away by itself', true=tasks() == ['Dark blue, and a bigger headline', '']); rest()
+    M.script.append(['click One']); say('Jarvis make the poster red', after=2.6); check('no line, nothing to take off', did=['One'], true=not tasks()); rest()
+    M.script.extend([['more'], ['click Film']]); say('Jarvis show me the one called', after=1.6); n = len(prompts); a = list(did); say('mooncar final', after=1.8); check('a sentence that breaks off waits for its rest', did=['Film'], prompt=['show me the one called mooncar final'], never=['nothing more'], sign=['the one called …'], true=n == 1 and not a or print('   got', n, a)); rest()
+    J.patience = .8; M.script.extend([['more'], ['click Best']]); say('Jarvis show me the one called', after=3.4); check('and when nothing comes, the best guess', did=['Best'], prompt=['They said nothing more after "show me the one called"']); J.patience = 8; rest()
+    J.patience = .8; M.script.extend([['more'], ['more']]); say('Jarvis show me the one called', after=3.8); check('it does not wait for ever', did=[], true=len(prompts) == 2 and not J.hand.busy()); J.patience = 8; rest()
+    M.script.append(['more']); say('Jarvis show me the one called', after=1.6); say('stop', after=.8); check('stop while it waits', did=[], true=not J.hand.busy() and len(prompts) == 1); M.script.clear(); rest()
+    say('Jarvis open the', after=1); say('stop', after=1.6); check('they break off and say stop', did=[], sign=['Okay, forgotten'], true=not prompts and not J.hand.busy()); rest()
+    say('Jarvis send this to', after=1); say('no never mind', after=1.6); check('or never mind', did=[], sign=['Okay, forgotten'], true=not prompts); rest()
+    M.script.append(['click Music']); say('Jarvis make the music stop', gap=.42, after=2.4); check('stop as the end of a sentence stays in it', prompt=['make the music stop'], did=['Music']); rest()
+    M.script.extend([['click Save'], ['click Other']]); pictures('a.jpg'); say('Jarvis put it on the other side', after=3.6); check('a click that went nowhere is tried another way', did=['Save', 'Other'], prompt=['looks exactly as it did before that', 'do it another way'], true=len(prompts) == 2); pictures(None); rest()
+    M.script.extend([['click Save'], ['skip']]); pictures('a.jpg'); say('Jarvis put it on the other side', after=3); check('and skip ends it when that was right', did=['Save'], true=len(prompts) == 2 and not any('not for me' in l for l in logs) and not J.hand.busy()); pictures(None); rest()
+    M.script.append(['click Send']); pictures('a.jpg'); say('Jarvis send it to Rohan', after=2.6); check('nothing is sent twice because of it', did=['Send'], true=len(prompts) == 1); pictures(None); rest()
+    M.script.append(['click Save']); M.script.append(['drag Rest']); pictures('a.jpg'); say('Jarvis put it on the other side'); spin(.9); say('open notes', after=1.6); check('a new command does not wait for that look', did=['Save', 'open Notes'], true=len(prompts) == 1); M.script.clear(); pictures(None); rest()
+    M.script.append(['click Save']); pictures('b.jpg'); say('Jarvis put it on the other side', after=2); check('a window that has changed needs no second look', did=['Save'], true=len(prompts) == 1); pictures(None); rest()
+    M.script.append(['click Save']); say('Jarvis put it on the other side', after=2); check('without a picture there is nothing to compare', did=['Save'], true=len(prompts) == 1); rest()
+    drawn, keep_ = [], (d.page, j.DRY); d.page, j.DRY = lambda *c: drawn.extend(c), False; job_ = {}; v_ = V(); v_.file = 'x.jpg'; ok_ = [j.Jarvis.carry(J, 'sketch', w, v_, job_) for w in ('white thick 100,200 140,150 200,190', 'light blue 10,20 30,40', '#FF8800 5,5', '10,10 20,10', 'yellow: 12.5, 40; 60, 80')]
+    try: j.Jarvis.carry(J, 'sketch', 'a cloud with rain', v_, job_); bad_ = False
+    except d.Trouble as t: bad_ = 'needs a colour' in str(t)
+    d.page, j.DRY = keep_; check('strokes of a drawing', true=[(c['color'], c['w'], len(c['p'])) for c in drawn] == [('#ffffff', 8, 3), ('#64d2ff', 4.5, 2), ('#FF8800', 4.5, 2), ('#ffffff', 4.5, 2), ('#ffd60a', 4.5, 2)] and [c['delay'] for c in drawn] == sorted(c['delay'] for c in drawn) and drawn[1]['delay'] >= drawn[0]['ms'] - 60 and drawn[0]['p'][0] == [round(x, 1) for x in v_.back(100, 200)] and set(ok_) == {'drew on the screen'} and bad_ or print('   got', drawn, ok_, bad_)); rest()
+    ran_, slid_, there_ = [], [], [5]; keep_ = (d.run, j.slide, j.showing, j.gone['at']); d.run, j.slide, j.showing = ran_.append, lambda: (slid_.append(1), there_.__setitem__(0, there_[1] if len(there_) > 1 else there_[0])), lambda: there_[0]
+    there_[:] = [5, 0]; j.desktop(); a = (list(ran_), len(slid_), bool(j.gone['at'])); there_[:] = [0, 5]; j.return_all(); b = (len(slid_), j.gone['at']); there_[:] = [0]; j.desktop(); c = len(slid_); there_[:] = [5]; j.desktop(); e = (list(ran_), j.gone['at']); d.run, j.slide, j.showing, j.gone['at'] = keep_
+    check('all windows aside in one go, back again, and one by one when that fails', true=(a, b, c, e) == (([], 1, True), (2, 0), 2, (['minimize all'], 0)) or print('   got', a, b, c, e))
+    codes_ = {w: (lambda p: p and p.code)(j.plan(w)) for w in ('minimise all the tabs until I see my wallpaper', 'I want to see my wallpaper', 'okay thank you now minimise everything', 'close all the tabs', 'minimise all but Chrome', 'change my wallpaper', 'okay thank you now open Claude', 'okay forget that now open notes', 'bring them back')}
+    check('the sentences of the recording', true=codes_ == {'minimise all the tabs until I see my wallpaper': 'minimize all', 'I want to see my wallpaper': 'minimize all', 'okay thank you now minimise everything': 'minimize all', 'close all the tabs': None, 'minimise all but Chrome': None, 'change my wallpaper': None, 'okay thank you now open Claude': 'open Claude', 'okay forget that now open notes': 'open Notes', 'bring them back': None} or print('   got', codes_)); rest()
+    slow[0] = .8; M.script.append([f'drag {n}' for n in range(9)]); say('Jarvis arrange all the images'); spin(1.4); say('okay forget that now open notes', after=2); check('forget that, and something new', true=did[-1:] == ['open Notes'] and len(did) < 6 and not J.hand.busy()); slow[0] = .3; rest()
 print('ALL GOOD' if not bad else f'{bad} BAD', flush=True); os._exit(0)
