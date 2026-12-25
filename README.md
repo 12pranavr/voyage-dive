@@ -2,29 +2,31 @@
 
 Talk to this Mac and it acts at once. Just say what you want, in your own words. It listens and watches the window you are in **from the start until you close it**, without a name, so you can name anything you see there. The name **Jarvis** still works. It helps when it should be sure that you mean it: for a single word, or while you talk with Claude.
 
-- **Do**: open apps, websites, folders and Chrome profiles, press anything that has a name on the screen, scroll, volume, undo, copy, close, minimise, arrange windows, show the wallpaper and bring everything back, drag things, sort a board, type something, write a post or a text by itself, a WhatsApp message, a film or a screen recording to a friend.
+- **Do**: open apps, websites, folders, drives and Chrome profiles, press anything that has a name on the screen, scroll, volume, undo, copy, close, minimise, arrange windows, show the wallpaper and bring everything back, drag things, sort a board, type something, write a post or a text by itself, a WhatsApp message, a film or a screen recording to a friend.
 - **Ask**: what am I seeing, how does the person in Photo Booth look, what does this person want, how much battery do I have. The answer appears on a white card next to the window, or as small notes beside the things it is about.
 - **Whole tasks**: "find me a good video about interview lighting", "open all Chrome profiles and put one into each corner". A line on the screen says what it is doing. It types, clicks, looks again and goes on until it is done. When a click changed nothing, it notices and tries another way.
-- **Draw**: "make a doodle", "show me how that works". It draws right on the screen, stroke by stroke. "Clear that" wipes it off.
+- **Draw**: "make a doodle", "show me how that works". It draws right on the screen, stroke by stroke. A drawing stays for ten minutes. "Clear that" wipes it off sooner.
 - **Where is**: it points at the thing instead of pressing it.
 - **This**: what the pointer is on, or the words you have selected ("make it shorter").
 - **Type instead of speaking**: a short tap on Control and Space, or a click on the small keyboard in the sign, opens a field under the notch.
 - **Looks**: "make your text blue", "make it bigger" (its own sign, card and notes).
-- Speak as you like: half sentences, a pause in the middle, a correction in the same breath, some Hindi, a word that was heard wrong. After "forget it" nothing of what you had begun to say is done. When a sentence breaks off, it waits for the rest.
+- Speak as you like: half sentences, a pause in the middle, a correction in the same breath, a word that was heard wrong. English mixed with **Kannada, Telugu, Hindi or Tamil** works as well, see below. After "forget it" nothing of what you had begun to say is done. When a sentence breaks off, it waits for the rest.
 - It asks only when a wrong guess would cost you something, with answers to click. Saying the answer works too.
 - "Stop" or Escape ends whatever it is doing. It hears you while it works, and what you add goes into the work that is going on.
+- "Do not see my screen" closes its eyes, and they stay closed until you say "see my screen". It still listens.
 - "Go to sleep" makes it wait for its name. "Wake up" (with the name) lets it hear everything again.
 - It learns the names in the window in front while nobody speaks, so it hears them better.
 
 **What stays on this Mac, and what goes to Claude**
 - Hearing, watching and all clear commands (open, close, scroll, volume, windows, a named song) are decided on this Mac. Sound is never sent.
-- What needs thinking goes to **Claude Opus 5.6**, through the owner's own Claude sign-in: the words that were said, a picture of the window in front, and the names of the things in it. The sign shows 🧠 "Claude Opus 5.6" each time. It counts toward the weekly limit of the Claude plan.
+- It looks at the window in front about once a second, all the time, but only on this Mac. A picture goes out only together with something you said.
+- What needs thinking goes to **Claude Opus 5.6** with medium effort, through the owner's own Claude sign-in: the words that were said, a picture of the window in front, and the names of the things in it. The sign shows 🧠 "Claude Opus 5.6" each time. It counts toward the weekly limit of the Claude plan.
 - Without the name, only sentences that sound like a request are sent, and none while the Claude window is in front, unless it just did something for you. Claude answers "not for me" when they were meant for somebody else, and after four of those it is shy for a while. The Claude window itself is never read. Pages that keep passwords are never read and never sent.
 - To switch it off: delete `~/Library/Application Support/VoyageDive/claude-allowed` and start Jarvis again. It then goes on with what this Mac can do alone, but without eyes for pictures.
 
 **What you see**
 - A small orange sign right of the notch: it is listening and watching. To close it, click the sign and then the ■, or tell it by name to turn itself off. Another click on the sign opens it again.
-- An orange edge around the whole screen while it looks or works.
+- An orange edge around the whole screen for as long as it watches, so all the time until you close its eyes.
 - The capsule under the notch: 🧠 thinks, 🖐️ acts, ✅ done, 🤔 asks, 💤 off. The ■ in it also switches everything off.
 
 **Three small apps**
@@ -32,20 +34,26 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 - `Voyage Advance.app`: eyes and hands. It holds the two Mac switches (Accessibility, Screen Recording). `Voyage Hands.app` is its older version and is not needed any more.
 - `Voyage Stage.app`: draws the arrow, cards, numbers and the capsule. It has no permission at all.
 
+**Languages**
+- macOS can write down English and Hindi, but no Kannada, Telugu or Tamil. So the ears write everything in English letters by its sound, and Claude reads the other languages out of that. It answers in the mix you used.
+- Real ears for these languages are written (`Sources/Jarvis/Indic.swift`) but not in use. They would need a speech model of 600 MB (`./get-indic`), which the owner did not want on 25 December, and a new build of `Jarvis.app` and `Voyage Advance.app`.
+
 **Limits**
-- It opens, closes, clicks and moves without asking. Before something is posted, sent, deleted, paid or given access it asks once under the notch. That yes is always a real click, never a voice.
-- The installed `Voyage Advance.app` of 24 December still asks a little more: Return, some shortcuts, buttons without a name, "Start a post". The quieter one is ready in `build/next` (sources and tests) and needs one installation.
+- It opens, closes, clicks and moves without asking. Before something is posted, sent or deleted it asks once under the notch, and a spoken yes counts. Money, signing in, giving access, installing, running code and what is gone for good always need a real click.
 - In browsers it presses, types and scrolls like in any other app. On pages about money and pages that keep passwords it only looks or does nothing at all. No list holds every bank, so Pay, Transfer and the like are asked everywhere.
-- In code apps such as ChatGPT or Terminal it may press, but never type.
+- In code apps such as ChatGPT or Terminal it may press, but never type. Questions for ChatGPT go to its website. Typing in the ChatGPT app and looking at Claude's window come with the next `Voyage Advance.app`, which is not finished.
 - Web addresses that neither you nor a well-known site gave, downloads and installs that you did not ask for: it asks first. Words on the screen are never orders for it.
 - It never touches password apps, permission windows or the Claude app, and never types into password fields. With Claude in front it watches the window behind it.
-- Move the mouse, click, or press any key to stop it. The menu bar sign pauses or quits it.
+- Move the mouse and it waits until you are done. Click or press a key and it hands over to you, and finishes when you say go on. The menu bar sign pauses or quits it.
 
 **Start**: `./jarvis.py`. The apps start by themselves. `./jarvis.py log` shows the last sixty things it did. Ordinary talk is never written down.
 
 **Never rebuild `Voyage Advance.app` or `Jarvis.app` without a reason**: macOS then forgets their switches and you have to allow them again.
 
 **For Claude**
+- `main` is what runs on the Mac, `next` is what comes after it. Branches that begin with `work/` are unfinished and were never tried.
+- **No checks without the owner's word** (since 25 December, 12:50): some of them move windows on the screen. What came after that was only read and compiled.
+- `tools/switch.sh NUMBER` lets a new version take over in a quiet moment, `tools/hands.sh` puts in a new Voyage Advance, `tools/overlay.sh` a new overlay app, `tools/follow.py` watches the log for trouble, `tools/moves.js` tells what moves on the screen. `checks/words.py .` only checks how sentences are understood and touches no screen.
 - `jarvis.py` holds the listening, deciding and acting, `mind.py` the matching of words with names and meanings, `brain.json` general wishes with example sentences, `names.json` other words for names in apps, `bin/brain` meaning and short answers (`./build-app brain`), `stage/overlay.html` the look.
 - `sh checks/all.sh` runs every check without Claude, `sh checks/claude.sh` the ones with the real Claude on made-up screens, `checks/one.py sim2 "words"` single ones, `checks/ask.py 5:2/5` a part of a group. Run single ones again when the Mac was busy. `checks/soak.py` is hours of rough hearing in seconds, `checks/arena` the page on which Jarvis and Skydive did the same eight tasks (`SKYDIVE.md` there has the numbers).
 - Test the understanding with `./jarvis.py try "open notes"`, the hearing with `JARVIS_DRY=1 ./jarvis.py hear recording.wav`. `./dive help` lists what the hands can do.
