@@ -182,6 +182,24 @@ actor Screen {
         return nil
     }
 
+    /// The page that fills this spot, looked for from the window down, for a place where macOS names nothing. Nil when there is none, or when more than one lies there.
+    func page(_ front: Front, around point: CGPoint) -> Page? {
+        guard let window = window(front), let frame = rect(read(window, [kAXPositionAttribute, kAXSizeAttribute]), 0) else { return nil }
+        let deadline = ContinuousClock.now + .milliseconds(400)
+        var queue = [(window, frame)], i = 0, found: [Page] = []
+        while i < queue.count {
+            guard i < 3000, .now < deadline else { return nil }
+            let (node, around) = queue[i]; i += 1
+            let v = read(node, [kAXRoleAttribute, kAXPositionAttribute, kAXSizeAttribute, kAXChildrenAttribute, "AXURL", kAXTitleAttribute, kAXDescriptionAttribute])
+            // A page can be longer than the part of it that shows, so what is around it counts as well.
+            let box = rect(v, 1).flatMap { $0.width > 0 && $0.height > 0 ? $0.intersection(around) : nil } ?? around
+            guard let role = v[0] as? String, box.contains(point) else { continue }
+            if role == "AXWebArea" { found.append(Page(address: address(v[4]), title: [v[5] as? String, v[6] as? String].compactMap { $0 }.joined(separator: " "))); continue }
+            queue += (v[3] as? [AXUIElement] ?? []).prefix(200).map { ($0, box) }
+        }
+        return found.count == 1 ? found[0] : nil
+    }
+
     /// Whether the browser says that the page in front is still being built. Safari and Chrome both have this on the page itself. False when nobody says anything.
     func loading(_ front: Front) -> Bool {
         var at = cursor(front.pid), area: AXUIElement?

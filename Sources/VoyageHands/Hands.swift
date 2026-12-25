@@ -158,6 +158,24 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
             if let why = Policy.handsOff(address, title: p.title) { throw Miss("I only look at this page, because \(why)", rule: "page") }
         }
     }
+    /// The pages around a spot. A busy page can leave macOS without an answer for a moment, so it is asked twice. Where notes and boards are, the page that fills the spot counts then.
+    /// On every other site it stays unknown, because a frame of somebody else could lie there.
+    private func pages(at p: CGPoint, _ f: Front) async throws -> [Screen.Page]? {
+        func named(_ all: some Sequence<Screen.Page>) -> Bool { all.allSatisfy { $0.address?.isEmpty == false } }
+        var found = await screen.pages(at: p)
+        guard Policy.isBrowser(f.bundle), !(found.map { named($0) } ?? false) else { return found }
+        try await sleepMS(60); found = await screen.pages(at: p)
+        // The last one stands for the end of the chain. A frame further in that has no address stays a frame nobody can name.
+        let inner = (found ?? []).dropLast()
+        guard !(found.map { named($0) } ?? false), named(inner), await mine(p, f), let whole = await screen.page(f, around: p), Policy.place(whole.address ?? "") == .notes else { return found }
+        return inner + [whole]
+    }
+    /// Whether a spot belongs to the app in front. Where macOS names nothing, the pile of windows tells.
+    private func mine(_ p: CGPoint, _ f: Front) async -> Bool {
+        if let owner = await screen.owner(p) { return owner == f.pid }
+        guard let w = await screen.focused(f.pid), let r = await screen.place(w) else { return false }
+        return onTop(f.pid, r, at: p)
+    }
     /// Whether more than what stands on the screen may be told. Not of pages about money or passwords, wherever the cursor is: it can stand in the address bar.
     private func tells(_ f: Front, _ page: Screen.Page?) async -> Bool {
         guard let around = await keyed(f), !Policy.isBrowser(f.bundle) || page != nil else { return false }
@@ -495,13 +513,13 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
             return did("chose \(whole)")
         case .tap(let x, let y, let count, let right, let what):
             let p = CGPoint(x: x, y: y), f = try await front(count == 1 && !right ? .press : .full)
-            try await usable(screen.pages(at: p), f)
+            try await usable(pages(at: p, f), f)
             // After a question the spot is looked at once more.
             let seen = eyes.last, file = f.bundle == "com.apple.finder" ? await screen.file(at: p) : nil
             if right { aimed = file }
             let opened = count == 2 && !right ? try await starts(f, when: true, file ?? what) : false
-            if try await spot(p, what, f, right: right, free: opened) || opened { guard let seen, try await eyes.same(p, as: seen), await screen.owner(p) == f.pid else { throw Miss("that spot looks different now, so look again") } }
-            try await usable(screen.pages(at: p), f)
+            if try await spot(p, what, f, right: right, free: opened) || opened { guard let seen, try await eyes.same(p, as: seen), await mine(p, f) else { throw Miss("that spot looks different now, so look again") } }
+            try await usable(pages(at: p, f), f)
             let was = Input.pointer
             try same(f); show(.acting(f.name), "\(right ? "Right-clicking" : count == 2 ? "Opening" : "Clicking") \(what)", app: f.pid)
             try Input.click(p, count: count, right: right, hold: c.hold)
@@ -510,15 +528,15 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
             return did("\(right ? "right-clicked" : count == 2 ? "double-clicked" : "clicked") \(Prompt.quote(what, 50)) at \(Int(x)), \(Int(y))", CGRect(x: x - 14, y: y - 14, width: 28, height: 28))
         case .swipe(let x, let y, let x2, let y2, let what):
             let a = CGPoint(x: x, y: y), b = CGPoint(x: x2, y: y2), f = try await front(.full), seen = eyes.last
-            for p in [a, b] { try await usable(screen.pages(at: p), f) }
+            for p in [a, b] { try await usable(pages(at: p, f), f) }
             try await spot(a, what, f, right: false, free: true)
-            guard await screen.owner(b) == f.pid else { throw Miss("the end of that drag is outside \(f.name)") }
+            guard await mine(b, f) else { throw Miss("the end of that drag is outside \(f.name)") }
             // The name of the start comes from Claude, so what macOS and the picture say about it counts as well: "slide to pay".
             let own = await screen.at(a)?.label ?? "", seenThere = await eyes.text(at: a) ?? ""
             var end = await screen.at(b)?.label ?? ""; if end.isEmpty { end = await eyes.text(at: b) ?? "" }
-            if try await drop([what, own, seenThere], end, f) { guard let seen, try await eyes.same(a, as: seen), await screen.owner(a) == f.pid, await screen.owner(b) == f.pid else { throw Miss("that spot looks different now, so look again") } }
+            if try await drop([what, own, seenThere], end, f) { guard let seen, try await eyes.same(a, as: seen), await mine(a, f), await mine(b, f) else { throw Miss("that spot looks different now, so look again") } }
             let way = await way(what, a, b, c.hold, f)
-            for p in [a, b] { try await usable(screen.pages(at: p), f) }
+            for p in [a, b] { try await usable(pages(at: p, f), f) }
             let was = Input.pointer
             try same(f); show(.acting(f.name), "Dragging \(what)", app: f.pid)
             try await Input.drag(way, hold: c.hold) { try self.same(f) }
@@ -634,7 +652,7 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
             let f = try await front(), was = Input.pointer
             var area = await screen.body(f) ?? .infinite
             if let p = spot {
-                guard await screen.owner(p) == f.pid else { throw Miss("that spot belongs to another app, not \(f.name)") }
+                guard await mine(p, f) else { throw Miss("that spot belongs to another app, not \(f.name)") }
                 area = CGRect(x: p.x - 2, y: p.y - 2, width: 4, height: 4)
             } else if area.contains(was) { area = CGRect(x: was.x - 2, y: was.y - 2, width: 4, height: 4) }
             try same(f); show(.acting(f.name), "Scrolling", app: f.pid)
@@ -684,7 +702,7 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
         guard Eyes.open, let seen = eyes.last, seen.area.contains(p) else { throw Miss("take a picture of that place first") }
         guard ProcessInfo.processInfo.systemUptime - seen.at < 90 else { throw Miss("the last picture is too old, so look again") }
         guard try await eyes.same(p, as: seen) else { throw Miss("that spot looks different now, so look again") }
-        guard await screen.owner(p) == f.pid else { throw Miss("that spot belongs to another app, not \(f.name)") }
+        guard await mine(p, f) else { throw Miss("that spot belongs to another app, not \(f.name)") }
         guard !right, !free else { return false }
         // One click, one question, whatever number of names it goes by.
         for t in await called(p, what, f) {
