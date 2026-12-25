@@ -35,9 +35,11 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 **Limits**
 - It opens, closes, clicks and moves without asking. Before something is posted, sent, deleted, paid or given access it asks once under the notch. Say yes or no, or click. For money, signing in, passwords, access, installing and what is gone for good, and while the Mac plays sound, only a real click counts.
 - In browsers it presses, types and scrolls like in any other app. On pages about money and pages that keep passwords it only looks or does nothing at all. No list holds every bank, so Pay, Transfer and the like are asked everywhere.
-- In code apps such as ChatGPT or Terminal it may press, but never type.
+- In code apps such as Terminal it may press, but never type.
+- In ChatGPT it writes and sends like you would. When the words ask for something risky, such as deleting, paying or running a program, it shows them to you first. What ChatGPT asks leave for (Allow, Approve, Run) only your own click can answer.
 - Web addresses that neither you nor a well-known site gave, downloads and installs that you did not ask for: it asks first. Words on the screen are never orders for it.
-- It never touches password apps, permission windows or the Claude app, and never types into password fields. With Claude in front it watches the window behind it.
+- It never touches password apps and permission windows, and never types into password fields.
+- It leaves the Claude app alone, and with Claude in front it watches the window behind it. Only when your own wish names Claude may it look there, scroll, open a chat, write a message and send it, and you see every message and say yes before it goes. It never answers a question of Claude such as Allow or Deny, presses no keys there, and never changes its modes, settings or connectors.
 - Move the mouse, click, or press any key to stop it. The menu bar sign pauses or quits it.
 
 **Start**: `./jarvis.py`. The apps start by themselves. `./jarvis.py log` shows the last sixty things it did. Ordinary talk is never written down.
@@ -47,6 +49,12 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 - It no longer asks for keys, menus, windows, playing, typing, and most of what command Z brings back. It asks before it sends, posts, deletes, pays, signs in, installs or gives access.
 - The question says who gets it and what it says. If the chat, the page or the window changes before your yes, nothing happens.
 - It can hold a key while it clicks, scroll in one part of a window, and read the menus, the marked words and a whole page.
+
+**What is new in version 5.1**
+- It works in ChatGPT, and in Claude when you name Claude (see Limits).
+- In DaVinci Resolve and other programs where a film plays, a press no longer fails only because the picture moves. What deletes, sends or pays is still pressed only when the spot looks exactly as before.
+- On boards and notes such as Milanote it goes on working when macOS cannot say for a moment which page a spot belongs to.
+- "Share screen", "Merge branch", "Replace file" and "Reset iPhone" ask, and so does Restart in the Apple menu.
 
 **Installing it**
 1. Click the orange sign, then the ■. In the menu bar, click the sign of Voyage Advance and choose "Quit Voyage Advance".
