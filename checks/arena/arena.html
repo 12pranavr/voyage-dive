@@ -5,7 +5,7 @@
 <style>
 :root{--bg:#10131a;--card:#1a1f2b;--line:#2c3446;--ink:#eef1f7;--soft:#9aa4b8;--on:#3d7bff;--ok:#2fbf71;--no:#e5604d}
 *{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;height:100vh;overflow:hidden;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
 header{display:flex;justify-content:space-between;padding:16px 28px 0;color:var(--soft);font-size:15px}
 h1{font-size:27px;font-weight:650;text-align:center;padding:10px 60px 18px;min-height:76px;line-height:1.25}
 main{flex:1;display:flex;align-items:center;justify-content:center;padding:0 28px 26px;min-height:0}
@@ -70,7 +70,9 @@ function note(kind,more={},t=performance.now()){notes.push({at:when(t),task:now&
 function flush(){if(!notes.length)return;const body=notes.map(n=>JSON.stringify(n)).join('\n')+'\n';notes=[];fetch('/log?run='+RUN,{method:'POST',body,keepalive:body.length<60000}).catch(()=>{})}
 setInterval(flush,300);addEventListener('pagehide',flush);
 const name=e=>{const b=e.target.closest&&e.target.closest('button,input,textarea,select,.card,.sun,.grid div');return b?(b.getAttribute('aria-label')||b.innerText||b.name||b.className||b.tagName).slice(0,40):''};
-for(const k of ['mousemove','mousedown','mouseup','click','dblclick','contextmenu'])addEventListener(k,e=>{act(e);note(k,{x:e.clientX,y:e.clientY,on:k==='mousemove'?undefined:name(e)},e.timeStamp)},true);
+// The pointer's own events, because a thing that is dragged keeps the mouse events for itself.
+for(const [k,as] of [['pointermove','mousemove'],['pointerdown','mousedown'],['pointerup','mouseup'],['click','click'],['dblclick','dblclick'],['contextmenu','contextmenu']])addEventListener(k,e=>{act(e);note(as,{x:Math.round(e.clientX),y:Math.round(e.clientY),on:as==='mousemove'?undefined:name(e)},e.timeStamp)},true);
+for(const k of ['focus','blur'])addEventListener(k,e=>{if(e.target===window)note('page '+k)});
 addEventListener('wheel',e=>{act(e);note('wheel',{dy:Math.round(e.deltaY)},e.timeStamp)},{capture:true,passive:true});
 addEventListener('keydown',e=>{act(e);note('key',{},e.timeStamp)},true);
 addEventListener('input',e=>note('input',{n:(e.target.value||'').length},e.timeStamp),true);
