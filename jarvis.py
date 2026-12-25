@@ -845,7 +845,7 @@ class Painter(threading.Thread):
 front, shown = d.Wire('stage.sock', 'Voyage Stage'), None
 def sign(s): return {'a': 'jarvis', 'state': s[0], 'text': s[1], 'small': s[2], 'dot': s[3]}
 SIGNS, MARKS = Painter(front, lambda: ([sign(shown)] if shown else []) + ([front.what] if front.what and clock() - front.card < 15 else [])), Painter(d.stage)
-def page(*cmds): MARKS.draw(*cmds, wait=.6)
+def page(*cmds): MARKS.draw(*cmds, wait=.2)
 d.page = page     # the cursor that glides, rings and notes: a step waits a moment for them, and never fails because of them
 
 
@@ -897,6 +897,7 @@ class Out(io.TextIOBase):
         except (OSError, ValueError): pass
 
 
+PLAIN = re.compile(r'(?:open|key|scroll|media|place|quit|type) ')     # steps that need no number of the list
 class Hand(threading.Thread):
     """Does one thing after the other, on its own. The ears and the signs go on meanwhile."""
     def __init__(self, eyes):
@@ -957,7 +958,7 @@ class Hand(threading.Thread):
     def work(self, job):
         text = io.StringIO(); p = job['p']
         try:
-            if self.eyes.still.acquire(timeout=.4): self.holds = True
+            if self.eyes.still.acquire(timeout=.1 if PLAIN.match(p.code) else .4): self.holds = True
             if isinstance(sys.stdout, Out): sys.stdout.own.text = text
             self.act(p)
             did, ok = re.sub(r' \(\d+ ms\)$', '', text.getvalue().strip().split('\n')[-1]) or 'done', True
@@ -1081,7 +1082,7 @@ class Jarvis:
         if not isinstance(sys.stdout, Out): sys.stdout = Out(sys.stdout)
         self.heard, self.finals, self.full, self.free = [], [], '', {}     # the words since the last command, each with the time since when it stands like that and the time it first came
         self.changed = self.awake = self.ended = self.spoken = self.hold = self.tidy = self.near = self.let = self.held = self.hint = 0
-        self.speaking, self.seen, self.done_to, self.closed, self.old, self.starts, self.upto = False, None, -1, None, [], [], (-9, 0)     # what was acted on is never heard twice
+        self.speaking, self.seen, self.done_to, self.closed, self.old, self.starts, self.upto, self.sealed = False, None, -1, None, [], [], (-9, 0), 0     # what was acted on is never heard twice
         self.quick, self.eyes = Brain(), Eyes(); self.hand = Hand(self.eyes); self.hand.start(); self.named = False; self.thought, self.best, self.offer, self.stay = (None, None), [], [], False
         self.answer = {'id': 0, 'said': None, 'text': '', 'end': False, 'on': False, 'drawn': 0}
         self.off, self.asking, self.loud, self.over, self.rest = 0, None, 0, 0, False
@@ -1126,11 +1127,11 @@ class Jarvis:
         self.finals = [w for w, *_ in self.heard]; self.place, self.done_to, self.closed, self.old, self.seen, self.speaking, self.since = -1, -1, None, [], None, False, 0
 
     def words(self, e):
-        if e['final'] and (e['from'], e['to']) == self.closed: return     # the same final words once more
+        if e['final'] and (not e['text'].strip() or (e['from'], e['to']) == self.closed): return     # an end without words takes nothing back, and the same final words once more say nothing new
         if self.closed and e['from'] < self.closed[1] - 1: self.begins()     # they never go back behind words that are final. So their clock began again and nobody told, and nothing of this was heard before
-        if self.heard and self.seen and not self.seen['final'] and (e['from'] >= self.seen['to'] - .05 or e['final'] and not e['text'].strip()): self.finals = [w for w, *_ in self.heard]     # what everybody saw is not lost, although the ears never closed it, or closed it with nothing
+        if self.heard and self.seen and not self.seen['final'] and e['from'] >= self.seen['to'] - .05: self.finals = [w for w, *_ in self.heard]     # what everybody saw is not lost, although the ears never closed it
         self.seen, self.place, now = e, e['to'], clock(); new = self.fresh(e, e['text'].split()); full = self.finals + new; was = self.heard
-        if e['final']: self.finals, self.closed = full, (e['from'], e['to'])
+        if e['final']: self.finals, self.closed, self.sealed = full, (e['from'], e['to']), now + 1e-6
         same = [i < len(was) and key(was[i][0]) == key(w) for i, w in enumerate(full)]
         self.heard = [(w, was[i][1] if same[i] else now, was[i][2] if i < len(was) else now) for i, w in enumerate(full)]
         if not all(same) or len(full) != len(was): self.changed, self.starts = now, []
@@ -1702,8 +1703,9 @@ class Jarvis:
         if not name and CLAUDE.match(self.full):     # that was said to somebody else
             if now - self.changed > .6: self.done()
             self.awake = self.near = 0; self.hey, self.other = now, now + ELSEWHERE; self.offer = []; return self.sign(now)
-        own = re.sub(START, '', before + ' ', flags=re.I).strip()
-        about = bool(name and (QUOTED.search(before) or ABOUT.match(said) or BESIDE.match(said) and (own or not self.smart()) or LEAD.search(before) and not (said and plan(said))))     # somebody only talks about it: "so Jarvis is ready"
+        n = len(before.split()); anew = bool(n and name and n < len(self.heard) and self.heard[n][2] - self.heard[n - 1][2] > .95)     # after a clear pause the name begins something new, whatever was said before
+        own = '' if anew else re.sub(START, '', before + ' ', flags=re.I).strip(); hails = bool(name and re.match(r'(?:hey|hi|hello|yo)\b', name[0], re.I))
+        about = bool(name and (QUOTED.search(own and before) or ABOUT.match(said) or BESIDE.match(said) and (own or not self.smart()) or not hails and LEAD.search(own and before) and not (said and plan(said))))     # somebody only talks about it: "so Jarvis is ready"
         self.at_end = bool(name and not said and before and len(before.split()) < 25 and not about and not CLAUDE.match(before))
         if self.at_end: said = before     # "open Notes, Jarvis"
         called = bool(name) or now < self.near; first = len(self.heard) - len(said.split()) if name and said != before else 0
@@ -1718,8 +1720,8 @@ class Jarvis:
                 if now - self.changed > 1.5: self.done(); return self.invite()     # that was no clear answer
                 return pill('hear', self.full)
             if not name and not self.instead(said):     # everything else is talk
-                if now - self.changed > 1.1: self.unheard(self.full, 'a question was open'); self.done(); self.invite()
-                return
+                if now - self.changed > 1.1: self.unheard(self.full, 'a question was open'); self.done(); return self.invite()
+                return self.hears(now)
         elif self.asking and said:     # this one needs a real click: money, access, or what is gone for good
             word = said.strip(' .,!?')
             if YES.fullmatch(word): pill('hear', 'This one needs your click', 'Yes or No, under the notch'); return self.done()
@@ -1727,7 +1729,7 @@ class Jarvis:
             if NO.fullmatch(word) and not (after and self.smart() and len(self.full[after.end():].split()) > 1): self.done(); return self.halt(said)
             if not name and not self.instead(said):
                 if now - self.changed > 1.1: self.unheard(self.full, 'a question was open'); self.done()
-                return
+                return self.hears(now)
         p = self.wish(said, called) if said else None
         if p and p.code == 'claude' and now - self.hunted > .45 and FILEY.search(said): self.hunted = now; self.hunt(said)     # a file they may mean is looked for while they still speak
         if self.rest and not called and p and p.sure < 1: p = None     # the end of a sentence whose beginning is done already
@@ -1767,7 +1769,7 @@ class Jarvis:
             self.tail = False; return self.sign(now)
         words = self.full if len(self.full) < 58 else '… ' + self.full[-56:].split(' ', 1)[-1]
         if busy:
-            if shown and shown[0] in ('do', 'think'): self.tail = True; pill(shown[0], shown[1], '👂 ' + words)
+            if shown and (shown[0] in ('do', 'think') or self.asking): self.tail = True; pill(shown[0], shown[1], '👂 ' + words)
         elif now >= self.hold and (self.always or self.stay): self.moved = now; pill('awake', words)
 
     def early(self, first, now, whole):
@@ -1812,7 +1814,7 @@ class Jarvis:
             if p and p.sure == 1 and p.closed is not None and p.code != 'stop': self.held, self.named = 0, True; return self.go(clear, self.here(p, clear))
         if self.held and now - self.held < 90 and silent < (6 if said else 20): return
         if self.held: self.held, self.let = 0, now
-        settled = now - max(self.changed, self.let) > .3 and not self.speaking or now - self.let > 1.4     # the last words need a moment to arrive
+        still = now - max(self.changed, self.let); settled = still > (.3 if not self.speaking else .15 if self.sealed > max(self.let, self.changed) else .7) or now - self.let > 1.4     # the last words need a moment to arrive, unless the ears have closed them
         if not settled: return
         self.let = 0
         if not said: self.done(); self.awake = max(self.awake, now + 15); return
@@ -1847,11 +1849,13 @@ class Jarvis:
         else: pill('do', 'Click Yes or No under the notch')
 
     def answered(self, e):
-        """The owner said yes or no. What was said meanwhile is no command, except what follows a no: "no, change the last word"."""
-        self.asking, now = None, clock()
-        if e.get('by') != 'voice': return self.done()
+        """The owner said yes or no. What was said meanwhile is no command, except what follows a no: "no, change the last word", and what follows its name."""
+        self.asking, now, name = None, clock(), None
+        for name in NAME.finditer(self.full): pass
+        said = self.full[name.end():].strip() if name else ''; mine = len(self.full[name.start():].split()) if name and (said or e.get('by') != 'voice') and not REPLY.fullmatch(said) else 0
+        if e.get('by') != 'voice': return self.done(len(self.full.split()) - mine)
         after = REFUSED.match(self.full) if not e['yes'] else None; more = self.full[after.end():].split() if after else []
-        if len(more) > 1: self.done(len(self.full.split()) - len(more)); self.awake = max(self.awake, now + 15)
+        if len(more) > 1 or mine: self.done(len(self.full.split()) - (mine or len(more))); self.awake = max(self.awake, now + 15)
         else: self.done()
         pill('done', 'Understood' if e['yes'] else 'Okay, I leave it'); self.hold = now + 1; self.echo = now + 2; speak('understood' if e['yes'] else 'okay')
 
@@ -1868,7 +1872,7 @@ class Jarvis:
 
     # ---- doing
     def go(self, said, p, used=None, cut=False):
-        ended = self.spoken or self.ended or self.changed; self.spoken = 0; self.done(used); self.thought = (None, None); self.near = 0
+        ended = self.spoken or self.ended or self.changed; self.spoken = 0; self.done(used); self.thought = (None, None); near, self.near = self.near, 0
         if p.code == 'hello': return p.do()
         if p.code == 'stop': return self.halt(said)
         longer = 0; loose = getattr(p, 'loose', False); turn = False
@@ -1886,7 +1890,7 @@ class Jarvis:
         if front.card and not loose: draw({'a': 'clear', 'what': 'card'})     # what is being read there stays, until it is clear that something was wanted
         if self.tidy and not loose: self.tidy = min(self.tidy, clock() + .7)
         if self.hand.busy() and (self.asking or self.hand.since() > 3 or turn): cut = not self.asking; self.hand.stop('new' if cut else 'instead')     # the owner has moved on, or adds something
-        if p.code == 'claude': self.near = clock() + 2.5     # what follows right away belongs to it
+        if p.code == 'claude': self.near = near if clock() < near and not self.named else clock() + 2.5     # what follows right away belongs to it. But not for ever: what only counted because of that does not make the next words count
         if len(self.hand.waiting) >= 3: pill('no', 'One moment, I am still busy'); self.hold = clock() + 1.2; return
         pill('hear' if loose else 'think' if p.code == 'claude' else 'do', said[0].upper() + said[1:], 'Claude Opus 5.6' if p.code == 'claude' and not loose else ''); self.answer['on'] = False
         self.hand.give({'said': said, 'p': p, 'ended': ended, 'behind': (self.eyes.now or {}).get('behind'), 'longer': longer, 'called': self.named, 'cut': cut})

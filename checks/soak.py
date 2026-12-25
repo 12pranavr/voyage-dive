@@ -477,7 +477,7 @@ class Claude(Process):
         if mood == 'limit': return w.at(.8, self.ends, n, True, "You've hit your limit · resets 7pm")
         if mood == 'error': return w.at(.8, self.ends, n, True, 'API Error: 529 overloaded')
         rows = ['skip'] if test else w.life.thinks(words) if mood != 'nonsense' else w.rng.choice((['```', '{"action": "click"}', '```'], ['Sure! I will do that for you.', 'click', 'click 99999', 'tap here', 'drag 1'], [''], ['\u0000\ufffd', 'type', 'key', 'front x', 'url ://'], ['wait abc', 'ring', 'note', 'open'], ['say'] * 40))
-        t = w.between(9, 24) if mood == 'slow' else w.between(.9, 2.6)
+        w.note('claude', f'writes {rows}'[:200]); t = w.between(9, 24) if mood == 'slow' else w.between(.9, 2.6)
         for k, r in enumerate(rows):
             for part in (r[:len(r) // 2], r[len(r) // 2:] + '\n'): w.at(t, self.says, n, part); t += w.between(.02, .25)
             if mood == 'dies' and k == len(rows) // 2: w.at(t, self.dies, n); return
@@ -576,7 +576,9 @@ class Life:
         while w.now < last + 2.2 and not self.greeted(t0): w.sleep(.05)
         if self.able() and w.ears.opened == on and not w.stage.broken() and not self.greeted(t0): w.fault(f'no sign after "{text}", {why}', self.state())
         self.good['hello'] += 1
-    def greeted(self, since): return any(t > since and (HELLO.search(a + ' ' + b) or s in ('do', 'think')) for t, s, a, b in self.w.stage.signs)
+    def greeted(self, since):
+        """Something on the screen says that it was heard: an answer, the words themselves, or what it made of them."""
+        return any(t > since and (HELLO.search(a + ' ' + b) or s in ('do', 'think') or s == 'hear' and re.search(r'jarvis|hello|hear me|there|morning', a, re.I)) for t, s, a, b in self.w.stage.signs) or bool(self.w.stage.card and self.w.stage.card[0] > since)
 
     def state(self):
         J, w = self.w.J, self.w; keep = {k: (round(v - w.now, 1) if isinstance(v, float) and abs(v - w.now) < 1e5 else v) for k, v in vars(J).items() if k in ('full', 'awake', 'near', 'other', 'hold', 'held', 'let', 'asking', 'always', 'crowd', 'shy', 'speaking', 'off', 'away', 'over', 'guest', 'alone') and v}
@@ -599,7 +601,7 @@ class Life:
     def step(self, row):
         """Every step on the screen passes here before it happens."""
         m = re.match(r'open (\w+)$', row['step']); w = self.w
-        if m and m[1] in NAMES:
+        if m and m[1] in NAMES and not (w.hands.front == 'Claude' and w.hands.behind == m[1]):     # that one only brings the window forward that it works in
             self.may[m[1]] -= 1
             if self.may[m[1]] < 0: w.fault(f'done twice: {row["step"]}', f'for {row["said"]!r}'); self.may[m[1]] = 0
         if w.locked and w.now - self.locked_at > 1.3: w.fault(f'a step while the Mac is locked: {row["step"]}')
@@ -702,7 +704,7 @@ class Life:
                 if self.able() and e.opened == on and e.on:
                     t = row['at'] - last if row else 99; self.waits.append(t); self.good['crowd'] += 1
                     if t > 3.6 + (1.6 if busy else 0): w.fault(('not done' if t == 99 else f'done only after {t:.1f} s') + f': "{own}" while others talk', self.state())
-        e.last = w.now; e.voice(False); w.sleep(.4); e.text and e.close(e.text[-1])
+        e.last = w.now; e.voice(False); w.sleep(.4); e.text and e.close(e.text[-1]); self.pause(.8, 2)     # "he said Jarvis open Notes" in one breath only tells about it
     def room(self):
         """Another program takes the microphone, and gives it back."""
         w, r = self.w, self.rng; who = r.choice(('com.electron.wispr-flow', 'us.zoom.xos', 'net.whatsapp.WhatsApp', 'com.apple.QuickTimePlayerX', 'com.openai.chat', 'com.anthropic.claudefordesktop', 'com.google.Chrome.helper')); w.note('room', who + ' has the microphone')
