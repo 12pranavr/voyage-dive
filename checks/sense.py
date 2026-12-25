@@ -127,11 +127,136 @@ resolve | with the drone shot at the end; first the car then the door; when he t
 gmail | not Rohan, Vikram; no no Meera; Meera also; also Priya; the second mail from Priya; the one Rohan sent; what does he want; did he reply; who sent it; when is the shoot; how much did we pay; how much is the total; is that the full amount; what did he say; what does she want; say that we come on Monday; and thank him for the food; tell him also that the client has paid; and say sorry for yesterday; that the shoot is tomorrow; what is his number; is there something from the client; call him sir; write sir and not bro; he is a doctor not a lawyer; same thing for Priya
 finder | you missed one; you forgot the last one; you did the wrong one; you put it in the wrong folder; that's not what I said; I told you the second one; I said left not right; I said the other one; I meant the one below; I want the red one; why is it so slow; how long will it take; are you done; did you do it; did you save it; what did you do; what happened; where did it go; where is it; where is my video; where did you put it; is it done; can you do it faster; can you see it; I can't see it; I don't see it; I don't like it; I like the first one; I liked the old one more; which one is better; what do you think; you choose; you decide; as you like; go ahead; yes do that; okay do it; now the next one; same for the others; another one like this; leave it like that; your answer was wrong; how are you going to do that; will you remember this; you know which one; I think you can do it better; we don't need that; we can do it later; I will do it myself; I have to send it today; it has to be ready by Friday; everyone should be able to open it; the files from the shoot; everything from yesterday; the ones he sent today
 whatsapp | ye nahi wo wala; wo dusra wala; thoda aur upar; abhi bhi zyada hai; aur thoda neeche; nahi nahi left mein; ye galat hai; pehle jaisa kar do; idi kaadu adi; inka konchem paina; adi kadu pakkana undi; wo wala nahi ye wala; usko bhi bhej do; haan wahi wala; ye bhi kar do; ek aur
+keynote | the shoot is on Friday not Thursday; the meeting is at five; our rate is fifty thousand per day including the crew; first we talk about the story then the budget; the first edit comes on the fifteenth; you get two rounds of changes; my wife wants blue; my brother wants a darker one; the client is coming at four; it's for my mother
+photoshop | my mother is on the left; my brother is cut off; my wife wants a blue one; the background is too busy; it's so busy; this is not nice; it was nice before; the old one is better; the first one was nice; it looks sick he said make it cleaner; that looks good but smaller; it's good but the logo is missing; very good only the text is too big; that green looks bad
+resolve | this shot is nice but too long; he laughs so well there keep that; it goes crazy at the end; the music goes mad there; this looks good now the next one; it's fine but darker; nice but the sound is gone; that was good do it again; it's really dark man
+milanote | that's nice now the same for the others; these look good but they are too close; this week's cards; the cards for this week; I will do the rest myself but fix this one; the things to do today
+notes | this week only; for this week; in one day; we have so many things to do today write them down; I will call them tomorrow put that also; no the one for next week; also my sister wants two tickets
+gmail | he wants it this week; tell him this week is packed; say I'm so busy; say it went really well; say we will do it tomorrow; my friend asked for the invoice again; it's for this month; the one from this week
+finder | it's good; is it good; this is good right; that's nice but where is it; the one from this week; all from this month; my brother has the same folder; I will do that later first show me the newest
+blender | it looks nice but the light is too warm; it's great can you make it rotate; that's cool now render it; the car is so clean make it dirty; looks good from the front turn it around
 """
 for row in AFTER.strip().split('\n'): screen, said = row.split(' | '); check('after', screen, 'not:ignore', *said.split('; '), after=True)
 
 # ---- the same words mean another key, or no key at all, in another app
 for screen, want in (('youtube', 'do:key cmd -'), ('photoshop', 'do:key cmd -'), ('keynote', 'claude'), ('notes', 'claude')): check('keys', screen, want, 'zoom out', 'zoom out a bit', after=True)
+
+# ---- loose wording: a few words about what came before and then the wish, a change of mind in the middle, a name that comes last or is searched for
+LOOSE = """
+finder | do:open Google Chrome | okay thank you now open Chrome; no problem open chrome; uh open up uh Chrome; open open Chrome; open Safari no Chrome only
+finder | do:open Notes | thanks man open Notes; leave it man it's okay open Notes; drop that and open Notes; open Chrome no no open Notes; open Keynote actually no open Notes; can you open uh that one Notes; bring me the notes app
+finder | do:open Blender | forget it open Blender; very nice man thank you now can you open Blender for me; open Photoshop sorry I mean Blender; open that app what's it called Blender; Blender open it; that 3D app Blender can you open that; I wanna open the Blender
+finder | do:open WhatsApp | leave it open WhatsApp; okay that's enough for this open WhatsApp; WhatsApp man open; the one with the chats WhatsApp show me; can you just like open the WhatsApp thing; take me to that WhatsApp
+finder | do:open instagram | leave that now open Instagram; chuck it open Instagram; open WhatsApp no Instagram; YouTube no no Instagram; Instagram kholo na yaar; I want to go on Instagram for a second
+finder | do:open DaVinci Resolve | chalo now open resolve; skip it let's open Resolve; open Blender I mean Resolve; open the editing software DaVinci; resolve the editing app open that
+finder | do:open Adobe Photoshop | okay good good now next open Photoshop; open the uh what do you call it Photoshop; what's that called Photoshop open Photoshop; now I need Photoshop
+finder | do:open youtube | acha open YouTube; accha ab YouTube kholo; go to that site the video one YouTube; YouTube I want to see YouTube; let me see YouTube
+finder | do:open milanote | okay got it open Milanote; forget that whole thing open Milanote; open Photoshop wait not Photoshop Milanote; I want that thing Milanote; I need that board thing Milanote; in Chrome open Milanote; Milanote please
+finder | do:open gmail | okay leave this one now go to gmail; go to YouTube no wait Gmail; show me WhatsApp or no show me Gmail; let me check my Gmail once; open the mail Gmail
+finder | do:open Keynote | cool thanks open Keynote; there is an app called Keynote open it
+finder | do:open Calculator | open it the calculator; there's one app calculator just open that; get me the uh that thing calculator
+finder | do:open Calendar | open the calculator sorry the calendar
+finder | do:open Photo Booth | open the photos app sorry the photo booth
+blender | do:open Adobe Photoshop | forget about that just open Photoshop
+youtube | do:scroll down | thank you so much now scroll down; ya ya fine scroll down a bit; scroll up I mean down
+youtube | do:scroll up | scroll down no wait up; go down little more sorry up I meant up
+youtube | do:media quieter | volume up no no down; louder no quieter; ey too loud too loud
+youtube | do:media louder | haan thanks volume up; thanks thanks now little bit louder na I can't hear this guy
+youtube | do:media play | super now play the video; okay okay enough now pause the video; bas I've seen enough of this fellow pause it; mute it for a second, or better pause it, somebody is at the door
+youtube | do:media next | not bad okay next song; that was the one now next video
+youtube | do:media previous | next song no previous one
+youtube | do:media mute | okay fine mute it
+youtube | do:key cmd [ | great now go back
+youtube | do:search goa hotels | search for goa villas no no goa hotels
+youtube | do:search dune part three trailer | search dune trailer sorry dune part three trailer
+notes | do:minimize | perfect now minimise it
+notes | do:minimize all | thats it thats it now minimise everything
+notes | do:place right | left side no no right side; put it on the left no right side
+notes | do:place left | right side no left
+notes | do:key cmd z | good job now undo that
+notes | do:key cmd shift z | undo no redo
+notes | do:key cmd c | cut this line no no don't cut only copy it
+gmail | do:close | nice okay now close this tab
+gmail | do:minimize | close Chrome no wait just minimise it
+gmail | do:media darker | brightness up sorry down
+gmail | do:key cmd - | zoom in sorry zoom out
+gmail | do:key cmd [ | close this mail no no don't close just go back
+gmail | do:click Refresh | never mind the invoice I'll do that at night hit refresh once
+settings | do:media darker | make the screen brighter brighter I'm saying see darker darker my eyes are paining
+whatsapp | do:click Priya | leave Rohan open Priya
+whatsapp | do:click Vikram | forget Rohan open Vikram's chat
+whatsapp | do:click Calls | somebody called me in the afternoon I missed it go to that tab calls
+milanote | do:click Shot list | ok nice now open shot list
+milanote | do:click Column | add a board here galti se I said board it's column click column
+finder | do:click New Folder | make one of those uh what is it new folder
+finder | claude | open the second one no the third one; forget it just send that video to Rohan; open Chrome not Safari; open Chrome but not here; put Notes left no right; minimise all but not Chrome; go to movies no pictures; open the invoice no the moodboard; open downloads and show me the last one; search Rohan on WhatsApp; start a call on WhatsApp; open WhatsApp and tell Rohan that the film is ready and then come back here
+gmail | claude | forget that what does this mail say; okay leave it can you write a reply to Rohan; next one; go to the next mail; go to that other tab no the first one; new tab no a new window; delete it no no archive it; send it no wait don't send; open the second mail; open the last mail; open the mail from Rohan no the one from Meera
+youtube | claude | okay thanks now which one of these is the newest; play the dune one no no the lamp one; pause it no no the other tab is playing; mute that other tab not this one; next one no no go back to that same one; play this in the background; open YouTube but not here in Safari; volume up a little no no not that much; that's enough of this song play the one before that we heard
+notes | claude | delete this line no the next one; never mind the first thing just write the second one; write hello no write hi there; write milk no not milk bread; go to the top no the end
+photoshop | claude | nice nice now remove the background also; make it red no make it blue; bring it forward no send it back; move it up no down a bit; undo no the last two
+keynote | claude | thanks and now make the headline bigger; make the title bigger no no the subtitle; move it to the left no a bit to the right; next slide no previous
+resolve | claude | super now cut the clip here; cut it there no no undo that not a cut a fade; next clip no the one before; mute this track no the music track; cut it here no one second before that
+whatsapp | claude | perfect now tell Priya that I will come at five; send it to Rohan no to Meera; tell him I'm coming at five no six; call him no don't call text him
+instagram | claude | open Meera's profile no her messages; next reel no go back one; go to reels no messages
+gmail | not:do | close this no don't close it; take a screenshot no no leave it; I didn't say send
+youtube | not:do | mute it no wait don't; don't play the next one; I didn't say next; don't stop the music
+finder | not:do | open Chrome no no; open Blender no sorry; don't open Chrome; in document file
+finder | ignore | thank you so much for coming yesterday; thanks bro see you tomorrow; leave it bro we'll do it tomorrow; never mind I'll call him later; thank you sir we will send the invoice tomorrow; perfect we will meet at the location then
+"""
+for row in LOOSE.strip().split('\n'):
+    screen, want, said = row.split(' | '); said = said.split('; '); check('loose', screen, want, *said); check('loose', screen, want, *said, after=True)
+
+# ---- out of nowhere, after minutes of silence: a wish may be loose, a complaint or a question, but it is never left alone
+WISHES = """
+youtube | this one is boring put something else; bro where is that lamp video; the ad is still going skip it na; is there a second part to this; can't hear anything man; what's this song called; I want the subtitles in Telugu; how long is this video; put this at one point five speed; get me to the part where he shows the camera; who made this; I saw a video yesterday about lamps find that; aa next video pettu; koi accha sa gaana laga do; the video is stuck reload it; the sound is not coming; nothing is playing; yeah yeah got it go to the next video; that's enough of this song play the one before
+gmail | did Rohan reply; anything new from Priya; this mail is spam get rid of it; how many mails are there from the bank today; I need that invoice PDF from this mail; reply thank you I will check and get back; tell Meera I got the files; is there an attachment in this; what's the meeting link; mark all of these as read; uske mail ka jawab do ki kal milte hain; aa mail open cheyyi; star this one; this font is too tiny for me; Rohan ka payment aaj hi kar do
+milanote | I need one more column here for props; where did my notes go; these two should be side by side; that card is in the wrong place; can we make this board public; what is written in the last card; I don't like this colour give me something warmer; this board is a mess clean it up; put a line from this to that; the arrow is pointing at the wrong card
+resolve | the sound is too low in this clip; why is it so dark; this clip is too long cut it in half; make it warmer like the sunset one; where is the colour page; how much time is left in the render; go to the place where she starts talking; add a fade at the end; remove the noise from her voice; I can't see the waveform; the timeline is too small; match this with the previous shot; a little darker
+photoshop | the background is still there remove it; her face is too dark; the logo should be on the right; I need this in square for Instagram; what font is this; this edge looks bad fix it; I want the old version; that layer is hiding the text; back to the way it was; back one step; a bit bigger
+blender | the camera is too close; why is everything grey; make the light softer from the left; the car should face this side; where is the material panel; add a plane under it; copy this lamp five times in a row
+whatsapp | what did Mum send; tell Rohan I am ten minutes late; who all have replied in the crew group; send him the location; say happy birthday to Priya; is Vikram online; ask Meera for the lens list; when was the last time I messaged Rahul; reply okay done; Rohan ko bolo main aa raha hoon; say ok no say done
+finder | where is the latest render; how big is this folder; I can't find the invoice; which one is the newest file; is my Mac running out of space; this Mac is so slow what is running; connect the headphones; what's the weather in Goa tomorrow; how much is five hundred dollars in rupees; remind me at six to call Vikram; what's on my calendar today; who won the match yesterday; find me a flight to Goa on Friday; my eyes hurt make everything dark; what did I copy last; the thing with the lens list where is it; how do you say thank you in Tamil; Chrome left side Notes right side; screen recording on; update Chrome; is Resolve open
+keynote | the title is not in the middle; slide four and five should be swapped; this slide is empty put something nice; I want a picture of a lamp here; how many slides are there; this needs to look more expensive; the animation is too slow
+notes | note this down call sheet by Thursday; what was on my shopping list; add batteries to the list; read this out to me; fix the spelling in this; shorten this; turn this into a mail
+settings | my mic is not working; the trackpad is too fast; I want bigger icons; make the display warmer at night
+instagram | did anybody comment; how many likes did the last one get; reply to her with a heart; this caption is boring write a better one; who is this guy; what song is in this reel; check if Meera saw my story
+"""
+for row in WISHES.strip().split('\n'): screen, said = row.split(' | '); check('wish', screen, 'not:ignore', *said.split('; '))
+
+# ---- talk that is certainly for somebody else, also right after something was done
+TALK = """
+resolve | I was telling him the same thing yesterday; so you both take the first car with the lights and I'll come behind with the actors; two minutes I'm coming you people start eating; hello can you hear me ha so I was saying I'll send you the link in ten minutes once it's exported
+gmail | our rate is fifty thousand per day including the crew; yes ma'am the final film will be with you by evening after that no changes please; you only told me the client will pay by Friday now you're saying next month
+notes | man this week is so packed; I will code it tomorrow; nanna the car keys are on the fridge only next to your tablets; he said he will send the money next week
+instagram | he has like two million followers on insta and still no brand deals; that reel went crazy man ten lakh views in one night; she left me on read yaar
+keynote | the pitch is on Thursday at their office in Indiranagar; so the first edit will come on the fifteenth and you get two rounds of changes; what is there for dinner; one second sir I'm just opening it in front of me haan now tell me which slide
+youtube | this guy explains so well man I learnt everything from him; before we get into it make sure you hit that subscribe button and send this to a friend who's just starting out; Priya can you move the meeting to 4 I have colour till 3 30 haan thank you bye
+finder | the minister said the new flyover will open to the public by the end of March; my nephew wants to learn blender also he is in tenth; pass me the charger; did you eat; see you tomorrow
+photoshop | hmm this looks nice actually; this looks good; that's perfect now; it's really nice man
+"""
+for row in TALK.strip().split('\n'): screen, said = row.split(' | '); check('talk', screen, 'ignore', *said.split('; ')); check('talk', screen, 'ignore', *said.split('; '), after=True)
+
+# ---- the words of a command inside something else: a condition, a question about it, a complaint that it was done, a reminder, text that is to be written, somebody else's work. Nothing of that is done at once
+INSIDE = """
+youtube | if he calls pause the video; when he starts singing turn it up; after this song mute it; pause it when he finishes; stop the video in ten minutes; when I say stop you pause it; whenever an ad comes mute it; every time he talks turn the volume up; next time open it in full screen; play the next one only if it is about lamps; once this is over play the next one; until I come back pause it; while I'm on the phone mute it
+youtube | the next song is good; I like the next song; he is playing the next video already; why did you pause it; why did you mute it; who paused it; did you mute it; did you skip the ad; you skipped the best part; you went to the next video but I wanted this one; is it muted or what; the volume up is not working; pause is not working; how do I go full screen; how do I mute only this tab; how to scroll with the keyboard; what does the next button do; should I mute it; can I skip this; is it okay if I pause it
+youtube | search how to take a screenshot on windows; search for a video about full screen editing; find a video how to close a deal; play the song next to me; play the song don't stop; look up what undo means; find that song called pause; comment below this video next one please; write in the comments please play the next one
+gmail | if the upload is done close this tab; when the mail comes open it; before you close it save the draft; in ten minutes close this tab; tomorrow open this mail again; after lunch open the calendar; as soon as he replies open the mail; don't close it till I say
+gmail | did you close the tab; why did you close the tab; you closed the wrong tab; I closed the tab by mistake; I closed it already; who closed my mail; can I close this tab now or is it still uploading; is it okay to close Chrome; should I close this; I don't want to close this; I never said close; what happens if I close this window; do I have to refresh the page; how do I open a new tab; how do I undo send; the refresh is not helping; he said open the mail in Chrome
+gmail | tell him to open the file; tell her to close the old project; ask him to scroll down to page two; write that he should open Notes; reply please open the attachment in Chrome; say please go back to version two; write a mail that they should pause the campaign; remind me to close the shop; remind me to open this mail at five; make a note to open the bank account
+finder | if Blender is open close it; when the render is done open Resolve; if it's after six open Notes; open Notes when I plug in the disk; open WhatsApp only if Meera has replied; once the copy is done open the folder; every morning open Gmail; from now on open videos in Resolve; next time I say film open Resolve; at five open the calendar; in an hour take a screenshot
+finder | did you open Notes; have you opened Blender; should I open Notes or Keynote; why did you open Safari; you opened the wrong app; I already opened Notes; I opened WhatsApp but nothing came; Rohan will open Blender; he told me to open Blender; she never opens WhatsApp; how do I take a screenshot; what is the key for a screenshot; how do I put two windows side by side; what is a screenshot in Telugu; is it bad to close the lid; why does it minimise by itself; do I need to quit Photoshop to update it; which app opens this; what opens when I press this; the screenshot came out black; the last screenshot is wrong; my screenshot folder is full; where did the screenshot go
+finder | rename this to open Notes; call this folder full screen; name it next video; type close the door; write open Chrome in the name; search for the file called undo; find the file where I wrote scroll down; make a folder called screenshot; make a file named copy this
+photoshop | write pause in the middle; change the text to next week; replace play with pause; name this layer full screen; make the title say open now; the text should say go back; put the word volume on top; the undo is not working; undo took too much away; how do I undo; can you undo or not; the zoom is stuck; why did it zoom out; show me how to zoom in; what does copy merged do
+notes | write open Chrome tomorrow; note that I have to close the account; write down undo and redo; add scroll down to the list; note next video is about lamps; write volume up in capital letters; the next line should say go back; did you undo it; why did you undo it; you pasted the wrong thing; I copied it already; what did you copy; paste is not working; I have to copy this by hand
+keynote | the next slide is empty; the next slide should be shorter; is the next one better; which one is the next; write go back to the start on this slide; the title should be full screen; the last slide says pause; put play in bold; what if we close with the lamp; we open with the lamp and close with the sea
+resolve | when he turns around cut to the next one; if the music starts mute the voice; the next clip is too dark; the next one is better; mute is still on; is this track muted; who muted this; why is it muted; it plays but there is no sound; play it when the render is done; pause for a moment before the title; there should be a pause here; make him pause before he speaks
+whatsapp | tell Rohan to open the door; ask Meera to play the next one; write him pause the shoot; reply go back to the hotel; say open the gate; tell him to scroll up in the chat; when he writes back open the chat; if Meera calls mute the Mac; did he open the message; he never opens my messages; why did you open this chat; is the next one from him
+milanote | write scroll down on the card; add a card that says next video; the card says close the door; if there is space zoom in; the board should open with the lamp; we close with the sunset; name the board undo
+settings | is dark mode on; why is the brightness going down by itself; when it gets dark turn the brightness down; does it sleep when I close the lid; how do I turn the volume up with the keyboard; the volume keys are not working; should I turn it down; what does do not disturb do
+instagram | if she replied open the message; why did you go back; the next reel is hers; he always scrolls down so fast; write go back to school as the caption; comment next one please; did you open her profile; I didn't open it
+"""
+for row in INSIDE.strip().split('\n'): screen, said = row.split(' | '); check('inside', screen, 'not:do', *said.split('; ')); check('inside', screen, 'not:do', *said.split('; '), after=True)
 
 # ---- "more", "again" and "too much" right after a small command
 def then(screen, first, want, *said, late=5):
