@@ -150,6 +150,6 @@ class Call(threading.Thread):
         out = []
         for who, text in reversed(rows):
             most -= len(who) + len(text) + 3
-            if most < 0: out.append(f'{who}: … {text[most:]}' if len(text) + most > 40 and not out else '…'); break
+            if most < 0: left = len(text) + most; out.append(f'{who}: … {text[-left:]}' if left > 40 and not out else '…'); break     # never more than that, however long one of them talks
             out.append(f'{who}: {text}')
         return '\n'.join(reversed(out))
