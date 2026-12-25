@@ -67,7 +67,19 @@ final class Pane: NSPanel {
         guard let screen = NSScreen.screens.first else { return nil }
         if !panel.isVisible { panel.setFrame(screen.frame, display: true); panel.orderFrontRegardless() }
         if !loaded { await withCheckedContinuation { waiting.append($0) } }
-        return try await web.callAsyncJavaScript("return await stage.take(cmds)", arguments: ["cmds": cmds], in: nil, contentWorld: .page)
+        return try await web.callAsyncJavaScript("return await stage.take(cmds)", arguments: ["cmds": cmds.map(pointed)], in: nil, contentWorld: .page)
+    }
+    /// `ghost` draws the owner's pointer while the real one is away. It gets the picture that the pointer has right now, so that a text cursor stays a text cursor, and without x and y also its place. Without a picture the page draws an arrow.
+    private func pointed(_ cmd: Any) -> Any {
+        guard var d = cmd as? [String: Any], d["a"] as? String == "ghost", d["x"] != nil || d["ms"] != nil else { return cmd }
+        if d["x"] == nil { let m = NSEvent.mouseLocation; d["x"] = m.x - panel.frame.minX; d["y"] = panel.frame.maxY - m.y }
+        guard let c = NSCursor.currentSystem, case let s = c.image.size, (1...128).contains(s.width), (1...128).contains(s.height),
+              let bits = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(s.width * 2), pixelsHigh: Int(s.height * 2), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return d }
+        bits.size = s; NSGraphicsContext.saveGraphicsState(); defer { NSGraphicsContext.restoreGraphicsState() }
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bits); c.image.draw(in: CGRect(origin: .zero, size: s))
+        guard let png = bits.representation(using: .png, properties: [:]) else { return d }
+        d["img"] = "data:image/png;base64," + png.base64EncodedString(); d["at"] = [c.hotSpot.x, c.hotSpot.y]; d["size"] = [s.width, s.height]
+        return d
     }
 
     func userContentController(_: WKUserContentController, didReceive m: WKScriptMessage) {
