@@ -17,10 +17,19 @@ for s in no: ok(f'does not: {s}', not j.UNWATCH.fullmatch(P(s)))
 for s in on: ok(f'opens them: {s}', bool(j.REWATCH.fullmatch(P(s))) and not j.UNWATCH.fullmatch(P(s)))
 for s in noton: ok(f'does not open them: {s}', not j.REWATCH.fullmatch(P(s)))
 for s in ('close yourself', 'close jarvis', 'close your eyes and ears', 'close your ears'): ok(f'closes all of it: {s}', bool(j.SHUT.fullmatch(P(s))) and not j.UNWATCH.fullmatch(P(s)))
+for s in ('good night close yourself', "that's all close yourself", 'okay now turn yourself off', 'thank you jarvis close yourself'): ok(f'closes all of it, with a goodbye: {s}', bool(j.SHUT.fullmatch(P(s))))
+for s in ('do not close yourself', 'good night', 'how do i close jarvis', 'close yourself in the room', 'now close it'): ok(f'does not close it: {s}', not j.SHUT.fullmatch(P(s)))
+# who sees the screen: the list of macOS, in both of its forms
+o = j.Onlookers(); lines = lambda *l: [o.read(x) for x in l] and o.on
+ok('nobody sees the screen', lines('Sorted active attributions from SystemStatus update: []') == '' and o.known)
+ok('its own eyes do not count, nor does a microphone', lines('Active activity attributions changed to ["mic:us.zoom.xos", "scr:in.voyage.advance"]') == '', o.on)
+for name, a, b in (('zoom', 'us.zoom.xos', 'zoom.us (us.zoom.xos)'), ('chrome', 'com.google.Chrome.helper', 'Google Chrome Helper (Renderer) (com.google.Chrome.helper)')): ok(f'{name} sees it, the same in both forms', lines(f'Active activity attributions changed to ["scr:{a}"]') == name == lines(f'Sorted active attributions from SystemStatus update: [[mic] {b}, [scr] {b}]'), o.on)
+for a in ('com.obsproject.obs-studio', 'com.apple.screencaptureui', 'com.carriez.rustdesk'): ok(f'Jarvis may be in there: {a}', lines(f'Active activity attributions changed to ["scr:{a}"]') == '', o.on)
 for s in ('stop looking', 'close your eyes', 'stop watching me'): ok(f'closes only the eyes: {s}', not j.SHUT.fullmatch(P(s)))
 # talk that must not press anything
 for s in ('exit full screen', 'the video went full screen', 'awkward pause', 'i did not say pause', 'pause it before the end', 'come down we are leaving', 'leave full screen mode', 'he goes up and down', 'do not mute it', 'i love that sound louder than before'): p = j.buried(s); ok(f'nothing small in: {s}', not p, p and p.code)
 for s, c in (('my eyes are dying man dim the screen', 'media darker'), ('nah boring next one', 'media next'), ('take a screenshot before it goes', 'screenshot'), ('i can not hear anything make it louder', 'media louder')): p = j.buried(s); ok(f'still small: {s}', p and p.code == c, p and p.code)
+for s, c in (('open email in chrome', 'open gmail'), ('open my mails in the browser', 'open gmail'), ('open mail', 'open Mail'), ('open the mail app', 'open Mail')): p = j.plan(s); ok(f'which mail: {s}', p and p.code == c, p and p.code)
 for s in ('pasted it', 'taste it'): ok(f'no paste: {s}', j.mend(s) == s, j.mend(s))
 S = {'name': 'Finder', 'url': '', 'items': []}
 for s in ('open the kitchen shot', "papa's photo, make it bigger", 'give me two more minutes on the timer', 'call me when it is done'): ok(f'a wish: {s}', not j.chatter(s, S, False))

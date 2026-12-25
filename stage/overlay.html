@@ -468,7 +468,7 @@ function seatCard(still){
 const room=()=>{const r=stands(card);if(grows)r[3]=Math.max(r[3],H()*.72);return r};
 function hideCard(){const was=card.classList.contains('on');clearTimeout(cardTimer);card.classList.remove('on');cardRows=[];grows=false;if(was)post({ev:'jarvis_card',on:false});zones();setTimeout(busy,220)}     // Jarvis has to know that nobody can read it any more
 // ---- the glass. A page cannot blur the windows of other apps. So as long as a card or a sign moves, grows or fades, the page tells the app in every frame where it is, how round, how visible, and whether it is light or dark, and the app lays the blur under it.
-const blurs=document.documentElement.classList.contains('glass'),whites=document.documentElement.classList.contains('white'),light={card:true,sign:false},px=(e,k)=>parseFloat(getComputedStyle(e)[k])||0;let lastGlass='',moves=0;
+const somebody=document.documentElement.classList.contains('glass'),whites=document.documentElement.classList.contains('white'),light={card:true,sign:false},px=(e,k)=>parseFloat(getComputedStyle(e)[k])||0;let blurs=somebody,lastGlass='',moves=0;     // somebody: there is an app that blurs
 const glassy=()=>[card,say,jarvis,ask,task,...things.querySelectorAll('.note')],rides=e=>e.getAnimations().some(a=>a.playState==='running');
 function tellGlass(){
   if(!blurs)return;const g=glassy().map(e=>{const o=px(e,'opacity'),[x,y,w,h]=rect(e);if(o<.01||w<2||e.classList.contains('dot'))return[];
@@ -529,6 +529,8 @@ const stage=window.stage={
     if(z.k==='pick'){const i=+z.p.dataset.i;z.p.classList.add('hot');post({ev:'choice',i,text:choices[i]});return}
     if(z.k==='tag'){z.t.el.classList.add('took');ripple(x,y);post({ev:'pick',n:z.t.n,label:z.t.label})}},
   hots:()=>hots().map(z=>({k:z.k,r:z.r,n:z.t?.n})),
+  // While others may see this screen the app keeps the page out of their picture. It cannot do that with the blur, so for this time everything is solid.
+  solid(on){if(!somebody||blurs===!on)return;blurs=!on;document.documentElement.classList.toggle('glass',blurs);lastGlass='';if(blurs)glaze();else post({glass:[]})},
   async take(list){let out=null;heard=performance.now();
     if(list.length===1&&list[0].a==='loud'){loud(list[0].v);return null}
     for(const [i,q] of list.entries()){switch(q.a){
