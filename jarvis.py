@@ -19,7 +19,7 @@ from mind import SOFT, STOPPED, TIPS, Mind, Quick, forget, light, named, remembe
 KEPT = os.environ.get('JARVIS_KEPT') or d.HOME     # the tests keep their notes somewhere else
 LOG, IGNORED = KEPT + 'jarvis.log', KEPT + 'ignored.log'     # what it did, and what it heard but left alone. Both are short and stay on this Mac
 CLOSED = KEPT + 'jarvis.closed'     # what its owner closed stays closed, also when the program is started again
-OPENED = KEPT + 'jarvis.open'     # its owner woke it. It begins asleep, with its sign at the notch, and hears and sees nothing before a click. Only when this program is started anew in between it goes on being awake
+OPENED = KEPT + 'jarvis.open'     # its owner woke it. It begins asleep, with its J in the menu bar, and hears and sees nothing before a click. Only when this program is started anew in between it goes on being awake
 UNSEEN = KEPT + 'eyes.closed'     # "do not look at my screen" holds until they say otherwise, also when the program is started again
 
 NAME = re.compile(r"(?:\b(?:hey|hi|ok|okay|yo|hello|and|now)\b[ ,]*)*\b(?:jarvis|jarvis's|jarvish|jarves|jarvus|jarviss|jarvys|jarviz|jarve|jarv|jave|jervis|jarwis|jarbis|javis|jarvi|jar vis|charvis|garvis|travis|jarvice)\b[ ,.!?']*", re.I)
@@ -1186,7 +1186,7 @@ SIDE = re.compile(r'(?:scroll|media) |key cmd [=-]$|bigger$')     # small comman
 LEAVE = 'Close me? Then I see and hear nothing until you click me.'
 _BYE = r"(?:ok(?:ay)?|alright|good ?night|good ?bye|bye|see you(?: (?:later|tomorrow|soon))?|thanks|thank you|that(?:'s| is) (?:all|it|enough)|enough|done|now|so|and|then|please|just|man|bro|jarvis|you can|for (?:now|today|tonight))"
 SHUT = re.compile(rf"(?:{_BYE}\W+)*(?:close|shut|quit|turn|switch|exit|power)(?: (?:off|down))? (?:yourself|jarvis|your (?:ears|eyes and ears|ears and eyes))(?:\W+(?:off|down|completely|{_BYE}))*")     # also "good night, close yourself"
-SLEEPS = re.compile(rf"(?:{_BYE}\W+)*(?:close (?:it|yourself|this|that)(?: and)?\W+)?(?:go (?:back )?to (?:sleep|bed)|sleep(?: well)?|take (?:a |some )?rest)(?:\W+{_BYE})*")     # asleep is the small J at the notch
+SLEEPS = re.compile(rf"(?:{_BYE}\W+)*(?:close (?:it|yourself|this|that)(?: and)?\W+)?(?:go (?:back )?to (?:sleep|bed)|sleep(?: well)?|take (?:a |some )?rest)(?:\W+{_BYE})*")     # asleep only the J in the menu bar is left
 PARTS = re.compile(r"\b(?:good ?night|good ?bye|bye|close|shut|quit|exit|leave|off|go|done|enough|stop|sleep|rest|later|tomorrow|see you|band|bandh|so ?ja\w*|mucch?\w*|hogu)\b", re.I)     # without one of these words Claude cannot close it
 KEEPS = re.compile(r"\b(?:remember|from now on|always|never|every time|whenever|next time|(?:like|as) (?:this|that|before)|(?:don'?t|do not) (?:need|want)|keep (?:it|this|that|them|these|those|the|my|all)|make sure|should (?:be|stay|have|come|not)|don'?t forget|forget|call (?:me|him|her|it|them)|name is|i (?:like|love|prefer|hate|don'?t like|am|live|work)|i'?m|is my|are my|we are|means?)\b", re.I)     # only then something is remembered for good
 REQUEST = re.compile(START + r"(?:and |then |also )*(?:i (?:want|need|would like|wanna)|let me (?:see|hear|have)|open|go|take|show|launch|start|bring|switch|put|run|check|edit|play|give|pull|move|click|press|tap|close|scroll|find|search|look|type|write|make|create|draw|select|choose|pick|delete|remove|copy|paste|mute|read|tell me|explain|describe|summari[sz]e|translate|turn|set|add|change|zoom|pause|save|send|mark|what|who|which|where|how|why|when|is there|are there|is this|is that|can you|could you|organi[sz]e|arrange|sort|group|tidy|clean|minimi[sz]e|maximi[sz]e|hide|drag|post|upload|download|reply|answer|compare|count|rename|fix|help me|do (?:a |one |some )?(?:search|thing)|go on|continue|next|previous|stop|start|remember|forget|from now on|share|record|mail|e-?mail|text|message|call|fill|crop|cut|trim|resize|import|export|render|highlight|mark|circle|reload|refresh|undo|redo|overlay|attach|merge|combine|blur|rotate|flip|center|align|insert|schedule|book|order|buy|remind|note|calculate|convert|google|block|empty|compress|zip|unzip|extract|restart|reboot|shut (?:it |the |this )?|eject|print|scan|lock|log (?:me )?out|sign (?:me )?out|repeat|do (?:it|this|that|the same|both)|new (?:board|note|slide|folder|project|page|file|tab|chat|post|mail|timeline|layer|document)|improve|rewrite|shorten|expand|correct|proofread|colou?r|paint|shift|swap|replace|split|connect|follow|like|unlike|subscribe|invite|forward|star|pin|archive|unmute|skip|rewind|collapse|duplicate|enlarge|shrink|reduce|increase|lower|raise|finish|complete|prepare|plan|build|design|generate|imagine|try|use|keep|get|let'?s|please|help)\b", re.I)
@@ -1496,6 +1496,10 @@ def pill(state, text='', small='', dot=False):
     global shown
     if shown == (state, text, small, dot): return
     shown = (state, text, small, dot); draw(sign(shown))
+def button(awake):
+    """The J in the menu bar, beside the Wi-Fi symbol. Says whether its owner can see it right now."""
+    try: front.ask(op='page', cmds=[{'a': 'button', 'awake': awake}], wait=1); return front.ask(op='hello', wait=1).get('seen') is True
+    except (d.Stop, OSError, ValueError): return False
 
 
 front.card, front.what, front.gone = 0, None, -99     # since when a card is on the screen, and which, and when one last went away by itself
@@ -1856,7 +1860,7 @@ class Jarvis:
         self.dead, self.noted = 0, -600     # since when the microphone gives nothing at all, and when that was last written down
         self.always, self.last, self.hey, self.other, self.shy, self.skips = True, -LATELY, -LATELY, 0, 0, collections.deque(maxlen=8)     # no name needed, when something was last done, when they last called Claude and until when that talk goes on, and until when only clear commands count
         self.mind, self.alone, self.owner = Mind(), 0, collections.deque(maxlen=8)     # Claude, until when to go on without it, and what the owner said lately
-        self.drawn, self.inked = 0, -999; self.taste = chosen(); SIGNS.beat = lambda: [self.guard(), self.rim()]; MARKS.beat = lambda: [self.guard()]
+        self.drawn, self.inked = 0, -999; self.taste = chosen(); self.j_at = -99; SIGNS.beat = lambda: [self.guard(), self.mark(), self.rim()]; MARKS.beat = lambda: [self.guard()]
         self.looks, self.private, self.guarded, self.leaks, self.shared = Onlookers(), False, -999, None, ''     # who else sees this screen, whether its signs are kept out of their picture, when that was last needed, whether they were found in a picture all the same (None: not looked yet), and which program shares the screen now
         self.call, self.sales, self.met, self.joined, self.tip, self.due, self.coached, self.flank = Call(), None, '', '', ('', 0), False, 0, 'left'     # the call that is going on, whether to help in it (None: by itself in Google Meet), which one was seen there and which one was greeted, the last piece of advice, whether the card is to be drawn anew, when it last looked, and on which side its card stands
         self.spared = ''     # the call for which they wanted no help
@@ -2950,13 +2954,19 @@ class Jarvis:
             time.sleep(.5)
         if Sight.off or not self.rim()['on']: seen = None
         else: wire = d.Wire(d.hands.name, d.hands.app); seen = pictured(wire); wire.drop()
-        try: locks = front.ask(op='hello', wait=3).get('locks')
-        except (d.Stop, OSError, ValueError): locks = None
-        print(f'{time.strftime("%H:%M:%S")} ' + ('in a picture of this screen my signs are ' + {True: 'there', False: 'not there', None: 'not looked for'}[seen]) + f' ({locks} of 2 locks{", shared by " + by if by else ""})', flush=True)
+        try: mask = {0: 'no mask', 1: 'an empty mask', 2: 'with the mask'}[front.ask(op='hello', wait=3).get('mask')]
+        except (d.Stop, OSError, ValueError, KeyError): mask = 'no answer about the mask'
+        print(f'{time.strftime("%H:%M:%S")} ' + ('in a picture of this screen my signs are ' + {True: 'there', False: 'not there', None: 'not looked for'}[seen]) + f' ({mask}{", shared by " + by if by else ""})', flush=True)
         if not on or self.private != on: return
         if seen is not None: self.leaks = seen
         draw(self.guard())
         if by and by == self.looks.on and not self.leaks and not self.hand.busy(): pill('awake', 'They do not see me 🙈' if self.leaks is False else 'I hide from their picture 🙈', 'only you see this'); self.hold = clock() + 4
+
+    def mark(self): return {'a': 'button', 'awake': not (self.off or self.away)}     # the J in the menu bar: orange while it is awake, plain while it sleeps
+
+    def leave_j(self):
+        """Asleep only its J is left, beside the Wi-Fi symbol, where its owner wants it. A window that fills the whole screen hides the menu bar, and then a small J stands left of the notch, because without any of them nobody could wake Jarvis."""
+        if clock() - self.j_at > 1.5: self.j_at = clock(); pill('gone') if button(False) else pill('off', 'J', dot=True)
 
     def rim(self): return {'a': 'edge', 'on': not (self.off or self.away or Sight.off or self.taste.get('edge') == 'off')}
 
@@ -3343,7 +3353,7 @@ class Jarvis:
         if self.calls == 1 and now >= self.hold and not self.offer and not (self.eyes.now or {}).get('behind') and not self.room.has('call', 'dictation', 'recording'): pill('awake', 'I heard you, but no words came', 'say it once more?'); self.hold = now + 2.6     # silence would look as if it did not listen
 
     def sleep(self):
-        self.off = clock(); self.lay_down(); self.edge(); pill('off', 'Eyes and ears closed', 'click here to open me again')
+        self.off = clock(); self.lay_down(); self.edge(); draw(self.mark()); pill('off', 'Eyes and ears closed', 'a click on the J wakes me')
         try: open(CLOSED, 'w').close(); os.path.exists(OPENED) and os.remove(OPENED)
         except OSError: pass
 
@@ -3354,7 +3364,7 @@ class Jarvis:
     def rise(self):
         try: os.path.exists(CLOSED) and os.remove(CLOSED); open(OPENED, 'w').close()
         except OSError: pass
-        self.off, self.eyes.open, self.room.open, self.call.open, self.always, self.other = 0, True, True, True, True, 0; self.crowd = self.shy = 0; self.room.look(); self.safely(self.cover); self.open_ears(); self.done(); self.eyes.wake.set(); self.edge(); self.hint = clock() + 6; pill('awake', IDLE)
+        self.off, self.eyes.open, self.room.open, self.call.open, self.always, self.other = 0, True, True, True, True, 0; self.crowd = self.shy = 0; self.room.look(); self.safely(self.cover); self.open_ears(); self.done(); self.eyes.wake.set(); self.edge(); draw(self.mark()); self.hint = clock() + 6; pill('awake', IDLE)
 
     def present(self, gone):
         """While the Mac is locked nobody sits in front of it: then nothing is heard, seen or done. It is all there again the moment it is unlocked, without a click."""
@@ -3418,7 +3428,7 @@ class Jarvis:
                 if not w.s or b'\n' not in w.rest and not select.select([w.s], [], [], 0)[0]: break
         while self.hand.done: self.safely(self.finished, self.hand.done.popleft())
         if self.off:
-            if clock() - self.off > 2.5: self.safely(self.cover); pill('off', 'J', dot=True)     # its owner wants it small, because it lies over the menu bar
+            if clock() - self.off > 2.5: self.safely(self.cover); self.safely(self.leave_j)
             return
         if self.away: return
         self.safely(self.cover)
@@ -3465,7 +3475,7 @@ class Jarvis:
             while not self.mine: time.sleep(.05)
             self.recording(os.path.abspath(file))
         self.hint = clock() + 8
-        if self.off: pill('off', 'J', dot=True); print(f'asleep, waiting for a click, with {d.hands.app}', flush=True)
+        if self.off: button(False); time.sleep(.5); self.leave_j(); print(f'asleep, waiting for a click, with {d.hands.app}', flush=True)
         else: pill('awake', IDLE); print(f'listening and watching, with {d.hands.app}', flush=True)
         began = clock()
         while not file or clock() < (self.over + 2.5 if self.over else began + 24):
