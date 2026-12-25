@@ -130,6 +130,9 @@ whatsapp | ye nahi wo wala; wo dusra wala; thoda aur upar; abhi bhi zyada hai; a
 """
 for row in AFTER.strip().split('\n'): screen, said = row.split(' | '); check('after', screen, 'not:ignore', *said.split('; '), after=True)
 
+# ---- the same words mean another key, or no key at all, in another app
+for screen, want in (('youtube', 'do:key cmd -'), ('photoshop', 'do:key cmd -'), ('keynote', 'claude'), ('notes', 'claude')): check('keys', screen, want, 'zoom out', 'zoom out a bit', after=True)
+
 # ---- "more", "again" and "too much" right after a small command
 def then(screen, first, want, *said, late=5):
     global good, bad

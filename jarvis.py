@@ -496,6 +496,7 @@ def undone(line):
 
 
 # The same words mean something else in another window: in Photoshop "make it darker" is the picture and not the screen of this Mac, in DaVinci Resolve "play" is the film and not the music, and in WhatsApp somebody is searched and not the web.
+LETTERS = re.compile(r"^(?:freeform|keynote|pages|numbers|notes|textedit|microsoft (?:word|excel|powerpoint|onenote))", re.I)
 WORKS = re.compile(r"resolve|premiere|final cut|after effects|photoshop|lightroom|illustrator|indesign|figma|canva|blender|unreal|cinema 4d|maya|milanote|miro|freeform|keynote|powerpoint|capcut|pixelmator|affinity", re.I)
 CUTS = re.compile(r"resolve|premiere|final cut|after effects|capcut|blender|audition|garageband|logic|quicktime|iina|vlc", re.I)     # the space bar plays and stops there
 FINDS = re.compile(r"mail|whatsapp|messages|telegram|slack|discord|finder|notes|notion|milanote|drive|instagram|linkedin|facebook|amazon|flipkart|netflix|photos|settings|spotify|pinterest|github|canva", re.I)     # these search in themselves
@@ -514,6 +515,7 @@ def suits(p, said, s):
     if c == 'media play' and FINDS.search(front) and re.match(r'(?:play|start)\b', POLITE.sub('', low)) and has('video|film|movie|clip|recording'): return None     # the one in the chat or in the folder, and not whatever was played last
     if c == 'media play': return p if has('music|songs?') or not (cuts or works) else Plan(step('key space'), closed=p.closed) if cuts else None
     if c in ('media next', 'media previous'): return None if (works or cuts or re.search(r'finder|photos|preview', front, re.I)) and not has('songs?|music') or has('skip') and 'youtube' in site and not has('songs?|track|music|video') else p
+    if c in ('key cmd =', 'key cmd -') and LETTERS.search(name): return None     # there these keys change the size of the letters
     if c.startswith(('place ', 'corner ')) or c in ('bigger', 'key cmd =', 'key cmd -'): return None if works and has('make|put|move|place|get') and not has('window|screen|app|everything') else p
     if c.startswith('scroll '): return None if works and has('move|come') else p
     if c in ('key cmd [', 'key cmd ]', 'key cmd t'): return p if browser or re.search(r'finder|settings|terminal|app store' if c != 'key cmd t' else r'finder|terminal', front, re.I) or not name else None     # in Photoshop these keys move a layer and turn it
