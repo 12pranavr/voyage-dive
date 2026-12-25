@@ -38,6 +38,7 @@ class Watch:
             try: return f(*a, **k)
             except BaseException as e: why = f'   NO: {e}'[:300]; raise
             finally: self.note(kind, words(a) + why, t)
+        run.__dict__.update(getattr(f, '__dict__', {}))     # settle() keeps a time of its own
         setattr(owner, name, run)
 
 

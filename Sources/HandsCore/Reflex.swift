@@ -151,30 +151,49 @@ extension Reflex {
         return g.over ?? ""
     }
 
-    /// Why a thing must not be pressed by the reflex, or nil. It never asks, so whatever would need a question is left alone, and so is everything that takes words.
-    /// `names` are all it goes by: what Claude called it and what macOS says. Without any, it could be the arrow that sends what was written.
-    public static func refuses(role: String, names: [String], bundle: String, drafting: Bool, place: Safety.Readers) -> String? {
-        if role == "password" { return "that is a password field" }
-        if ["field", "textarea", "search"].contains(role) { return "that is a text field" }
-        for (i, name) in (names.contains { !$0.isEmpty } ? names.filter { !$0.isEmpty } : [""]).enumerated() {
-            let t = Target(role: i == 0 && !role.isEmpty ? role : "button", label: name)
-            func passes(_ drafting: Bool, _ place: Safety.Readers) -> Bool { Safety.check(.click(1), target: t, focus: nil, bundle: bundle, drafting: drafting, place: place) == .allow }
-            if known.answer("\(t.role)\n\(bundle)\n\(drafting)\n\(place)\n\(name)", { passes(true, .other) || passes(true, place) || (!drafting && passes(false, place)) }) { continue }
-            return name.isEmpty ? "words are waiting there, and nothing says whether a click would send them" : "“\(String(name.prefix(40)))” needs the owner's own yes"
+    /// Why a thing must not be pressed by the reflex, or nil. Every name it goes by (`Safety.names`) has to pass the check of all other presses, and nobody is asked here: whatever would need a question is left alone.
+    /// So is all that takes words, and what belongs to a menu or to the window itself. "Delete" on a timeline, "Send" to an AI and "Share" below a film are free for one click of a step, not for something that clicks by itself.
+    /// `said` tells what the box says around a button that only agrees to something.
+    public static func refuses(_ names: [Target], bundle: String, drafting: Bool, place: Safety.Readers, said: (String) async -> String = { _ in "" }) async -> String? {
+        for t in names {
+            if t.role == "password" { return "that is a password field" }
+            if t.isField { return "that is a text field" }
+            if ["menuitem", "window button"].contains(t.role) { return "that belongs to a menu or to the window itself" }
+            let box = known.answer(["agrees", t.label], { Safety.agrees(t.label) }) ? await said(t.label) : ""
+            if known.answer([t.role, bundle, "\(drafting)", "\(place)", box, t.label], {
+                !Safety.risky(t.label) && !(drafting && Safety.posts(t)) && (t.label.isEmpty ? [place] : [place, .other]).allSatisfy { Safety.check(.click(1), target: t, focus: nil, bundle: bundle, drafting: drafting, place: $0, said: box) == .allow }
+            }) { continue }
+            return t.label.isEmpty ? "words are waiting there, and nothing says whether a click would send them" : "“\(String(t.label.prefix(40)))” needs the owner's own yes"
         }
         return nil
     }
+    /// Why nothing is pressed by itself in this app or on one of these pages. It is the rule for games: not where words, money or settings are, and in a browser only on a page with an address.
+    public static func stops(_ bundle: String, pages: [String?]) -> String? { (pages.isEmpty ? [nil] : pages).lazy.compactMap { Game.stops(bundle, $0) }.first }
 }
 
-/// The rules read their long lists of words anew for each name, which takes about 7 ms, and the reflex asks before every press. The same question gets the same answer, so it is asked once.
+extension Safety {
+    /// Every name a click on a spot goes by: what Claude saw there, what macOS says is there (`own`), what is written there in the picture (`seen`), and all that the button around it is called.
+    /// A step of Jarvis and the reflex are judged by this one list, so the reflex is no way around a rule.
+    public static func names(_ what: String, own: Target?, seen: String = "", browser: Bool, around: [Target]) -> [Target] {
+        func plain(_ s: String?) -> String { (s ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        func named(_ label: String, _ role: String) -> Target { Target(role: role, label: label, rect: own?.rect ?? .zero) }
+        let label = plain(own?.label), seen = plain(seen), role = own?.role ?? "button"
+        var all = [named(what, role), named(bare(what), "button"), named(label, role), named(seen, browser ? "link" : "button")].filter { !plain($0.label).isEmpty }
+        // Only the picture says what this is. With words waiting to be sent it could be the arrow that sends them.
+        if label.isEmpty, seen.isEmpty { all.append(named("", "button")) }
+        return all + around.map { named($0.label, $0.role) }
+    }
+}
+
+/// The rules read their long lists of words anew for each name, which takes 10 ms and more, and the reflex asks before every press. The same question gets the same answer, so it is asked once.
 private let known = Known()
 private final class Known: @unchecked Sendable {
     private let lock = NSLock()
-    private var all: [String: Bool] = [:]
-    func answer(_ question: String, _ ask: () -> Bool) -> Bool {
+    private var all: [[String]: Bool] = [:]
+    func answer(_ question: [String], _ ask: () -> Bool) -> Bool {
         if let old = lock.withLock({ all[question] }) { return old }
         let new = ask()
-        lock.withLock { if all.count > 400 { all = [:] }; all[question] = new }
+        lock.withLock { if all.count > 800 { all = [:] }; all[question] = new }
         return new
     }
 }

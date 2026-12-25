@@ -51,17 +51,20 @@ enum Input {
 
     static func move(_ p: CGPoint) throws { try post(CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left)) }
 
-    static func drag(from a: CGPoint, to b: CGPoint, hold: Command.Hold? = nil, stillOK: () throws -> Void) async throws {
-        func e(_ t: CGEventType, _ p: CGPoint) throws { let e = CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left); e?.flags = flags(hold); try post(e) }
-        try e(.leftMouseDown, a)
-        // Whatever happens next, the button must come up again.
-        do {
-            try await sleepMS(120)
-            for n in 1...24 { try stillOK(); let t = Double(n) / 24; try e(.leftMouseDragged, CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)); try await sleepMS(14) }
-            try await sleepMS(160)
-            try e(.leftMouseUp, b)
-        } catch { try? e(.leftMouseUp, a); throw error }
+    static func drag(_ way: Carry, hold: Command.Hold? = nil, stillOK: () throws -> Void) async throws {
+        var last = way.from
+        func e(_ t: CGEventType, _ p: CGPoint) throws {
+            let e = CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)
+            e?.flags = flags(hold)
+            // Number fields and 3D views (Blender, Unreal) only ask how far the mouse went.
+            e?.setIntegerValueField(.mouseEventDeltaX, value: Int64((p.x - last.x).rounded())); e?.setIntegerValueField(.mouseEventDeltaY, value: Int64((p.y - last.y).rounded()))
+            last = p; try post(e)
+        }
+        let before = await drags()
+        try await way.play(ok: stillOK, carried: { await drags() != before }, sleep: sleepMS) { try e($0 == .down ? .leftMouseDown : $0 == .up ? .leftMouseUp : .leftMouseDragged, $1) }
     }
+    /// How often macOS itself has carried something so far: files, and what a page or an app hands over to it. Only the number, never what it was.
+    @MainActor private static func drags() -> Int { NSPasteboard(name: .drag).changeCount }
 
     @MainActor static func key(_ keys: [String]) throws {
         guard let last = keys.last, let code = Keys.codes[last] else { throw DiveError("Unknown key.") }

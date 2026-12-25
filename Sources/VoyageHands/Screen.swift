@@ -39,7 +39,7 @@ struct Moment: Sendable {
 }
 
 /// One window of an app, so two requests can work in two windows of the same browser.
-struct Win: @unchecked Sendable {
+struct Win: Equatable, @unchecked Sendable {
     let element: AXUIElement
     static func == (a: Win, b: Win) -> Bool { CFEqual(a.element, b.element) }
 }
@@ -503,6 +503,22 @@ actor Screen {
         return AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &found) == .success ? found : nil
     }
 
+    /// Whether both places are in one and the same window or sheet. Not known counts as no.
+    func together(_ a: CGPoint, _ b: CGPoint) -> Bool {
+        func box(_ p: CGPoint) -> Win? {
+            guard var at = thing(at: p) else { return nil }
+            for _ in 0..<400 {
+                let v = read(at, [kAXRoleAttribute, kAXParentAttribute])
+                if let role = v[0] as? String, role == kAXWindowRole || role == kAXSheetRole { return Win(element: at) }
+                guard let up = v[1], CFGetTypeID(up) == AXUIElementGetTypeID() else { return nil }
+                at = up as! AXUIElement
+            }
+            return nil
+        }
+        guard let one = box(a) else { return false }
+        return box(b) == one
+    }
+
     /// The menu command behind some keys, such as "Mailbox > Erase Junk Mail": its name tells what they do. The menus are read once for each app, and again after ten minutes.
     func command(_ pid: pid_t, browser: Bool, _ keys: [String]) -> String? {
         if behind[pid].map({ $0.at.duration(to: .now) > .seconds(600) }) ?? true {
@@ -535,6 +551,25 @@ actor Screen {
         return best.said(to: label)
     }
     func around(at point: CGPoint, _ label: String) -> String { thing(at: point).map { around($0, label) } ?? "" }
+    /// What the box says that a button stands in, when that box wants an answer. Empty for a button of the app or page itself. "Delete" there is no small thing, or nobody would ask.
+    func boxed(_ node: AXUIElement) -> String {
+        var at = node
+        for _ in 0..<40 {
+            guard let up = element(at, kAXParentAttribute) else { break }
+            at = up
+            let v = read(at, [kAXRoleAttribute, kAXSubroleAttribute]), role = v[0] as? String ?? "", sub = v[1] as? String ?? ""
+            if [kAXSheetRole, kAXPopoverRole].contains(role) || ["AXApplicationDialog", "AXApplicationAlertDialog"].contains(sub) { return inside(at).choice.told }
+            if role == kAXWindowRole {
+                let c = inside(at).choice
+                if element(at, kAXDefaultButtonAttribute) != nil || copy(at, kAXModalAttribute) as? Bool == true || [kAXDialogSubrole, kAXSystemDialogSubrole].contains(sub) || c.buttons.contains(where: { ["cancel", "no"].contains(Router.key($0)) }) { return c.told }
+            }
+            if [kAXWindowRole, "AXWebArea"].contains(role) { break }
+        }
+        // Some draw their box into the page and tell nobody. What it says gives it away.
+        let near = around(node, "")
+        return Safety.final(near) ? near : ""
+    }
+    func boxed(at point: CGPoint) -> String { thing(at: point).map(boxed) ?? "" }
     private func inside(_ box: AXUIElement, main: String? = nil, web: Bool = false) -> (choice: Choice, texts: Int) {
         let deadline = ContinuousClock.now + .milliseconds(150)
         var queue = [box], i = 0, buttons: [String] = [], says: [String] = []
@@ -652,18 +687,21 @@ actor Screen {
         return first
     }
 
-    /// All that a quick press has to know about a place: whose it is, what it is, the names it goes by, and the web pages around it. `page` is the part of the window the outermost page fills.
-    struct Under: Sendable { var owner: pid_t = 0, role = "", label = "", pages: [Page] = [], page: CGRect? }
-    /// The same answers as `owner`, `at` and `pages(at:)`, from one walk up to the window instead of three, because the reflex asks before every press.
+    /// All that a quick press has to know about a place: whose it is, what it is, the names it goes by, and the web pages around it. `page` is the part of the window the outermost page fills, `box` the window or the sheet all of it is in.
+    struct Under: Sendable { var owner: pid_t = 0, role = "", label = "", names: [Target] = [], pages: [Page] = [], page: CGRect?, box: Win? }
+    /// The same answers as `owner`, `at`, `names(at:)` and `pages(at:)`, all about one and the same thing, because the reflex asks before every press.
     func below(_ point: CGPoint) -> Under? {
         var found: AXUIElement?
         guard AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &found) == .success, var at = found else { return nil }
-        var out = Under(), naming = true, whole = false
+        var out = Under(names: names(at)), naming = true, whole = false
         for n in 0..<400 {
             guard AXUIElementGetPid(at, &out.owner) == .success else { return nil }
             let v = read(at, [kAXRoleAttribute, kAXParentAttribute, "AXURL", kAXTitleAttribute, kAXDescriptionAttribute, kAXPositionAttribute, kAXSizeAttribute])
             guard let role = v[0] as? String else { break }
             whole = role == kAXWindowRole || role == kAXApplicationRole
+            if out.box == nil, role == kAXWindowRole || role == kAXSheetRole { out.box = Win(element: at) }
+            // Whatever a text field is called and whatever is around it, a click there puts the cursor into it.
+            if [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(role) { out.names.append(Target(role: "field", label: "")) }
             if role == "AXWebArea" { out.pages.append(Page(address: address(v[2]), title: [v[3] as? String, v[4] as? String].compactMap { $0 }.joined(separator: " "))); out.page = rect(v, 5) }
             else if let page = out.page, let box = rect(v, 5), box.width > 0, box.height > 0 { out.page = page.intersection(box) }
             naming = naming && !whole && n < 8 && role != "AXWebArea"
