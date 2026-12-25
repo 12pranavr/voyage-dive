@@ -1643,15 +1643,17 @@ class Jarvis:
         """Without the words that were acted on already. Only sound from before that moment can bring them once more. Of the piece that was acted on it is known how many they were, of any other
         the time tells how many they can be. Both rows of words are then laid beside each other to see where the old ones end, because the ears may write some of them differently now."""
         if e['from'] >= self.done_to - .05 or not self.old: return words
-        known, ago = abs(e['from'] - self.upto[0]) < .05, self.done_to - e['from']; about = max(0, min(self.upto[1], len(words))) if known else len(words) * min(1, ago / max(.1, e['to'] - e['from']))
+        known, ago = abs(e['from'] - self.upto[0]) < .05, self.done_to - e['from']; about = max(0, self.upto[1]) if known else len(words) * min(1, ago / max(.1, e['to'] - e['from']))
         if known and not about: return words
-        low, most = (max(0, about - 45), len(words)) if known else (0, 1 + 5 * ago); row, best, n = [0] * (len(self.old) + 1), 0, about if known else 0
+        old = self.old[-about:] if known else self.old; low, most, cost = about - len(old) if known else 0, len(words) if known else 1 + 5 * ago, .8 * known     # of the same piece both rows begin at the same word
+        row = [-cost * j for j in range(len(old) + 1)]; best, n = row[-1], low
         for i, w in enumerate(map(key, words[low:]), low + 1):
-            last, row = row, [0]
-            for j, o in enumerate(self.old): row.append(max(last[j] + alike(w, o) - .5, last[j + 1] - .8, row[j] - .8))
+            last, row = row, [-cost * (i - low)]
+            for j, o in enumerate(old): row.append(max(last[j] + alike(w, o) - .5, last[j + 1] - .8, row[j] - .8))
             fits = row[-1] - .03 * abs(i - about)
             if fits > best and i <= most: best, n = fits, i
-        return [] if not known and e['to'] <= self.done_to + .3 and max(row) > best else words[n:]     # all of it is from before
+        if (max(v - .1 * (len(old) - j) for j, v in enumerate(row[:-1])) if known else max(row) if e['to'] <= self.done_to + .3 else -9) > best: return []     # all of it is from before, and the rest of the old words comes in another piece
+        return words[n:]
 
     def begins(self):
         """The ears have started over, and their clock with them. What was heard before stays, and what comes now is new."""
@@ -2441,6 +2443,7 @@ class Jarvis:
             self.awake = self.near = 0; self.hey, self.other = now, now + ELSEWHERE; self.offer = []; return self.sign(now)
         n = len(before.split()); anew = bool(n and name and n < len(self.heard) and self.heard[n][2] - self.heard[n - 1][2] > .95)     # after a clear pause the name begins something new, whatever was said before
         own = '' if anew else re.sub(START, '', before + ' ', flags=re.I).strip(); hails = bool(name and re.match(r'(?:hey|hi|hello|yo)\b', name[0], re.I))
+        hails = hails or bool(name and not said and (REQUEST.match(before) or re.search(r'\bthat\W*$', before)))     # "turn it on, Jarvis", "not like that, Jarvis"
         about = bool(name and (QUOTED.search(own and before) or ABOUT.match(said) or BESIDE.match(said) and (own or not self.smart()) or not hails and LEAD.search(own and before) and not (said and plan(said))))     # somebody only talks about it: "so Jarvis is ready"
         self.at_end = bool(name and not said and before and len(before.split()) < 25 and not about and not CLAUDE.match(before))
         if self.at_end: said = before     # "open Notes, Jarvis"
@@ -2481,6 +2484,7 @@ class Jarvis:
         if p and p.code == 'ask' and not getattr(p, 'loose', False) and still > .12 and self.answer['said'] != said and not sight(said, self.eyes.now): self.prepare(said)
         need, hush, most = PACE['loose' if p and getattr(p, 'loose', False) else p.closed if p else None]
         if p and p.code == 'claude' and HANGING.search(said): need, hush, most = .5, 1.5, 3     # "open ...": the rest is still to come
+        if p and ' ' not in said.strip() and HANGING.search(said): need, hush = max(need, .6), max(hush, .6)     # "open", "play", "close": mostly something follows
         if self.at_end and not (p and p.sure == 1 and not p.named): need, hush = max(need, .7), max(hush, .7)     # "..., Jarvis": the name can also begin the next sentence
         elif called and p and p.sure == 1 and p.closed: most = .95     # complete, and by its name: a voice that goes on is somebody else's
         if soft: need = max(need, .55)     # the next word can take that long
@@ -2507,6 +2511,7 @@ class Jarvis:
             self.tail = False; return self.sign(now)
         words = self.full if len(self.full) < 58 else '… ' + self.full[-56:].split(' ', 1)[-1]
         if busy:
+            self.works(now)
             if shown and (shown[0] in ('do', 'think') or self.asking): self.tail = True; pill(shown[0], shown[1], '👂 ' + words)
         elif now >= self.hold and (self.always or self.stay): self.moved = now; pill('awake', words)
 
@@ -2553,6 +2558,9 @@ class Jarvis:
         if self.held and call and now - self.changed > .4 and (silent > .4 or now - self.changed > 1.2):
             clear = self.full[call.end():].strip(); p = plan(clear)
             if p and p.sure == 1 and p.closed is not None and p.code != 'stop': self.held, self.named = 0, True; return self.go(clear, self.here(p, clear))
+        if self.held and call and not QUOTED.search(self.full[:call.start()]):
+            first = len(self.full[:call.end()].split()); part = self.early(first, now, None)
+            if part and part[1].sure == 1: self.held, self.named = 0, True; return self.go(part[0], part[1], first + part[2])
         if self.held and now - self.held < 90 and silent < (6 if said else 20): return
         if self.held: self.held, self.let = 0, now
         still = now - max(self.changed, self.let); settled = still > (.3 if not self.speaking else .15 if self.sealed > max(self.let, self.changed) else .7) or now - self.let > 1.4     # the last words need a moment to arrive, unless the ears have closed them
@@ -2682,9 +2690,15 @@ class Jarvis:
         else: self.done()
         pill('done', 'Understood' if e['yes'] else 'Okay, I leave it'); self.hold = now + 1; self.echo = now + 2; speak('understood' if e['yes'] else 'okay')
 
+    def works(self, now):
+        """What is being done now stands in the sign again, after the one before it said that it is done."""
+        j = self.hand.job
+        if j and now >= self.hold and not self.asking and shown and shown[0] in ('done', 'no', 'awake', 'idle'): pill('think' if j['p'].code == 'claude' else 'do', d.cut(j['said'][:1].upper() + j['said'][1:], 90))
+
     def sign(self, now):
         """The sign when nothing is said to it: a big ear at first, then a small one next to the notch while it needs no name, otherwise only the small dot."""
-        if now < self.hold or self.hand.busy() or self.answer['on'] or self.off: return
+        if self.hand.busy(): return self.works(now)
+        if now < self.hold or self.answer['on'] or self.off: return
         if self.typing: self.hint = max(self.hint, now + 1)     # it stays big while somebody types below it
         if self.offer and now >= max(self.awake, self.offered): self.offer = []; draw({'a': 'clear', 'what': 'card'})
         guest = self.room.has('call', 'recording', 'assistant')
