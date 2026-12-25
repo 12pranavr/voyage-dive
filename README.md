@@ -25,9 +25,9 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 - To switch it off: delete `~/Library/Application Support/VoyageDive/claude-allowed` and start Jarvis again. It then goes on with what this Mac can do alone, but without eyes for pictures.
 
 **What you see**
-- A small orange sign right of the notch: it is listening and watching. To close it, click the sign and then the ■, or tell it by name to turn itself off. Then the sign shows 💤, and nothing is heard or seen until you click it again.
+- A small orange sign right of the notch: it is listening and watching. To close it, click the sign and then the ■, or tell it by name to turn itself off. Then only a small J is left there, and nothing is heard or seen until you click it.
 - An orange edge around the whole screen for as long as it watches, so all the time until you close its eyes.
-- The capsule under the notch: 🧠 thinks, 🖐️ acts, ✅ done, 🤔 asks, 💤 off. The ■ in it also switches everything off.
+- The capsule under the notch: 🧠 thinks, 🖐️ acts, ✅ done, 🤔 asks, 💤 going to sleep. The ■ in it also switches everything off.
 
 **Three small apps**
 - `Jarvis.app`: the ears. It only listens while `jarvis.py` runs.
@@ -46,7 +46,7 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 - It never touches password apps, permission windows or the Claude app, and never types into password fields. With Claude in front it watches the window behind it.
 - Move the mouse and it waits until you are done. Click or press a key and it hands over to you, and finishes when you say go on. The menu bar sign pauses or quits it.
 
-**Start**: `./jarvis.py`. The apps start by themselves. It begins asleep, with 💤 at the notch, and waits for your click. `./jarvis.py log` shows the last sixty things it did. Ordinary talk is never written down.
+**Start**: `./jarvis.py`. The apps start by themselves. It begins asleep, with a small J at the notch, and waits for your click. `./jarvis.py log` shows the last sixty things it did. Ordinary talk is never written down.
 
 **Never rebuild `Voyage Advance.app` or `Jarvis.app` without a reason**: macOS then forgets their switches and you have to allow them again.
 
