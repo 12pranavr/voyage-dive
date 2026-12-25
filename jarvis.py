@@ -1985,11 +1985,13 @@ class Jarvis:
                     if not (again or job.get('heard') or job.get('news')): job['over'] = True     # from here on new words are a new job
                     break
             if job.get('over'): break
+            if not failed and len(acts) > did: fails = 0     # it gets on. Only one failure after the other means that it is stuck
             if fails > 2: raise d.Stop('That did not work: ' + acts[-1].split('did not work: ')[-1])
             news, job['news'] = job.get('news') or [], []; again = again or bool(news); old = v
             if news and not failed and all(a.startswith(('looked for ', 'read ', 'note ', 'ring ', 'remembered ', 'forgot ')) for a in acts[did:]) and not job.get('heard'): head, v = '\n'.join(news), None; continue     # nothing has changed on the screen
             pill('think', said[0].upper() + said[1:], 'looking again'); v = job.pop('stops', None) or settle(None if failed or blank else {**v.s, 'seen': v.seen, 'size': v.size} if last[0] == 'tap' else {**v.s, 'items': []} if turned else v.s, opens=last[0] in OPENS) or View(self.eyes, True)
             head = 'While you were reading, the words in the window changed, so nothing of that answer was done. ' * turned + ''.join(x + '\n' for x in news) + f'After your last lines: {"; ".join(acts[-6:]) or "nothing was done yet"}. ' + ('But the window looks exactly as it did before that. If it did not work, do it another way. If that is how it should be, write only skip. ' if blank else '') + 'This is the screen now. ' + (f'Go on with "{said}", or end.' if again else f'"{said}" is done.') + self.more(job)
+        else: raise d.Stop('This takes long, so I stopped in between. Say go on, and I go on')     # it never ends as if everything were done
         job['acts'] = acts
         self.mind.past.append(f'they said "{d.cut(said, 160)}", you did: {d.cut("; ".join(acts + ["said " + " ".join(told)] if told else acts) or "nothing", 260)}')
         print('answered: ' + d.cut(' '.join(told), 90) if told else acts[-1] if acts else 'nothing to do')

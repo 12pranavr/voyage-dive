@@ -109,6 +109,16 @@ def several_pages(s):
     s.play(rows(5), [['scroll down 11 at {@Letter 3} x6'], ['click {Letter 2}']]); check('a list that does not move at all is said to end there', s.noted() == [2] and 'there it ends' in m.asks[1][1] and len(m.asks[1][2]) < 4, (s.noted(), len(m.asks[1][2]), m.asks[1][1][:200]))
 
 
+@scene
+def a_long_job(s):
+    page = '<h2>Press the number that is asked for</h2><p id=p>1</p>' + ''.join(f'<button onclick="go({k})">{k}</button>' for k in range(1, 41)) + '<script>let n=1;function go(k){if(k===n){said(k);p.textContent=++n}}</script>'
+    s.play(page, [y for k in range(1, 9) for y in ([f'click {{{k}}}', 'look'], ['click 9999', 'look'])] + [['say all eight']], wait=.05, most=40)
+    check('failures between steps that work end nothing', s.noted() == list(range(1, 9)) and len(s.m.asks) == 17 and 'NOT DONE' not in str(s.rig.logs), (s.noted(), len(s.m.asks), str(s.rig.logs)[-300:]))
+    s.play(page, [['click 9999', 'look']] * 9, wait=.05, most=20); check('three one after the other do', len(s.m.asks) == 3 and 'NOT DONE' in str(s.rig.logs), (len(s.m.asks), str(s.rig.logs)[-300:]))
+    s.play(page, [[f'click {{{k}}}', 'look'] for k in range(1, 41)], wait=.05, most=50); left = s.rig.J.left
+    check('a job that is too long for one go says so, and "go on" goes on', len(s.noted()) == 30 and 'Say go on' in str(s.rig.logs) and left and 'was not finished' in left['info'], (len(s.noted()), str(s.rig.logs)[-300:], left))
+
+
 def main(args):
     k, n = map(int, args[0].split('/')) if args and re.fullmatch(r'\d+/\d+', args[0]) else (1, 1); todo = [f for f in SCENES if not args or n > 1 or args[0] in f.__name__][k - 1::n]
     if not todo: return print('ALL GOOD (0 good)')
