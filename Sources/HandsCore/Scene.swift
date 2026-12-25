@@ -32,7 +32,9 @@ public struct Choice: Equatable, Sendable {
     private let web: Bool
     public init(buttons: [String], main: String?, says: [String], web: Bool = false) { self.buttons = buttons; self.main = main; self.says = String(says.joined(separator: " ").prefix(400)); self.web = web }
     /// What a button agrees to. With nothing to choose, an "OK" only closes a box that tells something.
-    public func said(to button: String) -> String { buttons.count < 2 && Safety.closes(button) ? "" : says }
+    public func said(to button: String) -> String { buttons.count < 2 && Safety.closes(button) ? "" : told }
+    /// Never empty: a box whose words nobody can read is still a box.
+    public var told: String { says.isEmpty ? buttons.joined(separator: " / ") + " ?" : says }
 
     /// Keys that can press a button of a box or choose in a menu at all. For every other key nobody has to look.
     public static func presses(_ keys: [String], _ focus: Target?) -> Bool {

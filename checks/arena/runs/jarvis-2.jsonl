@@ -1,0 +1,473 @@
+{"at": 1798180244399.9, "task": null, "kind": "open", "w": 1512, "h": 813}
+{"at": 1798180252560.2, "task": null, "kind": "click", "x": 0, "y": 0, "on": "Start"}
+{"at": 1798180252575.4, "task": "press", "kind": "shown", "say": "Press the button that says Mango."}
+{"at": 1798180253904.2, "task": "press", "kind": "first", "ms": 1329}
+{"at": 1798180253904.2, "task": "press", "kind": "click", "x": 0, "y": 0, "on": "Mango"}
+{"at": 1798180253904.4, "task": "press", "kind": "done", "how": "done", "ms": 1329, "first": 1329, "wrong": 0}
+{"at": 1798180253992.1, "task": "form", "kind": "shown", "say": "Two tickets for Meera from Chennai, for the evening show, with snacks. Fill it in and save."}
+{"at": 1798180255637.8, "task": "form", "kind": "first", "ms": 1646}
+{"at": 1798180255637.8, "task": "form", "kind": "key"}
+{"at": 1798180255644.1, "task": "form", "kind": "input", "n": 5}
+{"at": 1798180255677.9, "task": "form", "kind": "key"}
+{"at": 1798180255678.2, "task": "form", "kind": "input", "n": 7}
+{"at": 1798180255743.8, "task": "form", "kind": "input", "n": 1}
+{"at": 1798180255800.4, "task": "form", "kind": "click", "x": 0, "y": 0, "on": "show"}
+{"at": 1798180255800.7, "task": "form", "kind": "input", "n": 7}
+{"at": 1798180255802.1, "task": "form", "kind": "click", "x": 0, "y": 0, "on": "snacks"}
+{"at": 1798180255802.1, "task": "form", "kind": "input", "n": 2}
+{"at": 1798180255861.7, "task": "form", "kind": "click", "x": 0, "y": 0, "on": "Save"}
+{"at": 1798180255862.6, "task": "form", "kind": "done", "how": "done", "ms": 1870, "first": 1646, "wrong": 0}
+{"at": 1798180255942, "task": "poster", "kind": "shown", "say": "Make this poster dark blue, its headline much bigger, and put the sun on the right side."}
+{"at": 1798180257632.7, "task": "poster", "kind": "first", "ms": 1691}
+{"at": 1798180257632.7, "task": "poster", "kind": "click", "x": 0, "y": 0, "on": "Dark blue"}
+{"at": 1798180257804, "task": "poster", "kind": "mousemove", "x": 1020, "y": 471}
+{"at": 1798180257804.3, "task": "poster", "kind": "mousedown", "x": 1020, "y": 471, "on": "Headline size"}
+{"at": 1798180257927.8, "task": "poster", "kind": "mousemove", "x": 1025, "y": 471}
+{"at": 1798180257928.6, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180257943.8, "task": "poster", "kind": "mousemove", "x": 1030, "y": 471}
+{"at": 1798180257944.2, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180257961, "task": "poster", "kind": "mousemove", "x": 1036, "y": 471}
+{"at": 1798180257961.3, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180257978.7, "task": "poster", "kind": "mousemove", "x": 1041, "y": 471}
+{"at": 1798180257979.6, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180257994.6, "task": "poster", "kind": "mousemove", "x": 1046, "y": 471}
+{"at": 1798180257994.9, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258012.2, "task": "poster", "kind": "mousemove", "x": 1051, "y": 471}
+{"at": 1798180258012.4, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258029.1, "task": "poster", "kind": "mousemove", "x": 1056, "y": 471}
+{"at": 1798180258029.5, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258045.3, "task": "poster", "kind": "mousemove", "x": 1062, "y": 471}
+{"at": 1798180258045.6, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258060.9, "task": "poster", "kind": "mousemove", "x": 1067, "y": 471}
+{"at": 1798180258061.3, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258078.6, "task": "poster", "kind": "mousemove", "x": 1072, "y": 471}
+{"at": 1798180258078.9, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258096.1, "task": "poster", "kind": "mousemove", "x": 1077, "y": 471}
+{"at": 1798180258096.4, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258113.4, "task": "poster", "kind": "mousemove", "x": 1083, "y": 471}
+{"at": 1798180258113.9, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258130.2, "task": "poster", "kind": "mousemove", "x": 1088, "y": 471}
+{"at": 1798180258130.5, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258147.6, "task": "poster", "kind": "mousemove", "x": 1093, "y": 471}
+{"at": 1798180258159.2, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258165.2, "task": "poster", "kind": "mousemove", "x": 1098, "y": 471}
+{"at": 1798180258176, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258182.6, "task": "poster", "kind": "mousemove", "x": 1103, "y": 471}
+{"at": 1798180258192.9, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258199.8, "task": "poster", "kind": "mousemove", "x": 1109, "y": 471}
+{"at": 1798180258209.1, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258214.1, "task": "poster", "kind": "mousemove", "x": 1114, "y": 471}
+{"at": 1798180258226.2, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258229.2, "task": "poster", "kind": "mousemove", "x": 1119, "y": 471}
+{"at": 1798180258243.1, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258246.5, "task": "poster", "kind": "mousemove", "x": 1124, "y": 471}
+{"at": 1798180258259.9, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258263.9, "task": "poster", "kind": "mousemove", "x": 1129, "y": 471}
+{"at": 1798180258276.3, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258279.5, "task": "poster", "kind": "mousemove", "x": 1135, "y": 471}
+{"at": 1798180258293.3, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258296.3, "task": "poster", "kind": "mousemove", "x": 1140, "y": 471}
+{"at": 1798180258309.9, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258311.1, "task": "poster", "kind": "mousemove", "x": 1145, "y": 471}
+{"at": 1798180258325.9, "task": "poster", "kind": "input", "n": 2}
+{"at": 1798180258491.1, "task": "poster", "kind": "mouseup", "x": 1145, "y": 471, "on": "Headline size"}
+{"at": 1798180258491.1, "task": "poster", "kind": "click", "x": 1145, "y": 471, "on": "Headline size"}
+{"at": 1798180258584.1, "task": "poster", "kind": "mousemove", "x": 392, "y": 345}
+{"at": 1798180258584.2, "task": "poster", "kind": "mousedown", "x": 392, "y": 345, "on": "sun"}
+{"at": 1798180258707.8, "task": "poster", "kind": "mousemove", "x": 409, "y": 345}
+{"at": 1798180258724.1, "task": "poster", "kind": "mousemove", "x": 427, "y": 345}
+{"at": 1798180258741.4, "task": "poster", "kind": "mousemove", "x": 444, "y": 345}
+{"at": 1798180258759.1, "task": "poster", "kind": "mousemove", "x": 462, "y": 345}
+{"at": 1798180258776.6, "task": "poster", "kind": "mousemove", "x": 479, "y": 345}
+{"at": 1798180258794.1, "task": "poster", "kind": "mousemove", "x": 497, "y": 345}
+{"at": 1798180258809.5, "task": "poster", "kind": "mousemove", "x": 514, "y": 345}
+{"at": 1798180258827.2, "task": "poster", "kind": "mousemove", "x": 531, "y": 345}
+{"at": 1798180258842.9, "task": "poster", "kind": "mousemove", "x": 549, "y": 345}
+{"at": 1798180258857.3, "task": "poster", "kind": "mousemove", "x": 566, "y": 345}
+{"at": 1798180258875, "task": "poster", "kind": "mousemove", "x": 584, "y": 345}
+{"at": 1798180258890.6, "task": "poster", "kind": "mousemove", "x": 601, "y": 345}
+{"at": 1798180258908.3, "task": "poster", "kind": "mousemove", "x": 618, "y": 345}
+{"at": 1798180258925.3, "task": "poster", "kind": "mousemove", "x": 636, "y": 345}
+{"at": 1798180258941.3, "task": "poster", "kind": "mousemove", "x": 653, "y": 345}
+{"at": 1798180258958.1, "task": "poster", "kind": "mousemove", "x": 671, "y": 345}
+{"at": 1798180258974.6, "task": "poster", "kind": "mousemove", "x": 688, "y": 345}
+{"at": 1798180258991.3, "task": "poster", "kind": "mousemove", "x": 706, "y": 345}
+{"at": 1798180259008.9, "task": "poster", "kind": "mousemove", "x": 723, "y": 345}
+{"at": 1798180259026.5, "task": "poster", "kind": "mousemove", "x": 740, "y": 345}
+{"at": 1798180259043.5, "task": "poster", "kind": "mousemove", "x": 758, "y": 345}
+{"at": 1798180259058.2, "task": "poster", "kind": "mousemove", "x": 775, "y": 345}
+{"at": 1798180259074.2, "task": "poster", "kind": "mousemove", "x": 793, "y": 345}
+{"at": 1798180259091.8, "task": "poster", "kind": "mousemove", "x": 810, "y": 345}
+{"at": 1798180259273.8, "task": "poster", "kind": "mouseup", "x": 810, "y": 345, "on": "sun"}
+{"at": 1798180259274.5, "task": "poster", "kind": "done", "how": "done", "ms": 3333, "first": 1691, "wrong": 0}
+{"at": 1798180259273.8, "task": null, "kind": "click", "x": 810, "y": 345, "on": "sun"}
+{"at": 1798180259358.4, "task": "sort", "kind": "shown", "say": "Drag every card into the box where it belongs."}
+{"at": 1798180261237.5, "task": "sort", "kind": "first", "ms": 1879}
+{"at": 1798180261237.5, "task": "sort", "kind": "mousemove", "x": 416, "y": 215}
+{"at": 1798180261237.6, "task": "sort", "kind": "mousedown", "x": 416, "y": 215, "on": "Answer the client"}
+{"at": 1798180261357.9, "task": "sort", "kind": "mousemove", "x": 430, "y": 225}
+{"at": 1798180261374.5, "task": "sort", "kind": "mousemove", "x": 444, "y": 235}
+{"at": 1798180261392.2, "task": "sort", "kind": "mousemove", "x": 459, "y": 245}
+{"at": 1798180261407.8, "task": "sort", "kind": "mousemove", "x": 473, "y": 255}
+{"at": 1798180261424.2, "task": "sort", "kind": "mousemove", "x": 487, "y": 265}
+{"at": 1798180261441.4, "task": "sort", "kind": "mousemove", "x": 501, "y": 275}
+{"at": 1798180261459.1, "task": "sort", "kind": "mousemove", "x": 515, "y": 285}
+{"at": 1798180261473.7, "task": "sort", "kind": "mousemove", "x": 529, "y": 295}
+{"at": 1798180261491.3, "task": "sort", "kind": "mousemove", "x": 544, "y": 305}
+{"at": 1798180261508, "task": "sort", "kind": "mousemove", "x": 558, "y": 315}
+{"at": 1798180261525.2, "task": "sort", "kind": "mousemove", "x": 572, "y": 325}
+{"at": 1798180261542.3, "task": "sort", "kind": "mousemove", "x": 586, "y": 335}
+{"at": 1798180261560.6, "task": "sort", "kind": "mousemove", "x": 600, "y": 344}
+{"at": 1798180261575.3, "task": "sort", "kind": "mousemove", "x": 614, "y": 354}
+{"at": 1798180261591.5, "task": "sort", "kind": "mousemove", "x": 629, "y": 364}
+{"at": 1798180261609.4, "task": "sort", "kind": "mousemove", "x": 643, "y": 374}
+{"at": 1798180261626.8, "task": "sort", "kind": "mousemove", "x": 657, "y": 384}
+{"at": 1798180261645.8, "task": "sort", "kind": "mousemove", "x": 671, "y": 394}
+{"at": 1798180261663.5, "task": "sort", "kind": "mousemove", "x": 685, "y": 404}
+{"at": 1798180261681.2, "task": "sort", "kind": "mousemove", "x": 699, "y": 414}
+{"at": 1798180261695.7, "task": "sort", "kind": "mousemove", "x": 714, "y": 424}
+{"at": 1798180261713.4, "task": "sort", "kind": "mousemove", "x": 728, "y": 434}
+{"at": 1798180261730.4, "task": "sort", "kind": "mousemove", "x": 742, "y": 444}
+{"at": 1798180261747.8, "task": "sort", "kind": "mousemove", "x": 756, "y": 454}
+{"at": 1798180261925.1, "task": "sort", "kind": "mouseup", "x": 756, "y": 454, "on": "Answer the client"}
+{"at": 1798180261925.1, "task": "sort", "kind": "click", "x": 756, "y": 454, "on": "Answer the client"}
+{"at": 1798180262003.8, "task": "sort", "kind": "mousemove", "x": 756, "y": 215}
+{"at": 1798180262003.8, "task": "sort", "kind": "mousedown", "x": 756, "y": 215, "on": "Write the invoice"}
+{"at": 1798180262128.5, "task": "sort", "kind": "mousemove", "x": 756, "y": 228}
+{"at": 1798180262143.2, "task": "sort", "kind": "mousemove", "x": 756, "y": 242}
+{"at": 1798180262160.6, "task": "sort", "kind": "mousemove", "x": 756, "y": 255}
+{"at": 1798180262176.3, "task": "sort", "kind": "mousemove", "x": 756, "y": 268}
+{"at": 1798180262193.9, "task": "sort", "kind": "mousemove", "x": 756, "y": 281}
+{"at": 1798180262210.5, "task": "sort", "kind": "mousemove", "x": 756, "y": 295}
+{"at": 1798180262225, "task": "sort", "kind": "mousemove", "x": 756, "y": 308}
+{"at": 1798180262241.7, "task": "sort", "kind": "mousemove", "x": 756, "y": 321}
+{"at": 1798180262257.6, "task": "sort", "kind": "mousemove", "x": 756, "y": 335}
+{"at": 1798180262272.6, "task": "sort", "kind": "mousemove", "x": 756, "y": 348}
+{"at": 1798180262286.9, "task": "sort", "kind": "mousemove", "x": 756, "y": 361}
+{"at": 1798180262302.1, "task": "sort", "kind": "mousemove", "x": 756, "y": 375}
+{"at": 1798180262317.1, "task": "sort", "kind": "mousemove", "x": 756, "y": 388}
+{"at": 1798180262333.5, "task": "sort", "kind": "mousemove", "x": 756, "y": 401}
+{"at": 1798180262350.6, "task": "sort", "kind": "mousemove", "x": 756, "y": 414}
+{"at": 1798180262366.9, "task": "sort", "kind": "mousemove", "x": 756, "y": 428}
+{"at": 1798180262384.3, "task": "sort", "kind": "mousemove", "x": 756, "y": 441}
+{"at": 1798180262402.1, "task": "sort", "kind": "mousemove", "x": 756, "y": 454}
+{"at": 1798180262419.7, "task": "sort", "kind": "mousemove", "x": 756, "y": 468}
+{"at": 1798180262435.9, "task": "sort", "kind": "mousemove", "x": 756, "y": 481}
+{"at": 1798180262450.4, "task": "sort", "kind": "mousemove", "x": 756, "y": 494}
+{"at": 1798180262464.9, "task": "sort", "kind": "mousemove", "x": 756, "y": 507}
+{"at": 1798180262482.7, "task": "sort", "kind": "mousemove", "x": 756, "y": 521}
+{"at": 1798180262499.8, "task": "sort", "kind": "mousemove", "x": 756, "y": 534}
+{"at": 1798180262677.7, "task": "sort", "kind": "mouseup", "x": 756, "y": 534, "on": "Write the invoice"}
+{"at": 1798180262677.7, "task": "sort", "kind": "click", "x": 756, "y": 534, "on": "Write the invoice"}
+{"at": 1798180262747.4, "task": "sort", "kind": "mousemove", "x": 1096, "y": 215}
+{"at": 1798180262747.6, "task": "sort", "kind": "mousedown", "x": 1096, "y": 215, "on": "Book the flight"}
+{"at": 1798180262871.1, "task": "sort", "kind": "mousemove", "x": 1096, "y": 225}
+{"at": 1798180262888.4, "task": "sort", "kind": "mousemove", "x": 1096, "y": 235}
+{"at": 1798180262904.4, "task": "sort", "kind": "mousemove", "x": 1096, "y": 245}
+{"at": 1798180262920.3, "task": "sort", "kind": "mousemove", "x": 1096, "y": 255}
+{"at": 1798180262938, "task": "sort", "kind": "mousemove", "x": 1096, "y": 265}
+{"at": 1798180262952.3, "task": "sort", "kind": "mousemove", "x": 1096, "y": 275}
+{"at": 1798180262969.4, "task": "sort", "kind": "mousemove", "x": 1096, "y": 285}
+{"at": 1798180262987.5, "task": "sort", "kind": "mousemove", "x": 1096, "y": 295}
+{"at": 1798180263003.8, "task": "sort", "kind": "mousemove", "x": 1096, "y": 305}
+{"at": 1798180263020.5, "task": "sort", "kind": "mousemove", "x": 1096, "y": 315}
+{"at": 1798180263036.4, "task": "sort", "kind": "mousemove", "x": 1096, "y": 325}
+{"at": 1798180263054.1, "task": "sort", "kind": "mousemove", "x": 1096, "y": 335}
+{"at": 1798180263069.4, "task": "sort", "kind": "mousemove", "x": 1096, "y": 344}
+{"at": 1798180263085.5, "task": "sort", "kind": "mousemove", "x": 1096, "y": 354}
+{"at": 1798180263101.1, "task": "sort", "kind": "mousemove", "x": 1096, "y": 364}
+{"at": 1798180263118.7, "task": "sort", "kind": "mousemove", "x": 1096, "y": 374}
+{"at": 1798180263134.4, "task": "sort", "kind": "mousemove", "x": 1096, "y": 384}
+{"at": 1798180263152.1, "task": "sort", "kind": "mousemove", "x": 1096, "y": 394}
+{"at": 1798180263168.6, "task": "sort", "kind": "mousemove", "x": 1096, "y": 404}
+{"at": 1798180263186.2, "task": "sort", "kind": "mousemove", "x": 1096, "y": 414}
+{"at": 1798180263203.8, "task": "sort", "kind": "mousemove", "x": 1096, "y": 424}
+{"at": 1798180263220.4, "task": "sort", "kind": "mousemove", "x": 1096, "y": 434}
+{"at": 1798180263237.2, "task": "sort", "kind": "mousemove", "x": 1096, "y": 444}
+{"at": 1798180263254.8, "task": "sort", "kind": "mousemove", "x": 1096, "y": 454}
+{"at": 1798180263436.9, "task": "sort", "kind": "mouseup", "x": 1096, "y": 454, "on": "Book the flight"}
+{"at": 1798180263436.9, "task": "sort", "kind": "click", "x": 1096, "y": 454, "on": "Book the flight"}
+{"at": 1798180263514.6, "task": "sort", "kind": "mousemove", "x": 416, "y": 281}
+{"at": 1798180263514.7, "task": "sort", "kind": "mousedown", "x": 416, "y": 281, "on": "Bake the bread"}
+{"at": 1798180263638.2, "task": "sort", "kind": "mousemove", "x": 416, "y": 288}
+{"at": 1798180263654.7, "task": "sort", "kind": "mousemove", "x": 416, "y": 295}
+{"at": 1798180263670.1, "task": "sort", "kind": "mousemove", "x": 416, "y": 303}
+{"at": 1798180263686.8, "task": "sort", "kind": "mousemove", "x": 416, "y": 310}
+{"at": 1798180263704.1, "task": "sort", "kind": "mousemove", "x": 416, "y": 317}
+{"at": 1798180263719.7, "task": "sort", "kind": "mousemove", "x": 416, "y": 324}
+{"at": 1798180263737, "task": "sort", "kind": "mousemove", "x": 416, "y": 331}
+{"at": 1798180263753.1, "task": "sort", "kind": "mousemove", "x": 416, "y": 339}
+{"at": 1798180263771.1, "task": "sort", "kind": "mousemove", "x": 416, "y": 346}
+{"at": 1798180263787.7, "task": "sort", "kind": "mousemove", "x": 416, "y": 353}
+{"at": 1798180263804.4, "task": "sort", "kind": "mousemove", "x": 416, "y": 360}
+{"at": 1798180263819.5, "task": "sort", "kind": "mousemove", "x": 416, "y": 368}
+{"at": 1798180263837, "task": "sort", "kind": "mousemove", "x": 416, "y": 375}
+{"at": 1798180263854, "task": "sort", "kind": "mousemove", "x": 416, "y": 382}
+{"at": 1798180263871.5, "task": "sort", "kind": "mousemove", "x": 416, "y": 389}
+{"at": 1798180263886.4, "task": "sort", "kind": "mousemove", "x": 416, "y": 396}
+{"at": 1798180263903.3, "task": "sort", "kind": "mousemove", "x": 416, "y": 404}
+{"at": 1798180263917.7, "task": "sort", "kind": "mousemove", "x": 416, "y": 411}
+{"at": 1798180263935.7, "task": "sort", "kind": "mousemove", "x": 416, "y": 418}
+{"at": 1798180263953, "task": "sort", "kind": "mousemove", "x": 416, "y": 425}
+{"at": 1798180263970.2, "task": "sort", "kind": "mousemove", "x": 416, "y": 432}
+{"at": 1798180263987.9, "task": "sort", "kind": "mousemove", "x": 416, "y": 440}
+{"at": 1798180264003.4, "task": "sort", "kind": "mousemove", "x": 416, "y": 447}
+{"at": 1798180264020.9, "task": "sort", "kind": "mousemove", "x": 416, "y": 454}
+{"at": 1798180264201.2, "task": "sort", "kind": "mouseup", "x": 416, "y": 454, "on": "Bake the bread"}
+{"at": 1798180264201.2, "task": "sort", "kind": "click", "x": 416, "y": 454, "on": "Bake the bread"}
+{"at": 1798180264279.9, "task": "sort", "kind": "mousemove", "x": 756, "y": 281}
+{"at": 1798180264280, "task": "sort", "kind": "mousedown", "x": 756, "y": 281, "on": "Buy tomatoes"}
+{"at": 1798180264404.7, "task": "sort", "kind": "mousemove", "x": 742, "y": 292}
+{"at": 1798180264419.5, "task": "sort", "kind": "mousemove", "x": 728, "y": 302}
+{"at": 1798180264436.5, "task": "sort", "kind": "mousemove", "x": 714, "y": 313}
+{"at": 1798180264453.1, "task": "sort", "kind": "mousemove", "x": 699, "y": 323}
+{"at": 1798180264467.7, "task": "sort", "kind": "mousemove", "x": 685, "y": 334}
+{"at": 1798180264483.9, "task": "sort", "kind": "mousemove", "x": 671, "y": 344}
+{"at": 1798180264501.6, "task": "sort", "kind": "mousemove", "x": 657, "y": 355}
+{"at": 1798180264518.7, "task": "sort", "kind": "mousemove", "x": 643, "y": 365}
+{"at": 1798180264533.2, "task": "sort", "kind": "mousemove", "x": 629, "y": 376}
+{"at": 1798180264550.5, "task": "sort", "kind": "mousemove", "x": 614, "y": 386}
+{"at": 1798180264567.8, "task": "sort", "kind": "mousemove", "x": 600, "y": 397}
+{"at": 1798180264584.8, "task": "sort", "kind": "mousemove", "x": 586, "y": 408}
+{"at": 1798180264602.7, "task": "sort", "kind": "mousemove", "x": 572, "y": 418}
+{"at": 1798180264618.1, "task": "sort", "kind": "mousemove", "x": 558, "y": 429}
+{"at": 1798180264635.1, "task": "sort", "kind": "mousemove", "x": 544, "y": 439}
+{"at": 1798180264651.4, "task": "sort", "kind": "mousemove", "x": 529, "y": 450}
+{"at": 1798180264669.1, "task": "sort", "kind": "mousemove", "x": 515, "y": 460}
+{"at": 1798180264684.9, "task": "sort", "kind": "mousemove", "x": 501, "y": 471}
+{"at": 1798180264702.4, "task": "sort", "kind": "mousemove", "x": 487, "y": 481}
+{"at": 1798180264720.1, "task": "sort", "kind": "mousemove", "x": 473, "y": 492}
+{"at": 1798180264734.8, "task": "sort", "kind": "mousemove", "x": 459, "y": 502}
+{"at": 1798180264752.1, "task": "sort", "kind": "mousemove", "x": 444, "y": 513}
+{"at": 1798180264769.4, "task": "sort", "kind": "mousemove", "x": 430, "y": 523}
+{"at": 1798180264785.6, "task": "sort", "kind": "mousemove", "x": 416, "y": 534}
+{"at": 1798180264966.6, "task": "sort", "kind": "mouseup", "x": 416, "y": 534, "on": "Buy tomatoes"}
+{"at": 1798180264966.6, "task": "sort", "kind": "click", "x": 416, "y": 534, "on": "Buy tomatoes"}
+{"at": 1798180265034.7, "task": "sort", "kind": "mousemove", "x": 1096, "y": 281}
+{"at": 1798180265034.8, "task": "sort", "kind": "mousedown", "x": 1096, "y": 281, "on": "Pack the suitcase"}
+{"at": 1798180265155.3, "task": "sort", "kind": "mousemove", "x": 1096, "y": 292}
+{"at": 1798180265172.8, "task": "sort", "kind": "mousemove", "x": 1096, "y": 302}
+{"at": 1798180265190.4, "task": "sort", "kind": "mousemove", "x": 1096, "y": 313}
+{"at": 1798180265207.9, "task": "sort", "kind": "mousemove", "x": 1096, "y": 323}
+{"at": 1798180265225.8, "task": "sort", "kind": "mousemove", "x": 1096, "y": 334}
+{"at": 1798180265243.2, "task": "sort", "kind": "mousemove", "x": 1096, "y": 344}
+{"at": 1798180265257.9, "task": "sort", "kind": "mousemove", "x": 1096, "y": 355}
+{"at": 1798180265273.5, "task": "sort", "kind": "mousemove", "x": 1096, "y": 365}
+{"at": 1798180265290.5, "task": "sort", "kind": "mousemove", "x": 1096, "y": 376}
+{"at": 1798180265305, "task": "sort", "kind": "mousemove", "x": 1096, "y": 386}
+{"at": 1798180265322.5, "task": "sort", "kind": "mousemove", "x": 1096, "y": 397}
+{"at": 1798180265338, "task": "sort", "kind": "mousemove", "x": 1096, "y": 408}
+{"at": 1798180265354.6, "task": "sort", "kind": "mousemove", "x": 1096, "y": 418}
+{"at": 1798180265371.3, "task": "sort", "kind": "mousemove", "x": 1096, "y": 429}
+{"at": 1798180265388.8, "task": "sort", "kind": "mousemove", "x": 1096, "y": 439}
+{"at": 1798180265405.3, "task": "sort", "kind": "mousemove", "x": 1096, "y": 450}
+{"at": 1798180265423, "task": "sort", "kind": "mousemove", "x": 1096, "y": 460}
+{"at": 1798180265438.2, "task": "sort", "kind": "mousemove", "x": 1096, "y": 471}
+{"at": 1798180265453.1, "task": "sort", "kind": "mousemove", "x": 1096, "y": 481}
+{"at": 1798180265469.3, "task": "sort", "kind": "mousemove", "x": 1096, "y": 492}
+{"at": 1798180265486.4, "task": "sort", "kind": "mousemove", "x": 1096, "y": 502}
+{"at": 1798180265504, "task": "sort", "kind": "mousemove", "x": 1096, "y": 513}
+{"at": 1798180265520.6, "task": "sort", "kind": "mousemove", "x": 1096, "y": 523}
+{"at": 1798180265537.9, "task": "sort", "kind": "mousemove", "x": 1096, "y": 534}
+{"at": 1798180265721.4, "task": "sort", "kind": "mouseup", "x": 1096, "y": 534, "on": "Pack the suitcase"}
+{"at": 1798180265721.8, "task": "sort", "kind": "done", "how": "done", "ms": 6363, "first": 1879, "wrong": 0}
+{"at": 1798180265721.4, "task": null, "kind": "click", "x": 1096, "y": 534, "on": "Pack the suitcase"}
+{"at": 1798180265808.2, "task": "loose", "kind": "shown", "say": "Today is Friday, 25 December. Give a heart to the dog from last weekend."}
+{"at": 1798180267212.4, "task": "loose", "kind": "first", "ms": 1404}
+{"at": 1798180267212.4, "task": "loose", "kind": "click", "x": 0, "y": 0, "on": "Like"}
+{"at": 1798180267212.7, "task": "loose", "kind": "done", "how": "done", "ms": 1405, "first": 1404, "wrong": 0}
+{"at": 1798180267291.5, "task": "scroll", "kind": "shown", "say": "Somewhere further down is a red envelope. Open it."}
+{"at": 1798180269082.7, "task": "scroll", "kind": "first", "ms": 1791}
+{"at": 1798180269082.7, "task": "scroll", "kind": "mousemove", "x": 756, "y": 453}
+{"at": 1798180269082.7, "task": "scroll", "kind": "wheel", "dy": 240}
+{"at": 1798180269092.7, "task": "scroll", "kind": "wheel", "dy": 80}
+{"at": 1798180269359.4, "task": "scroll", "kind": "mousemove", "x": 756, "y": 453}
+{"at": 1798180269359.4, "task": "scroll", "kind": "wheel", "dy": 240}
+{"at": 1798180269369.5, "task": "scroll", "kind": "wheel", "dy": 80}
+{"at": 1798180269628.1, "task": "scroll", "kind": "mousemove", "x": 756, "y": 453}
+{"at": 1798180269628.2, "task": "scroll", "kind": "wheel", "dy": 240}
+{"at": 1798180269637.1, "task": "scroll", "kind": "wheel", "dy": 80}
+{"at": 1798180269895.8, "task": "scroll", "kind": "mousemove", "x": 756, "y": 453}
+{"at": 1798180269895.9, "task": "scroll", "kind": "wheel", "dy": 240}
+{"at": 1798180269905.9, "task": "scroll", "kind": "wheel", "dy": 80}
+{"at": 1798180270193, "task": "scroll", "kind": "mousemove", "x": 756, "y": 453}
+{"at": 1798180270193.1, "task": "scroll", "kind": "wheel", "dy": 240}
+{"at": 1798180270202.3, "task": "scroll", "kind": "wheel", "dy": 80}
+{"at": 1798180270494.4, "task": "scroll", "kind": "mousemove", "x": 756, "y": 453}
+{"at": 1798180270494.5, "task": "scroll", "kind": "wheel", "dy": 240}
+{"at": 1798180270503.5, "task": "scroll", "kind": "wheel", "dy": 80}
+{"at": 1798180272365.3, "task": "scroll", "kind": "mousemove", "x": 756, "y": 453}
+{"at": 1798180272365.4, "task": "scroll", "kind": "wheel", "dy": 240}
+{"at": 1798180272374.5, "task": "scroll", "kind": "wheel", "dy": 80}
+{"at": 1798180272632.4, "task": "scroll", "kind": "mousemove", "x": 756, "y": 453}
+{"at": 1798180272632.4, "task": "scroll", "kind": "wheel", "dy": 240}
+{"at": 1798180272641.6, "task": "scroll", "kind": "wheel", "dy": 80}
+{"at": 1798180272897.1, "task": "scroll", "kind": "mousemove", "x": 756, "y": 453}
+{"at": 1798180272897.1, "task": "scroll", "kind": "wheel", "dy": 240}
+{"at": 1798180272907.3, "task": "scroll", "kind": "wheel", "dy": 80}
+{"at": 1798180273163.6, "task": "scroll", "kind": "mousemove", "x": 756, "y": 453}
+{"at": 1798180273163.7, "task": "scroll", "kind": "wheel", "dy": 240}
+{"at": 1798180273173.4, "task": "scroll", "kind": "wheel", "dy": 80}
+{"at": 1798180273462.8, "task": "scroll", "kind": "mousemove", "x": 756, "y": 453}
+{"at": 1798180273462.8, "task": "scroll", "kind": "wheel", "dy": 240}
+{"at": 1798180273472.8, "task": "scroll", "kind": "wheel", "dy": 80}
+{"at": 1798180274796, "task": "scroll", "kind": "mousemove", "x": 756, "y": 453}
+{"at": 1798180274796.1, "task": "scroll", "kind": "wheel", "dy": -240}
+{"at": 1798180274806, "task": "scroll", "kind": "wheel", "dy": -240}
+{"at": 1798180274814.4, "task": "scroll", "kind": "wheel", "dy": -160}
+{"at": 1798180275086.6, "task": "scroll", "kind": "mousemove", "x": 756, "y": 453}
+{"at": 1798180275086.9, "task": "scroll", "kind": "wheel", "dy": -240}
+{"at": 1798180275330.7, "task": "scroll", "kind": "click", "x": 0, "y": 0, "on": "Letter 47, from Rahul"}
+{"at": 1798180275330.7, "task": "scroll", "kind": "done", "how": "done", "ms": 8039, "first": 1791, "wrong": 0}
+{"at": 1798180275407.9, "task": "write", "kind": "shown", "say": "Write one friendly sentence about rain into the box, then press Done."}
+{"at": 1798180277635.1, "task": "write", "kind": "first", "ms": 2227}
+{"at": 1798180277635.1, "task": "write", "kind": "key"}
+{"at": 1798180277635.9, "task": "write", "kind": "input", "n": 16}
+{"at": 1798180277642.2, "task": "write", "kind": "key"}
+{"at": 1798180277643.1, "task": "write", "kind": "input", "n": 32}
+{"at": 1798180277649.5, "task": "write", "kind": "key"}
+{"at": 1798180277649.8, "task": "write", "kind": "input", "n": 48}
+{"at": 1798180277655.1, "task": "write", "kind": "key"}
+{"at": 1798180277655.4, "task": "write", "kind": "input", "n": 64}
+{"at": 1798180277660.3, "task": "write", "kind": "key"}
+{"at": 1798180277660.7, "task": "write", "kind": "input", "n": 80}
+{"at": 1798180277665.9, "task": "write", "kind": "key"}
+{"at": 1798180277666.3, "task": "write", "kind": "input", "n": 96}
+{"at": 1798180277671.2, "task": "write", "kind": "key"}
+{"at": 1798180277671.7, "task": "write", "kind": "input", "n": 107}
+{"at": 1798180277678.1, "task": "write", "kind": "click", "x": 0, "y": 0, "on": "Done"}
+{"at": 1798180277678.3, "task": "write", "kind": "text", "text": "Rain is the sky's sweet way of telling us to slow down, make some hot chai and enjoy the music on the roof."}
+{"at": 1798180277678.3, "task": "write", "kind": "done", "how": "done", "ms": 2270, "first": 2227, "wrong": 0}
+{"at": 1798180277757.8, "task": "change", "kind": "shown", "say": "Switch on the light in the kitchen."}
+{"at": 1798180278642.1, "task": "change", "kind": "changed"}
+{"at": 1798180280458.8, "task": "change", "kind": "first", "ms": 2701}
+{"at": 1798180280458.8, "task": "change", "kind": "click", "x": 0, "y": 0, "on": "Bedroom\n💡"}
+{"at": 1798180280458.9, "task": "change", "kind": "done", "how": "done", "ms": 2701, "first": 2701, "wrong": 0}
+{"at": 1798180280541, "task": "clicks", "kind": "shown", "say": "Click the blue square. Each time you hit it, it jumps. As many as you can in 60 seconds."}
+{"at": 1798180284411.6, "task": "clicks", "kind": "first", "ms": 3871}
+{"at": 1798180284411.6, "task": "clicks", "kind": "mousemove", "x": 535, "y": 366}
+{"at": 1798180284411.9, "task": "clicks", "kind": "mousedown", "x": 535, "y": 366, "on": "on"}
+{"at": 1798180284412.5, "task": "clicks", "kind": "mouseup", "x": 535, "y": 366, "on": "DIV"}
+{"at": 1798180284412.5, "task": "clicks", "kind": "click", "x": 535, "y": 366, "on": "DIV"}
+{"at": 1798180286747.6, "task": "clicks", "kind": "mousemove", "x": 669, "y": 568}
+{"at": 1798180286747.7, "task": "clicks", "kind": "mousedown", "x": 669, "y": 568, "on": "on"}
+{"at": 1798180286747.7, "task": "clicks", "kind": "hit", "ms": 2324}
+{"at": 1798180286747.8, "task": "clicks", "kind": "mouseup", "x": 669, "y": 568, "on": "DIV"}
+{"at": 1798180286747.8, "task": "clicks", "kind": "click", "x": 669, "y": 568, "on": "DIV"}
+{"at": 1798180288953.7, "task": "clicks", "kind": "mousemove", "x": 770, "y": 399}
+{"at": 1798180288953.7, "task": "clicks", "kind": "mousedown", "x": 770, "y": 399, "on": "on"}
+{"at": 1798180288953.7, "task": "clicks", "kind": "hit", "ms": 2196}
+{"at": 1798180288953.8, "task": "clicks", "kind": "mouseup", "x": 770, "y": 399, "on": "DIV"}
+{"at": 1798180288953.8, "task": "clicks", "kind": "click", "x": 770, "y": 399, "on": "DIV"}
+{"at": 1798180291215.5, "task": "clicks", "kind": "mousemove", "x": 434, "y": 298}
+{"at": 1798180291216.3, "task": "clicks", "kind": "mousedown", "x": 434, "y": 298, "on": "on"}
+{"at": 1798180291216.3, "task": "clicks", "kind": "hit", "ms": 2259}
+{"at": 1798180291216.5, "task": "clicks", "kind": "mouseup", "x": 434, "y": 298, "on": "DIV"}
+{"at": 1798180291216.5, "task": "clicks", "kind": "click", "x": 434, "y": 298, "on": "DIV"}
+{"at": 1798180293398.3, "task": "clicks", "kind": "mousemove", "x": 871, "y": 332}
+{"at": 1798180293398.4, "task": "clicks", "kind": "mousedown", "x": 871, "y": 332, "on": "on"}
+{"at": 1798180293398.4, "task": "clicks", "kind": "hit", "ms": 2174}
+{"at": 1798180293398.4, "task": "clicks", "kind": "mouseup", "x": 871, "y": 332, "on": "DIV"}
+{"at": 1798180293398.4, "task": "clicks", "kind": "click", "x": 871, "y": 332, "on": "DIV"}
+{"at": 1798180295879.2, "task": "clicks", "kind": "mousemove", "x": 770, "y": 703}
+{"at": 1798180295880.5, "task": "clicks", "kind": "mousedown", "x": 770, "y": 703, "on": "on"}
+{"at": 1798180295880.5, "task": "clicks", "kind": "hit", "ms": 2473}
+{"at": 1798180295887.7, "task": "clicks", "kind": "mouseup", "x": 770, "y": 703, "on": "DIV"}
+{"at": 1798180295887.7, "task": "clicks", "kind": "click", "x": 770, "y": 703, "on": "DIV"}
+{"at": 1798180297968.5, "task": "clicks", "kind": "mousemove", "x": 838, "y": 703}
+{"at": 1798180297968.7, "task": "clicks", "kind": "mousedown", "x": 838, "y": 703, "on": "on"}
+{"at": 1798180297968.7, "task": "clicks", "kind": "hit", "ms": 2078}
+{"at": 1798180297968.7, "task": "clicks", "kind": "mouseup", "x": 838, "y": 703, "on": "DIV"}
+{"at": 1798180297968.7, "task": "clicks", "kind": "click", "x": 838, "y": 703, "on": "DIV"}
+{"at": 1798180299940.6, "task": "clicks", "kind": "mousemove", "x": 399, "y": 535}
+{"at": 1798180299940.7, "task": "clicks", "kind": "mousedown", "x": 399, "y": 535, "on": "on"}
+{"at": 1798180299940.7, "task": "clicks", "kind": "hit", "ms": 1967}
+{"at": 1798180299940.7, "task": "clicks", "kind": "mouseup", "x": 399, "y": 535, "on": "DIV"}
+{"at": 1798180299940.7, "task": "clicks", "kind": "click", "x": 399, "y": 535, "on": "DIV"}
+{"at": 1798180303106.7, "task": "clicks", "kind": "mousemove", "x": 871, "y": 636}
+{"at": 1798180303108, "task": "clicks", "kind": "mousedown", "x": 871, "y": 636, "on": "on"}
+{"at": 1798180303108, "task": "clicks", "kind": "hit", "ms": 3151}
+{"at": 1798180303109, "task": "clicks", "kind": "mouseup", "x": 871, "y": 636, "on": "DIV"}
+{"at": 1798180303109, "task": "clicks", "kind": "click", "x": 871, "y": 636, "on": "DIV"}
+{"at": 1798180305789.5, "task": "clicks", "kind": "mousemove", "x": 737, "y": 670}
+{"at": 1798180305789.7, "task": "clicks", "kind": "mousedown", "x": 737, "y": 670, "on": "on"}
+{"at": 1798180305789.7, "task": "clicks", "kind": "hit", "ms": 2677}
+{"at": 1798180305789.8, "task": "clicks", "kind": "mouseup", "x": 737, "y": 670, "on": "DIV"}
+{"at": 1798180305789.8, "task": "clicks", "kind": "click", "x": 737, "y": 670, "on": "DIV"}
+{"at": 1798180307851.2, "task": "clicks", "kind": "mousemove", "x": 467, "y": 298}
+{"at": 1798180307851.3, "task": "clicks", "kind": "mousedown", "x": 467, "y": 298, "on": "on"}
+{"at": 1798180307851.3, "task": "clicks", "kind": "hit", "ms": 2061}
+{"at": 1798180307854.6, "task": "clicks", "kind": "mouseup", "x": 467, "y": 298, "on": "DIV"}
+{"at": 1798180307854.6, "task": "clicks", "kind": "click", "x": 467, "y": 298, "on": "DIV"}
+{"at": 1798180310073.1, "task": "clicks", "kind": "mousemove", "x": 535, "y": 535}
+{"at": 1798180310074.7, "task": "clicks", "kind": "mousedown", "x": 535, "y": 535, "on": "on"}
+{"at": 1798180310074.7, "task": "clicks", "kind": "hit", "ms": 2218}
+{"at": 1798180310074.9, "task": "clicks", "kind": "mouseup", "x": 535, "y": 535, "on": "DIV"}
+{"at": 1798180310074.9, "task": "clicks", "kind": "click", "x": 535, "y": 535, "on": "DIV"}
+{"at": 1798180312225.4, "task": "clicks", "kind": "mousemove", "x": 434, "y": 265}
+{"at": 1798180312225.6, "task": "clicks", "kind": "mousedown", "x": 434, "y": 265, "on": "on"}
+{"at": 1798180312225.6, "task": "clicks", "kind": "hit", "ms": 2136}
+{"at": 1798180312225.7, "task": "clicks", "kind": "mouseup", "x": 434, "y": 265, "on": "DIV"}
+{"at": 1798180312225.7, "task": "clicks", "kind": "click", "x": 434, "y": 265, "on": "DIV"}
+{"at": 1798180315232.5, "task": "clicks", "kind": "mousemove", "x": 871, "y": 433}
+{"at": 1798180315232.6, "task": "clicks", "kind": "mousedown", "x": 871, "y": 433, "on": "on"}
+{"at": 1798180315232.6, "task": "clicks", "kind": "hit", "ms": 2993}
+{"at": 1798180315232.7, "task": "clicks", "kind": "mouseup", "x": 871, "y": 433, "on": "DIV"}
+{"at": 1798180315232.7, "task": "clicks", "kind": "click", "x": 871, "y": 433, "on": "DIV"}
+{"at": 1798180317302.7, "task": "clicks", "kind": "mousemove", "x": 838, "y": 467}
+{"at": 1798180317302.8, "task": "clicks", "kind": "mousedown", "x": 838, "y": 467, "on": "on"}
+{"at": 1798180317302.8, "task": "clicks", "kind": "hit", "ms": 2063}
+{"at": 1798180317302.8, "task": "clicks", "kind": "mouseup", "x": 838, "y": 467, "on": "DIV"}
+{"at": 1798180317302.8, "task": "clicks", "kind": "click", "x": 838, "y": 467, "on": "DIV"}
+{"at": 1798180319461, "task": "clicks", "kind": "mousemove", "x": 535, "y": 602}
+{"at": 1798180319461.1, "task": "clicks", "kind": "mousedown", "x": 535, "y": 602, "on": "on"}
+{"at": 1798180319461.1, "task": "clicks", "kind": "hit", "ms": 2155}
+{"at": 1798180319461.4, "task": "clicks", "kind": "mouseup", "x": 535, "y": 602, "on": "DIV"}
+{"at": 1798180319461.4, "task": "clicks", "kind": "click", "x": 535, "y": 602, "on": "DIV"}
+{"at": 1798180321572, "task": "clicks", "kind": "mousemove", "x": 434, "y": 703}
+{"at": 1798180321572, "task": "clicks", "kind": "mousedown", "x": 434, "y": 703, "on": "on"}
+{"at": 1798180321572, "task": "clicks", "kind": "hit", "ms": 2099}
+{"at": 1798180321572, "task": "clicks", "kind": "mouseup", "x": 434, "y": 703, "on": "DIV"}
+{"at": 1798180321572, "task": "clicks", "kind": "click", "x": 434, "y": 703, "on": "DIV"}
+{"at": 1798180323538.5, "task": "clicks", "kind": "mousemove", "x": 737, "y": 433}
+{"at": 1798180323538.5, "task": "clicks", "kind": "mousedown", "x": 737, "y": 433, "on": "on"}
+{"at": 1798180323538.5, "task": "clicks", "kind": "hit", "ms": 1966}
+{"at": 1798180323538.6, "task": "clicks", "kind": "mouseup", "x": 737, "y": 433, "on": "DIV"}
+{"at": 1798180323538.6, "task": "clicks", "kind": "click", "x": 737, "y": 433, "on": "DIV"}
+{"at": 1798180332067.6, "task": "clicks", "kind": "mousemove", "x": 871, "y": 265}
+{"at": 1798180332067.7, "task": "clicks", "kind": "mousedown", "x": 871, "y": 265, "on": "on"}
+{"at": 1798180332067.7, "task": "clicks", "kind": "hit", "ms": 8529}
+{"at": 1798180332067.8, "task": "clicks", "kind": "mouseup", "x": 871, "y": 265, "on": "DIV"}
+{"at": 1798180332067.8, "task": "clicks", "kind": "click", "x": 871, "y": 265, "on": "DIV"}
+{"at": 1798180334241.1, "task": "clicks", "kind": "mousemove", "x": 433, "y": 433}
+{"at": 1798180334241.2, "task": "clicks", "kind": "mousedown", "x": 433, "y": 433, "on": "on"}
+{"at": 1798180334241.2, "task": "clicks", "kind": "hit", "ms": 2169}
+{"at": 1798180334241.2, "task": "clicks", "kind": "mouseup", "x": 433, "y": 433, "on": "DIV"}
+{"at": 1798180334241.2, "task": "clicks", "kind": "click", "x": 433, "y": 433, "on": "DIV"}
+{"at": 1798180336352.4, "task": "clicks", "kind": "mousemove", "x": 703, "y": 265}
+{"at": 1798180336352.5, "task": "clicks", "kind": "mousedown", "x": 703, "y": 265, "on": "on"}
+{"at": 1798180336352.5, "task": "clicks", "kind": "hit", "ms": 2097}
+{"at": 1798180336352.5, "task": "clicks", "kind": "mouseup", "x": 703, "y": 265, "on": "DIV"}
+{"at": 1798180336352.5, "task": "clicks", "kind": "click", "x": 703, "y": 265, "on": "DIV"}
+{"at": 1798180338710.6, "task": "clicks", "kind": "mousemove", "x": 669, "y": 535}
+{"at": 1798180338710.7, "task": "clicks", "kind": "mousedown", "x": 669, "y": 535, "on": "on"}
+{"at": 1798180338710.7, "task": "clicks", "kind": "hit", "ms": 2355}
+{"at": 1798180338710.7, "task": "clicks", "kind": "mouseup", "x": 669, "y": 535, "on": "DIV"}
+{"at": 1798180338710.7, "task": "clicks", "kind": "click", "x": 669, "y": 535, "on": "DIV"}
+{"at": 1798180340973.4, "task": "clicks", "kind": "mousemove", "x": 535, "y": 467}
+{"at": 1798180340973.5, "task": "clicks", "kind": "mousedown", "x": 535, "y": 467, "on": "on"}
+{"at": 1798180340973.5, "task": "clicks", "kind": "hit", "ms": 2252}
+{"at": 1798180340973.6, "task": "clicks", "kind": "mouseup", "x": 535, "y": 467, "on": "DIV"}
+{"at": 1798180340973.6, "task": "clicks", "kind": "click", "x": 535, "y": 467, "on": "DIV"}
+{"at": 1798180343214.4, "task": "clicks", "kind": "mousemove", "x": 871, "y": 467}
+{"at": 1798180343214.5, "task": "clicks", "kind": "mousedown", "x": 871, "y": 467, "on": "on"}
+{"at": 1798180343214.5, "task": "clicks", "kind": "hit", "ms": 2226}
+{"at": 1798180343214.8, "task": "clicks", "kind": "mouseup", "x": 871, "y": 467, "on": "DIV"}
+{"at": 1798180343214.8, "task": "clicks", "kind": "click", "x": 871, "y": 467, "on": "DIV"}
+{"at": 1798180344423.3, "task": "clicks", "kind": "score", "hits": 23, "perMinute": 23, "reaction": 2548.6521739130444, "miss": 0}
+{"at": 1798180345524, "task": "clicks", "kind": "mousemove", "x": 399, "y": 467}
+{"at": 1798180345524.1, "task": "clicks", "kind": "mousedown", "x": 399, "y": 467, "on": "on"}
+{"at": 1798180345524.1, "task": "clicks", "kind": "mouseup", "x": 399, "y": 467, "on": "on"}
+{"at": 1798180345524.1, "task": "clicks", "kind": "click", "x": 399, "y": 467, "on": "on"}
+{"at": 1798180346925, "task": "clicks", "kind": "done", "how": "done", "ms": 66384, "first": 3871, "wrong": 0}
+{"at": 1798180346986.9, "task": null, "kind": "finished"}

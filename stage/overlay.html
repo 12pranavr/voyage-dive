@@ -327,7 +327,7 @@ let scale=1;
 function style(q){
   const put=(k,v)=>v?document.documentElement.style.setProperty('--'+k,v):document.documentElement.style.removeProperty('--'+k),two=l=>(Array.isArray(l)?l:[]).map(c=>/^#[0-9a-f]{6}$/i.test(c)?c:''),mix=(a,b,p)=>a&&b&&`color-mix(in srgb,${a} ${p}%,${b})`,[sb,st]=two(q.sign),[cb,ct]=two(q.card);
   scale=clamp(+q.k||1,.7,2);put('k',scale===1?'':String(scale));put('sb',mix(sb,'transparent',96));put('st',st);put('cb',cb);put('ct',ct);put('soft',mix(ct,cb,60));put('pale',mix(ct,cb,8));
-  if(ask.classList.contains('on')){seatAsk();grow()}if(doing)seatTask();zones();
+  if(ask.classList.contains('on')){seatAsk();grow()}if(doing)seatTask();counted=-1;zones();     // whoever tells the look has just come, and does not know yet what lies here
 }
 // ---- Jarvis's capsule: idle, hear, think, do, done, no, off
 const jarvis=$('jarvis'),bars=[...jarvis.querySelectorAll('u')],card=$('card'),FACE={think:'🧠',do:'🖐️',done:'✅',no:'🤔',off:'💤',awake:'👂'};
@@ -448,7 +448,8 @@ function hots(){
   return h;
 }
 let lastZones='';
-function zones(){const h=hots().map(z=>z.r.map(v=>Math.round(v))),s=JSON.stringify(h);if(s!==lastZones){lastZones=s;post({hot:h})}}
+let counted=0;     // how many drawings Jarvis knows of: "clear that" is only about them while there are some
+function zones(){if(works.length!==counted)post({ev:'works',n:counted=works.length});const h=hots().map(z=>z.r.map(v=>Math.round(v))),s=JSON.stringify(h);if(s!==lastZones){lastZones=s;post({hot:h})}}
 const inside=(r,x,y)=>x>=r[0]&&y>=r[1]&&x<=r[0]+r[2]&&y<=r[1]+r[3];
 function under(x,y){const h=hots().filter(z=>inside(z.r,x,y)),o={wipe:0,jarvis:0,type:0,x:0,cx:0,pick:1,row:1,ask:2,say:2,card:2,tag:3};return h.sort((a,b)=>o[a.k]-o[b.k]||a.r[2]*a.r[3]-b.r[2]*b.r[3])[0]}
 let hot=null;

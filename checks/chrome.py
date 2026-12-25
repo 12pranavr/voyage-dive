@@ -9,13 +9,15 @@ It goes to pages on this Mac (127.0.0.1) and to files that it is given. Every ot
   Rig()           a real jarvis.py that has these hands and is spoken to word by word, as in talk.py
 
 chrome.py         tries all of it on a small page of its own"""
-import atexit, base64, concurrent.futures, fcntl, json, os, re, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.parse
+import atexit, base64, collections, concurrent.futures, fcntl, json, math, os, re, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 PROGRAM = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 WIDE, HIGH, BAR, FRAME = 1512, 982, 33, 87     # the screen in points, the menu bar, and the tabs and the address line above a page
 WINDOW = [0, BAR, WIDE, 900]; TOP = BAR + FRAME
 # What this browser cannot know about the real way: how long the list takes over the accessibility of macOS, and how long Vision reads the words in a whole picture and at one spot (measured on this Mac: 65 to 80 ms and 13 ms).
 SCAN, WORDS, SPOT = .05, .08, .02
+LATE = .04     # and how old a picture of the live eyes is when it can be judged: thirty of them come in a second
+def uptime(): return time.clock_gettime(time.CLOCK_UPTIME_RAW)     # the clock of the apps, as dive.clock()
 
 # Runs in a world of its own, so the page does not notice it. Gives what macOS would name: a control with its role, its name and what is visible of it. A thing without a role is not in the list.
 LOOK = r"""(q) => {
@@ -81,7 +83,7 @@ def own(address, files=False):
 
 class Chrome:
     def __init__(self):
-        self.home, self.p, self.pen, self.waits, self.n, self.session, self.world = tempfile.mkdtemp(prefix='chrome.'), None, threading.Lock(), {}, 0, None, None
+        self.home, self.p, self.pen, self.waits, self.n, self.session, self.world, self.eye = tempfile.mkdtemp(prefix='chrome.'), None, threading.Lock(), {}, 0, None, None, None
         atexit.register(self.close); mine, its = os.pipe(), os.pipe(); ends = [fcntl.fcntl(x, fcntl.F_DUPFD, 30) for x in (mine[0], its[1])]; os.close(mine[0]); os.close(its[1]); self.to, self.out = mine[1], its[0]
         try:
             self.p = subprocess.Popen(['/bin/sh', '-c', f'exec "$0" "$@" 3<&{ends[0]} 4>&{ends[1]}', PROGRAM, '--headless=new', '--remote-debugging-pipe', f'--user-data-dir={self.home}', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--use-mock-keychain',
@@ -105,9 +107,19 @@ class Chrome:
             *whole, rest = got.split(b'\0')
             for w in whole:
                 m = json.loads(b''.join(parts + [w])); parts = []; f = self.waits.pop(m.get('id'), None)
+                if m.get('method') == 'Page.screencastFrame': self.frame(m['params'])
                 if f: f.set_exception(ValueError(m['error'].get('message', ''))) if 'error' in m else f.set_result(m['result'])
             if rest: parts.append(rest)
         for f in list(self.waits.values()): f.done() or f.set_exception(ValueError('Chrome is gone'))
+
+    def watch(self, eye):
+        """Live: eye(picture, when) gets a small grey picture whenever something on the page looks different."""
+        self.eye = eye; self.call('Page.startScreencast', format='jpeg', quality=60, maxWidth=480, maxHeight=300, everyNthFrame=1)
+
+    def frame(self, q):
+        import cv2, numpy as np
+        self.send('Page.screencastFrameAck', sessionId=q['sessionId'])
+        if self.eye and q['metadata']['deviceWidth'] == WIDE: self.eye(cv2.imdecode(np.frombuffer(base64.b64decode(q['data']), np.uint8), cv2.IMREAD_GRAYSCALE).astype(np.int16), uptime())     # while a picture is taken the page has another size for a moment
 
     def send(self, method, whole=False, **q):
         """Without waiting for the answer. The browser does everything in the order in which it is sent."""
@@ -200,6 +212,7 @@ class Hands:
         self.c, self.Trouble, self.folder, self.pen, self.s, self.rest = chrome, Trouble, folder, threading.RLock(), True, b''
         self.at, self.list, self.seen, self.menu, self.wrote, self.tapped, self.bar, self.clip, self.typed, self.shots = (1290, 760), [], None, None, 0, 0, None, '', '', 0
         self.asked, self.went, self.times, self.answer = [], [], [], lambda words: False
+        self.old, self.since, self.moves = None, None, collections.deque(maxlen=2000)     # the live eyes: the last picture, since when, and what changed when
 
     def connect(self): return self
     def drop(self): pass
@@ -277,6 +290,37 @@ class Hands:
             if now and now == last: return {**self.shown(hit[0]), 'app': 'Google Chrome', 'window': WINDOW}
             if time.time() > end and not now: self.fail(f'more than one control is named "{name}", so use its number' if hit else f'nothing named "{name}" is on screen')
             last = now; self.still(); time.sleep(.05)
+
+    def saw(self, picture, at):
+        """Differ in Calm.swift: which squares of eight dots are different from the picture before."""
+        old, self.old = self.old, picture; h, w = (v // 8 for v in picture.shape)
+        if old is None or old.shape != picture.shape: self.since = at if self.since is None else self.since; return
+        squares = abs(picture - old)[:h * 8, :w * 8].reshape(h, 8, w, 8).sum((1, 3)) > 100
+        if squares.any(): self.moves.append((at, squares))
+
+    def do_still(self, since=None, quiet=150, first=500, most=2600):
+        """Still.swift and Calm.swift: the window in front has changed after `since` and rests again, or clearly nothing happens."""
+        since, began = min(uptime(), since or uptime()), uptime(); quiet, first, most = quiet / 1000, first / 1000, most / 1000
+        if not self.c.eye: self.c.watch(self.saw)
+        while self.since is None and uptime() < began + 1: time.sleep(.005)
+        known, asked, loads = self.since is not None and self.since <= since + .02, 0, False; since = max(since, self.since or since); unit = (25.2 ** 2)     # points in one square
+        while True:
+            self.still(); now = uptime(); rows = [(t, m) for t, m in list(self.moves) if t <= now - LATE]; before = [r for r in rows if since - 1 < r[0] <= since]; busy = None; last, news, small, times, ground = None, 0, False, [], None
+            if len(before) >= 3 and since - before[-1][0] < .35: busy = before[0][1].copy(); [busy.__ior__(m) for _, m in before]     # what moved all the time before the step, such as a video, is no answer to it
+            for t, m in rows:
+                if t <= since: continue
+                m = m & ~busy if busy is not None else m; a = m.sum() * unit
+                if a <= 2600: small = small or a > 0; continue     # a cursor that blinks, a clock
+                last = t; times.append(t); fresh = m if ground is None else m & ~ground; ground = m.copy() if ground is None else ground | m
+                if fresh.sum() * unit > max(2600, a / 4): news = t
+            over, answer = now - since >= most, None
+            if now - asked > .1: loads, asked = self.c.js('document.readyState') != 'complete', now
+            if last is None: answer = (small, not loads) if now - since >= first and (not loads or over) else (small, False) if over else None
+            else:
+                long = .8 if ground.sum() > .6 * ground.size else .4; goes = now - news >= long and sum(t > now - long for t in times) > 2     # it goes on and on, but for a while nowhere else
+                answer = (True, True) if (now - last >= quiet or goes) and not loads else (True, False) if over else None
+            if answer: return {'changed': bool(answer[0]), 'still': answer[1], 'ms': round((now - since) * 1000), 'seen': known}
+            time.sleep(.012)
 
     def do_rects(self, n):
         rows = [next((i for i in self.list if i['n'] == k), {}) for k in n]; now = [self.c.look(do='again', i=i['page']) if 'page' in i else None for i in rows]
@@ -361,9 +405,12 @@ class Hands:
         last.result(20)
 
     def open(self, page):     # macOS puts the chosen line over the control
-        o = self.c.look(do='options', i=page); x, y, w, h = [round(v) for v in down(o['rect'])]; self.menu = {'page': page, 'now': o['now'], 'rows': [(t, [x, max(BAR, y + 8 + (k - o['now']) * 24), w, 24]) for k, t in enumerate(o['rows'])]}
+        o = self.c.look(do='options', i=page); x, y, w, h = [round(v) for v in down(o['rect'])]; self.menu = {'page': page, 'now': o['now'], 'rows': [(t, [x, max(BAR, y + 8 + (k - o['now']) * 24), w, 24]) for k, t in enumerate(o['rows'])]}; self.stirs()
 
-    def choose(self, k): m, self.menu = self.menu, None; self.c.look(do='choose', i=m['page'], k=k)
+    def stirs(self):     # a menu is drawn by macOS, so the page does not tell of it
+        if self.old is not None: self.moves.append((uptime(), self.old[:self.old.shape[0] // 8 * 8:8, :self.old.shape[1] // 8 * 8:8] > -1))
+
+    def choose(self, k): m, self.menu = self.menu, None; self.stirs(); self.c.look(do='choose', i=m['page'], k=k)
 
     def spot(self, x, y, what, free=False):
         """The checks before a click on a place in the picture. `free`: a card is only moved, whatever is written on it."""
@@ -394,11 +441,11 @@ class Hands:
         if re.search(r'(?i)\b(bin|trash|airdrop|delete|remove|erase)\b', end) or re.search(r'(?i)\b((?:slide|swipe|drag) to|power off|(?:to|into|onto) (?:the )?(?:bin|trash))\b', what): self.owner(f'Drag “{what}” to “{end}”?')
         m = self.c.mouse; self.bar = None; m('mouseMoved', x, y - TOP); m('mousePressed', x, y - TOP, button='left', buttons=1, clickCount=1); up = lambda x, y: m('mouseReleased', x, y - TOP, button='left', buttons=0, clickCount=1)
         try:
-            time.sleep(.12)
-            for k in range(1, 25): self.still(); m('mouseMoved', x + (x2 - x) * k / 24, y + (y2 - y) * k / 24 - TOP, button='left', buttons=1); time.sleep(.014)
-            time.sleep(.16)
+            time.sleep(.05); parts = max(8, min(16, round(math.hypot(x2 - x, y2 - y) / 40)))     # inside one window it goes quickly
+            for k in range(1, parts + 1): self.still(); m('mouseMoved', x + (x2 - x) * k / parts, y + (y2 - y) * k / parts - TOP, button='left', buttons=1); time.sleep(.008)
+            time.sleep(.05)
         except BaseException: up(x, y); raise     # whatever happens, the button comes up again
-        up(x2, y2).result(20); time.sleep(.04); return f'dragged "{what[:50]}"', [x2 - 14, y2 - 14, 28, 28]
+        up(x2, y2).result(20); return f'dragged "{what[:50]}"', [x2 - 14, y2 - 14, 28, 28]
 
     def step_drag(self, rest, q, n): a, b = self.pick(n[0]), self.pick(n[1]); self.do_see(window=True); self.step_swipe('', [a['label']], [*middle(a['rect']), *middle(b['rect'])]); return f'dragged "{a["label"][:50]}" to "{b["label"][:50]}"', b['rect']
 
@@ -551,7 +598,7 @@ def main():
         do(f'click {num("Go")["n"]} "Go"'); check('a click on a number', said() == 'go', said()); check('a number with another name is refused', 'look again' in no(lambda: do(f'click {num("Go")["n"]} "Stop"')))
         v = h.ask(op='see', window=True, scale=.93, texts=True); im = cv2.imread(v['file']); check('the picture has the size of the window', im.shape[:2] == (round(900 * .93), round(WIDE * .93)), im.shape); dot = im[round((430 + TOP - BAR) * .93), round(630 * .93)]
         check('and shows things where the list says they are', dot[0] > 220 and dot[2] < 90, dot); check('the words in it have their places', any(t['text'] == 'Please press Go' and abs(t['rect'][0] - 20) < 4 for t in v['texts']), v['texts'][:4])
-        do(f'tap 630 {430 + TOP} "blue square"'); check('a click on a place in the picture is a real one', 'blue true' in said(), said()); do(f'swipe 80 {470 + TOP} 480 {520 + TOP} "Bread"'); check('a card is dragged with many small moves', re.search(r'dropped 440,500 (1[5-9]|2\d)', said()), said())
+        do(f'tap 630 {430 + TOP} "blue square"'); check('a click on a place in the picture is a real one', 'blue true' in said(), said()); t = time.time(); do(f'swipe 80 {470 + TOP} 480 {520 + TOP} "Bread"'); t = time.time() - t; m = re.search(r'dropped 440,500 (\d+)', said()); check('a card is dragged with several small moves', m and int(m[1]) > 4, said()); print(f'    a drag: {t * 1000:.0f} ms')
         do(f'type {num("Name")["n"]} "Meera and her long and lovely name"'); check('typing into a field', value('who') == 'Meera and her long and lovely name', value('who')); do('key cmd a'); do('type "Meera"'); check('and over what was selected', value('who') == 'Meera', value('who'))
         do(f'click {num("Tickets")["n"]}'); do(f'click {num("2", "menuitem")["n"]} "2"'); check('a menu opens with its lines and takes one', value('much') == '2' and not h.menu, value('much'))
         for l in ('Night', 'With snacks', 'Save'): do(f'click {num(l)["n"]}')
@@ -561,6 +608,9 @@ def main():
         check('at the end it says so', 'that is the end' in do('scroll down 5')['did']); check('of several names that begin alike none is guessed', 'more than one' in no(lambda: h.ask(op='find', name='Row 2', wait=0)) and h.ask(op='find', name='Go', wait=300)['role'] == 'button')
         why = no(lambda: do(f'click {num("Send")["n"]}')); check('sending asks its owner first, and without a yes it is not done', 'the owner said no' in why and len(h.asked) == 1 and 'sent' not in said(), why); h.ask(op='see', window=True); no(lambda: do(f'tap 320 {612 + TOP} "that spot"')); check('also when Claude only points at it', 'sent' not in said() and len(h.asked) == 2, h.asked)
         c.js("$('blue').style.background='#fff'"); check('a spot that looks different now is not clicked', 'looks different' in no(lambda: do(f'tap 630 {430 + TOP} "blue square"')))
+        c.js("window.on = setInterval(() => document.getElementById('blue').style.background = Math.random() > .5 ? '#f00' : '#0f0', 40)"); time.sleep(1.2); r = h.ask(op='still', since=uptime(), first=300); check('a spot that goes on blinking is no answer to a step', r['still'] and r['ms'] < 700, r); c.js('clearInterval(on)')
+        time.sleep(.4); t = uptime(); c.js("setTimeout(() => document.body.style.background = '#fc8', 220); setTimeout(() => document.body.style.background = '#8cf', 330)"); r = h.ask(op='still', since=t, first=500); check('the live eyes wait until what comes is there', r['changed'] and r['still'] and r['seen'] and 440 < r['ms'] < 700, r)
+        t = uptime(); r = h.ask(op='still', since=t, first=300); check('and not long when nothing comes', not r['changed'] and r['still'] and 300 <= r['ms'] < 400, r)
         def stray():
             try: c.go('https://example.com/')
             except ValueError as e: return str(e)

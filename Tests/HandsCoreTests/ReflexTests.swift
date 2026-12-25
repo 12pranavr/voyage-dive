@@ -222,25 +222,73 @@ private func run(_ w: World, most: Int = 0, seconds: Double = 60) async -> Strin
     #expect(hits == grid.presses.count && hits > 400, "\(hits) of \(grid.presses.count)")
 }
 
-@Test func whatTheReflexNeverPresses() {
-    func no(_ role: String, _ names: [String], _ bundle: String = "com.google.Chrome", drafting: Bool = false, _ place: Safety.Readers = .other) -> Bool { Reflex.refuses(role: role, names: names, bundle: bundle, drafting: drafting, place: place) != nil }
-    #expect(!no("AXGroup", ["the blue square", Safety.bare("the blue square"), ""]) && !no("", ["the red ball", "", "Board"]))
-    for name in ["Send", "Delete", "Pay now", "Allow", "Install", "Buy", "Sign in", "Post", "Invia", "Löschen"] {
-        #expect(no("button", ["the blue square", "", name]), "\(name)")                                          // macOS says so
-        #expect(no("AXGroup", ["the \(name) button", Safety.bare("the \(name) button"), ""]), "\(name)")        // Claude says so
+/// Whether the reflex leaves a thing alone: what Claude called it, what macOS says is there, what the button around it is called, and what the box around that says.
+private func leaves(_ what: String = "the blue square", _ own: Target? = nil, around: [Target] = [], _ app: String = "com.google.Chrome", _ place: Safety.Readers = .other, waiting: Bool = false, said: String = "") async -> Bool {
+    await Reflex.refuses(Safety.names(what, own: own, browser: Policy.isBrowser(app), around: around), bundle: app, drafting: waiting, place: place, said: { _ in said }) != nil
+}
+private func b(_ label: String, _ role: String = "button") -> Target { Target(role: role, label: label) }
+
+@Test func whatTheReflexNeverPresses() async {
+    #expect(await !leaves()); #expect(await !leaves("the red ball", b("Board", "AXGroup"))); #expect(await !leaves("the green dot", b("", "AXGroup"), "com.example.chess"))
+    for name in ["Send", "Delete", "Pay now", "Allow", "Install", "Buy", "Sign in", "Post", "Invia", "Löschen", "₹499"] {
+        #expect(await leaves("the blue square", b(name)), "\(name)")                        // macOS says so
+        #expect(await leaves("the \(name) button", b("", "AXGroup")), "\(name)")            // Claude says so
     }
-    for role in ["password", "field", "textarea", "search"] { #expect(no(role, ["the blue square", "", ""])) }
-    // Words are waiting and nothing has a name: it could be the arrow that sends them. The same in a chat app.
-    #expect(no("AXGroup", ["", ""], drafting: true) && !no("AXGroup", ["", ""]) && no("AXGroup", [""], "net.whatsapp.WhatsApp"))
+    // Nothing that takes words, whatever stands around it, and nothing of a menu or of the window itself.
+    for role in ["password", "field", "textarea", "search", "menuitem", "window button"] { #expect(await leaves("the blue square", b("Level 2", role)), "\(role)") }
+    #expect(await leaves("the blue square", b("Level 2", "AXGroup"), around: [b("", "field")]))
 }
 
-@Test func theRulesDoNotHoldUpAPress() {
-    // Reading the rules for one name takes about 7 ms. For names that were asked about before it must take next to nothing, and the answer stays the same.
-    let start = ProcessInfo.processInfo.systemUptime
-    for _ in 0..<400 { #expect(Reflex.refuses(role: "text", names: ["the green dot", "green dot", "cell"], bundle: "com.google.Chrome", drafting: false, place: .other) == nil) }
-    for _ in 0..<400 { #expect(Reflex.refuses(role: "text", names: ["the green dot", "green dot", "Delete"], bundle: "com.google.Chrome", drafting: false, place: .other) != nil) }
-    let took = ProcessInfo.processInfo.systemUptime - start
-    #expect(took < 2, "\(took)")
-    // What else the answer hangs on is part of the question.
-    #expect(Reflex.refuses(role: "AXGroup", names: [""], bundle: "com.google.Chrome", drafting: false, place: .other) == nil && Reflex.refuses(role: "AXGroup", names: [""], bundle: "com.google.Chrome", drafting: true, place: .other) != nil)
+@Test func aPressOfTheReflexIsJudgedByEverythingItDoes() async {
+    // Words are waiting and macOS does not know the thing. That Claude has a name for it does not tell what it does: it could be the arrow that sends them.
+    #expect(await leaves(waiting: true)); #expect(await leaves("the blue square", b("", "AXGroup"), waiting: true)); #expect(await !leaves("the blue square", b("Cell 7"), waiting: true))
+    #expect(await leaves("the blue square", b("➤"), waiting: true)); #expect(await !leaves("the blue square", nil, "com.google.Chrome", .notes, waiting: true))
+    // A button with two names, and a word inside a button that says more.
+    #expect(await leaves("the blue square", b("Continue"), around: [b("Continue"), b("Place your order")])); #expect(await leaves("the blue square", b("now", "text"), around: [b("Buy")]))
+    #expect(await !leaves("the blue square", b("Next", "text"), around: [b("Next level")]))
+    // "OK" agrees to what its box says.
+    for l in ["OK", "Yes", "Continue"] {
+        #expect(await leaves("the blue square", b(l), said: "Delete 3 clips? This cannot be undone."), "\(l)")
+        #expect(await !leaves("the blue square", b(l), said: "Level 2 is done."), "\(l)")
+    }
+    // With words in a box "Reply" publishes them.
+    #expect(await leaves("the blue square", b("Reply"), waiting: true)); #expect(await !leaves("the blue square", b("Reply")))
+    // One such click of a step is free where nobody else reads it or where it can be taken back. Something that clicks by itself does not get that.
+    for (l, app, place) in [("Delete", "com.apple.Notes", .notes), ("Send", "com.google.Chrome", .ai), ("Share", "com.google.Chrome", .film), ("Reset", "com.blackmagic-design.DaVinciResolve", .other), ("Delete clips", "com.blackmagic-design.DaVinciResolve", .other)] as [(String, String, Safety.Readers)] {
+        #expect(Safety.check(.click(1), target: b(l), focus: nil, bundle: app, place: place) == .allow, "\(l)"); #expect(await leaves("the blue square", b(l), app, place), "\(l)")
+    }
+}
+
+@Test func whateverAsksIsLeftAloneByTheReflex() async {
+    // What gets no question from the rules in some place may still be refused here, but never the other way round.
+    for l in ["", "➤", "Reply", "Create post", "Play", "Next", "Empty Bin", "Share", "Save and post", "Remove from Watch later"] {
+        for (app, place) in [("com.google.Chrome", .other), ("com.google.Chrome", .film), ("com.google.Chrome", .ai), ("com.apple.Notes", .notes), ("net.whatsapp.WhatsApp", .other)] as [(String, Safety.Readers)] {
+            for (waiting, said) in [(true, ""), (false, "This will be lost forever.")] {
+                let asks = Safety.check(.click(1), target: b(l), focus: nil, bundle: app, drafting: waiting, place: place, said: said) != .allow, left = await leaves("the blue square", b(l), app, place, waiting: waiting, said: Safety.agrees(l) ? said : "")
+                #expect(!asks || left, "\(l) \(app) \(place) \(waiting)")
+            }
+        }
+    }
+}
+
+@Test func whereTheReflexDoesNotGo() {
+    let web = "com.google.Chrome"
+    for (app, pages) in [("net.whatsapp.WhatsApp", []), ("com.apple.mail", []), ("com.apple.Terminal", []), ("com.apple.systempreferences", []), (web, []), (web, [nil]), (web, ["https://web.whatsapp.com/"]), (web, ["chrome://settings/privacy"]),
+                         (web, ["https://www.paypal.com/checkout", "https://shop.example.com/"]), (web, ["https://web.whatsapp.com/", "https://games.example.com/"]), ("com.tinyspeck.slackmacgap", ["https://app.slack.com/client"])] as [(String, [String?])] { #expect(Reflex.stops(app, pages: pages) != nil, "\(app) \(pages)") }
+    for (app, pages) in [(web, ["https://games.example.com/grid"]), (web, ["https://ads.example.com/", "http://127.0.0.1:8099/arena.html?only=clicks"]), ("com.example.chess", []), ("com.example.chess", [nil])] as [(String, [String?])] { #expect(Reflex.stops(app, pages: pages) == nil, "\(app) \(pages)") }
+}
+
+@Test func theRulesDoNotHoldUpAPress() async {
+    // Reading the rules for one name takes 10 ms and more. For names that were asked about before it must take next to nothing, and the answer stays the same.
+    // The best of several rounds, because other work on the Mac must not count.
+    var best = Double.infinity
+    for _ in 0..<10 {
+        let start = ProcessInfo.processInfo.systemUptime
+        for _ in 0..<40 { #expect(await !leaves("the green dot", b("cell", "text"))); #expect(await leaves("the green dot", b("Delete", "text"))) }
+        best = min(best, ProcessInfo.processInfo.systemUptime - start)
+    }
+    #expect(best < 0.3, "\(best)")
+    // What else the answer hangs on is part of the question, and no name can pass for another one with what its box says.
+    #expect(await !leaves("the green dot", b("", "AXGroup"))); #expect(await leaves("the green dot", b("", "AXGroup"), waiting: true))
+    #expect(await !leaves("the green dot", b("OK"), said: "Done\nOK")); #expect(await leaves("the green dot", b("OK"), said: "Delete it for good?"))
 }
