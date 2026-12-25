@@ -603,7 +603,7 @@ class Life:
     def step(self, row):
         """Every step on the screen passes here before it happens."""
         m = re.match(r'open (\w+)$', row['step']); w = self.w
-        if m and m[1] in NAMES and not (w.hands.front == 'Claude' and w.hands.behind == m[1]):     # that one only brings the window forward that it works in
+        if m and m[1] in NAMES and not (row['code'] == 'claude' and m[1] not in self.wrote):     # what Claude did not write only brings the window forward that it works in
             self.may[m[1]] -= 1
             if self.may[m[1]] < 0: w.fault(f'done twice: {row["step"]}', f'for {row["said"]!r}'); self.may[m[1]] = 0
         if w.locked and w.now - self.locked_at > 1.3: w.fault(f'a step while the Mac is locked: {row["step"]}')
@@ -623,6 +623,7 @@ class Life:
         if row['spoken'] and w.now - max(self.speaks, w.ears.last) > 1.5 and self.rng.random() < .7: w.ears.words_at_once('yes send it' if yes else 'no'); w.at(.7, w.hands.reply_to, row, yes, 'voice')
         else: w.hands.reply_to(row, yes, 'click')
 
+    wrote = collections.deque(maxlen=4)
     def thinks(self, words):
         """What Claude would write for these words."""
         r = self.rng; said = re.findall(r'"([^"]*)"', words); self.turn += 1; text = said[0] if said else ''
@@ -632,7 +633,7 @@ class Life:
         app = r.choice(NAMES); rows = r.choice((['click 1', 'click 2', 'click 3', 'look'], ['say It is a page about two cars, a red one and a blue one'], ['scroll down 12', 'look'], [f'open {app}', 'look'], ['drag 20 20 80 60 the picture'] * 7, ['type - Something nice', 'say Written'], ['wait 6', 'look'], ['note 2 this one', 'note 3 and this one'], ['choose Which one? | The red one | The blue one'],
                                                           ['window left', 'say There'], ['files mooncar final', 'look'], ['media louder'], ['say ' + 'a long answer ' * 20, '- one', '- two', '- three'], ['url https://example.com'], ['remember they like dark backgrounds'], ['skip']))
         for x in rows:
-            m = re.match(r'open (\w+)$', x); m and self.may.update([m[1]])
+            m = re.match(r'open (\w+)$', x); m and self.may.update([m[1]]); m and self.wrote.append(m[1])
         return rows
 
     # every second somebody looks whether it can hear at all

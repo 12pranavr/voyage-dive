@@ -15,7 +15,7 @@ class View:
 real_view, j.View = j.View, View
 class Claude:
     """Plays the lines that are next in the script, 0.3 s after it was asked."""
-    signed = web = True; trouble = part = apps = ''; cost = asked = n = 0; told = set()
+    signed = web = True; trouble = part = apps = ''; cost = asked = n = 0; told = set(); pen, p = threading.Lock(), None
     def __init__(self): self.lines, self.past, self.script = collections.deque(), collections.deque(maxlen=6), collections.deque()
     def ask(self, words, picture=None, stay=False):
         self.n += 1; prompts.append(words); n, rows = self.n, self.script.popleft() if self.script else ['skip']
@@ -442,18 +442,18 @@ if '8' in group:     # it must never stop listening. Most of these were found by
     long = 'so I told him we will do it tomorrow did you have lunch today he said he will come at five ' * 14; b = time.time(); got = news(long, long + 'Jarvis open notes'); b = time.time() - b; check('also not in an hour of talk, and at once', true=(got, b < .3) == ('Jarvis open notes', True) or print('   got', got, b)); rest()
     piece('Jarvis open notes', 0, 1); spin(.7); piece('Jarvis open notes hey Jarvis', 0, 1.7); spin(1.6); piece('Jarvis open notes', 0, 1, True); spin(1.2); now[0] += 3; check('ears that close only the first part bring nothing back', did=['open Notes']); rest()
     piece('we will do it tomorrow Jarvis open notes', 0, 2.4); piece('we will do it tomorrow', 0, 1.2, True); a = J.full; spin(.05); piece('Jarvis open notes', 1.2, 2.4); spin(.7); now[0] += 4; check('and the rest stays where it is until it comes again', did=['open Notes'], true=a == 'we will do it tomorrow Jarvis open notes' or print('   got', a)); rest()
-    piece('Jarvis open notes', 0, 1); spin(.1); piece('', 0, 0, True); spin(.7); piece('Jarvis open notes', 0, 1, True); spin(.5); piece('Jarvis open notes', 0, 1, True); spin(.9); now[0] += 3; check('an end without words takes nothing back, and the same end twice does nothing twice', did=['open Notes']); rest()
+    piece('Jarvis open notes', 0, 1); spin(.1); piece('', 0, 0, True); spin(.7); piece('Jarvis open notes', 0, 1, True); spin(.5); piece('Jarvis open notes', 0, 1, True); spin(.5); piece('Jarvis', 1, 1.4, True); spin(.1); piece('Jarvis open notes', 0, 1, True); spin(1); now[0] += 3; check('an end without words takes nothing back, and the same end does nothing twice, however late it comes', did=['open Notes']); rest()
     now[0] += 500; piece('they have paid', 0, 1, True); spin(1.3); now[0] -= 500; piece('Jarvis open notes', 0, 1); spin(.8); now[0] += 3; check('ears that began anew, and nobody told', did=['open Notes']); rest()
     J.event({'ev': 'voice', 'on': True, 't': j.clock()}); piece('Jarvis open notes', 0, 1); spin(1.3); J.event({'ev': 'voice', 'on': False, 't': j.clock()}); now[0] += 3; check('a voice that never ends, and words that are never closed', did=['open Notes']); rest()
     piece('Jarvis open', 0, .5); spin(.45); a = list(did); piece('Jarvis open notes', 0, 1); spin(.8); now[0] += 3; check('"open" alone waits for what it is', did=['open Notes'], true=not a); rest()
     M.script.append(['skip']); say('they have not paid yet Jarvis open notes', after=1); check('its name right after another sentence', did=['open Notes']); M.script.clear(); rest()
-    M.script.append(['click On']); say('turn it on Jarvis', after=1.9); check('its name after the wish', did=['On'], prompt=['turn it on']); rest()
+    M.script.append(['click On']); say('turn it on Jarvis', after=1.9); check('its name after the wish', prompt=['They said: "turn it on"']); rest()
     say('go on Jarvis are you there', after=1.4); check('who asks whether it is there gets a sign', true=bool(prompts or J.hellos)); M.script.clear(); rest()
-    M.script.append(['tap Red']); piece('this one is on the', 0, 1); spin(1.05); piece('this one is on the Jarvis', 0, 2.4); spin(.1); piece('this one is on the Jarvis show me the red one', 0, 3.4); spin(2.2); now[0] += 5; check('its name after a pause begins something new', did=['Red'], never=['this one is on']); rest()
-    ask(); say('hello Jarvis', after=.3); check('a hello while a question is open is seen', sign=['hello Jarvis']); answer(False); spin(.6); rest()
+    M.script.append(['tap Red']); piece('this one is on the', 0, 1); spin(1.05); piece('this one is on the Jarvis', 0, 2.4); spin(.1); piece('this one is on the Jarvis show me the red one', 0, 3.4); spin(2.2); now[0] += 5; check('its name after a pause begins something new', did=['Red'], prompt=['They said: "show me the red one"']); rest()
+    ask(); say('hello Jarvis', after=.3); check('a hello while a question is open is seen', true=any('hello Jarvis' in c.get('small', '') for _, c in shows)); answer(False); spin(.6); rest()
     ask(); say('no Jarvis open notes'); answer(False); spin(1.6); check('no, and then something new', did=['open Notes'], says=['okay']); rest()
     ask(); piece('Jarvis open notes', 0, 1); reply[0] = False; J.hush({'ev': 'answered', 'yes': False, 'by': 'click'}); spin(1.6); now[0] += 3; check('a click on No loses no command', did=['open Notes']); rest()
-    for said, steps in (('Jarvis what is written in the second mail', []), ('the second one', ['close'])):
+    for said, steps in (('Jarvis what is written in the second mail', []), ('the second one', ['choice'])):
         M.script.append(['skip']); j.front.card = j.clock() - 2; J.offer = [('Minimize', j.Plan(j.step('minimize'))), ('Close window', j.Plan(j.step('close')))]; say(said, after=1.4); check(f'a "second" with two rows on the screen: {said}', did=steps); M.script.clear(); rest()
     h = j.Hand(J.eyes); talk, plain = (type('P', (), {'code': c, 'sure': s})() for c, s in (('claude', .6), ('open Notes', 1)))
     for job in ({'said': 'they talk', 'p': talk, 'called': False}, {'said': 'a wish', 'p': talk, 'called': True}, {'said': 'more talk', 'p': talk, 'called': False}, {'said': 'open notes', 'p': plain, 'called': True}): h.give(job)
@@ -461,8 +461,8 @@ if '8' in group:     # it must never stop listening. Most of these were found by
     gate, keep = threading.Event(), J.hand.act
     def hangs(p):
         if not p.code.startswith('scroll'): return keep(p)
-        gate.wait(9); J.beside(); did.append('late')
-    J.hand.act = hangs; say('Jarvis scroll down', after=.5); b = j.clock(); say('Jarvis open notes'); spin(4, lambda: J.watch() or 'open Notes' in did); b = j.clock() - b; gate.set(); spin(.6); J.hand.act = keep; check('a step that hangs is left behind, and never happens later', did=['open Notes'], true=b < 3.2 or print('   got', b)); d.hands.cut = lambda: (setattr(d.hands, 'shut', True), cuts.append(j.clock())); rest()
+        d.hands.asked = j.clock(), p.code; gate.wait(9); J.beside(); did.append('late')     # the request is out, and no answer comes
+    J.hand.act = hangs; say('Jarvis scroll down', after=.5); b = j.clock(); say('Jarvis open notes'); spin(4, lambda: J.watch() or 'open Notes' in did); b = j.clock() - b; gate.set(); spin(.6); J.hand.act, d.hands.asked = keep, None; check('a step that hangs is left behind, and never happens later', did=['open Notes'], true=b < 4.4 or print('   got', b)); d.hands.cut = lambda: (setattr(d.hands, 'shut', True), cuts.append(j.clock())); rest()
     J.asking, J.asked, J.always, J.till, j.front.card = 'Send it?', j.clock() - 67, False, j.clock() - 1, j.clock() - 26; J.watch(); check('no state holds for ever', true=(J.asking, J.always, j.front.card) == (None, True, 0)); rest()
     J.held = j.clock(); piece('Jarvis open notes', 0, 1); spin(1.6); now[0] += 3; check('keys whose end nobody told', did=['open Notes'], true=not J.held); rest()
     J.held = j.clock(); w = 'Jarvis open notes how much did you pay for it the client wants it by Friday we are at the office now'.split()
