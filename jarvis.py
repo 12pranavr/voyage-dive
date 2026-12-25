@@ -680,6 +680,13 @@ def follow(t):
     web(m[0])
 
 
+def selected(t):
+    """Whether words are selected in this field right now. The click that puts the cursor into it would let go of them, and the text would come beside them."""
+    try: f = d.hands.ask(op='focus')
+    except d.Trouble: return False
+    return bool(f.get('selected')) and len(t['rect']) == len(f['rect']) == 4 and all(abs(a - b) < 5 for a, b in zip(t['rect'], f['rect']))
+
+
 def point(t, s):
     """Shows where something is, instead of pressing it."""
     if bring(s): t = d.find(t['label'], wait=1200)
@@ -752,9 +759,14 @@ class View:
         try: self.open = [f'{n} {bare(w["app"])}' + (f' "{d.cut(bare(w["title"]), 60)}"' if w.get('title') else '') + f' at {w["rect"][0]},{w["rect"][1]} size {w["rect"][2]}x{w["rect"][3]}' for n, w in enumerate(d.hands.ask(op='windows')['windows'], 1)][:14]
         except d.Stop: pass
         try: f = d.hands.ask(op='focus'); self.cursor = bare(f['label']) or f['role']
-        except d.Trouble: pass
+        except d.Trouble: return
+        if d.hands.version > 4 and not self.address(bare(f.get('selected'))): self.chosen = bare(f.get('selected'))
 
-    texts, cursor, poor = [], '', False
+    texts, cursor, poor, chosen = [], '', False, ''
+    def address(self, words):
+        """A browser selects the address of its page by itself, with everything behind it. Nobody chose that, and Claude only gets to know the site."""
+        return bool(re.fullmatch(r'\S+\.\S+', words)) and key(words) in key(self.s.get('url') or '')
+
     def spot(self, x, y): return round((x - self.area[0]) * self.k), round((y - self.area[1]) * self.k)
     def back(self, x, y): return self.area[0] + x / self.k, self.area[1] + y / self.k
 
@@ -771,7 +783,8 @@ class View:
         head = [time.strftime('%A %-d %B %Y, %-I:%M %p'), 'App in front: ' + s['name'], d.cut(bare(s['title']), 120), 'page ' + host if host else '', f'picture {w} x {h}' if self.file else 'no picture']
         if self.file and self.hand and 0 <= self.spot(*self.hand)[0] <= w and 0 <= self.spot(*self.hand)[1] <= h: head.append('their pointer is at {},{}'.format(*self.spot(*self.hand)) + self.under())
         if self.cursor: head.append(f'the cursor is in "{d.cut(self.cursor, 50)}"')
-        out, named = [' | '.join(x for x in head if x)] + (['Open windows, front to back: ' + '; '.join(self.open)] if self.open else []) + ['Things in the window:'], [i for i in s['items'] if (bare(i['label']) or i['role'] in ('field', 'textarea')) and i['role'] != 'window button']
+        words = self.chosen[:3000]; words = ['They have selected these words' + (f', and these are only the first 3000 of {len(self.chosen)} characters, so do not write over them' if len(self.chosen) > 3000 else '') + ': “' + '\\n'.join(words.splitlines()) + '”'] if words else []
+        out, named = [' | '.join(x for x in head if x)] + words + (['Open windows, front to back: ' + '; '.join(self.open)] if self.open else []) + ['Things in the window:'], [i for i in s['items'] if (bare(i['label']) or i['role'] in ('field', 'textarea')) and i['role'] != 'window button']
         for i in named[:most]:
             x, y = self.spot(i['rect'][0] + i['rect'][2] / 2, i['rect'][1] + i['rect'][3] / 2)
             out.append(f'{i["n"]} {i["role"]} "{d.cut(bare(i["label"]), 70)}"' + {True: ' on', False: ' off'}.get(i.get('on'), '') + (f' {x},{y}' if self.file and 0 <= x <= w and 0 <= y <= h else ''))
@@ -1377,6 +1390,7 @@ class Jarvis:
         if verb == 'type':
             m = re.match(r'(\d+|-)\s+(.+)', rest, re.S)
             if not m: raise d.Trouble('FAILED', 'type needs a field number, or - for the cursor, and then the text')
+            if m[1] != '-' and d.hands.version > 4 and selected(v.thing(m[1])): m = re.match('(-) (.+)', '- ' + m[2], re.S)
             if '\\n' in m[2]: pill('do', f'Writing “{d.cut(m[2], 50)}”'); m[1] == '-' or d.use('click', v.thing(m[1])); lines(m[2].replace('\\n', '\n')); return f'wrote "{d.cut(m[2], 60)}"'
             pill('do', f'Writing “{d.cut(m[2], 50)}”'); d.act('type ' + d.quote(m[2])) if m[1] == '-' else d.use('type', v.thing(m[1]), ' ' + d.quote(m[2])); return f'wrote "{d.cut(m[2], 60)}"'
         if verb == 'ring':
