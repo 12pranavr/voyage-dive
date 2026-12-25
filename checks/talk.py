@@ -17,7 +17,7 @@ def scenes_after(name, a):
         if re.search(find, text, re.I) and (not typed or any(re.match(r'(?:use|act) type|lines', x) for _, x in did[now['since']:])): show(to); return
     if now.get('clip') and re.search(PUT, text):     # what was put in stands there, as on any page
         x, y, w, h = next((i['rect'] for i in now['items'] if i['role'] == 'textarea'), [500, 700, 500, 100]); now['chips'] = now.get('chips', 0) + 1
-        J.eyes.now['items'] = now['items'] = now['items'] + [{'n': 80 + now['chips'], 'role': 'link', 'label': now['clip'] + ' (3 MB), attached', 'rect': [x + 12, y + h - 40 * now['chips'], min(440, w - 24), 32]}]
+        J.eyes.now['items'] = now['items'] = now['items'] + [{'n': 80 + now['chips'], 'role': 'link', 'label': now['clip'] + f' ({next((z for n, _, z, _ in FILES if n in now["clip"]), 3e6) / 1e6:.0f} MB), attached', 'rect': [x + 12, y + h - 40 * now['chips'], min(440, w - 24), 32]}]
 def forbidden(*a, **k): raise RuntimeError('THE TEST TOUCHED THE REAL SCREEN')
 d.stage.ask = d.hands.connect = forbidden
 def look_only(**q):     # only a picture of a part is allowed, and it shows the made-up page
@@ -161,7 +161,10 @@ def goes(name, last, must, never=None, answer=None, least=1, also=()):
     for x in got:
         if k < len(must) and re.search(must[k], x, re.I | re.S): k += 1
     tell(k == len(must) and all(any(re.search(a, x, re.I | re.S) for x in got) for a in also) and not (never and any(re.search(never, x, re.I | re.S) for x in got)) and (not answer or bool(re.search(answer, card(), re.I | re.S))) and len(notes) >= (least if not must and not answer else 0), name, last, f'{must} also {also} never {never} answer {answer}')
-def fresh(): global spent; spent = J.mind.cost; [x.clear() for x in (did, shows, logs, notes, asked, wrote, marks)]; now['since'] = 0     # the next sentence goes on where this one ended
+def fresh():     # the next sentence goes on where this one ended, with what was written there
+    global spent; spent = J.mind.cost; f = painted()
+    if f != now['file']: now['file'] = j.KEPT + 'before.jpg'; os.replace(f, now['file']); now.pop('chips', 0)
+    [x.clear() for x in (did, shows, logs, notes, asked, wrote, marks)]; now['since'] = 0
 def rest(scene=None):
     global spent; spent = J.mind.cost; asked.clear(); wrote.clear(); marks.clear()
     J.awake = J.near = J.hold = J.other = J.shy = 0; J.last = J.hey = -999; J.skips.clear(); J.always = True; J.offer = []; J.asking = None; J.done(); spin(.2); did.clear(); logs.clear(); shows.clear(); notes.clear(); J.stay = False; J.crowd = J.asks = J.tidy = 0; J.worked = -9; J.lately.clear(); j.front.card = 0

@@ -100,6 +100,10 @@ def does(verb, rest, said=''):
     try: return j.Jarvis.carry(J, verb, rest, V(), job), job
     except j.Ask as a: asked.append(a); return 'ASKS ' + str(a), job
     except d.Stop as t: return 'NO ' + str(t), job
+def use(v, i, *a): acts.append(' '.join([v, i['label'], *a]).replace('  ', ' '))     # with the words that go into it
+def chosen(*rows, wish='open the porsche film', then=('click Film',)):     # what becomes of a question of Claude
+    J.carry = lambda verb, rest_, v, job: j.Jarvis.carry(J, verb, rest_, v, job) if verb == 'choose' else carry(verb, rest_, v, job); M.script.extend([[r] if isinstance(r, str) else list(r) for r in (*rows, then)]); j.DRY = False; say('Jarvis ' + wish, after=2.5); J.carry, j.DRY = carry, True
+    return len(prompts), [r[0] for r in J.offer], sum(c['a'] == 'card' for _, c in shows)
 def hears_too(*kinds):     # these programs have the microphone open as well, until the next rest()
     J.room.known = True
     for k in kinds: J.room.seen[k] = j.clock() + 60
@@ -177,6 +181,31 @@ if '5' in group:     # files, pictures and waiting, and what Claude is told abou
     check('stop ends the waiting', true=a == 'stopped'); files_over(); rest()
     files_ready(); J.carry = lambda verb, rest_, v, job: j.Jarvis.carry(J, verb, rest_, v, job) if verb in ('files', 'open') else carry(verb, rest_, v, job); M.script.extend([['files mooncar final', 'look'], ['open F1']]); say('Jarvis open the moon car thing', after=3); check('the answer about files comes without a new picture', true=len(prompts) == 2 and 'Files for "mooncar final"' in prompts[1] and 'IN FRONT' not in prompts[1] and ran and ran[-1][-1].endswith('FINAL.mp4') or print('   got', prompts, ran)); J.carry = carry; files_over(); rest()
     files_ready(); at = []; j.files = lambda words, most=12: at.append(j.clock()) or []; say('Jarvis open the final moon car video that I made', gap=.3); ended = j.clock(); spin(2); check('it looks for the file while they still speak', true=bool(at) and at[0] < ended - .3 or print('   got', [round(x - ended, 2) for x in at])); files_over(); rest()
+    files_ready(); found = []; d.use = use; j.lines = lambda t: acts.append('lines ' + t)
+    d.find = lambda name, typing=False, wait=0: found.append((name, typing, wait)) or {'n': 7, 'label': {'Save': 'Save (⌘S)', 'Export': 'Export As…', 'Play': 'Play'}.get(name, name + ':')}
+    a = [does(*x)[0] for x in (('click', '"Save"'), ('type', '"Save As" final cut'), ('type', '"Name" "bakery film"'), ('type', '"Message Body" one\\ntwo'), ('double', '“Reel 14”'))]
+    check('a step may name what only comes up after the step before', true=acts == ['click Save (⌘S)', 'type Save As: "final cut"', 'type Name: "bakery film"', 'click Message Body:', 'lines one\ntwo', 'double Reel 14:'] and found[:2] == [('Save', False, 3000), ('Save As', True, 3000)] or print('   got', a, acts, found))
+    acts.clear(); a = does('click', '"Export"')[0]; b = does('click', '"Download"', 'play the rain video')[0]; check('but nothing that is only called alike, and a download is still asked about', true=not acts and 'only “Export As' in a and b.startswith('ASKS') or print('   got', a, b, acts)); j.lines = lines; files_over(); rest()
+    files_ready(('Play',)); acts.clear(); d.use = use; a = does('type', '"Play" hello')[0]; b = does('click', '"Play"')[0]; d.scan = lambda *a, **k: {'items': [{'label': 'Play'}, {'label': 'Rohan'}]}; c = does('type', '"Play" hello')[0]; check('a name that stood there before the last step', true='nothing has changed' in a and acts == ['click Play', 'type Play "hello"'] or print('   got', a, b, c, acts)); files_over(); rest()
+    a = chosen(['choose Open it? | Yes | No', 'click Never']); check('a question with one way to go on goes back to Claude', did=['Film'], prompt=['do not want to be asked'], true=a == (2, [], 0) or print('   got', a)); rest()
+    a = chosen('say I see the film. Shall I open it for you?'); check('and so does "Shall I"', did=['Film'], prompt=['do not want to be asked'], true=a[0] == 2 and shows[-1][1]['a'] != 'card' and not j.front.card or print('   got', a)); rest()
+    a = chosen('choose Open it? | Open | Cancel', 'choose Really open it? | Open | Cancel'); check('but only once', did=[], true=a[:2] == (2, ['Open', 'Cancel']) or print('   got', a)); rest()
+    a = chosen('choose Which one? | Porsche day | Porsche night | Neither'); check('a real choice is theirs', did=[], true=a[:2] == (1, ['Porsche day', 'Porsche night', 'Neither']) or print('   got', a)); rest()
+    a = chosen('choose Delete it? | Yes | No', wish='delete the porsche film'); check('and so is what cannot be undone', did=[], true=a[:2] == (1, ['Yes', 'No']) or print('   got', a)); rest()
+    a = chosen('say A film about a car at night. Shall I play it?', wish='what is the porsche film about'); check('an answer may end with an offer', did=[], true=a[0] == 1 and a[2] > 0 or print('   got', a)); rest()
+    files_ready(); does('files', 'mooncar final'); J.owner.append('send this to Rohan')
+    try: j.Jarvis.carry(J, 'attach', 'F3', V(), {'this': 'salary_list.xlsx'}); a = 'puts it in'
+    except j.Ask: a = 'asks'
+    class Pointed(View):
+        def __init__(self, eyes, forward=False): super().__init__(eyes); self.s = {'name': where, 'items': []}
+        def below(self): return {'label': 'salary_list.xlsx'}
+    got = []; J.carry = lambda verb, rest_, v, job: got.append(job.get('this')) or 'done'; j.View = Pointed
+    for where, words in (('Finder', 'send this to Rohan'), ('Finder', 'open the film'), ('Google Chrome', 'send this to Rohan')): M.script.append(['attach F3']); say('Jarvis ' + words, after=2)
+    j.View, J.carry = View, carry; check('the file they point at in Finder is one they spoke of', true=a == 'puts it in' and got == ['salary_list.xlsx', None, None] or print('   got', a, got)); files_over(); rest()
+    files_ready(); a = does('remember', '"my board" means the film board', 'from now on my board means the film board')[0]; b = open(sys.modules['mind'].ABOUT).read(); m_ = j.Mind.__new__(j.Mind); m_.p = None
+    try: m_.write({}); c = 'wrote'
+    except OSError: c = 'says so'
+    check('it keeps a fact with its quotes, and says when Claude has just ended', true=b == '"my board" means the film board\n' and c == 'says so' or print('   got', a, repr(b), c)); os.remove(sys.modules['mind'].ABOUT); files_over(); rest()
     J.eyes.menus.all = {'Keynote': {'version': '', 'tree': {'Insert': [['Chart', []], ['Table', []]]}, 'grey': []}}; v = V(); v.s = {**V.s, 'name': 'Keynote'}; M.told = set(); a, b = j.Jarvis.guide(J, v), j.Jarvis.guide(J, v); M.told = set(); c = j.Jarvis.guide(J, v); check('the commands of an app are told once in every talk', true='Chart' in a and 'Table' in a and not b and c == a or print('   got', repr(a), repr(b))); J.eyes.menus.all = {}; rest()
     opened = []; keep = (J.open_ears, J.mine, J.eyes.open); J.open_ears = lambda: opened.append('ears'); J.mine = type('W', (), {'drop': lambda s: opened.append('closed'), 's': None, 'rest': b''})(); J.present(True); a = (list(opened), J.eyes.open); J.present(True); J.present(False); check('it rests while the Mac is locked, and is there again after that', true=a == (['closed'], False) and opened == ['closed', 'ears'] and J.eyes.open is True or print('   got', a, opened))
     J.off = j.clock(); opened.clear(); J.present(True); J.present(False); check('closed by its owner, it stays closed', true=opened == [] or print('   got', opened)); J.off = 0; J.open_ears, J.mine, J.eyes.open = keep; rest()
