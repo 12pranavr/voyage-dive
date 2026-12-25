@@ -753,7 +753,7 @@ class Life:
         if w.J.off and not w.stage.broken(): w.fault('a click does not open it', self.state())
         self.closed = bool(w.J.off); self.unlocked = max(self.unlocked, w.now - 2)
     def naps(self):
-        self.say('Jarvis go to sleep'); w = self.w; w.sleep(self.rng.uniform(1, 40)); self.say(self.rng.choice(TALK + PLAIN)); self.pause(); self.probe('while it waits for its name'); self.say('Jarvis wake up'); w.sleep(1.5)
+        self.say('Jarvis wait for your name'); w = self.w; w.sleep(self.rng.uniform(1, 40)); self.say(self.rng.choice(TALK + PLAIN)); self.pause(); self.probe('while it waits for its name'); self.say('Jarvis wake up'); w.sleep(1.5)
     def locks(self):
         """The Mac is locked for a while. Meanwhile things go on, and break."""
         w, r = self.w, self.rng
