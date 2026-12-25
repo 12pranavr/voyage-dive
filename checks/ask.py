@@ -186,7 +186,7 @@ if '5' in group:     # files, pictures and waiting, and what Claude is told abou
     a = [does(*x)[0] for x in (('click', '"Save"'), ('type', '"Save As" final cut'), ('type', '"Name" "bakery film"'), ('type', '"Message Body" one\\ntwo'), ('double', '“Reel 14”'))]
     check('a step may name what only comes up after the step before', true=acts == ['click Save (⌘S)', 'type Save As: "final cut"', 'type Name: "bakery film"', 'click Message Body:', 'lines one\ntwo', 'double Reel 14:'] and found[:2] == [('Save', False, 3000), ('Save As', True, 3000)] or print('   got', a, acts, found))
     acts.clear(); a = does('click', '"Export"')[0]; b = does('click', '"Download"', 'play the rain video')[0]; check('but nothing that is only called alike, and a download is still asked about', true=not acts and 'only “Export As' in a and b.startswith('ASKS') or print('   got', a, b, acts)); j.lines = lines; files_over(); rest()
-    files_ready(); acts.clear(); found.clear(); d.use = use; come = iter([d.Trouble('FAILED', 'nothing named "Export" is on screen'), {'n': None, 'label': 'Quick Export'}, {'n': None, 'label': 'Export'}])
+    files_ready(); acts.clear(); found = []; d.use = use; come = iter([d.Trouble('FAILED', 'nothing named "Export" is on screen'), {'n': None, 'label': 'Quick Export'}, {'n': None, 'label': 'Export'}])
     def late(name, typing=False, wait=0):
         found.append(wait); t = next(come)
         if isinstance(t, Exception): raise t

@@ -1272,7 +1272,7 @@ class Jarvis:
         if v.s.get('name') == 'Finder' and re.search(r'\b(?:this|that|it)\b', said, re.I): job['this'] = bare((v.below() or {}).get('label'))     # the file they point at
         head = (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"') + self.before(job) + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '')
         while tries < (9 if len(acts) < 6 else 30):     # a big task, such as tidying a whole board, may take longer as long as it gets on
-            tries += 1; again = failed = idles = before = False; did = len(acts)
+            tries += 1; again = failed = idles = False; did = len(acts)
             try: n = self.mind.ask(head + ('\n' + v.text() + self.guide(v) if v else ''), v.file if v else None, tries > 1)
             except (OSError, ValueError) as e: raise Gone(f'the line to Claude is broken ({e})')
             v = v or old
@@ -1290,8 +1290,10 @@ class Jarvis:
                 with self.hand.pen:     # from here on the sentence is not changed any more
                     if job.get('off'): raise d.Stop('stopped')
                     job['acted'] = True
+                if getattr(v, 'brings', False) and re.match(r'(?:key|menu|scroll|attach)\b', line): settle(2.6, outline(v.s))     # it is meant for what the step before brings up
+                v.brings = brings(line, v.s)
                 if verb == 'say': told.append(line[4:].strip()); self.card(told, v, True); continue
-                try: job['step'], job['verb'] = clock(), verb; before and re.match(r'(?:key|menu|scroll|attach)\b', line) and settle(2.6, outline(v.s)); before = brings(line, v.s); acts.append(self.carry(verb, line[len(verb):].strip(), v, job)); job['step'] = 0; v.used = True
+                try: job['step'], job['verb'] = clock(), verb; acts.append(self.carry(verb, line[len(verb):].strip(), v, job)); job['step'] = 0; v.used = True
                 except (Ask, Gone): raise
                 except d.Stop as t:
                     if 'the owner moved the mouse' in str(t) and not job.get('off') and pauses < 5: pauses += 1; self.rests(job); acts.append(f'"{d.cut(line, 60)}" was not done, because they moved the mouse themselves for a moment. Respect what they changed'); failed = again = True; continue
