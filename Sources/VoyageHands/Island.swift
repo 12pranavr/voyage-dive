@@ -76,10 +76,11 @@ struct Island: View {
     }
 
     private func ask(_ say: Saying) -> some View {
-        VStack(spacing: 11) {
+        let long = say.title.count > 180     // what is sent to an AI is shown whole
+        return VStack(spacing: 11) {
             HStack(alignment: .top, spacing: 10) {
                 emoji(say.emoji, 23)
-                Text(say.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 380, alignment: .leading)
+                Text(say.title).font(.system(size: long ? 12.5 : 14, weight: .semibold)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true).frame(maxWidth: long ? 520 : 380, alignment: .leading)
             }
             Text(say.hint).font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.72)).lineLimit(1)
             HStack(spacing: 9) {

@@ -7,13 +7,13 @@ import Testing
         if case .none = Policy.reach(id) {} else { Issue.record("\(id) must be off limits") }
     }
     if case .look = Policy.reach("") {} else { Issue.record("a program without a name must be look only") }
-    for id in ["com.apple.Terminal", "com.microsoft.VSCode", "com.googlecode.iterm2", "com.openai.codex"] {
+    for id in ["com.apple.Terminal", "com.microsoft.VSCode", "com.googlecode.iterm2"] {
         if case .press = Policy.reach(id) {} else { Issue.record("\(id) must be press only") }
         #expect(Policy.stops(id, .look) == nil && Policy.stops(id, .press) == nil && Policy.stops(id, .full) != nil, "\(id)")
     }
     #expect(Policy.stops("", .look) == nil && Policy.stops("", .press) != nil)
     for need in [Need.look, .press, .full] { #expect(Policy.stops("com.apple.Passwords", need) != nil && Policy.stops("com.apple.Notes", need) == nil && Policy.stops("com.google.Chrome", need) == nil) }
-    for id in ["net.whatsapp.WhatsApp", "com.apple.freeform", "com.apple.Notes", "com.spotify.client", "com.apple.finder", "com.apple.systempreferences", "com.apple.Safari", "com.google.Chrome", "org.mozilla.firefox", "company.thebrowser.Browser"] { #expect(Policy.reach(id) == .full, "\(id)") }
+    for id in ["net.whatsapp.WhatsApp", "com.apple.freeform", "com.apple.Notes", "com.spotify.client", "com.apple.finder", "com.apple.systempreferences", "com.apple.Safari", "com.google.Chrome", "org.mozilla.firefox", "company.thebrowser.Browser", "com.openai.codex", "com.openai.chat", "com.openai.sky.dive"] { #expect(Policy.reach(id) == .full, "\(id)") }
     #expect(Policy.alwaysAsks("com.apple.systempreferences") && !Policy.alwaysAsks("com.apple.Notes"))
 }
 

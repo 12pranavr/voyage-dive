@@ -1,7 +1,7 @@
 import Foundation
 
-/// How far Jarvis may go in an app: ordinary apps and browsers in full, code apps only by pressing things, passwords and approvals never.
-public enum Reach: Equatable, Sendable { case none(String), look(String), press(String), full }
+/// How far Jarvis may go in an app: ordinary apps and browsers in full, code apps only by pressing things, passwords and approvals never. `talk` is the narrow way to deal with Claude, see `Claude`.
+public enum Reach: Equatable, Sendable { case none(String), look(String), talk(String), press(String), full }
 /// What a step needs: only looking, which includes scrolling, pressing one thing, or everything.
 public enum Need: Sendable { case look, press, full }
 
@@ -9,7 +9,7 @@ public enum Policy {
     private static func hit(_ pattern: String, _ text: String) -> Bool { text.range(of: "(?i)" + pattern, options: .regularExpression) != nil }
 
     static let secrets = #"(1password|agilebits|bitwarden|keychain|com\.apple\.passwords|dashlane|lastpass|keepass|enpass|nordpass|proton\.pass|strongbox|authenticator|authy)"#
-    /// Permission windows, Claude's own app, and the app that asks the owner: none of their questions may be answered by Jarvis.
+    /// Permission windows, Claude's own programs, and the app that asks the owner: none of their questions may be answered by Jarvis. For the one narrow way into Claude's app see `Claude.wanted`.
     static let approvals = #"(securityagent|localauthentication|coreauth|coreservicesuiagent|usernotificationcenter|loginwindow|screensaver|com\.anthropic\.|in\.voyage\.(hands|advance|dive))"#
     static let browsers = #"(safari|chrome|chromium|firefox|mozilla|brave|edgemac|vivaldi|opera|thebrowser|comet|duckduckgo|orion|zen-browser|librewolf|torbrowser|tor-browser|com\.openai\.atlas)"#
 
@@ -17,6 +17,7 @@ public enum Policy {
 
     public static func reach(_ bundle: String) -> Reach {
         if bundle.isEmpty { return .look("this program has no name macOS can check") }
+        if Claude.wanted, Claude.app(bundle) { return .talk(Claude.limits) }
         if hit(approvals, bundle) { return .none("that window is for the owner alone") }
         if hit(secrets, bundle) { return .none("that app holds passwords") }
         if hit(moneyApps, bundle) { return .look("it is about money, and that stays in the owner's hands") }
@@ -28,6 +29,7 @@ public enum Policy {
         switch reach(bundle) {
         case .none(let why): return why
         case .look(let why): return need == .look ? nil : "I only look there, because \(why)"
+        case .talk(let why): return need == .look ? nil : why
         case .press(let why): return need == .full ? "I only press things there, because \(why)" : nil
         case .full: return nil
         }
@@ -224,9 +226,9 @@ public struct Takeover: Sendable {
 public enum Game {
     /// Why no game is played there. In a game nothing asks, so it never goes on where words, money or settings are.
     public static func stops(_ bundle: String, _ address: String?) -> String? {
-        if Safety.chats(bundle) || Safety.runsCode(bundle) || Policy.alwaysAsks(bundle) { return "that app is no game" }
+        if Safety.chats(bundle) || Safety.runsCode(bundle) || Policy.alwaysAsks(bundle) || (Safety.answers(bundle) && !Policy.isBrowser(bundle)) { return "that app is no game" }
         guard let address else { return Policy.isBrowser(bundle) ? "I cannot tell which page this is" : nil }
-        return Policy.handsOff(address) ?? (Policy.site(address)?.chat == true || Policy.isSettings(address) ? "that page is no game" : nil)
+        return Policy.handsOff(address) ?? (Policy.site(address)?.chat == true || Policy.isSettings(address) || Claude.page(address) ? "that page is no game" : nil)
     }
     /// The things in the window that a click of the game never hits: "Buy now" in the middle of it.
     public static func hands(off all: [Target]) -> [CGRect] { all.filter { Safety.check(.click(1), target: $0, focus: nil, bundle: "game", drafting: false) != .allow }.map { $0.rect.insetBy(dx: -4, dy: -4) } }

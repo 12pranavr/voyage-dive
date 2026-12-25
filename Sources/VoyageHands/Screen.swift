@@ -35,6 +35,8 @@ struct Moment: Sendable {
     let win: Win, scene: Scene, fields: [(Target, String)], partner: String?, address: String?
     /// The window was read to its end.
     let whole: Bool
+    /// Something in it asks for leave: "Allow", "Deny". Only looked for in an app such as ChatGPT.
+    var leave = false
     func same(_ o: Moment) -> Bool { win == o.win && scene == o.scene }
 }
 
@@ -182,6 +184,24 @@ actor Screen {
         return nil
     }
 
+    /// The page that fills this spot, looked for from the window down, for a place where macOS names nothing. Nil when there is none, or when more than one lies there.
+    func page(_ front: Front, around point: CGPoint) -> Page? {
+        guard let window = window(front), let frame = rect(read(window, [kAXPositionAttribute, kAXSizeAttribute]), 0) else { return nil }
+        let deadline = ContinuousClock.now + .milliseconds(400)
+        var queue = [(window, frame)], i = 0, found: [Page] = []
+        while i < queue.count {
+            guard i < 3000, .now < deadline else { return nil }
+            let (node, around) = queue[i]; i += 1
+            let v = read(node, [kAXRoleAttribute, kAXPositionAttribute, kAXSizeAttribute, kAXChildrenAttribute, "AXURL", kAXTitleAttribute, kAXDescriptionAttribute])
+            // A page can be longer than the part of it that shows, so what is around it counts as well.
+            let box = rect(v, 1).flatMap { $0.width > 0 && $0.height > 0 ? $0.intersection(around) : nil } ?? around
+            guard let role = v[0] as? String, box.contains(point) else { continue }
+            if role == "AXWebArea" { found.append(Page(address: address(v[4]), title: [v[5] as? String, v[6] as? String].compactMap { $0 }.joined(separator: " "))); continue }
+            queue += (v[3] as? [AXUIElement] ?? []).prefix(200).map { ($0, box) }
+        }
+        return found.count == 1 ? found[0] : nil
+    }
+
     /// Whether the browser says that the page in front is still being built. Safari and Chrome both have this on the page itself. False when nobody says anything.
     func loading(_ front: Front) -> Bool {
         var at = cursor(front.pid), area: AXUIElement?
@@ -252,8 +272,8 @@ actor Screen {
         return best
     }
 
-    /// `texts` adds the words and pictures on the screen after the controls, so Jarvis can point at them. `also` names more roles to list as controls.
-    func scan(_ front: Front, budget: Duration = .milliseconds(300), texts: Bool = false, also: [String: String] = [:], most: Int = 260) -> Shot? {
+    /// `texts` adds the words and pictures on the screen after the controls, so Jarvis can point at them. `also` names more roles to list as controls. `deep` leaves nothing out that the window shows, also not what is greyed out.
+    func scan(_ front: Front, budget: Duration = .milliseconds(300), texts: Bool = false, also: [String: String] = [:], most: Int = 260, deep: Bool = false) -> Shot? {
         let began = ContinuousClock.now, deadline = began + budget
         let app = AXUIElementCreateApplication(front.pid)
         guard let window = window(front) else { return nil }
@@ -271,7 +291,7 @@ actor Screen {
         if let extras = element(app, "AXExtrasMenuBar") { queue += children(extras).map { ($0, false, nil) } }
         let finder = front.bundle == "com.apple.finder"
         var items: [Item] = [], plain: [Item] = [], index = 0, page: Page?, web = false
-        while index < queue.count, index < (most > 1000 ? 9000 : texts ? 6000 : 3000), items.count < most, .now < deadline {
+        while index < queue.count, index < (deep ? 20000 : most > 1000 ? 9000 : texts ? 6000 : 3000), items.count < most, .now < deadline {
             // Everything that came in since the last turn hangs under the thing read last.
             while webs.count < queue.count { webs.append(web) }
             let (node, inWindow, outer) = queue[index]
@@ -284,17 +304,17 @@ actor Screen {
             if page == nil, role == "AXWebArea" { page = Page(address: address(copy(node, "AXURL")), title: [v[2] as? String, v[3] as? String].compactMap { $0 }.joined(separator: " ")) }
             let box = rect(v, 5)
             if inWindow, index > 1, let box, box.width > 0, box.height > 0, !box.intersects(frame), role != kAXMenuRole, role != kAXSheetRole { continue }
-            if let kind = Self.kinds[role] ?? also[role] ?? ((v[1] as? String)?.hasPrefix("AXNotificationCenter") == true ? "notification" : nil), let box, box.width > 2, box.height > 2, (v[4] as? Bool) != false {
+            if let kind = Self.kinds[role] ?? also[role] ?? ((v[1] as? String)?.hasPrefix("AXNotificationCenter") == true ? "notification" : nil), let box, box.width > 2, box.height > 2, deep || (v[4] as? Bool) != false {
                 items.append(Item(target: target(node, role: role, kind: kind, values: v, box: box, files: finder), element: node, row: row, inPage: web))
                 if kind == "row" { row = items.count - 1 }
-            } else if texts || finder, plain.count < 400, let box, box.width > 2, box.height > 2, let found = said(node, role: role, values: v, files: finder), texts || found.icon {
+            } else if texts || finder, plain.count < (deep ? 4000 : 400), let box, box.width > 2, box.height > 2, let found = said(node, role: role, values: v, files: finder), texts || found.icon {
                 plain.append(Item(target: Target(role: found.icon ? "icon" : "text", label: Safety.brief(found.text, 200), rect: box), element: node, row: row, inPage: web))
             }
             if role == kAXMenuBarItemRole || role == kAXStaticTextRole || role == kAXTextFieldRole || role == kAXTextAreaRole { continue }
             if role == kAXTableRole || role == kAXOutlineRole, let rows = copy(node, kAXVisibleRowsAttribute) as? [AXUIElement], !rows.isEmpty {
                 queue += rows.prefix(200).map { ($0, inWindow, row) }
             } else if let kids = v[7] as? [AXUIElement] {
-                queue += kids.prefix(400).map { ($0, inWindow && role != kAXMenuRole, row) }
+                queue += kids.prefix(deep ? 5000 : 400).map { ($0, inWindow && role != kAXMenuRole, row) }
             }
         }
         let took = began.duration(to: .now)
@@ -455,11 +475,11 @@ actor Screen {
 
     /// Everything a question has to tell and to compare: the window, the page, the text fields with what they hold, and who the open chat is with.
     /// WhatsApp and others say that on the button for a call.
-    func moment(_ front: Front, browser: Bool, budget: Int = 700) -> Moment? {
+    func moment(_ front: Front, browser: Bool, budget: Int = 700, leave: Bool = false) -> Moment? {
         guard let shot = scan(Front(pid: front.pid, name: "", bundle: ""), budget: .milliseconds(budget), most: 1500), let win = shot.win else { return nil }
         let fields = shot.items.filter { $0.target.isField && (shot.page == nil || $0.inPage) }.map { ($0.target, copy($0.element, kAXValueAttribute) as? String ?? "") }
         let names = Set(shot.items.compactMap { Safety.partner($0.target.label) }), who = names.count == 1 ? names.first : nil, address = page(front)?.address ?? shot.page?.address
-        return Moment(win: win, scene: Scene(address: address, title: copy(win.element, kAXTitleAttribute) as? String ?? "", partner: who, fields: fields, browser: browser), fields: fields, partner: who, address: address, whole: shot.complete)
+        return Moment(win: win, scene: Scene(address: address, title: copy(win.element, kAXTitleAttribute) as? String ?? "", partner: who, fields: fields, browser: browser), fields: fields, partner: who, address: address, whole: shot.complete, leave: leave && shot.targets.contains(where: Safety.permission))
     }
 
     /// The box in front that wants an answer: a sheet, a dialog, an alert inside a page, or a window with a button that Return presses. Nil when there is none.
@@ -654,6 +674,48 @@ actor Screen {
         case .actionUnsupported, .attributeUnsupported, .notImplemented, .invalidUIElement, .illegalArgument, .apiDisabled: return .no
         default: return .sent
         }
+    }
+    /// Whether the cursor is in this very thing.
+    func holds(_ node: AXUIElement, _ pid: pid_t) -> Bool { cursor(pid).map { CFEqual($0, node) } ?? false }
+    /// What stands in a text field. Nil for everything else, and when the app does not say.
+    func written(_ node: AXUIElement) -> String? {
+        guard let t = current(node), ["textarea", "field"].contains(t.role) else { return nil }
+        return copy(node, kAXValueAttribute) as? String
+    }
+    /// Whether a thing stands in a box of its own: a sheet, a popover, a dialog in a page. When nobody can tell, it does.
+    func inBox(_ node: AXUIElement) -> Bool {
+        var at = node
+        for _ in 0..<400 {
+            let v = read(at, [kAXRoleAttribute, kAXSubroleAttribute, kAXParentAttribute])
+            guard let role = v[0] as? String, ![kAXSheetRole, kAXPopoverRole].contains(role), !["AXApplicationDialog", "AXApplicationAlertDialog"].contains(v[1] as? String ?? "") else { return true }
+            if role == kAXWindowRole { return false }
+            guard let up = v[2], CFGetTypeID(up) == AXUIElementGetTypeID() else { return true }
+            at = up as! AXUIElement
+        }
+        return true
+    }
+    /// Whether a thing stands in the list at the left side of a page: in its navigation, or in a part that calls itself a sidebar.
+    func listed(_ node: AXUIElement, in window: CGRect) -> Bool {
+        guard let r = rect(read(node, [kAXPositionAttribute, kAXSizeAttribute]), 0), r.midX < window.minX + window.width * 0.45 else { return false }
+        var at = node
+        for _ in 0..<400 {
+            guard let up = element(at, kAXParentAttribute) else { return false }
+            at = up
+            let v = read(at, [kAXRoleAttribute, kAXSubroleAttribute, kAXTitleAttribute, kAXDescriptionAttribute])
+            if v[0] as? String == kAXWindowRole { return false }
+            if v[1] as? String == "AXLandmarkNavigation" || [v[2], v[3]].contains(where: { ($0 as? String)?.localizedCaseInsensitiveContains("sidebar") == true }) { return true }
+        }
+        return false
+    }
+    /// Where a link leads, also one that stands inside a row. Nil when there is none.
+    func leads(_ node: AXUIElement) -> String? {
+        var queue = [node], i = 0
+        while i < queue.count, i < 16 {
+            let v = read(queue[i], [kAXRoleAttribute, "AXURL", kAXChildrenAttribute]); i += 1
+            if v[0] as? String == "AXLink", let a = address(v[1]), !a.isEmpty { return a }
+            queue += (v[2] as? [AXUIElement] ?? []).prefix(8)
+        }
+        return nil
     }
     /// Puts the cursor into a text field, without the mouse.
     func enter(_ node: AXUIElement, _ pid: pid_t) async -> Bool {

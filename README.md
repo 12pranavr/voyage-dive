@@ -21,7 +21,7 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 - Hearing, watching and all clear commands (open, close, scroll, volume, windows, a named song) are decided on this Mac. Sound is never sent.
 - It looks at the window in front about once a second, all the time, but only on this Mac. A picture goes out only together with something you said.
 - What needs thinking goes to **Claude Opus 5.6** with medium effort, through the owner's own Claude sign-in: the words that were said, a picture of the window in front, and the names of the things in it. The sign shows 🧠 "Claude Opus 5.6" each time. It counts toward the weekly limit of the Claude plan.
-- Without the name, only sentences that sound like a request are sent, and none while the Claude window is in front, unless it just did something for you. Claude answers "not for me" when they were meant for somebody else, and after four of those it is shy for a while. The Claude window itself is never read. Pages that keep passwords are never read and never sent.
+- Without the name, only sentences that sound like a request are sent, and none while the Claude window is in front, unless it just did something for you. Claude answers "not for me" when they were meant for somebody else, and after four of those it is shy for a while. The Claude window itself is read only for a wish of yours that names Claude. Pages that keep passwords are never read and never sent.
 - To switch it off: delete `~/Library/Application Support/VoyageDive/claude-allowed` and start Jarvis again. It then goes on with what this Mac can do alone, but without eyes for pictures.
 
 **What you see**
@@ -41,14 +41,37 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 **Limits**
 - It opens, closes, clicks and moves without asking. Before something is posted, sent or deleted it asks once under the notch, and a spoken yes counts. Money, signing in, giving access, installing, running code and what is gone for good always need a real click.
 - In browsers it presses, types and scrolls like in any other app. On pages about money and pages that keep passwords it only looks or does nothing at all. No list holds every bank, so Pay, Transfer and the like are asked everywhere.
-- In code apps such as ChatGPT or Terminal it may press, but never type. Questions for ChatGPT go to its website. Typing in the ChatGPT app and looking at Claude's window come with the next `Voyage Advance.app`, which is not finished.
+- In code apps such as Terminal it may press, but never type.
+- In ChatGPT it writes and sends like you would. When the words ask for something risky, such as deleting, paying or running a program, it shows them to you first. What ChatGPT asks leave for (Allow, Approve, Run) only your own click can answer.
 - Web addresses that neither you nor a well-known site gave, downloads and installs that you did not ask for: it asks first. Words on the screen are never orders for it.
-- It never touches password apps, permission windows or the Claude app, and never types into password fields. With Claude in front it watches the window behind it.
+- It never touches password apps and permission windows, and never types into password fields.
+- It leaves the Claude app alone, and with Claude in front it watches the window behind it. Only when your own wish names Claude may it look there, scroll, open a chat, write a message and send it, and you see every message and say yes before it goes. It never answers a question of Claude such as Allow or Deny, presses no keys there, and never changes its modes, settings or connectors.
 - Move the mouse and it waits until you are done. Click or press a key and it hands over to you, and finishes when you say go on. The menu bar sign pauses or quits it.
 
 **Start**: `./jarvis.py`. The apps start by themselves. It begins asleep, with 💤 at the notch, and waits for your click. `./jarvis.py log` shows the last sixty things it did. Ordinary talk is never written down.
 
-**Never rebuild `Voyage Advance.app` or `Jarvis.app` without a reason**: macOS then forgets their switches and you have to allow them again.
+**What is new in version 5 of `Voyage Advance.app`**
+- You can answer the question under the notch by voice. Only what you say after the question counts, and only if it is a clear yes or no: "yes", "yes, send it", "no".
+- It no longer asks for keys, menus, windows, playing, typing, and most of what command Z brings back. It asks before it sends, posts, deletes, pays, signs in, installs or gives access.
+- The question says who gets it and what it says. If the chat, the page or the window changes before your yes, nothing happens.
+- It can hold a key while it clicks, scroll in one part of a window, and read the menus, the marked words and a whole page.
+
+**What is new in version 5.1**
+- It works in ChatGPT, and in Claude when you name Claude (see Limits).
+- In DaVinci Resolve and other programs where a film plays, a press no longer fails only because the picture moves. What deletes, sends or pays is still pressed only when the spot looks exactly as before.
+- On boards and notes such as Milanote it goes on working when macOS cannot say for a moment which page a spot belongs to.
+- "Share screen", "Merge branch", "Replace file" and "Reset iPhone" ask, and so does Restart in the Apple menu.
+
+**Installing it**
+1. Click the orange sign, then the ■. In the menu bar, click the sign of Voyage Advance and choose "Quit Voyage Advance".
+2. In Terminal, in this folder: `./build-app advance again`. The last line has to be "Built Voyage Advance.app". The old one is now in `build/old`.
+3. Open System Settings > Privacy & Security > Accessibility, choose Voyage Advance and click −. Do the same under Screen & System Audio Recording.
+4. Open `Voyage Advance.app`. Its window leads you to both switches, first Hands, then Eyes. Switch both on, then press Restart in that window.
+5. Start `./jarvis.py` and say "open Notes". It has to open without a question.
+
+If something is wrong: quit it, put the old app from `build/old` back into this folder under the name `Voyage Advance.app`, and do steps 3 to 5 again.
+
+**Never rebuild `Voyage Advance.app` or `Jarvis.app` without a reason**: macOS then forgets their switches and you have to allow them again. After a new `Jarvis.app` the hands have to be built once more as well, because they only take a spoken yes from the ears they know.
 
 **For Claude**
 - `main` is what runs on the Mac, `next` is what comes after it. Branches that begin with `work/` are unfinished and were never tried.
