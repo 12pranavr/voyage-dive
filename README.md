@@ -54,7 +54,7 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 - It never touches password apps, permission windows or the Claude app, and never types into password fields. With Claude in front it watches the window behind it. "Open Claude" only brings that app to the front.
 - Move the mouse and it waits until you are done. Click or press a key and it hands over to you, and finishes when you say go on. The menu bar sign pauses or quits it.
 
-**Start**: `./jarvis.py`. The apps start by themselves. It begins asleep, with its J in the menu bar, and waits for your click. `./jarvis.py log` shows the last sixty things it did. Ordinary talk is never written down.
+**Start**: by itself, together with the Mac, once `tools/at-login.sh on` was run (`off` ends that). macOS then asks for three folders in the name of "Jarvis Start", a small app that does nothing but start Jarvis and start it again should it break down. By hand: `./jarvis.py`. The other apps start by themselves. It begins asleep, with its J in the menu bar, and waits for your click. `./jarvis.py log` shows the last sixty things it did. Ordinary talk is never written down.
 
 **Never rebuild `Voyage Advance.app` or `Jarvis.app` without a reason**: macOS then forgets their switches and you have to allow them again.
 
