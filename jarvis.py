@@ -1243,7 +1243,7 @@ def settle(was=None, most=2.6, opens=False):
     """Waits until the window in front stands still: pages load, menus open. `was`: the list of the last look. Once something in the same window is different from it, two small pictures in a row that are alike are enough. A new page comes in parts, so there it takes half a second.
     `opens`: the last step can bring up something. As long as nothing is different it gets a longer moment then, and so does a page that was opened just now."""
     time.sleep(max(.03, settle.page + 1.1 - clock())); last, little, new, since, was = None, None, not was, clock(), was or {}
-    place, things = lambda s: (s.get('app'), s.get('title'), s.get('url')), lambda s: [(i['role'], i['label'], i['rect'], i.get('on')) for i in s.get('items') or []]
+    place, things = lambda s: (s.get('app'), s.get('title'), s.get('url')), lambda s: [(i.get('role'), i.get('label'), i.get('rect'), i.get('on')) for i in s.get('items') or []]
     def look(scale):
         try: return dots(d.hands.ask(op='see', window=True, scale=scale)['file'])
         except (d.Stop, KeyError, OSError, ValueError): return None
@@ -1965,7 +1965,7 @@ class Jarvis:
                 with self.hand.pen:     # from here on the sentence is not changed any more
                     if job.get('off'): raise d.Stop('stopped')
                     job['acted'] = True
-                if getattr(v, 'brings', False) and MEANT.match(line): settle(2.6, outline(v.s))
+                if getattr(v, 'brings', False) and MEANT.match(line): settle(v.s, opens=True)
                 v.brings = bool(BRINGS.match(line))
                 if verb == 'say': told.append(line[4:].strip()); self.card(told, v, True); continue
                 try: job['step'], job['verb'] = clock(), verb; done = self.carry(verb, line[len(verb):].strip(), v, job); acts += [] if done == 'drew on the screen' and acts[-1:] == [done] else [done]; job['step'] = 0; v.used = True; last = verb, line; job['last'] = done; again = again or 'stops' in job
@@ -2088,7 +2088,7 @@ class Jarvis:
             m = re.match(r'(\d+)[ ,x]+(\d+)\s*(.*)', rest); x, y = v.back(int(m[1]), int(m[2])); name = d.cut(m[3].strip('"') or 'that spot', 50); pill('do', f'{"Opening" if verb == "double" else "Right-clicking"} “{name}”')
             d.act(f'{verb}tap {x:.0f} {y:.0f} {d.quote(name)}', [x - 12, y - 12, 24, 24]); return f'{verb} "{name}"'
         if verb in ('click', 'double', 'right'):
-            t = self.coming(rest, v) or v.thing(rest); name = d.cut(bare(t['label']), 50) or t['role']; v.brings = verb == 'double' or t['role'] not in ('field', 'textarea', 'checkbox', 'radio', 'slider') and v.s.get('name') != 'Finder'; self.fetches(name, said, lambda: d.use(verb, d.find(t['label']), **more))
+            t = self.coming(rest, v) or v.thing(rest); kind = t.get('role') or 'thing'; name = d.cut(bare(t['label']), 50) or kind; v.brings = verb == 'double' or kind not in ('field', 'textarea', 'checkbox', 'radio', 'slider') and v.s.get('name') != 'Finder'; self.fetches(name, said, lambda: d.use(verb, d.find(t['label']), **more))
             pill('do', f'{"Opening" if verb == "double" else "Clicking"} “{name}”')
             try: d.use(verb, t, **more)
             except d.Trouble as e:
