@@ -1416,7 +1416,13 @@ class Painter(threading.Thread):
 
 front, shown = d.Wire('stage.sock', 'Voyage Stage'), None
 def sign(s): return {'a': 'jarvis', 'state': s[0], 'text': s[1], 'small': s[2], 'dot': s[3]}
-SIGNS, MARKS = Painter(front, lambda: ([sign(shown)] if shown else []) + ([front.what] if front.what and (front.what.get('keep') or clock() - front.card < 15) else [])), Painter(d.stage)
+def standing():
+    """The card that comes back when the page was loaded anew: as long as the page itself would have left it there (showCard)."""
+    q = front.what; t = (q or {}).get('text') or ''
+    if q and (q.get('keep') or clock() - front.card < (90 if q.get('rows') or len(re.findall(r'(?m)^\s*(?:[-*•+]|\d+[.)])\s', t)) > 1 else max(14, 5 + .09 * len(t)))): return [q]
+    if front.what is q: front.card, front.what = 0, None
+    return []
+SIGNS, MARKS = Painter(front, lambda: ([sign(shown)] if shown else []) + standing()), Painter(d.stage)
 def page(*cmds): MARKS.draw(*cmds, wait=page.most)
 page.most = .2     # slow: until the hand has arrived where everybody can see it (dress)
 d.page = page     # the cursor that glides, rings and notes: a step waits a moment for them, and never fails because of them
