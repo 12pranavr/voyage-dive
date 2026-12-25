@@ -37,7 +37,7 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 
 **Three small apps**
 - `Jarvis.app`: the ears. It only listens while `jarvis.py` runs.
-- `Voyage Advance.app`: eyes and hands. It holds the two Mac switches (Accessibility, Screen Recording). `Voyage Hands.app` is its older version and is not needed any more.
+- `Voyage Advance.app`: eyes and hands. It holds the two Mac switches (Accessibility, Screen Recording). Its menu also has your yes for the whole Mac ("Jarvis may see and use this Mac"). When you take it back, Jarvis sees and does nothing, and asks for it once when you wake it. `Voyage Hands.app` is its older version and is never used any more.
 - `Voyage Stage.app`: draws the arrow, cards, numbers and the capsule. It has no permission at all.
 
 **Languages**
