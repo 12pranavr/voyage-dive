@@ -1,0 +1,468 @@
+{"kind": "token", "at": 1798178168.668674, "to": 1798178168.668674, "what": ""}
+{"kind": "line", "at": 1798178168.670233, "to": 1798178168.670233, "what": "skip"}
+{"kind": "answer", "at": 1798178168.676648, "to": 1798178168.676648, "what": "success in 2 new, 3484 kept, out 4", "out": 4}
+{"kind": "said", "at": 1798178168.685822, "to": 1798178168.685822, "what": "Jarvis, do what this page says, one task after the other, until it says finished"}
+{"kind": "look", "at": 1798178171.634151, "to": 1798178172.095409, "what": ""}
+{"kind": "hush", "at": 1798178172.0955431, "to": 1798178172.095548, "what": ""}
+{"kind": "ask", "at": 1798178172.095542, "to": 1798178172.095884, "what": "They said: \"do what this page says, one task after the other, until it says finished\""}
+{"kind": "token", "at": 1798178173.0374012, "to": 1798178173.0374012, "what": ""}
+{"kind": "line", "at": 1798178173.037407, "to": 1798178173.037407, "what": "click 25"}
+{"kind": "line", "at": 1798178173.0381708, "to": 1798178173.0381708, "what": "look"}
+{"kind": "answer", "at": 1798178173.0471969, "to": 1798178173.0471969, "what": "success in 3256 new, 3488 kept, out 7", "out": 7}
+{"kind": "step", "at": 1798178173.045336, "to": 1798178173.050571, "what": "click 25"}
+{"kind": "still", "at": 1798178173.050588, "to": 1798178173.5729659, "what": ""}
+{"kind": "look", "at": 1798178173.572969, "to": 1798178173.6748312, "what": ""}
+{"kind": "hush", "at": 1798178173.675, "to": 1798178173.6750011, "what": ""}
+{"kind": "ask", "at": 1798178173.674999, "to": 1798178173.675332, "what": "After your last lines: click \"Start\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178174.8445902, "to": 1798178174.8445902, "what": ""}
+{"kind": "line", "at": 1798178174.844595, "to": 1798178174.844595, "what": "click 28"}
+{"kind": "line", "at": 1798178174.844922, "to": 1798178174.844922, "what": "look"}
+{"kind": "step", "at": 1798178174.8502789, "to": 1798178174.852135, "what": "click 28"}
+{"kind": "answer", "at": 1798178174.853162, "to": 1798178174.853162, "what": "success in 2108 new, 6740 kept, out 7", "out": 7}
+{"kind": "still", "at": 1798178174.8646898, "to": 1798178175.393334, "what": ""}
+{"kind": "look", "at": 1798178175.393336, "to": 1798178175.5036979, "what": ""}
+{"kind": "hush", "at": 1798178175.503825, "to": 1798178175.503826, "what": ""}
+{"kind": "ask", "at": 1798178175.5038238, "to": 1798178175.50409, "what": "After your last lines: click \"Start\"; click \"Mango\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178176.56815, "to": 1798178176.56815, "what": ""}
+{"kind": "line", "at": 1798178176.611857, "to": 1798178176.611857, "what": "type 26 Meera"}
+{"kind": "step", "at": 1798178176.6208599, "to": 1798178176.636547, "what": "type 26 Meera"}
+{"kind": "line", "at": 1798178176.6454148, "to": 1798178176.6454148, "what": "type 27 Chennai"}
+{"kind": "step", "at": 1798178176.6467998, "to": 1798178176.6546922, "what": "type 27 Chennai"}
+{"kind": "line", "at": 1798178176.696695, "to": 1798178176.696695, "what": "type 28 2"}
+{"kind": "step", "at": 1798178176.704195, "to": 1798178176.7126231, "what": "type 28 2"}
+{"kind": "line", "at": 1798178176.746832, "to": 1798178176.746832, "what": "click 32"}
+{"kind": "line", "at": 1798178176.746836, "to": 1798178176.746836, "what": "click 29"}
+{"kind": "line", "at": 1798178176.7473369, "to": 1798178176.7473369, "what": "look"}
+{"kind": "answer", "at": 1798178176.757215, "to": 1798178176.757215, "what": "success in 2069 new, 8844 kept, out 34", "out": 34}
+{"kind": "step", "at": 1798178176.7586591, "to": 1798178176.760546, "what": "click 32"}
+{"kind": "step", "at": 1798178176.760554, "to": 1798178176.76135, "what": "click 29"}
+{"kind": "still", "at": 1798178176.761364, "to": 1798178177.284019, "what": ""}
+{"kind": "look", "at": 1798178177.284022, "to": 1798178177.391205, "what": ""}
+{"kind": "hush", "at": 1798178177.391482, "to": 1798178177.391485, "what": ""}
+{"kind": "ask", "at": 1798178177.39148, "to": 1798178177.3918898, "what": "After your last lines: click \"Mango\"; wrote \"Meera\"; wrote \"Chennai\"; wrote \"2\"; click \"Evening\"; click \"With snacks\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178179.429528, "to": 1798178179.429528, "what": ""}
+{"kind": "line", "at": 1798178179.480055, "to": 1798178179.480055, "what": "click 26"}
+{"kind": "line", "at": 1798178179.4800582, "to": 1798178179.4800582, "what": "click 31"}
+{"kind": "step", "at": 1798178179.48351, "to": 1798178179.4900281, "what": "click 26"}
+{"kind": "step", "at": 1798178179.490037, "to": 1798178179.491883, "what": "click 31"}
+{"kind": "line", "at": 1798178179.5269692, "to": 1798178179.5269692, "what": "key cmd a"}
+{"kind": "step", "at": 1798178179.528555, "to": 1798178179.530463, "what": "key cmd a"}
+{"kind": "line", "at": 1798178179.574913, "to": 1798178179.574913, "what": "type - Chennai"}
+{"kind": "line", "at": 1798178179.575231, "to": 1798178179.575231, "what": "look"}
+{"kind": "answer", "at": 1798178179.5886889, "to": 1798178179.5886889, "what": "success in 2201 new, 10909 kept, out 77", "out": 77}
+{"kind": "step", "at": 1798178179.586734, "to": 1798178179.592961, "what": "type - Chennai"}
+{"kind": "still", "at": 1798178179.592984, "to": 1798178180.1119192, "what": ""}
+{"kind": "look", "at": 1798178180.111922, "to": 1798178180.205879, "what": ""}
+{"kind": "hush", "at": 1798178180.205997, "to": 1798178180.2059982, "what": ""}
+{"kind": "ask", "at": 1798178180.205996, "to": 1798178180.20628, "what": "After your last lines: click \"Evening\"; click \"With snacks\"; click \"2\"; click \"City\"; key cmd a; wrote \"Chennai\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178181.146338, "to": 1798178181.146338, "what": ""}
+{"kind": "line", "at": 1798178181.1463418, "to": 1798178181.1463418, "what": "click 25"}
+{"kind": "line", "at": 1798178181.146623, "to": 1798178181.146623, "what": "look"}
+{"kind": "answer", "at": 1798178181.153609, "to": 1798178181.153609, "what": "success in 2178 new, 13106 kept, out 7", "out": 7}
+{"kind": "step", "at": 1798178181.1560042, "to": 1798178181.161165, "what": "click 25"}
+{"kind": "still", "at": 1798178181.161184, "to": 1798178181.687111, "what": ""}
+{"kind": "look", "at": 1798178181.687113, "to": 1798178181.870133, "what": ""}
+{"kind": "hush", "at": 1798178181.870262, "to": 1798178181.870263, "what": ""}
+{"kind": "ask", "at": 1798178181.870261, "to": 1798178181.870524, "what": "After your last lines: click \"With snacks\"; click \"2\"; click \"City\"; key cmd a; wrote \"Chennai\"; click \"Save\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178183.1628401, "to": 1798178183.1628401, "what": ""}
+{"kind": "line", "at": 1798178183.162844, "to": 1798178183.162844, "what": "click 31"}
+{"kind": "step", "at": 1798178183.173747, "to": 1798178183.175159, "what": "click 31"}
+{"kind": "line", "at": 1798178183.255868, "to": 1798178183.255868, "what": "drag 943 517 1045 517 headline size slider"}
+{"kind": "line", "at": 1798178183.34554, "to": 1798178183.34554, "what": "drag 363 400 750 400 sun"}
+{"kind": "line", "at": 1798178183.3857632, "to": 1798178183.3857632, "what": "look"}
+{"kind": "answer", "at": 1798178183.397581, "to": 1798178183.397581, "what": "success in 2088 new, 15280 kept, out 39", "out": 39}
+{"kind": "step", "at": 1798178183.25866, "to": 1798178184.026282, "what": "drag 943 517 1045 517 headline size slider"}
+{"kind": "step", "at": 1798178184.026294, "to": 1798178184.799298, "what": "drag 363 400 750 400 sun"}
+{"kind": "still", "at": 1798178184.799318, "to": 1798178185.3252878, "what": ""}
+{"kind": "look", "at": 1798178185.325291, "to": 1798178185.728735, "what": ""}
+{"kind": "hush", "at": 1798178185.729054, "to": 1798178185.729058, "what": ""}
+{"kind": "ask", "at": 1798178185.7290502, "to": 1798178185.7299159, "what": "After your last lines: key cmd a; wrote \"Chennai\"; click \"Save\"; click \"Dark blue\"; dragged \"headline size slider\"; dragged \"sun\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178187.441588, "to": 1798178187.441588, "what": ""}
+{"kind": "line", "at": 1798178188.0026848, "to": 1798178188.0026848, "what": "drag 1377 463 1377 700 Pack the suitcase"}
+{"kind": "line", "at": 1798178188.1261299, "to": 1798178188.1261299, "what": "drag 950 463 523 700 Buy tomatoes"}
+{"kind": "line", "at": 1798178188.220848, "to": 1798178188.220848, "what": "drag 523 463 523 800 Bake the bread"}
+{"kind": "line", "at": 1798178188.366554, "to": 1798178188.366554, "what": "drag 1377 380 1377 800 Book the flight"}
+{"kind": "line", "at": 1798178188.465896, "to": 1798178188.465896, "what": "drag 950 380 950 700 Write the invoice"}
+{"kind": "line", "at": 1798178188.560169, "to": 1798178188.560169, "what": "drag 523 380 950 800 Answer the client"}
+{"kind": "line", "at": 1798178188.560582, "to": 1798178188.560582, "what": "look"}
+{"kind": "answer", "at": 1798178188.5702069, "to": 1798178188.5702069, "what": "success in 3461 new, 17364 kept, out 218", "out": 218}
+{"kind": "step", "at": 1798178188.014603, "to": 1798178188.7917051, "what": "drag 1377 463 1377 700 Pack the suitcase"}
+{"kind": "step", "at": 1798178188.7917151, "to": 1798178189.5826502, "what": "drag 950 463 523 700 Buy tomatoes"}
+{"kind": "step", "at": 1798178189.582668, "to": 1798178190.347021, "what": "drag 523 463 523 800 Bake the bread"}
+{"kind": "step", "at": 1798178190.3470411, "to": 1798178191.110014, "what": "drag 1377 380 1377 800 Book the flight"}
+{"kind": "step", "at": 1798178191.110028, "to": 1798178191.876873, "what": "drag 950 380 950 700 Write the invoice"}
+{"kind": "step", "at": 1798178191.876904, "to": 1798178192.6976068, "what": "drag 523 380 950 800 Answer the client"}
+{"kind": "still", "at": 1798178192.697651, "to": 1798178193.218691, "what": ""}
+{"kind": "look", "at": 1798178193.218694, "to": 1798178193.32032, "what": ""}
+{"kind": "hush", "at": 1798178193.320478, "to": 1798178193.320479, "what": ""}
+{"kind": "ask", "at": 1798178193.3204741, "to": 1798178193.3207848, "what": "After your last lines: dragged \"Pack the suitcase\"; dragged \"Buy tomatoes\"; dragged \"Bake the bread\"; dragged \"Book the flight\"; dragged \"Write the invoice\"; dragged \"Answer the client\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178194.433994, "to": 1798178194.433994, "what": ""}
+{"kind": "line", "at": 1798178194.433999, "to": 1798178194.433999, "what": "click 29"}
+{"kind": "line", "at": 1798178194.434409, "to": 1798178194.434409, "what": "look"}
+{"kind": "answer", "at": 1798178194.439788, "to": 1798178194.439788, "what": "success in 2324 new, 20821 kept, out 7", "out": 7}
+{"kind": "step", "at": 1798178194.4433868, "to": 1798178194.444958, "what": "click 29"}
+{"kind": "still", "at": 1798178194.4449852, "to": 1798178194.9669561, "what": ""}
+{"kind": "look", "at": 1798178194.9669602, "to": 1798178195.384628, "what": ""}
+{"kind": "hush", "at": 1798178195.384774, "to": 1798178195.384775, "what": ""}
+{"kind": "ask", "at": 1798178195.384773, "to": 1798178195.385033, "what": "After your last lines: dragged \"Buy tomatoes\"; dragged \"Bake the bread\"; dragged \"Book the flight\"; dragged \"Write the invoice\"; dragged \"Answer the client\"; click \"Like\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178196.432582, "to": 1798178196.432582, "what": ""}
+{"kind": "line", "at": 1798178196.432586, "to": 1798178196.432586, "what": "scroll down 8"}
+{"kind": "line", "at": 1798178196.447529, "to": 1798178196.447529, "what": "look"}
+{"kind": "answer", "at": 1798178196.4592562, "to": 1798178196.4592562, "what": "success in 2191 new, 23141 kept, out 10", "out": 10}
+{"kind": "step", "at": 1798178196.437782, "to": 1798178197.065374, "what": "scroll down 8"}
+{"kind": "still", "at": 1798178197.065391, "to": 1798178197.5899022, "what": ""}
+{"kind": "look", "at": 1798178197.5899038, "to": 1798178197.7061949, "what": ""}
+{"kind": "hush", "at": 1798178197.7063181, "to": 1798178197.706319, "what": ""}
+{"kind": "ask", "at": 1798178197.706317, "to": 1798178197.706593, "what": "After your last lines: dragged \"Bake the bread\"; dragged \"Book the flight\"; dragged \"Write the invoice\"; dragged \"Answer the client\"; click \"Like\"; scroll down 8. This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178199.329684, "to": 1798178199.329684, "what": ""}
+{"kind": "line", "at": 1798178199.384543, "to": 1798178199.384543, "what": "scroll down 11"}
+{"kind": "line", "at": 1798178199.44332, "to": 1798178199.44332, "what": "look"}
+{"kind": "answer", "at": 1798178199.4450219, "to": 1798178199.4450219, "what": "success in 2190 new, 25328 kept, out 38", "out": 38}
+{"kind": "step", "at": 1798178199.396086, "to": 1798178200.014608, "what": "scroll down 11"}
+{"kind": "still", "at": 1798178200.014633, "to": 1798178200.538335, "what": ""}
+{"kind": "look", "at": 1798178200.538342, "to": 1798178200.6630661, "what": ""}
+{"kind": "hush", "at": 1798178200.663214, "to": 1798178200.6632152, "what": ""}
+{"kind": "ask", "at": 1798178200.663213, "to": 1798178200.6635442, "what": "After your last lines: dragged \"Book the flight\"; dragged \"Write the invoice\"; dragged \"Answer the client\"; click \"Like\"; scroll down 8; scroll down 11. This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178201.734218, "to": 1798178201.734218, "what": ""}
+{"kind": "line", "at": 1798178201.7342238, "to": 1798178201.7342238, "what": "scroll down 11"}
+{"kind": "line", "at": 1798178201.749102, "to": 1798178201.749102, "what": "look"}
+{"kind": "answer", "at": 1798178201.756423, "to": 1798178201.756423, "what": "success in 2213 new, 27514 kept, out 10", "out": 10}
+{"kind": "step", "at": 1798178201.738392, "to": 1798178202.247436, "what": "scroll down 11"}
+{"kind": "still", "at": 1798178202.2474601, "to": 1798178202.7696729, "what": ""}
+{"kind": "look", "at": 1798178202.769676, "to": 1798178202.855433, "what": ""}
+{"kind": "hush", "at": 1798178202.855551, "to": 1798178202.855552, "what": ""}
+{"kind": "ask", "at": 1798178202.85555, "to": 1798178202.855777, "what": "After your last lines: dragged \"Write the invoice\"; dragged \"Answer the client\"; click \"Like\"; scroll down 8; scroll down 11; scroll down 11. This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178204.576044, "to": 1798178204.576044, "what": ""}
+{"kind": "line", "at": 1798178204.6753979, "to": 1798178204.6753979, "what": "scroll up 3"}
+{"kind": "line", "at": 1798178204.772923, "to": 1798178204.772923, "what": "wait 1"}
+{"kind": "line", "at": 1798178204.817257, "to": 1798178204.817257, "what": "scroll down 11"}
+{"kind": "line", "at": 1798178204.817586, "to": 1798178204.817586, "what": "look"}
+{"kind": "answer", "at": 1798178204.825066, "to": 1798178204.825066, "what": "success in 2181 new, 29723 kept, out 78", "out": 78}
+{"kind": "step", "at": 1798178204.685625, "to": 1798178205.182011, "what": "scroll up 3"}
+{"kind": "step", "at": 1798178205.182024, "to": 1798178206.21649, "what": "wait 1"}
+{"kind": "step", "at": 1798178206.216507, "to": 1798178206.835774, "what": "scroll down 11"}
+{"kind": "still", "at": 1798178206.8357918, "to": 1798178207.3585632, "what": ""}
+{"kind": "look", "at": 1798178207.3585658, "to": 1798178207.473556, "what": ""}
+{"kind": "hush", "at": 1798178207.473699, "to": 1798178207.4737, "what": ""}
+{"kind": "ask", "at": 1798178207.4736981, "to": 1798178207.474029, "what": "After your last lines: scroll down 8; scroll down 11; scroll down 11; scroll up 3; waited 1 s; scroll down 11. This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178208.618946, "to": 1798178208.618946, "what": ""}
+{"kind": "line", "at": 1798178208.61895, "to": 1798178208.61895, "what": "scroll down 11"}
+{"kind": "line", "at": 1798178208.63918, "to": 1798178208.63918, "what": "look"}
+{"kind": "answer", "at": 1798178208.642904, "to": 1798178208.642904, "what": "success in 2261 new, 31900 kept, out 10", "out": 10}
+{"kind": "step", "at": 1798178208.620193, "to": 1798178209.24524, "what": "scroll down 11"}
+{"kind": "still", "at": 1798178209.245284, "to": 1798178209.769093, "what": ""}
+{"kind": "look", "at": 1798178209.7690969, "to": 1798178209.8966348, "what": ""}
+{"kind": "hush", "at": 1798178209.8969028, "to": 1798178209.896905, "what": ""}
+{"kind": "ask", "at": 1798178209.8969011, "to": 1798178209.897269, "what": "After your last lines: scroll down 11; scroll down 11; scroll up 3; waited 1 s; scroll down 11; scroll down 11. This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178210.986048, "to": 1798178210.986048, "what": ""}
+{"kind": "line", "at": 1798178210.986052, "to": 1798178210.986052, "what": "scroll down 11"}
+{"kind": "line", "at": 1798178211.000415, "to": 1798178211.000415, "what": "look"}
+{"kind": "answer", "at": 1798178211.009544, "to": 1798178211.009544, "what": "success in 2170 new, 34157 kept, out 10", "out": 10}
+{"kind": "step", "at": 1798178210.986335, "to": 1798178211.1021068, "what": "scroll down 11"}
+{"kind": "still", "at": 1798178211.102128, "to": 1798178211.63141, "what": ""}
+{"kind": "look", "at": 1798178211.631412, "to": 1798178211.7386, "what": ""}
+{"kind": "hush", "at": 1798178211.738722, "to": 1798178211.738722, "what": ""}
+{"kind": "ask", "at": 1798178211.7387211, "to": 1798178211.738997, "what": "After your last lines: scroll down 11; scroll up 3; waited 1 s; scroll down 11; scroll down 11; scroll down 11. This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178212.828362, "to": 1798178212.828362, "what": ""}
+{"kind": "line", "at": 1798178212.828366, "to": 1798178212.828366, "what": "scroll down 11"}
+{"kind": "line", "at": 1798178212.8448699, "to": 1798178212.8448699, "what": "look"}
+{"kind": "answer", "at": 1798178212.853486, "to": 1798178212.853486, "what": "success in 2169 new, 36323 kept, out 10", "out": 10}
+{"kind": "step", "at": 1798178212.8314571, "to": 1798178213.451987, "what": "scroll down 11"}
+{"kind": "still", "at": 1798178213.452011, "to": 1798178213.976139, "what": ""}
+{"kind": "look", "at": 1798178213.976141, "to": 1798178214.090286, "what": ""}
+{"kind": "hush", "at": 1798178214.09044, "to": 1798178214.090441, "what": ""}
+{"kind": "ask", "at": 1798178214.090438, "to": 1798178214.0907679, "what": "After your last lines: scroll up 3; waited 1 s; scroll down 11; scroll down 11; scroll down 11; scroll down 11. This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178214.993377, "to": 1798178214.993377, "what": ""}
+{"kind": "line", "at": 1798178214.993381, "to": 1798178214.993381, "what": "click 31"}
+{"kind": "line", "at": 1798178214.993681, "to": 1798178214.993681, "what": "look"}
+{"kind": "answer", "at": 1798178215.0017421, "to": 1798178215.0017421, "what": "success in 2169 new, 38488 kept, out 7", "out": 7}
+{"kind": "step", "at": 1798178215.003327, "to": 1798178215.005148, "what": "click 31"}
+{"kind": "still", "at": 1798178215.005165, "to": 1798178215.532128, "what": ""}
+{"kind": "look", "at": 1798178215.532131, "to": 1798178215.930269, "what": ""}
+{"kind": "hush", "at": 1798178215.930412, "to": 1798178215.930413, "what": ""}
+{"kind": "ask", "at": 1798178215.930412, "to": 1798178215.930763, "what": "After your last lines: waited 1 s; scroll down 11; scroll down 11; scroll down 11; scroll down 11; click \"Letter 47, from Rahul\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178217.3638022, "to": 1798178217.3638022, "what": ""}
+{"kind": "line", "at": 1798178217.625798, "to": 1798178217.625798, "what": "type 25 Rain is the sky's sweetest excuse to stay in, make some hot chai and call a good friend."}
+{"kind": "line", "at": 1798178217.6723971, "to": 1798178217.6723971, "what": "click 26"}
+{"kind": "line", "at": 1798178217.673388, "to": 1798178217.673388, "what": "look"}
+{"kind": "answer", "at": 1798178217.683906, "to": 1798178217.683906, "what": "success in 3376 new, 40653 kept, out 45", "out": 45}
+{"kind": "step", "at": 1798178217.6281102, "to": 1798178217.686136, "what": "type 25 Rain is the sky's sweetest excuse to stay in, make some hot chai and call a good friend."}
+{"kind": "step", "at": 1798178217.6861491, "to": 1798178217.6894689, "what": "click 26"}
+{"kind": "still", "at": 1798178217.6894898, "to": 1798178218.208123, "what": ""}
+{"kind": "look", "at": 1798178218.208126, "to": 1798178218.303394, "what": ""}
+{"kind": "hush", "at": 1798178218.303529, "to": 1798178218.30353, "what": ""}
+{"kind": "ask", "at": 1798178218.3035278, "to": 1798178218.303722, "what": "After your last lines: scroll down 11; scroll down 11; scroll down 11; click \"Letter 47, from Rahul\"; wrote \"Rain is the sky's sweetest excuse to stay in, make some hot…\"; click \"Done\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178219.4073448, "to": 1798178219.4073448, "what": ""}
+{"kind": "line", "at": 1798178219.407348, "to": 1798178219.407348, "what": "click 25"}
+{"kind": "line", "at": 1798178219.4078789, "to": 1798178219.4078789, "what": "look"}
+{"kind": "answer", "at": 1798178219.4158661, "to": 1798178219.4158661, "what": "success in 2120 new, 44025 kept, out 7", "out": 7}
+{"kind": "step", "at": 1798178219.419147, "to": 1798178219.4209862, "what": "click 25"}
+{"kind": "still", "at": 1798178219.421005, "to": 1798178219.940567, "what": ""}
+{"kind": "look", "at": 1798178219.9405692, "to": 1798178220.039906, "what": ""}
+{"kind": "hush", "at": 1798178220.040025, "to": 1798178220.0400262, "what": ""}
+{"kind": "ask", "at": 1798178220.040024, "to": 1798178220.0402071, "what": "After your last lines: scroll down 11; scroll down 11; click \"Letter 47, from Rahul\"; wrote \"Rain is the sky's sweetest excuse to stay in, make some hot…\"; click \"Done\"; click \"Kitchen 💡\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178221.352511, "to": 1798178221.352511, "what": ""}
+{"kind": "line", "at": 1798178221.352515, "to": 1798178221.352515, "what": "click 25"}
+{"kind": "step", "at": 1798178221.356174, "to": 1798178221.357214, "what": "click 25"}
+{"kind": "line", "at": 1798178221.377586, "to": 1798178221.377586, "what": "click 27"}
+{"kind": "line", "at": 1798178221.37822, "to": 1798178221.37822, "what": "look"}
+{"kind": "step", "at": 1798178221.382263, "to": 1798178221.3839412, "what": "click 27"}
+{"kind": "answer", "at": 1798178221.386264, "to": 1798178221.386264, "what": "success in 2105 new, 46141 kept, out 11", "out": 11}
+{"kind": "still", "at": 1798178221.396533, "to": 1798178221.9206522, "what": ""}
+{"kind": "look", "at": 1798178221.920654, "to": 1798178222.314573, "what": ""}
+{"kind": "hush", "at": 1798178222.31474, "to": 1798178222.314742, "what": ""}
+{"kind": "ask", "at": 1798178222.314739, "to": 1798178222.3290932, "what": "After your last lines: click \"Letter 47, from Rahul\"; wrote \"Rain is the sky's sweetest excuse to stay in, make some hot…\"; click \"Done\"; click \"Kitchen 💡\"; click \"Kitchen 💡\"; click \"Bedroom 💡\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178223.5560262, "to": 1798178223.5560262, "what": ""}
+{"kind": "line", "at": 1798178223.590323, "to": 1798178223.590323, "what": "tap 672 569 blue square"}
+{"kind": "line", "at": 1798178223.5911639, "to": 1798178223.5911639, "what": "look"}
+{"kind": "answer", "at": 1798178223.6047392, "to": 1798178223.6047392, "what": "success in 3432 new, 48242 kept, out 14", "out": 14}
+{"kind": "question", "at": 1798178225.7145238, "to": 1798178225.7145238, "what": "Click a button with no name? -> yes"}
+{"kind": "step", "at": 1798178223.599499, "to": 1798178225.7721019, "what": "tap 672 569 blue square"}
+{"kind": "still", "at": 1798178225.7721338, "to": 1798178226.2999191, "what": ""}
+{"kind": "look", "at": 1798178226.2999208, "to": 1798178226.716929, "what": ""}
+{"kind": "hush", "at": 1798178226.717126, "to": 1798178226.7171268, "what": ""}
+{"kind": "ask", "at": 1798178226.717124, "to": 1798178226.725785, "what": "After your last lines: wrote \"Rain is the sky's sweetest excuse to stay in, make some hot…\"; click \"Done\"; click \"Kitchen 💡\"; click \"Kitchen 💡\"; click \"Bedroom 💡\"; tap \"blue square\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178227.796395, "to": 1798178227.796395, "what": ""}
+{"kind": "line", "at": 1798178227.831712, "to": 1798178227.831712, "what": "tap 841 823 blue square"}
+{"kind": "line", "at": 1798178227.8323221, "to": 1798178227.8323221, "what": "look"}
+{"kind": "answer", "at": 1798178227.843031, "to": 1798178227.843031, "what": "success in 3428 new, 51670 kept, out 14", "out": 14}
+{"kind": "step", "at": 1798178227.840445, "to": 1798178227.9913542, "what": "tap 841 823 blue square"}
+{"kind": "still", "at": 1798178227.991376, "to": 1798178228.51104, "what": ""}
+{"kind": "look", "at": 1798178228.511043, "to": 1798178228.941128, "what": ""}
+{"kind": "hush", "at": 1798178228.94127, "to": 1798178228.941272, "what": ""}
+{"kind": "ask", "at": 1798178228.941269, "to": 1798178228.946941, "what": "After your last lines: click \"Done\"; click \"Kitchen 💡\"; click \"Kitchen 💡\"; click \"Bedroom 💡\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178229.996181, "to": 1798178229.996181, "what": ""}
+{"kind": "line", "at": 1798178230.03371, "to": 1798178230.03371, "what": "tap 968 611 blue square"}
+{"kind": "line", "at": 1798178230.034396, "to": 1798178230.034396, "what": "look"}
+{"kind": "answer", "at": 1798178230.047919, "to": 1798178230.047919, "what": "success in 3417 new, 55094 kept, out 14", "out": 14}
+{"kind": "step", "at": 1798178230.044468, "to": 1798178230.1913579, "what": "tap 968 611 blue square"}
+{"kind": "still", "at": 1798178230.1913788, "to": 1798178230.7172632, "what": ""}
+{"kind": "look", "at": 1798178230.717265, "to": 1798178231.130087, "what": ""}
+{"kind": "hush", "at": 1798178231.130225, "to": 1798178231.130226, "what": ""}
+{"kind": "ask", "at": 1798178231.1302242, "to": 1798178231.135044, "what": "After your last lines: click \"Kitchen 💡\"; click \"Kitchen 💡\"; click \"Bedroom 💡\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178232.1324449, "to": 1798178232.1324449, "what": ""}
+{"kind": "line", "at": 1798178232.169214, "to": 1798178232.169214, "what": "tap 545 484 blue square"}
+{"kind": "line", "at": 1798178232.1698408, "to": 1798178232.1698408, "what": "look"}
+{"kind": "answer", "at": 1798178232.180883, "to": 1798178232.180883, "what": "success in 3419 new, 58507 kept, out 14", "out": 14}
+{"kind": "step", "at": 1798178232.176942, "to": 1798178232.324071, "what": "tap 545 484 blue square"}
+{"kind": "still", "at": 1798178232.3241012, "to": 1798178232.85043, "what": ""}
+{"kind": "look", "at": 1798178232.8504372, "to": 1798178233.2601018, "what": ""}
+{"kind": "hush", "at": 1798178233.2603142, "to": 1798178233.260318, "what": ""}
+{"kind": "ask", "at": 1798178233.26031, "to": 1798178233.2662442, "what": "After your last lines: click \"Kitchen 💡\"; click \"Bedroom 💡\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178234.1157818, "to": 1798178234.1157818, "what": ""}
+{"kind": "line", "at": 1798178234.155445, "to": 1798178234.155445, "what": "tap 1095 526 blue square"}
+{"kind": "line", "at": 1798178234.1560361, "to": 1798178234.1560361, "what": "look"}
+{"kind": "answer", "at": 1798178234.16522, "to": 1798178234.16522, "what": "success in 3415 new, 61922 kept, out 15", "out": 15}
+{"kind": "step", "at": 1798178234.155912, "to": 1798178234.308616, "what": "tap 1095 526 blue square"}
+{"kind": "still", "at": 1798178234.3086379, "to": 1798178234.8268712, "what": ""}
+{"kind": "look", "at": 1798178234.826874, "to": 1798178235.244514, "what": ""}
+{"kind": "hush", "at": 1798178235.244666, "to": 1798178235.2446668, "what": ""}
+{"kind": "ask", "at": 1798178235.2446651, "to": 1798178235.250574, "what": "After your last lines: click \"Bedroom 💡\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178236.350253, "to": 1798178236.350253, "what": ""}
+{"kind": "line", "at": 1798178236.389693, "to": 1798178236.389693, "what": "tap 968 992 blue square"}
+{"kind": "line", "at": 1798178236.390369, "to": 1798178236.390369, "what": "look"}
+{"kind": "answer", "at": 1798178236.399528, "to": 1798178236.399528, "what": "success in 3412 new, 65333 kept, out 14", "out": 14}
+{"kind": "step", "at": 1798178236.400092, "to": 1798178236.541961, "what": "tap 968 992 blue square"}
+{"kind": "still", "at": 1798178236.5419898, "to": 1798178237.066853, "what": ""}
+{"kind": "look", "at": 1798178237.066856, "to": 1798178237.477313, "what": ""}
+{"kind": "hush", "at": 1798178237.47747, "to": 1798178237.4774709, "what": ""}
+{"kind": "ask", "at": 1798178237.477468, "to": 1798178237.483779, "what": "After your last lines: tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178238.7655838, "to": 1798178238.7655838, "what": ""}
+{"kind": "line", "at": 1798178238.808307, "to": 1798178238.808307, "what": "tap 1053 992 blue square"}
+{"kind": "line", "at": 1798178238.808932, "to": 1798178238.808932, "what": "look"}
+{"kind": "answer", "at": 1798178238.8214881, "to": 1798178238.8214881, "what": "success in 3407 new, 68741 kept, out 15", "out": 15}
+{"kind": "step", "at": 1798178238.81441, "to": 1798178238.959317, "what": "tap 1053 992 blue square"}
+{"kind": "still", "at": 1798178238.959378, "to": 1798178239.483335, "what": ""}
+{"kind": "look", "at": 1798178239.4833379, "to": 1798178239.892844, "what": ""}
+{"kind": "hush", "at": 1798178239.892998, "to": 1798178239.892999, "what": ""}
+{"kind": "ask", "at": 1798178239.892997, "to": 1798178239.8987021, "what": "After your last lines: tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178240.90566, "to": 1798178240.90566, "what": ""}
+{"kind": "line", "at": 1798178240.943187, "to": 1798178240.943187, "what": "tap 502 781 blue square"}
+{"kind": "line", "at": 1798178240.9439301, "to": 1798178240.9439301, "what": "look"}
+{"kind": "answer", "at": 1798178240.953474, "to": 1798178240.953474, "what": "success in 3408 new, 72144 kept, out 14", "out": 14}
+{"kind": "step", "at": 1798178240.9494321, "to": 1798178241.093728, "what": "tap 502 781 blue square"}
+{"kind": "still", "at": 1798178241.093754, "to": 1798178241.613021, "what": ""}
+{"kind": "look", "at": 1798178241.613034, "to": 1798178242.0308611, "what": ""}
+{"kind": "hush", "at": 1798178242.030996, "to": 1798178242.030998, "what": ""}
+{"kind": "ask", "at": 1798178242.030995, "to": 1798178242.036545, "what": "After your last lines: tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178243.056145, "to": 1798178243.056145, "what": ""}
+{"kind": "line", "at": 1798178243.129855, "to": 1798178243.129855, "what": "tap 1095 908 blue square"}
+{"kind": "line", "at": 1798178243.130913, "to": 1798178243.130913, "what": "look"}
+{"kind": "answer", "at": 1798178243.134947, "to": 1798178243.134947, "what": "success in 3407 new, 75548 kept, out 15", "out": 15}
+{"kind": "step", "at": 1798178243.1367638, "to": 1798178243.274605, "what": "tap 1095 908 blue square"}
+{"kind": "still", "at": 1798178243.274698, "to": 1798178243.799579, "what": ""}
+{"kind": "look", "at": 1798178243.7995808, "to": 1798178244.229565, "what": ""}
+{"kind": "hush", "at": 1798178244.229772, "to": 1798178244.229773, "what": ""}
+{"kind": "ask", "at": 1798178244.22977, "to": 1798178244.2368598, "what": "After your last lines: tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178245.243777, "to": 1798178245.243777, "what": ""}
+{"kind": "line", "at": 1798178245.2971, "to": 1798178245.2971, "what": "tap 926 950 blue square"}
+{"kind": "line", "at": 1798178245.297555, "to": 1798178245.297555, "what": "look"}
+{"kind": "answer", "at": 1798178245.301922, "to": 1798178245.301922, "what": "success in 3408 new, 78951 kept, out 14", "out": 14}
+{"kind": "step", "at": 1798178245.302855, "to": 1798178245.441118, "what": "tap 926 950 blue square"}
+{"kind": "still", "at": 1798178245.44114, "to": 1798178245.966825, "what": ""}
+{"kind": "look", "at": 1798178245.966827, "to": 1798178246.376031, "what": ""}
+{"kind": "hush", "at": 1798178246.3761501, "to": 1798178246.376151, "what": ""}
+{"kind": "ask", "at": 1798178246.376148, "to": 1798178246.3828301, "what": "After your last lines: tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"do what this page says, one task after the other, until it says finished\", or end."}
+{"kind": "token", "at": 1798178247.5541902, "to": 1798178247.5541902, "what": ""}
+{"kind": "line", "at": 1798178247.591517, "to": 1798178247.591517, "what": "tap 587 484 blue square"}
+{"kind": "line", "at": 1798178247.592038, "to": 1798178247.592038, "what": "look"}
+{"kind": "answer", "at": 1798178247.602693, "to": 1798178247.602693, "what": "success in 3407 new, 82355 kept, out 14", "out": 14}
+{"kind": "step", "at": 1798178247.596045, "to": 1798178247.7431118, "what": "tap 587 484 blue square"}
+{"kind": "still", "at": 1798178247.7431328, "to": 1798178248.2678242, "what": ""}
+{"kind": "look", "at": 1798178248.267827, "to": 1798178248.692585, "what": ""}
+{"kind": "said", "at": 1798178251.2109241, "to": 1798178251.2109241, "what": "Jarvis, go on"}
+{"kind": "look", "at": 1798178253.227245, "to": 1798178253.6438138, "what": ""}
+{"kind": "hush", "at": 1798178253.643921, "to": 1798178253.6439219, "what": ""}
+{"kind": "ask", "at": 1798178253.64392, "to": 1798178253.8110862, "what": "They said: \"go on\""}
+{"kind": "token", "at": 1798178254.896841, "to": 1798178254.896841, "what": ""}
+{"kind": "line", "at": 1798178254.8976388, "to": 1798178254.8976388, "what": "skip"}
+{"kind": "answer", "at": 1798178254.901896, "to": 1798178254.901896, "what": "success in 2 new, 3484 kept, out 4", "out": 4}
+{"kind": "token", "at": 1798178256.0214348, "to": 1798178256.0214348, "what": ""}
+{"kind": "line", "at": 1798178256.057974, "to": 1798178256.057974, "what": "tap 672 781 blue square"}
+{"kind": "line", "at": 1798178256.05861, "to": 1798178256.05861, "what": "look"}
+{"kind": "answer", "at": 1798178256.070037, "to": 1798178256.070037, "what": "success in 3464 new, 3488 kept, out 14", "out": 14}
+{"kind": "step", "at": 1798178256.0683498, "to": 1798178256.2084951, "what": "tap 672 781 blue square"}
+{"kind": "still", "at": 1798178256.208508, "to": 1798178256.731505, "what": ""}
+{"kind": "look", "at": 1798178256.731507, "to": 1798178257.138668, "what": ""}
+{"kind": "hush", "at": 1798178257.1387851, "to": 1798178257.138786, "what": ""}
+{"kind": "ask", "at": 1798178257.138784, "to": 1798178257.143699, "what": "After your last lines: tap \"blue square\". This is the screen now. Go on with \"go on\", or end."}
+{"kind": "token", "at": 1798178258.151469, "to": 1798178258.151469, "what": ""}
+{"kind": "line", "at": 1798178258.19055, "to": 1798178258.19055, "what": "tap 545 442 blue square"}
+{"kind": "line", "at": 1798178258.191, "to": 1798178258.191, "what": "look"}
+{"kind": "answer", "at": 1798178258.202921, "to": 1798178258.202921, "what": "success in 3352 new, 6948 kept, out 14", "out": 14}
+{"kind": "step", "at": 1798178258.19682, "to": 1798178258.339983, "what": "tap 545 442 blue square"}
+{"kind": "still", "at": 1798178258.34001, "to": 1798178258.86194, "what": ""}
+{"kind": "look", "at": 1798178258.861942, "to": 1798178259.273659, "what": ""}
+{"kind": "hush", "at": 1798178259.273778, "to": 1798178259.273779, "what": ""}
+{"kind": "ask", "at": 1798178259.273777, "to": 1798178259.2782688, "what": "After your last lines: tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"go on\", or end."}
+{"kind": "token", "at": 1798178260.361205, "to": 1798178260.361205, "what": ""}
+{"kind": "line", "at": 1798178260.401342, "to": 1798178260.401342, "what": "tap 1096 654 blue square"}
+{"kind": "line", "at": 1798178260.402559, "to": 1798178260.402559, "what": "look"}
+{"kind": "answer", "at": 1798178260.413106, "to": 1798178260.413106, "what": "success in 3360 new, 10296 kept, out 15", "out": 15}
+{"kind": "step", "at": 1798178260.406755, "to": 1798178260.55862, "what": "tap 1096 654 blue square"}
+{"kind": "still", "at": 1798178260.5586529, "to": 1798178261.0831518, "what": ""}
+{"kind": "look", "at": 1798178261.0831602, "to": 1798178261.518482, "what": ""}
+{"kind": "hush", "at": 1798178261.5185852, "to": 1798178261.5185862, "what": ""}
+{"kind": "ask", "at": 1798178261.518584, "to": 1798178261.522905, "what": "After your last lines: tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"go on\", or end."}
+{"kind": "token", "at": 1798178262.5128262, "to": 1798178262.5128262, "what": ""}
+{"kind": "line", "at": 1798178262.555103, "to": 1798178262.555103, "what": "tap 1053 696 blue square"}
+{"kind": "line", "at": 1798178262.555744, "to": 1798178262.555744, "what": "look"}
+{"kind": "answer", "at": 1798178262.562887, "to": 1798178262.562887, "what": "success in 3369 new, 13652 kept, out 15", "out": 15}
+{"kind": "step", "at": 1798178262.564379, "to": 1798178262.705473, "what": "tap 1053 696 blue square"}
+{"kind": "still", "at": 1798178262.705496, "to": 1798178263.233553, "what": ""}
+{"kind": "look", "at": 1798178263.2335548, "to": 1798178263.6432261, "what": ""}
+{"kind": "hush", "at": 1798178263.643477, "to": 1798178263.643481, "what": ""}
+{"kind": "ask", "at": 1798178263.6434739, "to": 1798178263.6494248, "what": "After your last lines: tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"go on\", or end."}
+{"kind": "token", "at": 1798178264.696413, "to": 1798178264.696413, "what": ""}
+{"kind": "line", "at": 1798178264.734841, "to": 1798178264.734841, "what": "tap 672 866 blue square"}
+{"kind": "line", "at": 1798178264.736342, "to": 1798178264.736342, "what": "look"}
+{"kind": "answer", "at": 1798178264.746864, "to": 1798178264.746864, "what": "success in 3377 new, 17017 kept, out 14", "out": 14}
+{"kind": "step", "at": 1798178264.740161, "to": 1798178264.895908, "what": "tap 672 866 blue square"}
+{"kind": "still", "at": 1798178264.895971, "to": 1798178265.417366, "what": ""}
+{"kind": "look", "at": 1798178265.4173682, "to": 1798178265.823885, "what": ""}
+{"kind": "hush", "at": 1798178265.824002, "to": 1798178265.824003, "what": ""}
+{"kind": "ask", "at": 1798178265.824001, "to": 1798178265.828575, "what": "After your last lines: tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"go on\", or end."}
+{"kind": "token", "at": 1798178266.78077, "to": 1798178266.78077, "what": ""}
+{"kind": "line", "at": 1798178266.830679, "to": 1798178266.830679, "what": "tap 545 993 blue square"}
+{"kind": "line", "at": 1798178266.831389, "to": 1798178266.831389, "what": "look"}
+{"kind": "answer", "at": 1798178266.8429492, "to": 1798178266.8429492, "what": "success in 3384 new, 20390 kept, out 14", "out": 14}
+{"kind": "step", "at": 1798178266.840827, "to": 1798178266.988729, "what": "tap 545 993 blue square"}
+{"kind": "still", "at": 1798178266.9887612, "to": 1798178267.509761, "what": ""}
+{"kind": "look", "at": 1798178267.5097651, "to": 1798178267.923912, "what": ""}
+{"kind": "hush", "at": 1798178267.924083, "to": 1798178267.924084, "what": ""}
+{"kind": "ask", "at": 1798178267.9240818, "to": 1798178267.930702, "what": "After your last lines: tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"go on\", or end."}
+{"kind": "token", "at": 1798178268.947974, "to": 1798178268.947974, "what": ""}
+{"kind": "line", "at": 1798178268.985168, "to": 1798178268.985168, "what": "tap 926 654 blue square"}
+{"kind": "line", "at": 1798178268.9861279, "to": 1798178268.9861279, "what": "look"}
+{"kind": "answer", "at": 1798178268.997448, "to": 1798178268.997448, "what": "success in 3392 new, 23770 kept, out 14", "out": 14}
+{"kind": "step", "at": 1798178268.987298, "to": 1798178269.1442938, "what": "tap 926 654 blue square"}
+{"kind": "still", "at": 1798178269.144347, "to": 1798178269.663417, "what": ""}
+{"kind": "look", "at": 1798178269.6634219, "to": 1798178270.086318, "what": ""}
+{"kind": "hush", "at": 1798178270.086603, "to": 1798178270.086604, "what": ""}
+{"kind": "ask", "at": 1798178270.086601, "to": 1798178270.09668, "what": "After your last lines: tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"go on\", or end."}
+{"kind": "token", "at": 1798178271.032906, "to": 1798178271.032906, "what": ""}
+{"kind": "line", "at": 1798178271.074214, "to": 1798178271.074214, "what": "tap 1096 442 blue square"}
+{"kind": "line", "at": 1798178271.074683, "to": 1798178271.074683, "what": "look"}
+{"kind": "answer", "at": 1798178271.085973, "to": 1798178271.085973, "what": "success in 3392 new, 27158 kept, out 15", "out": 15}
+{"kind": "step", "at": 1798178271.083955, "to": 1798178271.220191, "what": "tap 1096 442 blue square"}
+{"kind": "still", "at": 1798178271.2202182, "to": 1798178271.739729, "what": ""}
+{"kind": "look", "at": 1798178271.739742, "to": 1798178272.168709, "what": ""}
+{"kind": "hush", "at": 1798178272.168898, "to": 1798178272.1689, "what": ""}
+{"kind": "ask", "at": 1798178272.168897, "to": 1798178272.176466, "what": "After your last lines: tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"go on\", or end."}
+{"kind": "token", "at": 1798178273.324855, "to": 1798178273.324855, "what": ""}
+{"kind": "line", "at": 1798178273.36444, "to": 1798178273.36444, "what": "tap 545 654 blue square"}
+{"kind": "line", "at": 1798178273.364971, "to": 1798178273.364971, "what": "look"}
+{"kind": "answer", "at": 1798178273.375642, "to": 1798178273.375642, "what": "success in 3393 new, 30546 kept, out 14", "out": 14}
+{"kind": "step", "at": 1798178273.370858, "to": 1798178273.5183702, "what": "tap 545 654 blue square"}
+{"kind": "still", "at": 1798178273.518389, "to": 1798178274.04073, "what": ""}
+{"kind": "look", "at": 1798178274.040732, "to": 1798178274.45727, "what": ""}
+{"kind": "hush", "at": 1798178274.457379, "to": 1798178274.45738, "what": ""}
+{"kind": "ask", "at": 1798178274.457379, "to": 1798178274.461788, "what": "After your last lines: tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"go on\", or end."}
+{"kind": "token", "at": 1798178275.557873, "to": 1798178275.557873, "what": ""}
+{"kind": "line", "at": 1798178275.594979, "to": 1798178275.594979, "what": "tap 884 442 blue square"}
+{"kind": "line", "at": 1798178275.595409, "to": 1798178275.595409, "what": "look"}
+{"kind": "answer", "at": 1798178275.606865, "to": 1798178275.606865, "what": "success in 3392 new, 33935 kept, out 14", "out": 14}
+{"kind": "step", "at": 1798178275.595459, "to": 1798178275.7408261, "what": "tap 884 442 blue square"}
+{"kind": "still", "at": 1798178275.7408462, "to": 1798178276.266811, "what": ""}
+{"kind": "look", "at": 1798178276.266816, "to": 1798178276.704706, "what": ""}
+{"kind": "hush", "at": 1798178276.7048588, "to": 1798178276.704861, "what": ""}
+{"kind": "ask", "at": 1798178276.704858, "to": 1798178276.710386, "what": "After your last lines: tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"go on\", or end."}
+{"kind": "token", "at": 1798178277.7022998, "to": 1798178277.7022998, "what": ""}
+{"kind": "line", "at": 1798178277.732022, "to": 1798178277.732022, "what": "tap 841 781 blue square"}
+{"kind": "line", "at": 1798178277.732546, "to": 1798178277.732546, "what": "look"}
+{"kind": "answer", "at": 1798178277.743552, "to": 1798178277.743552, "what": "success in 3392 new, 37323 kept, out 14", "out": 14}
+{"kind": "step", "at": 1798178277.7427788, "to": 1798178277.8878012, "what": "tap 841 781 blue square"}
+{"kind": "still", "at": 1798178277.8878238, "to": 1798178278.40973, "what": ""}
+{"kind": "look", "at": 1798178278.4097369, "to": 1798178278.836525, "what": ""}
+{"kind": "hush", "at": 1798178278.8368158, "to": 1798178278.836818, "what": ""}
+{"kind": "ask", "at": 1798178278.836813, "to": 1798178278.847144, "what": "After your last lines: tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"go on\", or end."}
+{"kind": "token", "at": 1798178279.857794, "to": 1798178279.857794, "what": ""}
+{"kind": "line", "at": 1798178279.891847, "to": 1798178279.891847, "what": "tap 672 696 blue square"}
+{"kind": "line", "at": 1798178279.893196, "to": 1798178279.893196, "what": "look"}
+{"kind": "answer", "at": 1798178279.904296, "to": 1798178279.904296, "what": "success in 3392 new, 40711 kept, out 14", "out": 14}
+{"kind": "step", "at": 1798178279.8959591, "to": 1798178280.045982, "what": "tap 672 696 blue square"}
+{"kind": "still", "at": 1798178280.0460181, "to": 1798178280.5707068, "what": ""}
+{"kind": "look", "at": 1798178280.570716, "to": 1798178281.0029929, "what": ""}
+{"kind": "hush", "at": 1798178281.003219, "to": 1798178281.003221, "what": ""}
+{"kind": "ask", "at": 1798178281.003217, "to": 1798178281.011274, "what": "After your last lines: tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"go on\", or end."}
+{"kind": "token", "at": 1798178282.0391018, "to": 1798178282.0391018, "what": ""}
+{"kind": "line", "at": 1798178282.0805151, "to": 1798178282.0805151, "what": "tap 1096 696 blue square"}
+{"kind": "line", "at": 1798178282.080967, "to": 1798178282.080967, "what": "look"}
+{"kind": "answer", "at": 1798178282.092018, "to": 1798178282.092018, "what": "success in 3392 new, 44099 kept, out 15", "out": 15}
+{"kind": "step", "at": 1798178282.0923882, "to": 1798178282.237615, "what": "tap 1096 696 blue square"}
+{"kind": "still", "at": 1798178282.23764, "to": 1798178282.7660291, "what": ""}
+{"kind": "look", "at": 1798178282.766031, "to": 1798178283.1893919, "what": ""}
+{"kind": "hush", "at": 1798178283.189627, "to": 1798178283.1896288, "what": ""}
+{"kind": "ask", "at": 1798178283.189625, "to": 1798178283.19778, "what": "After your last lines: tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"go on\", or end."}
+{"kind": "token", "at": 1798178284.206439, "to": 1798178284.206439, "what": ""}
+{"kind": "line", "at": 1798178284.2407439, "to": 1798178284.2407439, "what": "tap 502 696 blue square"}
+{"kind": "line", "at": 1798178284.242434, "to": 1798178284.242434, "what": "look"}
+{"kind": "answer", "at": 1798178284.253079, "to": 1798178284.253079, "what": "success in 3393 new, 47487 kept, out 14", "out": 14}
+{"kind": "step", "at": 1798178284.2434502, "to": 1798178284.394052, "what": "tap 502 696 blue square"}
+{"kind": "still", "at": 1798178284.394081, "to": 1798178284.919599, "what": ""}
+{"kind": "look", "at": 1798178284.919601, "to": 1798178285.34112, "what": ""}
+{"kind": "hush", "at": 1798178285.341229, "to": 1798178285.3412302, "what": ""}
+{"kind": "ask", "at": 1798178285.341228, "to": 1798178285.345492, "what": "After your last lines: tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"go on\", or end."}
+{"kind": "token", "at": 1798178286.3589041, "to": 1798178286.3589041, "what": ""}
+{"kind": "line", "at": 1798178286.39873, "to": 1798178286.39873, "what": "tap 502 866 blue square"}
+{"kind": "line", "at": 1798178286.399356, "to": 1798178286.399356, "what": "look"}
+{"kind": "answer", "at": 1798178286.4138508, "to": 1798178286.4138508, "what": "success in 3392 new, 50876 kept, out 14", "out": 14}
+{"kind": "step", "at": 1798178286.4089541, "to": 1798178286.5554078, "what": "tap 502 866 blue square"}
+{"kind": "still", "at": 1798178286.555431, "to": 1798178287.076303, "what": ""}
+{"kind": "look", "at": 1798178287.076305, "to": 1798178287.492243, "what": ""}
+{"kind": "hush", "at": 1798178287.492372, "to": 1798178287.492374, "what": ""}
+{"kind": "ask", "at": 1798178287.4923708, "to": 1798178287.4968169, "what": "After your last lines: tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\". This is the screen now. Go on with \"go on\", or end."}
+{"kind": "token", "at": 1798178288.451286, "to": 1798178288.451286, "what": ""}
+{"kind": "line", "at": 1798178288.451301, "to": 1798178288.451301, "what": "wait 2"}
+{"kind": "line", "at": 1798178288.451618, "to": 1798178288.451618, "what": "look"}
+{"kind": "answer", "at": 1798178288.46154, "to": 1798178288.46154, "what": "success in 3392 new, 54264 kept, out 8", "out": 8}
+{"kind": "step", "at": 1798178288.456639, "to": 1798178290.664385, "what": "wait 2"}
+{"kind": "still", "at": 1798178290.664405, "to": 1798178291.190262, "what": ""}
+{"kind": "look", "at": 1798178291.1902652, "to": 1798178291.604757, "what": ""}
+{"kind": "hush", "at": 1798178291.604914, "to": 1798178291.604915, "what": ""}
+{"kind": "ask", "at": 1798178291.604913, "to": 1798178291.605293, "what": "After your last lines: tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; tap \"blue square\"; waited 2 s. This is the screen now. Go on with \"go on\", or end."}
+{"kind": "hush", "at": 1798178292.76017, "to": 1798178292.760225, "what": ""}
+{"kind": "answer", "at": 1798178292.768727, "to": 1798178292.768727, "what": "error_during_execution in 0 new, 0 kept, out 0", "out": 0}
+{"kind": "log", "at": 1798178248.69564, "to": 1798178248.69564, "what": "do what this page says, one task after the other, until it says finished | tap \"blue square\" (Claude, first line after 1411 ms)"}
+{"kind": "log", "at": 1798178248.695661, "to": 1798178248.695661, "what": "do what this page says, one task after the other, until it says finished |    steps: click \"Start\" / click \"Mango\" / wrote \"Meera\" / wrote \"Chennai\" / wrote \"2\" / click \"Evening\" / click \"With snacks\" / click \"2\" / click \"City\" / key cmd a / wrote \"Chennai\" / click \"Save\" / click \"Dark blue\" / dragg"}
+{"kind": "log", "at": 1798178292.7668, "to": 1798178292.7668, "what": "go on | stopped before it was done"}
