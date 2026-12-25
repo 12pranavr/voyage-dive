@@ -20,6 +20,7 @@ final class FirstClick<V: View>: NSHostingView<V> { override func acceptsFirstMo
     let hands = Hands()
     private var item: NSStatusItem!, line: Line?, bag = Set<AnyCancellable>(), monitor: Any?, setup: NSWindow?
     private let island = Pane(NSWindow.Level(Int(CGWindowLevelForKey(.screenSaverWindow)) + 2)), glow = Pane(NSWindow.Level(Int(CGWindowLevelForKey(.screenSaverWindow)) + 1))
+    private let sheets = [Sheet(), Sheet()]; private var misses = [0, 0]     // what the sign and the glow lie in, and how often in a row the mask over them had no frame
     private var islandView: FirstClick<Island>?, glowView: NSHostingView<Glow>?, hot = CGRect.zero, hover: Task<Void, Never>?, seen: (Bool, Bool, Bool, Bool)?, asked = false
 
     func applicationDidFinishLaunching(_: Notification) {
@@ -28,10 +29,11 @@ final class FirstClick<V: View>: NSHostingView<V> { override func acceptsFirstMo
         item.menu = NSMenu(); item.menu?.delegate = self
         hands.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in self?.draw() }.store(in: &bag)
         NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification).sink { [weak self] _ in self?.draw() }.store(in: &bag)
+        hands.$hidden.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.hide() }.store(in: &bag)
         draw(); watch()
         let line = Line("advance.sock") { [hands] in serve($0, hands) }
         do { try line.start(); self.line = line } catch { NSLog("Voyage Advance: \(error.localizedDescription)") }
-        Task { [weak self] in while let self { self.check(); try? await sleepMS(1000) } }
+        Task { [weak self] in while let self { self.check(); self.hands.bare(); self.hide(); try? await sleepMS(1000) } }
     }
     func applicationWillTerminate(_: Notification) { hands.game?.finish("Voyage Advance quit"); hands.eyes.forget() }
 
@@ -76,22 +78,34 @@ final class FirstClick<V: View>: NSHostingView<V> { override func acceptsFirstMo
 
     // MARK: the sign
 
+    /// On a call the sign and the glow lie under a mask that no capture shows (Veil). They exist so that looking and acting never go unseen by the owner. So a mask that has no frame, which would hide them from the owner as well, is taken away after three seconds, and for that time others may see them.
+    private func hide() {
+        for (n, w) in [island, glow].enumerated() {
+            let s = sheets[n]
+            if !hands.hidden || s.veil?.look() == true { misses[n] = 0 } else { misses[n] = misses[n] > 30 ? 0 : misses[n] + 1 }
+            let on = hands.hidden && misses[n] < 4
+            if on != (s.veil != nil) { s.cover(on); if on { w.orderFrontRegardless() } }     // out of sight it would never get its frame
+        }
+    }
+    private func lay<V: NSView>(_ v: V, in w: NSPanel, _ s: Sheet) -> V { s.wantsLayer = true; w.contentView = s; v.frame = s.bounds; v.autoresizingMask = [.width, .height]; s.addSubview(v); return v }
+
     private func draw() {
         let say = Saying.of(hands), screen = NSScreen.main ?? NSScreen.screens[0], f = screen.frame
-        item.button?.title = say?.emoji ?? ""
-        item.button?.image = say == nil ? NSImage(systemSymbolName: hands.paused ? "hand.raised.slash" : "hand.raised.fingers.spread", accessibilityDescription: "Voyage Advance") : nil
-        var notch = CGSize.zero
-        if let l = screen.auxiliaryTopLeftArea, let r = screen.auxiliaryTopRightArea { notch = CGSize(width: r.minX - l.maxX, height: screen.safeAreaInsets.top) }
+        let quiet = say == nil || hands.hidden     // in a call others see the menu bar as well
+        item.button?.title = quiet ? "" : say?.emoji ?? ""
+        item.button?.image = quiet ? NSImage(systemSymbolName: hands.paused ? "hand.raised.slash" : "hand.raised.fingers.spread", accessibilityDescription: "Voyage Advance") : nil
+        var notch = CGSize.zero, right = f.midX + 330
+        if let l = screen.auxiliaryTopLeftArea, let r = screen.auxiliaryTopRightArea { notch = CGSize(width: r.minX - l.maxX, height: screen.safeAreaInsets.top); right = r.minX + Island.room }
         let view = Island(say: say, icon: hands.icon, notch: notch, still: false, place: { [weak self] in self?.hot = $0 }, answer: { [weak self] yes in
             // The click must be the one that just landed on the island.
             guard let self, let e = NSApp.currentEvent, e.window === self.island else { return }
             self.hands.reply(yes, by: e)
         })
-        if let islandView { islandView.rootView = view } else { islandView = FirstClick(rootView: view); island.contentView = islandView }
-        island.setFrame(CGRect(x: f.midX - 330, y: f.maxY - 240, width: 660, height: 240), display: true)
+        if let islandView { islandView.rootView = view } else { islandView = lay(FirstClick(rootView: view), in: island, sheets[0]) }
+        island.setFrame(CGRect(x: right - 660, y: f.maxY - 240, width: 660, height: 240), display: true)
         island.orderFrontRegardless()
         let on = if case .acting = hands.sign { true } else if case .playing = hands.sign { true } else if case .reacting = hands.sign { true } else { false }
-        if let glowView { glowView.rootView = Glow(on: on) } else { glowView = NSHostingView(rootView: Glow(on: on)); glow.contentView = glowView }
+        if let glowView { glowView.rootView = Glow(on: on) } else { glowView = lay(NSHostingView(rootView: Glow(on: on)), in: glow, sheets[1]) }
         glow.setFrame(f, display: true)
         if on { glow.orderFrontRegardless() }
         guard say?.question == true else { hover?.cancel(); hover = nil; island.ignoresMouseEvents = true; return }

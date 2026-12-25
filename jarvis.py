@@ -1860,7 +1860,7 @@ class Jarvis:
         self.dead, self.noted = 0, -600     # since when the microphone gives nothing at all, and when that was last written down
         self.always, self.last, self.hey, self.other, self.shy, self.skips = True, -LATELY, -LATELY, 0, 0, collections.deque(maxlen=8)     # no name needed, when something was last done, when they last called Claude and until when that talk goes on, and until when only clear commands count
         self.mind, self.alone, self.owner = Mind(), 0, collections.deque(maxlen=8)     # Claude, until when to go on without it, and what the owner said lately
-        self.drawn, self.inked = 0, -999; self.taste = chosen(); self.j_at = -99; SIGNS.beat = lambda: [self.guard(), self.mark(), self.rim()]; MARKS.beat = lambda: [self.guard()]
+        self.drawn, self.inked = 0, -999; self.taste = chosen(); self.j_at = self.veiled = -99; SIGNS.beat = lambda: [self.guard(), self.mark(), self.rim()]; MARKS.beat = lambda: [self.guard()]
         self.looks, self.private, self.guarded, self.leaks, self.shared = Onlookers(), False, -999, None, ''     # who else sees this screen, whether its signs are kept out of their picture, when that was last needed, whether they were found in a picture all the same (None: not looked yet), and which program shares the screen now
         self.call, self.sales, self.met, self.joined, self.tip, self.due, self.coached, self.flank = Call(), None, '', '', ('', 0), False, 0, 'left'     # the call that is going on, whether to help in it (None: by itself in Google Meet), which one was seen there and which one was greeted, the last piece of advice, whether the card is to be drawn anew, when it last looked, and on which side its card stands
         self.spared = ''     # the call for which they wanted no help
@@ -2935,6 +2935,7 @@ class Jarvis:
         front_ = f"{s.get('name', '')} {s.get('title', '')} {s.get('url', '')}" if now - s.get('at', -99) < 8 else ''
         if self.room.has('call') or self.call.on or self.looks.on or MEET.search(s.get('url') or '') and front_ or ZOOMS.search(front_): self.guarded = now
         on, by = not self.off and now - self.guarded < 20, self.looks.on
+        if on != self.private or on and now - self.veiled > 20: self.veiled = now; threading.Thread(target=self.veil, args=[on], daemon=True).start()
         if on != self.private:
             self.private, self.leaks = on, None; draw(self.guard()); print(f'{time.strftime("%H:%M:%S")} ' + ('others may see this screen now, so my signs are only for its owner' if on else 'nobody else sees this screen any more'), flush=True)
             threading.Thread(target=self.proves, args=[on, by], daemon=True).start()
@@ -2943,6 +2944,14 @@ class Jarvis:
             if by and on: threading.Thread(target=self.proves, args=[on, by], daemon=True).start()
             elif self.leaks: pill('no', 'I stayed away while you shared', 'they would have seen me. In a shared tab they do not'); self.hold = now + 5
         self.shared = by
+
+    def veil(self, on):
+        """Voyage Advance has signs of its own: the black one with the eyes at the notch, its question, and the orange glow while it clicks. From 5.0.1 on it keeps them out of the picture of others too, as long as it hears that again within a minute. An older one answers that it does not know this, and then others see them."""
+        if DRY or os.environ.get('JARVIS_KEPT') or __name__ != '__main__': return
+        w = d.Wire(d.hands.name, d.hands.app)
+        try: w.ask(op='private', on=on, wait=3)
+        except (d.Stop, OSError, ValueError): pass
+        w.drop()
 
     def proves(self, on, by):
         """Nobody promises that a program really leaves these signs out. So Jarvis looks for itself, at the start of a call and again when the sharing begins. When it finds itself in the picture, it shows nothing at all as long as the screen is shared."""
