@@ -1881,7 +1881,7 @@ class Jarvis:
         way = speed(low) if talk else None
         if way is not None: return Plan(does('pace', lambda: self.pace(way)), closed=False)
         if free and self.drawn and WIPE.fullmatch(low) and (self.tidy or now - self.inked < FIRMLY or re.search(_DRAWN, low)): return Plan(does('wipe', lambda: self.wipe()), closed=bool(re.search(_DRAWN, low)))
-        if (front.card or now - front.gone < 3) and UNSHOW.fullmatch(low): return Plan(does('card away', self.unshow), closed=len(low.split()) > 2)
+        if (front.card or now - front.gone < 3) and UNSHOW.fullmatch(low): return Plan(does('card away', lambda: self.unshow()), closed=len(low.split()) > 2)
         sells = SALES.fullmatch(low)
         if sells and (talk or 'sales' in low): return Plan(does('sales help', lambda: self.sells(not (sells['off'] or low.endswith(' off')))), closed=False)
         tip = next((k for k, t in TACTICS.items() if t[0].search(said)), '') if COUNTER.search(said) and len(low.split()) < 40 and not re.search(r'\d', low) else ''
