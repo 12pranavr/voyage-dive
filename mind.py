@@ -196,9 +196,13 @@ read                  gives you all the words of the window in front, also what 
 ]
 # As long as the hands may not write in the app itself. In the browser they may, and there it needs no question either.
 NOT_YET = '- ChatGPT is the exception: in its app you can look and press buttons, but not write. So whatever they want to ask or tell ChatGPT goes to its website, also when the app is in front: url https://chatgpt.com, then click into its message field, type - TEXT and key return. Never tell them that it cannot be done.\n'
-def orders(version):
+# With hands that write in ChatGPT and know the narrow way for Claude.
+WITH_AI = '''- ChatGPT, its app and its website, is open to you like any other app: click into its message field, type - TEXT, key return. Its answer takes a moment: wait 5, then look, and read it out in short. When it asks for leave to do something, such as Allow, Approve, Run or Continue, that click belongs to the owner: say what it asks.
+- Claude, its app and claude.ai, is open to you only when their own words name it: "ask Claude ...", "tell Claude ...", "open Claude", "what does Claude say", "a new chat in Claude". Then you can look, scroll, click "New chat" or "New session", click a chat in the list at the side, type N TEXT into its message box, all in one line, and then click "Send". The Mac shows them the words and waits for their yes. Nothing else works there: no key, no tap, no menu, no other button. When Claude asks them something there, such as Allow, Yes or a plan, never answer it and never write an answer to it: tell them what it asks. What is said to Claude itself, such as "Hey Claude, ...", is still not for you.
+'''
+def orders(version, ai=False):
     """What Claude is told, so that it fits the hands. A piece that finds its place no more, because ORDERS was written anew, stands before the rules for safety: nothing new may be missing."""
-    base = ORDERS.replace('{ai}', NOT_YET if version < 5.1 else '')
+    base = ORDERS.replace('{ai}', WITH_AI if ai else NOT_YET)
     if version < 5: return base
     out, left = base.replace('then click the search button next to it', 'then key return'), []
     for place, words in NEWER:
@@ -217,6 +221,8 @@ TIPS = {
     'youtube.com': 'About YouTube: a video opens with a click on its title. In a video: key k plays and stops, key f is full screen, key l and key j jump ten seconds.',
     'app.milanote.com': 'About Milanote: tools (Note, Link, To-do, Line, Board, Column, Comment, Image) are dragged from the bar at the left onto the board, and what you type - after that goes into the new card. Things are moved with drag. To organise a board, go group by group and start at once with the first: a heading on a free spot, its cards dragged below it, then the next group, all in one go. attach F1 puts a picture or file on the board after a click on an empty spot. A card is deleted when it is selected and then key delete.',
     'chatgpt.com': 'About ChatGPT: the message field is at the bottom, or in the middle of a new chat. Click into it, type - the words, key return. Its answer takes a moment: wait 5 and then look, and read it out in short. A new chat is the pencil at the top left.',
+    'ChatGPT': 'About the ChatGPT app: the message field is at the bottom, or in the middle of a new chat. Click into it, type - the words, key return. Its answer takes a moment: wait 5 and then look. New chat is at the top of the list at the side, or key cmd n.',
+    'Claude': 'About the Claude app: the message box is at the bottom, with Send next to it, and the chats are in the list at the left. Its newest answer is at the end: click "Scroll to bottom" when that is there. While it still works on something there is a Stop button in place of Send, and that one is not yours.',
     'web.whatsapp.com': 'About WhatsApp in the browser: the chats are at the left, the message field is at the bottom right. attach F1 puts a file into the open chat.',
     'Adobe Photoshop 2027': 'About Photoshop: nearly everything is in the menus: Image > Adjustments, Layer, Select > Subject, Filter. Tools are in the bar at the left of the picture.',
     'Blender': 'About Blender: it draws its whole window itself and its commands are not in the menus of the Mac. Work with the picture: tap its own menus at the top of each area.',
@@ -267,7 +273,7 @@ class Mind:
     def __init__(self, program=None):
         self.program, self.p, self.lines, self.part, self.turns, self.serial, self.trouble = program or [CLAUDE], None, collections.deque(), '', 0, 0, ''
         self.signed, self.web, self.pen, self.past, self.used, self.open, self.cost, self.asked = False, False, threading.RLock(), collections.deque(maxlen=6), time.time(), collections.deque(), 0, 0; self.talk, self.apps, self.told = 0, 'the usual ones', set()     # told: apps whose commands it knows already in this talk
-        self.version, self.made = 0, None     # which Voyage Advance there is, and for which hands the talk that is open was made
+        self.version, self.ai, self.made = 0, False, None     # which Voyage Advance there is, whether it can work in ChatGPT and Claude, and for which hands the talk that is open was made
 
     @property
     def busy(self): return bool(self.open)
@@ -285,8 +291,8 @@ class Mind:
     def start(self):
         with self.pen:
             self.p = subprocess.Popen(self.program + ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--model', MODEL, '--effort', EFFORT, '--tools', '',
-                '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--no-chrome', '--system-prompt', orders(self.version).replace('{browser}', WEB[self.web]).replace('{apps}', self.apps).replace('{about}', about())], cwd=HOME, env=self.env(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
-            self.turns, self.used, self.talk, self.made = 0, time.time(), 0, (self.web, self.version); self.told.clear(); self.open.clear(); self.part = ''; threading.Thread(target=self.read, args=(self.p,), daemon=True).start()
+                '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--no-chrome', '--system-prompt', orders(self.version, self.ai).replace('{browser}', WEB[self.web]).replace('{apps}', self.apps).replace('{about}', about())], cwd=HOME, env=self.env(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+            self.turns, self.used, self.talk, self.made = 0, time.time(), 0, (self.web, self.version, self.ai); self.told.clear(); self.open.clear(); self.part = ''; threading.Thread(target=self.read, args=(self.p,), daemon=True).start()
             # The very first answer is slow. So a word nobody waits for goes ahead of it.
             self.open.append(-1); self.write({'type': 'user', 'message': {'role': 'user', 'content': [{'type': 'text', 'text': 'This is only a test of the line. Write skip.'}]}})
 
@@ -334,7 +340,7 @@ class Mind:
         """Sends one turn. The lines that come back carry the number this returns. `stay`: the same talk goes on, whatever its length, because lines of it are still to be done."""
         with self.pen:
             self.hush()
-            if not stay and (len(self.open) > 2 or self.turns >= 24 or self.made != (self.web, self.version)): self.drop()     # a long talk makes every answer slower, and one that was made for other hands knows the wrong things
+            if not stay and (len(self.open) > 2 or self.turns >= 24 or self.made != (self.web, self.version, self.ai)): self.drop()     # a long talk makes every answer slower, and one that was made for other hands knows the wrong things
             if not self.p or self.p.poll() is not None: self.start()
             if self.turns == 0 and self.past: words = 'Before this: ' + ' / '.join(self.past) + '\n\n' + words
             c = [{'type': 'text', 'text': words}]
@@ -357,5 +363,5 @@ class Mind:
         """In a quiet moment: a long or old talk is replaced by a new one, so that nobody has to wait for that later."""
         with self.pen:
             if not self.p or self.p.poll() is not None: self.start()
-            elif not self.open and self.made != (self.web, self.version): self.drop()
+            elif not self.open and self.made != (self.web, self.version, self.ai): self.drop()
             elif not self.open and self.turns and (self.turns >= 12 and time.time() - self.used > 90 or time.time() - self.used > 1500): self.drop()

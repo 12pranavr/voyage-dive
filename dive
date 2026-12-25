@@ -38,6 +38,7 @@ class Wire:
     def __init__(self, name, app):
         self.name, self.app, self.s, self.rest, self.pen, self.shut = name, app, None, b'', threading.RLock(), False
         self.version, self.reflex, self.extra = 0, False, dict     # what the app can do, whether it has live eyes (still) and the reflex (react), and what goes along with every step
+        self.ai, self.along = False, {}     # whether it writes in ChatGPT and knows the narrow way for Claude, and what goes along with every request: {'claude': True} only while a wish of the owner names Claude
 
     def connect(self):
         self.drop()
@@ -86,6 +87,7 @@ class Wire:
     def ask(self, wait=95, ms=None, **q):
         """`wait`: so many seconds this side waits for the answer. `ms`: so long the other side may look for something. There it is called wait too, and under that name it never arrived."""
         if ms is not None: q['wait'] = ms
+        q = {**self.along, **q}
         with self.pen:
             try: self.send(q); r = self.line(wait)
             except (OSError, ValueError, Stop): self.drop(); raise
@@ -105,7 +107,7 @@ def choose():
     except Stop: return False
     finally: w.drop()
     if not (h['hands'] and h['eyes'] and h['allowed']): return False
-    with hands.pen: hands.drop(); hands.name, hands.app, hands.version, hands.reflex = w.name, w.app, h.get('version', 4), bool(h.get('reflex'))
+    with hands.pen: hands.drop(); hands.name, hands.app, hands.version, hands.reflex, hands.ai = w.name, w.app, h.get('version', 4), bool(h.get('reflex')), bool(h.get('ai'))
     return True
 
 
@@ -234,6 +236,11 @@ def tag(kind, most=60):
     return tags
 
 
+def passing(t):
+    """Whether macOS only could not say for a moment which page this is, mostly because that page was just changing. To ask again is no way around the rule: without an answer nothing is pressed."""
+    return isinstance(t, Trouble) and t.kind == 'FAILED' and 'I cannot tell which page this is' in str(t)
+
+
 GRACE = 0     # how long a hand that is still moving does not count as taking over, in milliseconds
 def act(line, rect=None, grace=0):
     """One step with Claude's own hand on the screen: the cursor glides there, the step happens, a ripple shows where."""
@@ -242,7 +249,11 @@ def act(line, rect=None, grace=0):
     k = re.match(r'key\s+(.+)|with\s+(\w+) ', line)     # keys are shown on the screen, also one that is held down with the mouse
     if k: first.append({'a': 'keys', 'keys': (k[1] or k[2]).replace('+', ' ').split()})
     page(*first)
-    r = hands.ask(op='do', step=line, grace=grace or GRACE, **hands.extra())
+    for n in range(3):
+        try: r = hands.ask(op='do', step=line, grace=grace or GRACE, **hands.extra()); break
+        except Trouble as t:
+            if n == 2 or not passing(t): raise
+            time.sleep(.12 * (n + 1))
     if r.get('rect'): page({'a': 'go', 'fast': True, **middle(r['rect'])}, {'a': 'ripple', **middle(r['rect'])}) if not rect else page({'a': 'ripple', **middle(r['rect'])})
     print(f'{r["did"]} ({(time.monotonic() - began) * 1000:.0f} ms)', flush=True)
     return r
