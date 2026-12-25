@@ -51,8 +51,11 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
 
     // MARK: requests
 
-    /// One request from Jarvis's line, one answer.
+    /// One request from Jarvis's line, one answer. `"claude": true` says that the owner's own wish names Claude, see `Claude.wanted`.
     func handle(_ q: [String: Any], _ peer: Peer? = nil) async -> [String: Any] {
+        await Claude.$wanted.withValue(q["claude"] as? Bool == true) { await reply(q, peer) }
+    }
+    private func reply(_ q: [String: Any], _ peer: Peer?) async -> [String: Any] {
         let op = q["op"] as? String ?? ""
         if op == "hello" { return ["ok": true, "name": "Voyage Advance", "version": 5, "browsers": true, "quiet": true, "voice": true, "reflex": true, "ai": true, "hands": AXIsProcessTrusted() && ready, "eyes": Eyes.open, "allowed": allowed, "paused": paused] }
         if op == "note" { note = String((q["text"] as? String ?? "").prefix(90)); return ["ok": true] }
@@ -95,6 +98,7 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
             case "anatomy":
                 _ = try await front()
                 guard let n = q["n"] as? Int, let shot = last, shot.items.indices.contains(n - 1), shot.targets[n - 1].role != "password" else { throw Miss("no such control") }
+                try await access(shot.app, shot.bundle)     // the list can be older than this request
                 return ["ok": true, "parts": await screen.anatomy(shot.items[n - 1].element)]
             default: throw Miss("I do not know that request")
             }
@@ -305,13 +309,15 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
 
     /// A picture of the whole screen or a part of it, saved for Jarvis only and removed again soon after.
     private func see(_ q: [String: Any]) async throws -> [String: Any] {
+        let f = Front.current(), name = f?.name ?? "the screen", alone = q["window"] as? Bool == true
+        // A picture of Claude's window alone is a look into Claude.
+        if alone, let f, Claude.app(f.bundle) { try await access(f.name, f.bundle) }
         try await permitted()
-        let name = Front.current()?.name ?? "the screen", alone = q["window"] as? Bool == true
-        if let f = Front.current(), Policy.isBrowser(f.bundle), let p = await screen.page(f), Policy.holdsSecrets(p.address ?? "", title: p.title) { throw Halt("I do not look at this page: it holds passwords") }
-        if !working { show(.looking(alone ? name : "your screen"), app: Front.current()?.pid) }
+        if let f, Policy.isBrowser(f.bundle), let p = await screen.page(f), Policy.holdsSecrets(p.address ?? "", title: p.title) { throw Halt("I do not look at this page: it holds passwords") }
+        if !working { show(.looking(alone ? name : "your screen"), app: f?.pid) }
         var area = (q["area"] as? [Double]).flatMap { $0.count == 4 ? CGRect(x: $0[0], y: $0[1], width: $0[2], height: $0[3]) : nil }
         var only: pid_t?
-        if alone, let f = Front.current(), let w = await screen.focused(f.pid), let r = await screen.place(w) { area = r; only = f.pid }
+        if alone, let f, let w = await screen.focused(f.pid), let r = await screen.place(w) { area = r; only = f.pid }
         let read = q["texts"] as? Bool ?? false, scale = max(0.25, min(2, q["scale"] as? Double ?? 1))
         let p = try await eyes.look(area, scale: read ? 2 : scale, marks: q["marks"] as? Bool ?? false, only: only)
         let file = try await eyes.save(p, scale: scale), words = read ? await Eyes.words(p) : []
@@ -688,8 +694,9 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
         case .step(.window(let n)):
             guard places.indices.contains(n - 1) else { throw Miss("that window is not on the list, so use windows first") }
             let place = places[n - 1]
-            guard let app = NSRunningApplication(processIdentifier: place.pid), let win = await screen.window(place.pid, at: place.rect, title: place.title, nth: places[..<(n - 1)].filter { $0.pid == place.pid && $0.rect == place.rect }.count) else { throw Miss("that window moved or closed") }
+            guard let app = NSRunningApplication(processIdentifier: place.pid) else { throw Miss("that window moved or closed") }
             try await access(place.app, app.bundleIdentifier ?? "")
+            guard let win = await screen.window(place.pid, at: place.rect, title: place.title, nth: places[..<(n - 1)].filter { $0.pid == place.pid && $0.rect == place.rect }.count) else { throw Miss("that window moved or closed") }
             let goal = Front(pid: place.pid, name: place.app, bundle: app.bundleIdentifier ?? "", window: win)
             show(.acting(place.app), "Bringing it to the front", app: place.pid)
             for n in 0..<60 { if n % 15 == 0 { await screen.raise(goal) }; if Front.current()?.pid == goal.pid { break }; try await sleepMS(20) }
@@ -702,6 +709,7 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
     // MARK: Claude
 
     /// Claude's own app, and its page in a browser, have a narrow way of their own, see `Claude`. Nil for a line that has nothing to do with it or only looks there, and for one that the usual way refuses.
+    /// The app needs the owner's wish for it as well. Without that `access` ends every such line here, before anything of the window is read.
     private func claude(_ c: Command.Parsed, _ line: String) async throws -> [String: Any]? {
         switch c.command {
         case .step(.open), .step(.window), .media, .minimize(all: true): return nil     // they name another app, or none

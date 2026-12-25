@@ -9,7 +9,7 @@ public enum Policy {
     private static func hit(_ pattern: String, _ text: String) -> Bool { text.range(of: "(?i)" + pattern, options: .regularExpression) != nil }
 
     static let secrets = #"(1password|agilebits|bitwarden|keychain|com\.apple\.passwords|dashlane|lastpass|keepass|enpass|nordpass|proton\.pass|strongbox|authenticator|authy)"#
-    /// Permission windows, whatever else is Claude's, and the app that asks the owner: none of their questions may be answered by Jarvis.
+    /// Permission windows, Claude's own programs, and the app that asks the owner: none of their questions may be answered by Jarvis. For the one narrow way into Claude's app see `Claude.wanted`.
     static let approvals = #"(securityagent|localauthentication|coreauth|coreservicesuiagent|usernotificationcenter|loginwindow|screensaver|com\.anthropic\.|in\.voyage\.(hands|advance|dive))"#
     static let browsers = #"(safari|chrome|chromium|firefox|mozilla|brave|edgemac|vivaldi|opera|thebrowser|comet|duckduckgo|orion|zen-browser|librewolf|torbrowser|tor-browser|com\.openai\.atlas)"#
 
@@ -17,7 +17,7 @@ public enum Policy {
 
     public static func reach(_ bundle: String) -> Reach {
         if bundle.isEmpty { return .look("this program has no name macOS can check") }
-        if Claude.app(bundle) { return .talk(Claude.limits) }
+        if Claude.wanted, Claude.app(bundle) { return .talk(Claude.limits) }
         if hit(approvals, bundle) { return .none("that window is for the owner alone") }
         if hit(secrets, bundle) { return .none("that app holds passwords") }
         if hit(moneyApps, bundle) { return .look("it is about money, and that stays in the owner's hands") }

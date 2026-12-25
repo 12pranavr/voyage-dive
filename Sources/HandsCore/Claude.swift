@@ -4,6 +4,9 @@ import Foundation
 /// The narrow way Jarvis deals with Claude. It looks and scrolls, opens a chat, writes into the message box, and sends what the owner has seen and said yes to.
 /// Claude takes every message as the owner's own word, and its questions give it leave to work this Mac. So what is not named here is refused: every other button, every menu and every key.
 public enum Claude {
+    /// Whether the owner's own wish behind this request names Claude. Without it Claude's app is as closed as a permission window and not even read, because what the owner says in front of it is meant for Claude.
+    /// It belongs to one request and to the tasks that request starts. Several run at the same time, so it is no setting, and where nobody passed it on it is off.
+    @TaskLocal public static var wanted = false
     /// What Jarvis says when it is asked for more: "in Claude …".
     public static let limits = "I only look, scroll, open a chat, write into the message box and press Send. The rest is for you alone"
     public static func app(_ bundle: String) -> Bool { bundle.lowercased() == "com.anthropic.claudefordesktop" }
