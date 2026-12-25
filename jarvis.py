@@ -1124,7 +1124,8 @@ class Jarvis:
         """Keeps the line to Claude open, so that the first answer comes fast. Until its owner has signed in, it looks for that again now and then."""
         while True:
             try:
-                if not self.mind.signed: self.mind.web = d.hands.app == 'Voyage Advance'; self.mind.apps = ', '.join(a[0] for a in APPS.values()); self.mind.check() and print('Claude Opus 5.6 is there', flush=True)
+                self.mind.web, self.mind.version = d.hands.app == 'Voyage Advance', d.hands.version     # they may change while it runs
+                if not self.mind.signed: self.mind.apps = ', '.join(a[0] for a in APPS.values()); self.mind.check() and print('Claude Opus 5.6 is there', flush=True)
                 elif not self.off: self.mind.rest()
             except (OSError, ValueError): pass
             time.sleep(15)
@@ -1293,7 +1294,7 @@ class Jarvis:
         v = View(self.eyes, sight(said, self.eyes.now)); rows = self.found(said, 8, .7) if filey else []
         head = (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"') + self.before(job) + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '')
         while tries < (9 if len(acts) < 6 else 30):     # a big task, such as tidying a whole board, may take longer as long as it gets on
-            tries += 1; again = failed = False; did = len(acts)
+            tries += 1; again = failed = False; did = len(acts); self.mind.version = d.hands.version
             try: n = self.mind.ask(head + ('\n' + v.text() + self.guide(v) if v else ''), v.file if v else None, tries > 1)
             except (OSError, ValueError) as e: raise Gone(f'the line to Claude is broken ({e})')
             v = v or old
