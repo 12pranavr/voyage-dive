@@ -9,6 +9,7 @@ let pages = Line.folder.appendingPathComponent("stage")
 /// A see-through panel over everything. It never takes a click unless the page says there is something to click under the mouse.
 final class Pane: NSPanel {
     var clicked: (CGPoint) -> Void = { _ in }, disturbed: () -> Void = {}, typing = false
+    weak var page: NSView?     // the web view: it is not the whole content any more, because the blur lies below it
     init(_ level: Int) {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         isOpaque = false; backgroundColor = .clear; self.level = NSWindow.Level(level); hasShadow = false; isReleasedWhenClosed = false; hidesOnDeactivate = false; ignoresMouseEvents = true
@@ -21,11 +22,11 @@ final class Pane: NSPanel {
         if ours(e) { back(); return disturbed() }
         if typing || ![.leftMouseDown, .leftMouseUp, .leftMouseDragged].contains(e.type) { super.sendEvent(e) }
     }
-    /// This app has no menu, so the usual keys for cut, copy, paste, undo and select all are looked up here.
+    /// This app has no menu, so the usual keys for cut, copy, paste, undo and select all are looked up here, and go to the page.
     override func performKeyEquivalent(with e: NSEvent) -> Bool {
         if ours(e) { back(); disturbed(); return true }
         let edits = ["x": "cut:", "c": "copy:", "v": "paste:", "a": "selectAll:", "z": "undo:"]
-        if typing, e.type == .keyDown, e.modifierFlags.intersection([.command, .shift, .option, .control]) == .command, let k = e.charactersIgnoringModifiers?.lowercased(), let edit = edits[k] { return NSApp.sendAction(Selector(edit), to: contentView, from: self) }
+        if typing, e.type == .keyDown, e.modifierFlags.intersection([.command, .shift, .option, .control]) == .command, let k = e.charactersIgnoringModifiers?.lowercased(), let edit = edits[k] { return NSApp.sendAction(Selector(edit), to: page, from: self) }
         return super.performKeyEquivalent(with: e)
     }
     /// The last guard: what Voyage Advance types is meant for the app below, so it never gets into a field of this page.
@@ -40,10 +41,15 @@ final class Pane: NSPanel {
     }
 }
 
+/// What the panel holds: the page over all of it, and the blur of its glass panes below the page. It counts from the top, like the page does.
+final class Floor: NSView { override var isFlipped: Bool { true } }
+
 /// The page that shows Jarvis's cursor, words and drawings. One lies over everything, one behind the windows on the wallpaper.
 @MainActor final class Overlay: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     let panel: Pane, web: WKWebView, tell: ([String: Any]) -> Void
     private var hot: [CGRect] = [], busy = false, loaded = false, waiting: [CheckedContinuation<Void, Never>] = [], pump: Task<Void, Never>?
+    // Not NSGlassEffectView: its header promises nothing for a panel that is never key, and offers no way to keep it active. This one blends with what lies behind the window and stays active, and of its dark materials fullScreenUI is the thinnest, half see-through. The others are nearly grey plates.
+    private var blurs: [NSVisualEffectView] = [], bends: [Double] = []
 
     init(level: Int, tell: @escaping ([String: Any]) -> Void) {
         self.tell = tell
@@ -52,12 +58,14 @@ final class Pane: NSPanel {
         super.init()
         web.setValue(false, forKey: "drawsBackground"); web.navigationDelegate = self
         c.userContentController.add(self, name: "stage")
-        panel.contentView = web
+        c.userContentController.addUserScript(WKUserScript(source: "document.documentElement.classList.add('glass')", injectionTime: .atDocumentStart, forMainFrameOnly: true))     // here is somebody who blurs, so the page may tint its glass less
+        let floor = Floor(); floor.wantsLayer = true; web.autoresizingMask = [.width, .height]; floor.addSubview(web)
+        panel.contentView = floor; panel.page = web
         panel.clicked = { [weak self] p in self?.call("stage.click(\(p.x),\(p.y))") }
         panel.disturbed = { [weak self] in self?.call("stage.take([{a:'type'}])") }
         load()
     }
-    func load() { panel.back(); loaded = false; hot = []; busy = false; web.loadFileURL(pages.appendingPathComponent("overlay.html"), allowingReadAccessTo: pages) }
+    func load() { panel.back(); loaded = false; hot = []; busy = false; pour([]); web.loadFileURL(pages.appendingPathComponent("overlay.html"), allowingReadAccessTo: pages) }
     func webView(_: WKWebView, didFinish _: WKNavigation!) { loaded = true; for w in waiting { w.resume() }; waiting = [] }
     func webViewWebContentProcessDidTerminate(_: WKWebView) { load() }     // a page that has died must not keep the keyboard
     private func call(_ js: String) { web.evaluateJavaScript(js, completionHandler: nil) }
@@ -94,8 +102,26 @@ final class Pane: NSPanel {
         }
         if let h = d["hot"] as? [[Double]] { hot = h.filter { $0.count == 4 }.map { CGRect(x: $0[0], y: $0[1], width: $0[2], height: $0[3]) } }
         if let t = d["typing"] as? Bool, t != panel.typing { panel.typing = t; if t { panel.makeKeyAndOrderFront(nil); panel.makeFirstResponder(web) } else { panel.back() } }
-        if let b = d["busy"] as? Bool { busy = b; if !b { panel.orderOut(nil) } }
+        if let g = d["glass"] as? [[Double]] { pour(g) }
+        if let b = d["busy"] as? Bool { busy = b; if !b { pour([]); panel.orderOut(nil) } }
         if hot.isEmpty { pump?.cancel(); pump = nil; panel.ignoresMouseEvents = true } else if pump == nil { follow() }
+    }
+    /// Lays the blur under the glass of the page. Each pane (the card, the sign, the field, the line about the work, the notes) is x, y, width, height, the bend of its corners and how visible it is, or empty when it is away. The page tells it in every frame while a pane moves or fades, so nothing is animated here.
+    private func pour(_ panes: [[Double]]) {
+        while blurs.count < min(panes.count, 40) {
+            let v = NSVisualEffectView(); v.material = .fullScreenUI; v.blendingMode = .behindWindow; v.state = .active; v.appearance = NSAppearance(named: .darkAqua); v.isHidden = true
+            web.superview?.addSubview(v, positioned: .below, relativeTo: web); blurs.append(v); bends.append(0)
+        }
+        for (i, v) in blurs.enumerated() {
+            guard i < panes.count, panes[i].count == 6 else { v.isHidden = true; continue }
+            let p = panes[i]; v.frame = CGRect(x: p[0], y: p[1], width: p[2], height: p[3]); v.alphaValue = p[5]; v.isHidden = false
+            if p[4] != bends[i] { bends[i] = p[4]; v.maskImage = Self.rounded(p[4]) }
+        }
+    }
+    /// A small picture with round corners. Only its middle is stretched, so the corners stay round at every size.
+    private static func rounded(_ r: Double) -> NSImage {
+        let i = NSImage(size: NSSize(width: 2 * r + 1, height: 2 * r + 1), flipped: false) { NSColor.black.setFill(); NSBezierPath(roundedRect: $0, xRadius: r, yRadius: r).fill(); return true }
+        i.capInsets = NSEdgeInsets(top: r, left: r, bottom: r, right: r); i.resizingMode = .stretch; return i
     }
     /// The page hears where the mouse is, and only a mouse over something clickable is taken from the app below.
     private func follow() {
