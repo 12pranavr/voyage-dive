@@ -370,18 +370,18 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
             var below = await screen.below(p)
             for _ in 0..<20 where below == nil || (web && below?.pages.last?.address == nil) { try await sleepMS(50); below = await screen.below(p) }
             guard let w = await screen.focused(f.pid), let window = await screen.place(w), let under = below, under.owner == f.pid else { throw Miss("that place does not belong to the window in front") }
-            if web, under.pages.last?.address == nil { throw Miss("I cannot tell which page this is, so I only look at it", rule: "page") }
-            try usable(under.pages, f)
-            let place = await readers(f)
-            if let why = Reflex.refuses(role: under.role, names: [what, Safety.bare(what), under.label], bundle: f.bundle, drafting: await waiting(f), place: place) { throw Miss("I do not press that by myself: \(why)", rule: "page") }
+            // Judged once like any click on a spot, by all its names, only that a question ends it. Before each press what macOS says is judged again, and the window and the page have to be these.
+            for pages in [under.pages, [await screen.page(f)].compactMap { $0 }] { if let why = barred(pages, f) { throw Miss(why, rule: "page") } }
+            let place = await readers(f), words = await waiting(f)
+            if let why = await Reflex.refuses(called(p, what, f) + under.names, bundle: f.bundle, drafting: words, place: place, said: { [screen] in await screen.around(at: p, $0) }) { throw Miss("I do not press that by myself: \(why)", rule: "page") }
             // In a browser only the page itself counts, never the bar above it.
             var area = window
             if let page = under.page { area = area.intersection(page) }
             if let a = q["area"] as? [Double], a.count == 4 { area = area.intersection(CGRect(x: a[0], y: a[1], width: a[2], height: a[3])) }
             guard !area.isNull, area.width > 8, area.height > 8 else { throw Miss("that part is not in the window in front") }
             let rules = Reaction.Rules(free: { self.stopped == nil && !self.paused && self.allowed && self.ready && self.question == nil && Front.current()?.pid == f.pid },
-                                       usable: { pages in do { try self.usable(pages, f); return nil } catch { return error.localizedDescription } }, drafting: { await self.waiting(f) }, place: place)
-            let r = try await Reaction(peer, f, what, look: thing.look, area: area, address: under.pages.last?.address ?? "", rules: rules)
+                                       barred: { self.barred($0, f) }, drafting: { await self.waiting(f) }, place: place)
+            let r = try await Reaction(peer, f, what, look: thing.look, area: area, first: under, window: w, words: words, rules: rules)
             do { try same(f) } catch { r.close(); throw error }     // a stream that nobody uses must not stay open
             show(.reacting(f.name), "", app: f.pid)
             let was = Input.pointer
@@ -396,6 +396,12 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
         self.job = job
         defer { working = false; reacting = false; self.job = nil }
         return try await withTaskCancellationHandler { try await job.value } onCancel: { job.cancel() }
+    }
+
+    /// Why nothing is pressed by itself on these pages, or in this app when there are none.
+    private func barred(_ pages: [Screen.Page], _ f: Front) -> String? {
+        do { try usable(pages, f) } catch { return error.localizedDescription }
+        return Reflex.stops(f.bundle, pages: pages.map(\.address)).map { "I press nothing by myself there, because \($0)" }
     }
 
     // MARK: acting
@@ -678,18 +684,17 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
         guard try await eyes.same(p, as: seen) else { throw Miss("that spot looks different now, so look again") }
         guard await screen.owner(p) == f.pid else { throw Miss("that spot belongs to another app, not \(f.name)") }
         guard !right, !free else { return false }
-        let named = await screen.at(p), written = await eyes.text(at: p)
-        let own = named?.label.trimmed ?? "", seenThere = (written ?? "").trimmed, browser = Policy.isBrowser(f.bundle)
-        var names = [(what, named?.role ?? "button"), (Safety.bare(what), "button"), (own, named?.role ?? "button"), (seenThere, browser ? "link" : "button")].filter { !$0.0.trimmed.isEmpty }
-        // Only the picture says what this is. With words waiting to be sent it could be the arrow that sends them.
-        if own.isEmpty, seenThere.isEmpty { names.append(("", "button")) }
-        names += await screen.names(at: p).map { ($0.label, $0.role) }
         // One click, one question, whatever number of names it goes by.
-        for (name, role) in names {
-            let said = Safety.agrees(name) ? await screen.around(at: p, name) : ""
-            if try await gate(.click(1), Target(role: role, label: name, rect: named?.rect ?? .zero), nil, f, said: said) { return true }
+        for t in await called(p, what, f) {
+            let said = Safety.agrees(t.label) ? await screen.around(at: p, t.label) : ""
+            if try await gate(.click(1), t, nil, f, said: said) { return true }
         }
         return false
+    }
+    /// All names of a spot, see `Safety.names`. `what` is Claude's.
+    private func called(_ p: CGPoint, _ what: String, _ f: Front) async -> [Target] {
+        let own = await screen.at(p).map { Target(role: $0.role, label: $0.label, rect: $0.rect) }, written = await eyes.text(at: p) ?? ""
+        return Safety.names(what, own: own, seen: written, browser: Policy.isBrowser(f.bundle), around: await screen.names(at: p))
     }
     /// Asks before something is dropped where it is lost, sent or installed. True when the owner was asked and said yes.
     @discardableResult private func drop(_ from: [String], _ to: String, _ f: Front) async throws -> Bool {
