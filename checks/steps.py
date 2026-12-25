@@ -25,7 +25,9 @@ class Claude:
                 if self.off >= n: break
                 self.lines.append((n, self.fill(r, words))); time.sleep(self.gap)
             self.lines.append((n, None))
-        threading.Thread(target=play, daemon=True).start(); return n
+        threading.Thread(target=play, daemon=True).start()
+        if len(self.asks) == 1 and self.during: threading.Timer(self.during[0], self.during[1]).start()     # what happens on the page while the first answer is being written
+        return n
 
     def hush(self): self.off = self.n
     def rest(self): pass
@@ -39,8 +41,8 @@ class Scene:
     def play(self, *a, **k):
         with contextlib.redirect_stdout(io.StringIO()): return self.plays(*a, **k)     # what Jarvis prints is not wanted here
 
-    def plays(self, page, script, most=12, wait=.3, said='Jarvis, do what this page says', gap=.02):
-        m, h = self.m, self.h; m.script = collections.deque(script); m.asks, m.wait, m.gap = [], wait, gap; m.told.clear(); m.lines.clear(); h.asked, h.went, h.times, h.wrote, h.menu, h.typed, self.rig.did, self.rig.logs = [], [], [], 0, None, '', [], []
+    def plays(self, page, script, most=12, wait=.3, said='Jarvis, do what this page says', gap=.02, during=None):
+        m, h = self.m, self.h; m.script = collections.deque(script); m.asks, m.wait, m.gap = [], wait, gap; m.during = during and (during[0], lambda: self.js(during[1])); m.told.clear(); m.lines.clear(); h.asked, h.went, h.times, h.wrote, h.menu, h.typed, self.rig.did, self.rig.logs = [], [], [], 0, None, '', [], []
         open(self.folder + '/page.html', 'w').write('<!doctype html><title>Page</title><style>body{font:18px sans-serif;margin:30px}button{margin:8px;padding:8px}</style>' + page + '<script>window.all=window.all||[];function said(x){all.push([Math.round(performance.now()),x])}</script>')
         self.rig.go('file://' + self.folder + '/page.html', files=True); self.rig.say(said); self.rig.spin(1, lambda: self.J.hand.busy()); self.rig.spin(most, lambda: not self.J.hand.busy()); self.rig.spin(.1); return self
 
@@ -64,6 +66,17 @@ def quick_looks(s):
     check('what slides in is only looked at when it has arrived', s.noted() == ['one', 'two'], (s.noted(), [w[-300:] for _, w, _ in s.m.asks][1:2]))
     s.play('''<p>Press One</p><canvas id=c width=600 height=300></canvas><button id=b onclick="said('one');b.textContent='Two';b.onclick=()=>said('two')">One</button><script>let k=0;setInterval(()=>{const g=c.getContext('2d');g.fillStyle=`hsl(${k+=40} 90% 50%)`;g.fillRect(0,0,600,300)},40)</script>''', [['click {One}', 'look'], ['click {Two}']])
     a = [t for t, *_ in s.m.asks]; done = next((b for _, b, o, step in s.h.times if o == 'do'), 0); check('beside a video that never stands still it does not wait longer than a second', s.noted() == ['one', 'two'] and a[1] - done < 1, (s.noted(), len(a) > 1 and round(a[1] - done, 2)))
+
+
+@scene
+def changed_wish(s):
+    lamps = '<button onclick="said(\'kitchen\')">Kitchen</button><button onclick="said(\'bedroom\')">Bedroom</button>'
+    s.play('<h2 id=p>Switch off the lamp in the kitchen.</h2>' + lamps, [['click {Kitchen}'], ['click {Bedroom}']], wait=1.2, during=(.6, 'p.textContent="No, stop: only the one in the bedroom!"'))
+    m = s.m; check('a wish that is written anew while Claude writes: the answer to the old one is thrown away', s.noted() == ['bedroom'] and len(m.asks) == 2 and 'only the one in the bedroom' in m.asks[1][1] + ' '.join(s.h.do_words()['words']) and 'the words in the window changed' in m.asks[1][1], (s.noted(), len(m.asks)))
+    s.play('<h2>Switch off the lamp in the kitchen.</h2>' + lamps + '<p id=q>0 seconds have gone by</p><p id=r>Saving</p><canvas id=c width=300 height=100></canvas><script>let k=0;setInterval(()=>{q.textContent=++k+" seconds have gone by";r.textContent=k%2?"Saving":"Saved";const g=c.getContext("2d");g.fillStyle=`hsl(${k*40} 90% 50%)`;g.fillRect(0,0,300,100)},100)</script>', [['click {Kitchen}'], ['click {Bedroom}']], wait=1.2)
+    check('numbers that count, one new word and a video are no reason to ask again', s.noted() == ['kitchen'] and len(m.asks) == 1, (s.noted(), len(m.asks)))
+    s.play('<h2 id=p>The first of many different lines of text</h2>' + lamps + '<script>const w="apple river stone cloud window garden letter mountain".split(" ");let k=0;setInterval(()=>p.textContent=[0,1,2,3].map(i=>w[(k+i*3)%8]+w[k++%8]).join(" "),150)</script>', [['click {Kitchen}']] * 9, wait=1, most=20)
+    check('where the words never stand still it does it all the same', s.noted() == ['kitchen'] and 2 < len(m.asks) < 8, (s.noted(), len(m.asks)))
 
 
 def main(args):
