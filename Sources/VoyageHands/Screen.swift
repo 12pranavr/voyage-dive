@@ -35,6 +35,8 @@ struct Moment: Sendable {
     let win: Win, scene: Scene, fields: [(Target, String)], partner: String?, address: String?
     /// The window was read to its end.
     let whole: Bool
+    /// Something in it asks for leave: "Allow", "Deny". Only looked for in an app such as ChatGPT.
+    var leave = false
     func same(_ o: Moment) -> Bool { win == o.win && scene == o.scene }
 }
 
@@ -473,11 +475,11 @@ actor Screen {
 
     /// Everything a question has to tell and to compare: the window, the page, the text fields with what they hold, and who the open chat is with.
     /// WhatsApp and others say that on the button for a call.
-    func moment(_ front: Front, browser: Bool, budget: Int = 700) -> Moment? {
+    func moment(_ front: Front, browser: Bool, budget: Int = 700, leave: Bool = false) -> Moment? {
         guard let shot = scan(Front(pid: front.pid, name: "", bundle: ""), budget: .milliseconds(budget), most: 1500), let win = shot.win else { return nil }
         let fields = shot.items.filter { $0.target.isField && (shot.page == nil || $0.inPage) }.map { ($0.target, copy($0.element, kAXValueAttribute) as? String ?? "") }
         let names = Set(shot.items.compactMap { Safety.partner($0.target.label) }), who = names.count == 1 ? names.first : nil, address = page(front)?.address ?? shot.page?.address
-        return Moment(win: win, scene: Scene(address: address, title: copy(win.element, kAXTitleAttribute) as? String ?? "", partner: who, fields: fields, browser: browser), fields: fields, partner: who, address: address, whole: shot.complete)
+        return Moment(win: win, scene: Scene(address: address, title: copy(win.element, kAXTitleAttribute) as? String ?? "", partner: who, fields: fields, browser: browser), fields: fields, partner: who, address: address, whole: shot.complete, leave: leave && shot.targets.contains(where: Safety.permission))
     }
 
     /// The box in front that wants an answer: a sheet, a dialog, an alert inside a page, or a window with a button that Return presses. Nil when there is none.

@@ -601,7 +601,7 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
             try same(f)
             show(.acting(f.name), "Typing", app: f.pid)
             if await screen.oldSearch(f.pid) { try Input.key(["cmd", "a"]); try await sleepMS(30) }
-            if focus.map(Safety.looksUp) != true { await writing(f) }
+            if focus.map(Safety.looksUp) != true { await writing(f, text) }
             try await Input.type(text) { try self.same(f) }
             return did(sure ? "typed \(text.count) characters" : "typed \(text.count) characters, but \(f.name) does not say where they went, so look", focus?.rect)
         case .step(.key(let keys)):
@@ -631,7 +631,7 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
             try same(f)
             show(.acting(f.name), "Pressing \(keys.joined(separator: "+"))", app: f.pid)
             let letter = keys.last?.count == 1 && keys.dropLast().allSatisfy { $0 == "shift" } && (focus?.isField == true || tapped?.pid == f.pid)
-            if letter || keys == ["cmd", "v"], focus.map(Safety.looksUp) != true { await writing(f) }
+            if letter || keys == ["cmd", "v"], focus.map(Safety.looksUp) != true { await writing(f, letter ? keys.last : nil) }
             try Input.key(keys)
             if keys.last == "tab", !keys.contains("cmd") { tabbed = (f.pid, .now) } else if keys.last != "space" { tabbed = nil }
             return did("pressed \(keys.joined(separator: "+"))")
@@ -706,7 +706,7 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
         guard !right, !free else { return false }
         // One click, one question, whatever number of names it goes by.
         for t in await called(p, what, f) {
-            let said = Safety.agrees(t.label) ? await screen.around(at: p, t.label) : Safety.risky(t.label) ? await screen.boxed(at: p) : ""
+            let said = Safety.agrees(t.label) || (Safety.answers(f.bundle) && Safety.permits(t)) ? await screen.around(at: p, t.label) : Safety.risky(t.label) ? await screen.boxed(at: p) : ""
             if try await gate(.click(1), t, nil, f, said: said) { return true }
         }
         return false
@@ -754,7 +754,7 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
         if !right {
             var asked = false
             if count == 2 { asked = try await starts(f, when: true, screen.file(it.element) ?? it.target.label) }
-            let said = Safety.agrees(it.target.label) ? await screen.around(it.element, it.target.label) : Safety.risky(it.target.label) ? await screen.boxed(it.element) : ""
+            let said = Safety.agrees(it.target.label) || (Safety.answers(f.bundle) && Safety.permits(it.target)) ? await screen.around(it.element, it.target.label) : Safety.risky(it.target.label) ? await screen.boxed(it.element) : ""
             // "Reply" and "Comment" open a box on one page and publish it on the next. With words in a box they count as sending.
             if !asked, Safety.posts(it.target) {
                 let m = await moment(f), detail = Safety.sendDetail((m?.fields ?? []).filter { Safety.box($0.0) })
@@ -817,6 +817,7 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
     /// `tells`: the question also says who gets it and what it says. `said`: what the box around the button says.
     @discardableResult private func gate(_ step: Step, _ target: Target?, _ focus: Target?, _ f: Front, tells: Bool = false, said: String = "") async throws -> Bool {
         if case .click = step, target?.role == "menuitem", Router.key(target?.label.components(separatedBy: " > ").last ?? "").hasPrefix("open"), try await starts(f, when: true) { return true }
+        if Safety.answers(f.bundle), let asked = try await assistant(step, target, focus, f) { return asked }
         // Most things pass. What only asks because words could reach somebody is let through where nobody reads them, or where none are waiting.
         var first = Safety.check(step, target: target, focus: focus, bundle: f.bundle, said: said), place = Safety.Readers.other
         if first != .allow {
@@ -826,7 +827,9 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
         }
         var verdict = first
         // The browser's own pages for settings and extensions are its System Settings.
-        let browser = Policy.isBrowser(f.bundle), settings = browser ? await screen.page(f)?.address.map(Policy.isSettings) == true : false, must = Policy.alwaysAsks(f.bundle) || settings
+        let browser = Policy.isBrowser(f.bundle), settings = browser ? await screen.page(f)?.address.map(Policy.isSettings) == true : false
+        // Leave for an AI to work this Mac is the owner's to give, also when they switched the questions off.
+        let leave = if case .click = step, Safety.answers(f.bundle), let target { Safety.permits(target, said: said) } else { false }, must = Policy.alwaysAsks(f.bundle) || settings || leave
         var label = target?.label ?? ""
         // "Delete" in a note is taken back with command Z. In the box that asks whether to save it is the end of the work.
         if place == .notes || Safety.writes(f.bundle), Router.key(label) == "delete", await screen.asksToSave(f.pid) { label = "Don’t Save"; verdict = .confirm("Close without saving?") }
@@ -854,9 +857,69 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
         }
     }
 
+    /// ChatGPT can work this Mac by itself. So words with something risky in them are shown before they go to it, and while it asks for leave no key is pressed that could be the answer.
+    /// True when the owner was asked and said yes, nil when the usual rules go on.
+    private func assistant(_ step: Step, _ target: Target?, _ focus: Target?, _ f: Front) async throws -> Bool? {
+        // In a browser of the same family only the page of the AI itself is meant.
+        if Policy.isBrowser(f.bundle), await readers(f) != .ai { return nil }
+        let field = focus?.isField == true
+        var goes = false, blind = false, now = "", key = ""
+        switch step {
+        case .click: goes = target.map(Safety.dispatches) == true; blind = goes || target.map { Router.key($0.label).isEmpty || Safety.steps($0) } ?? true
+        case .type(_, let text): goes = text.contains(where: \.isNewline); blind = !field; now = text
+        case .key(let keys):
+            if Safety.harmless(keys, bundle: f.bundle) || Safety.leaves(keys) { return nil }
+            let last = Keys.same(keys).last ?? "", with = Set(keys.dropLast())
+            goes = last == "return" && with.isDisjoint(with: ["shift", "option"]); key = keys.joined(separator: "+")
+            blind = !(field && last.count == 1 && with.isSubset(of: ["shift", "option"]))     // a letter goes into the field
+        default: return nil
+        }
+        // A field for commands in there is a terminal like any other.
+        if let focus, Safety.commands(focus), target == nil {
+            switch Safety.check(step, target: nil, focus: focus, bundle: "terminal") {
+            case .allow: return false
+            case .deny(let why): throw Halt(why)
+            case .confirm(let words): guard try await ask(words, hand: true, f, await moment(f)) else { throw Halt("the owner said no to: \(words)") }; return true
+            }
+        }
+        if focus.map(Safety.looksUp) == true, target == nil { goes = false }     // it only looks something up
+        guard goes || blind else { return nil }
+        let m = await moment(f), nameless = target.map { Router.key($0.label).isEmpty } ?? false
+        var words = "", hidden = false
+        if goes {
+            func flat(_ s: String) -> String { s.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+            let read = (m?.fields ?? []).filter { Safety.box($0.0) && !Safety.looksUp($0.0) }.map(\.1).filter { !$0.trimmed.isEmpty }, typed = await wroteLately(f) ? wrote?.texts ?? [] : []
+            // Some boxes do not say what is in them, so what was typed there counts as well.
+            let more = typed.compactMap { $0 }.filter { t in !read.contains { flat($0).contains(flat(t)) } }
+            words = (read + (more.isEmpty ? [] : [more.joined()]) + [now]).filter { !$0.trimmed.isEmpty }.joined(separator: "\n")
+            hidden = read.isEmpty && (typed.contains(nil) || (words.isEmpty && m?.whole != true && !nameless))
+        }
+        let heavy = Safety.heavy(words), (quote, whole) = Safety.quoted(words)
+        if blind, asking(m, focus) {
+            if case .type = step { throw Miss("\(f.name) is asking for leave to do something, and I cannot tell where the words would go") }
+            guard try await ask("\(f.name) is asking for leave. \(key.isEmpty ? "Click there" : "Press \(key) there")?", heavy ? "“\(quote)”" : nil, hand: true, f, m) else { throw Halt("the owner said no to that") }
+            return true
+        }
+        guard goes else { return nil }
+        if asks, heavy || hidden {
+            guard try await ask("Send this to \(f.name)?", hidden ? "I cannot read what stands in the box." : "“\(quote)”", hand: !whole || Safety.orders(words), f, m) else { throw Halt("the owner said no to sending that") }
+            wrote = nil
+            return true
+        }
+        wrote = nil     // it goes now, so it does not wait any more
+        return nil
+    }
+    /// Whether such an app shows a question about leave. When the window cannot be read, only a cursor in a text field says no.
+    private func asking(_ m: Moment?, _ focus: Target?) -> Bool {
+        if let focus, Safety.permission(focus) || Safety.permits(focus, said: "?") { return true }
+        guard let m else { return focus?.isField != true }
+        return m.leave || (!m.whole && focus?.isField != true)
+    }
+
     /// Who would read what is written in this window.
     private func readers(_ f: Front) async -> Safety.Readers {
         if Safety.writes(f.bundle) { return .notes }
+        if Safety.answers(f.bundle), !Policy.isBrowser(f.bundle) { return .ai }
         guard Policy.isBrowser(f.bundle), let address = await screen.page(f)?.address else { return .other }
         return Policy.place(address)
     }
@@ -868,9 +931,13 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
         guard let was = w.site, let now = await host(f) else { return true }
         return was == now
     }
-    private func writing(_ f: Front) async { wrote = (f.pid, await host(f), .now) }
+    /// `text` is nil for what was pasted: nobody here knows what it says.
+    private func writing(_ f: Front, _ text: String? = nil) async {
+        let before = await wroteLately(f) ? wrote?.texts ?? [] : []
+        wrote = (f.pid, await host(f), .now, (before + [text]).suffix(20))
+    }
     private func host(_ f: Front) async -> String? { Policy.isBrowser(f.bundle) ? await screen.page(f)?.address.flatMap { URLComponents(string: $0)?.host } : nil }
-    private var wrote: (pid: pid_t, site: String?, at: ContinuousClock.Instant)?
+    private var wrote: (pid: pid_t, site: String?, at: ContinuousClock.Instant, texts: [String?])?
 
     // MARK: the owner
 
@@ -882,8 +949,8 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
     }
     /// What is in front, read to its end if that can be done in two seconds.
     private func moment(_ f: Front) async -> Moment? {
-        let browser = Policy.isBrowser(f.bundle), m = await screen.moment(f, browser: browser)
-        return m?.whole == false ? await screen.moment(f, browser: browser, budget: 1500) ?? m : m
+        let browser = Policy.isBrowser(f.bundle), leave = Safety.answers(f.bundle), m = await screen.moment(f, browser: browser, leave: leave)
+        return m?.whole == false ? await screen.moment(f, browser: browser, budget: 1500, leave: leave) ?? m : m
     }
     /// What was in front when the question came must still be there after the yes. A page may need a moment to settle, so it gets three looks.
     private func still(_ f: Front, _ was: Moment?) async throws {
