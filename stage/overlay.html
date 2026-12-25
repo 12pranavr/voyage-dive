@@ -461,6 +461,7 @@ function showCard(q){
 function stay(){clearTimeout(cardTimer);if(!onCard&&cardEnds<Infinity)cardTimer=setTimeout(hideCard,cardEnds-performance.now())}
 /** Always at the left edge under the menu bar, and lower only where the sign or the field would touch it, on a small screen. When it gets too long the letters become one step smaller, and what is still too much fades out at the bottom. */
 function seatCard(){
+  if(doing&&[jarvis,ask].some(e=>shows(e)&&meet(stands(task),stands(e),9)))seatTask();     // the sign or the field has grown, and the line about the work makes room
   if(!card.classList.contains('on'))return;const b=card.querySelector('.b'),much=()=>b.scrollHeight>b.clientHeight+1;
   card.classList.remove('small');b.classList.remove('cut');if(much())card.classList.add('small');b.classList.toggle('cut',much());
   const low=(e,on)=>on&&card.offsetLeft+card.offsetWidth+12>e.offsetLeft?e.offsetTop+e.offsetHeight+12:0;
