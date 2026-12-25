@@ -130,15 +130,10 @@ def does(code, do): do.code = code; return do
 def step(line): return does(line, lambda: d.run(line))
 
 
-def launch(*what):
-    """macOS opens it, not the hands. The live eyes have to know as well since when something is on its way, see rested()."""
-    began = clock(); subprocess.run(['open', *what], check=True, timeout=20); d.did(d.hands, began)
-
-
 def start(found):
     name, path, known = found
     if known: d.act('open ' + name)
-    else: launch(path); print('opened ' + name)
+    else: subprocess.run(['open', path], check=True, timeout=15); print('opened ' + name)
 
 
 def bare(label): return re.sub(r'[\u200e\u200f\u202a-\u202e]', '', label or '').strip()
@@ -200,7 +195,7 @@ def screenshot():
     subprocess.run(['sips', '-s', 'format', 'png', r['file'], '--out', os.path.expanduser('~/Downloads/' + name)], check=True, capture_output=True); print(f'saved in Downloads: {name}')
 
 
-def web(url): launch(url); settle.page = clock(); print('opened ' + urllib.parse.urlparse(url).netloc)
+def web(url): subprocess.run(['open', url], check=True, timeout=15); settle.page = clock(); print('opened ' + urllib.parse.urlparse(url).netloc)
 
 
 def play(q):
@@ -208,7 +203,7 @@ def play(q):
     u = 'https://www.youtube.com/results?search_query=' + urllib.parse.quote_plus(q)
     page = subprocess.run(['curl', '-sL', '--compressed', '--max-time', '5', '-A', 'Mozilla/5.0', '-H', 'Accept-Language: en', u], capture_output=True, text=True, errors='ignore').stdout
     m = re.search(r'"videoRenderer":\{"videoId":"([\w-]{11})".*?"title":\{"runs":\[\{"text":("(?:[^"\\]|\\.)*")', page)
-    launch(f'https://www.youtube.com/watch?v={m[1]}' if m else u)
+    subprocess.run(['open', f'https://www.youtube.com/watch?v={m[1]}' if m else u], check=True, timeout=15)
     print(f'playing “{d.cut(json.loads(m[2]), 60)}”' if m else f'here is what YouTube has for {q}')
 
 
@@ -985,7 +980,7 @@ class Ask(d.Stop):
 
 
 PRESSED = {'click', 'double', 'right', 'tap', 'drag', 'with'}     # after these something has to look different
-OPENS = PRESSED - {'drag'} | {'key', 'menu', 'open', 'url', 'search', 'play', 'front', 'chat', 'message', 'attach', 'react'}     # and after these a page, a menu or a window may come up a moment later
+OPENS = PRESSED - {'drag'} | {'key', 'menu', 'open', 'url', 'search', 'play', 'front', 'chat', 'message', 'attach'}     # and after these a page, a menu or a window may come up a moment later
 INKS = {'white': '#ffffff', 'black': '#1c1c1e', 'red': '#ff453a', 'orange': '#ff9f0a', 'yellow': '#ffd60a', 'green': '#30d158', 'blue': '#0a84ff', 'light blue': '#64d2ff', 'pink': '#ff6fae', 'purple': '#bf5af2', 'brown': '#ac8e68', 'grey': '#98989d', 'gray': '#98989d'}
 def corners(at):
     """The spots of a stroke, ready for the stage, which draws round between them. Where the line turns sharply, as on a star or at the wall of a house, the spot is given twice, and that makes a corner. A smile of three spots stays round."""
@@ -1004,8 +999,6 @@ def circle(x, y, a, b):
 VERBS = set('say note click double right tap drag type key menu scroll open url search play front window media ring message remember forget files show copy attach shot wait choose look skip doing more sketch style chat pace'.split())
 # Voyage Advance 5 also holds a key down with the mouse, and reads a whole page. Nothing looser than this counts as such a line, because an answer may go on with "with a smile" or "read it once more".
 NEWER = re.compile(r'with (?:(?:cmd|command|shift|option|alt|ctrl|control)[ +]+)+(?:click|tap|drag|double|right|swipe) +["“\d]|read(?: (?:all|everything|(?:the |this )?(?:whole |full |entire )?(?:page|window|document|text|chat|mail|article|site|website)))?\W*$|page \d\W*$', re.I)
-REACT = re.compile(r'react \d+[ ,x]+\d+ +\S', re.I)     # and the one with the reflex presses by itself what comes and goes
-COLOURS = {'red': (345, 15), 'orange': (15, 43), 'yellow': (43, 68), 'green': (68, 165), 'turquoise': (160, 195), 'light blue': (180, 215), 'blue': (195, 255), 'purple': (255, 300), 'pink': (300, 345), 'white': None, 'black': None, 'grey': None, 'gray': None}     # from where to where on the circle of colours
 TIMES = re.compile(r'\s*(?:\bx\s*|[×*]\s*)(\d+)\W*$|\s+(\d+)\s*(?:x|times)\W*$', re.I)     # scroll down 12 x6: so many times, with a picture of every stop
 HOLDS = {'cmd': 'cmd', 'command': 'cmd', 'shift': 'shift', 'option': 'option', 'alt': 'option'}
 # While words are selected so little is a whole wish: "shorter", "a bit more polite", "and now in German", "translate". Nothing else may be in the sentence, or it is talk.
@@ -1128,18 +1121,18 @@ class View:
         except d.Trouble as t:     # a window that is for its owner alone. Many wishes have nothing to do with it
             if not re.search('I do not (?:touch|look)', str(t)): raise
             self.behind, self.s, self.words = True, {'name': '', 'items': [], 'title': '', 'window': None}, None; self.why = str(t).split(': ', 1)[-1]; return
-        self.s = s; s['name'], s['at'], s['cost'] = bare(s['app']), clock(), .05; eyes.now, eyes.why = s, ''; d.hands.acted = 0, 0, 0
+        self.s = s; s['name'], s['at'], s['cost'] = bare(s['app']), clock(), .05; eyes.now, eyes.why = s, ''
         # An app that draws its window by itself, such as DaVinci Resolve, names hardly anything in it. Then the picture is sharper, and the words in it are read out with their places.
         self.poor = sum(bool(bare(i['label'])) and i['role'] not in ('menu', 'window button') for i in s['items']) < 14; wide = max(*(s['window'] or [0, 0, 1400, 900])[2:], 1)
         self.size = min(2, 1900 / wide) if self.poor else min(1, 1400 / wide)
-        ask = meanwhile(windows={}, focus={}) if d.hands.reflex else lambda op: d.hands.ask(op=op)     # nobody has to wait for these two when they are answered beside the picture
-        try: r = d.hands.ask(op='see', window=True, scale=self.size, **({'texts': True} if self.poor else {})); self.file, self.area, self.k, self.hand, self.texts = r['file'], r['area'], r['scale'], r['pointer'], r.get('texts') or []
+        try: r = d.hands.ask(op='see', window=True, scale=self.size, **({'texts': True} if self.poor else {}))
         except d.Trouble as t:
             if t.kind != 'FAILED': raise
-            if not d.hands.reflex: return     # no picture: the names have to do
-        try: self.open = [f'{n} {bare(w["app"])}' + (f' "{d.cut(bare(w["title"]), 60)}"' if w.get('title') else '') + f' at {w["rect"][0]},{w["rect"][1]} size {w["rect"][2]}x{w["rect"][3]}' for n, w in enumerate(ask('windows')['windows'], 1)][:14]
+            return     # no picture: the names have to do
+        self.file, self.area, self.k, self.hand, self.texts = r['file'], r['area'], r['scale'], r['pointer'], r.get('texts') or []
+        try: self.open = [f'{n} {bare(w["app"])}' + (f' "{d.cut(bare(w["title"]), 60)}"' if w.get('title') else '') + f' at {w["rect"][0]},{w["rect"][1]} size {w["rect"][2]}x{w["rect"][3]}' for n, w in enumerate(d.hands.ask(op='windows')['windows'], 1)][:14]
         except d.Stop: pass
-        try: f = ask('focus'); self.cursor = bare(f['label']) or f['role']
+        try: f = d.hands.ask(op='focus'); self.cursor = bare(f['label']) or f['role']
         except d.Trouble: return
         if d.hands.version > 4 and not self.address(bare(f.get('selected'))): self.chosen = bare(f.get('selected'))
 
@@ -1241,20 +1234,6 @@ def dots(file):
     except (OSError, ValueError, TypeError, AttributeError, ImportError): return None
 
 
-def tint(file, colour, first=None):
-    """How much of a small picture has this colour, from 0 to 1, or without a colour how much of it is different from the first one, and the picture itself. None: it cannot be read."""
-    try:
-        import numpy as np
-        from PIL import Image
-        with Image.open(file) as i: a = np.asarray(i.convert('RGB').resize((24, 24)), dtype=np.int16); h, s, b = np.moveaxis(np.asarray(i.convert('HSV').resize((24, 24)), dtype=np.int16), 2, 0)
-    except (OSError, ValueError, TypeError, AttributeError, ImportError): return None
-    if not colour: return 0 if first is None else float((abs(a - first).max(axis=2) > 40).mean()), a
-    way = COLOURS[colour]; h = h * 360 / 256
-    if way: here = (s > 70) & (b > 60) & ((h >= way[0]) & (h < way[1]) if way[0] < way[1] else (h >= way[0]) | (h < way[1]))
-    else: here = b < 55 if colour == 'black' else (s < 45) & (b > 215) if colour == 'white' else (s < 45) & (b >= 55) & (b <= 215)
-    return float(here.mean()), a
-
-
 def moved(a, b):
     """A cursor that blinks is no movement: that is one dot or two."""
     return a[1:] != b[1:] or int((abs(a[0] - b[0]) > 5).sum()) > 2
@@ -1271,62 +1250,10 @@ def anew(old, new):
     a, b = ({re.sub(r'\d+', '#', ' '.join(w.split()).lower()) for w in rows} for rows in (old, new)); line = lambda rows: any(len(re.findall(r'[^\W\d_]{2,}', w)) > 2 for w in rows); return line(a - b) and line(b - a)
 
 
-def meanwhile(**asks):
-    """Asks the hands on a line of its own while they do something else on the usual one, because the new ones answer several at the same time. Gives a function that waits for one of the answers. What does not come this way is asked in the usual one."""
-    w, out, late = d.Wire(d.hands.name, d.hands.app), {}, clock() + 2.5
-    def run():
-        for op, q in asks.items():
-            try: out[op] = w.ask(wait=4, op=op, **q)
-            except d.Trouble as t: out[op] = t
-            except (d.Stop, OSError, ValueError): break
-        w.drop()
-    t = threading.Thread(target=run, daemon=True); t.start()
-    def answer(op):
-        t.join(max(0, late - clock())); r = out.get(op) or d.hands.ask(op=op, **asks[op])
-        if isinstance(r, d.Trouble): raise r
-        return r
-    return answer
-
-
-def wakes():
-    """Opens the live eyes ahead of the next step and beside everything else: of a step that they did not see from its start they can say nothing. They fall asleep by themselves."""
-    if d.hands.reflex and clock() > live.blind: meanwhile(still={'since': clock(), 'quiet': 0, 'first': 0, 'most': 0})
-def live(*how):
-    """Asks them, see dive.still. None: there are none, or they cannot tell. When not even an answer comes they are left alone for a minute, because everything works without them as well."""
-    if not d.hands.reflex or clock() < live.blind: return None
-    try: r = d.still(*how); return r if 'seen' in r else None
-    except (d.Stop, OSError, ValueError) as t:
-        if d.hands.shut: raise
-        if not isinstance(t, d.Trouble): live.blind = clock() + 60
-live.blind = 0
-def stirs():
-    """How much the window in front has changed since the last step began: 2 much, 1 a spot, 0 nothing. None: the live eyes did not see it."""
-    r = live(d.hands.acted[1], 0, 5000, 0) if d.hands.acted[2] else None     # with no time to wait and far too much patience they say what was so far, and at rest means then that much has changed
-    return bool(r['changed']) + bool(r['changed'] and r['still']) if r and r['seen'] else None
-def rested(was, opens):
-    """The live eyes see the very moment when the window stands still after a step, and whether its page is there. False: they cannot tell, then settle() has to find out."""
-    begin, since, end = d.hands.acted
-    if stirs() is None: return False
-    time.sleep(max(0, settle.page + 1.1 - clock())); now = clock(); several, begin, since, over = begin < since, max(begin, now - 7), max(since, end - 3.8, now - 7), now + 2.6     # they remember twelve seconds
-    opens = opens and was; late, fresh, moves = max(end, settle.page + 1.1) + (1.1 if opens else .5), False, False
-    place, things = lambda s: (s.get('app'), s.get('title'), s.get('url')), lambda s: [(i['role'], i['label'], i['rect'], i.get('on')) for i in s.get('items') or []]
-    ask = lambda at, quiet, until: live(at, quiet, max(0, round(1000 * (until - at))), max(0, round(1000 * (over - at))))
-    while True:
-        r = ask(since, 150, min(late, clock() + .25) if opens else late)
-        if not r: return False
-        moves = moves or r['changed']
-        if not opens or clock() >= min(late, over) or 'seen' in was and moves and clock() > end + .4: break
-        since = clock()
-        try: s = d.scan()
-        except d.Trouble: break
-        fresh = place(s) != place(was)
-        if (fresh or things(s) != things(was)) and (moves or not several): break     # with the same names something may only have lit up under the mouse, and what it brings up is still on its way
-    ask(begin, 300 if fresh else 150, 0); d.hands.acted = 0, 0, 0; return True     # a new page comes in parts. And asked only about the last moment, they take what moved before it for a video
 def calm(a, b): return a is not None and b is not None and a.shape == b.shape and int((abs(a - b) > 5).sum()) < 8     # two pictures in few dots. A cursor that blinks is a few of them
 def settle(was=None, most=2.6, opens=False):
     """Waits until the window in front stands still: pages load, menus open. `was`: the list of the last look. Once something in the same window is different from it, two small pictures in a row that are alike are enough. A new page comes in parts, so there it takes half a second.
     `opens`: the last step can bring up something. As long as nothing is different it gets a longer moment then, and so does a page that was opened just now."""
-    if rested(was, opens): return
     time.sleep(max(.03, settle.page + 1.1 - clock())); last, little, new, since, was = None, None, not was, clock(), was or {}
     place, things = lambda s: (s.get('app'), s.get('title'), s.get('url')), lambda s: [(i.get('role'), i.get('label'), i.get('rect'), i.get('on')) for i in s.get('items') or []]
     def look(scale):
@@ -1860,7 +1787,7 @@ class Jarvis:
         """Keeps the line to Claude open, so that the first answer comes fast. Until its owner has signed in, it looks for that again now and then."""
         while True:
             try:
-                self.mind.web, self.mind.version, self.mind.reflex = d.hands.app == 'Voyage Advance', d.hands.version, d.hands.reflex     # they may change while it runs
+                self.mind.web, self.mind.version = d.hands.app == 'Voyage Advance', d.hands.version     # they may change while it runs
                 if not self.mind.signed: self.mind.apps = ', '.join(a[0] for a in APPS.values()); self.mind.check() and print('Claude Opus 5.6 is there', flush=True)
                 elif not self.off: self.mind.rest()
             except Exception as e: print(f'{time.strftime("%H:%M:%S")} the line to Claude: {type(e).__name__}: {e}', flush=True)     # it looks again later, whatever that was
@@ -2044,14 +1971,14 @@ class Jarvis:
         if v.s.get('name') == 'Finder' and re.search(r'\b(?:this|that|it)\b', said, re.I): job['this'] = bare((v.below() or {}).get('label')); rows = self.pointed(job['this'], v.s.get('title')) or rows     # the file they point at
         head = (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"') + self.before(job) + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '')
         while tries < (9 if len(acts) < 6 else 30):     # a big task, such as tidying a whole board, may take longer as long as it gets on
-            tries += 1; again = failed = idles = blank = turned = False; did = len(acts); last = '', ''; self.mind.version, self.mind.reflex = d.hands.version, d.hands.reflex; wakes()
+            tries += 1; again = failed = idles = blank = turned = False; did = len(acts); last = '', ''; self.mind.version = d.hands.version
             try: n = self.mind.ask(head + ('\n' + v.text() + self.guide(v) if v else ''), v.file if v else None, tries > 1)
             except (OSError, ValueError) as e: raise Gone(f'the line to Claude is broken ({e})')
             v = v or old; v.seen = dots(v.file) if getattr(v, 'file', None) else None; before = None if job.get('blank') else v.seen     # Claude has the picture by now, and the next one takes its place
             for line in self.written(n, job, told, v):
                 if line == ANEW: again = turned = True; break
                 verb = line.split(' ', 1)[0].lower().rstrip(':')
-                if verb not in VERBS and not (d.hands.version > 4 and NEWER.match(line) or d.hands.reflex and REACT.match(line)) or told and line.startswith('- '): verb, line = 'say', 'say ' + line     # an answer that goes on
+                if verb not in VERBS and not (d.hands.version > 4 and NEWER.match(line)) or told and line.startswith('- '): verb, line = 'say', 'say ' + line     # an answer that goes on
                 job.setdefault('first', clock())
                 if failed or idles or not line.strip(): continue
                 if verb in ('choose', 'say') and not (acts or told or job.get('bold')) and puts_off(said, verb, line[len(verb):]):
@@ -2109,13 +2036,10 @@ class Jarvis:
         """Whether the window still looks exactly as it did before a click. Somebody who watches the screen sees that a click went nowhere, so Claude has to hear of it."""
         if before is None or getattr(v, 'behind', False): return False
         for wait in (.25, .4, .6):
-            end, much = clock() + wait, None
+            end = clock() + wait
             while clock() < end:
                 if job.get('off') or job.get('side') or job.get('heard') or self.hand.waiting: return False     # they want something else by now
-                much = stirs()
-                if much == 2: return False     # the live eyes have seen it already
-                time.sleep(.02 if much is None else .05)
-            if much == 0 and wait < .6: continue     # and as long as they see nothing at all, one picture at the end is enough. It is for a video that the click has stopped
+                time.sleep(.02)
             now = v.now()
             if now is None or now.shape != before.shape or int((abs(now - before) > 4).sum()): return False
         return True
@@ -2249,7 +2173,6 @@ class Jarvis:
         if verb == 'files':
             pill('do', f'Looking for “{d.cut(rest, 50)}”'); rows = self.found(rest.strip('"'), old=3); job.setdefault('news', []).append(f'Files for "{d.cut(rest, 60)}":\n' + '\n'.join(rows) if rows else f'No file or folder fits "{d.cut(rest, 60)}". Try one other word, or ask them.'); return f'looked for "{d.cut(rest, 60)}"'
         if verb == 'read': return self.whole(v, job)
-        if verb == 'react': return self.reacts(rest, v, job)
         if verb == 'style': return self.style(rest)
         if verb == 'pace':
             way = next((w for w in SPEEDS if w in rest.lower()), None)
@@ -2312,66 +2235,6 @@ class Jarvis:
         else: all[-1] = rests(all[-1])     # the window stays there, so this one has to be right
         job['stops'] = Stops(all, way, v)
         return f'scrolled {way} {len(all)} times' + (', and there it ends' if len(all) < most else '')
-
-    def reacts(self, rest, v, job):
-        """Claude says once what to press, and Voyage Advance presses it by itself each time it shows up, because an answer to every picture would come too late. With `when` it is one ordinary click, as soon as that spot has a colour."""
-        m = re.match(r'(\d+)[ ,x]+(\d+)\s*([^|]*?)((?:\||\s(?:until|when|once)\b).*)?$', rest); done = spent = 0
-        if not m or not v.file: raise d.Trouble('FAILED', 'react needs X Y WORDS and a picture')
-        x, y = v.back(int(m[1]), int(m[2])); name, how = d.cut(m[3].strip(' "“”') or 'that spot', 50), m[4] or ''; self.fetches(name, ' '.join(self.owner), None); free = re.sub(r'["“][^"“”]*["”]', ' ', how)
-        count = lambda what: float((re.search(rf'(\d+(?:\.\d+)?) *(?:{what})', free, re.I) or [0, 0])[1]); alone = re.fullmatch(r'[| ]*(?:until|for)? *(\d+)\W*', free); seconds = min(180, float(alone[1]) if alone else count(r's\b|sec') + 60 * count('min') or 60); most = 1 if re.search(r'\bonce\b', free, re.I) else int(count(r'x\b|times?\b|clicks?\b|taps?\b|press'))
-        if re.search(r'\bwhen\b', how, re.I): return self.turns(x, y, name, re.split(r'\bwhen\b', how, 1, re.I)[1].split('|')[0].lower(), seconds, job)
-        m = re.search(r'until +(?:["“]([^"“”|]+)["”]|([A-Z][^|]*?)(?= +(?:or|for|after) +\d| +(?:comes?|shows?|appears?|is|stands?)\b| *(?:\||$)))', how); words = (m[1] or m[2]) if m else ''
-        began, over, stop = clock(), threading.Event(), threading.Event(); came = self.comes(words, over); new = lambda: job.get('heard') or self.hand.waiting; stop.is_set = lambda: bool(job.get('off') or job.get('side') or new() or came.is_set())
-        pill('do', f'⚡️ Clicking “{name}”', 'each time it shows up'); d.page({'a': 'clear', 'what': 'tags'}, {'a': 'clear', 'what': 'marks'}, {'a': 'hush'})
-        try:
-            while True:
-                try: r = d.react(round(x, 1), round(y, 1), name, max(1, round(began + seconds - clock())), lambda n, ms: pill('do', f'⚡️ Clicking “{name}”', f'{done + n} times, {ms} ms each'), most and most - done, None, stop)
-                except d.Trouble as t:
-                    if not done or t.kind != 'FAILED' or t.rule: raise
-                    break     # it cannot start once more, for example because the picture is too old by now
-                done += r['n']; spent += r['n'] * r['ms']; why = r['end']
-                if job.get('off'): raise d.Stop('stopped')
-                if why.startswith('the owner'): raise d.Trouble('STOPPED', why)
-                if job.get('side') and not (new() or came.is_set()): self.aside(job)     # "louder" does not end a game
-                elif not re.search('nothing to press', why) or stop.is_set(): break
-                if clock() > min(began + seconds - 1, v.s.get('at', began) + 85) or most and done >= most: break     # until then something may still come: the hands give up after five seconds without anything
-        finally: over.set(); d.did(d.hands, began)
-        if re.match('I (?!cannot see)|that place|another page', why): raise d.Trouble('FAILED', why + f', after {done} clicks' * bool(done), 'page' if 'only look' in why else '')     # it says so when it may not
-        why = f'“{words}” came up' if came.is_set() else 'they said something new' if new() else why
-        if not (came.is_set() or new() or 'that was all' in why or done and 'time is over' in why): job.setdefault('news', []).append(f'The clicking ended by itself: {why}.')     # then Claude has to see what is there now
-        return f'clicked "{name}" {done} times' + (f', {spent / done:.0f} ms each,' if done else '') + f' until {why}'
-
-    def comes(self, words, over):
-        """Looks on a line of its own whether these words come up in the window, or once more than they stand there already."""
-        came, w = threading.Event(), d.Wire(d.hands.name, d.hands.app)
-        def run():
-            first = None
-            while not over.wait(0 if first is None else .4):
-                try: n = sum(key(words) in key(str(x)) for x in w.ask(wait=4, op='words', most=600).get('words') or [])
-                except d.Trouble: n = 0
-                except (d.Stop, OSError, ValueError): break     # then the time ends it
-                if first is None: first = n
-                elif n > first: came.set(); break
-            w.drop()
-        if key(words): threading.Thread(target=run, daemon=True).start()
-        return came
-
-    def turns(self, x, y, name, want, seconds, job):
-        """Waits until a spot has a colour, or only looks different, and clicks it once, with all the questions of any click."""
-        colour = next((c for c in sorted(COLOURS, key=len, reverse=True) if re.search(rf'\b{c}\b', want)), ''); began, first, seen = clock(), None, 0
-        pill('do', f'👀 Watching “{name}”', f'I click it when it is {colour}' if colour else 'I click it when it changes'); d.page({'a': 'clear', 'what': 'tags'}, {'a': 'clear', 'what': 'marks'}, {'a': 'hush'}, {'a': 'go', 'x': x, 'y': y})
-        while clock() < began + seconds:
-            if job.get('off'): raise d.Stop('stopped')
-            if job.get('side'): self.aside(job)
-            if job.get('heard') or self.hand.waiting: return f'watched "{name}" until they said something new'
-            r = live(seen, 0, 5000, round(1000 * (clock() - seen) + 100)) if clock() < seen + .5 else None     # it comes back when something moves, or after a tenth of a second
-            if r and r['seen'] and not r['changed']: time.sleep(.005); continue
-            seen = clock(); now = tint(d.hands.ask(op='see', area=[x - 12, y - 12, 24, 24], scale=1)['file'], colour, first)
-            if now is None: raise d.Trouble('FAILED', 'the colours there cannot be read')
-            if first is None: first = now[1]
-            if now[0] > .2: d.act(f'tap {x:.0f} {y:.0f} {d.quote(name)}'); return f'clicked "{name}" when it {"was " + colour if colour else "changed"}, after {clock() - began:.0f} s'
-            time.sleep(.02)
-        job.setdefault('news', []).append(f'“{name}” did not {"turn " + colour if colour else "change"} in {seconds:.0f} seconds, so it was not clicked.'); return f'watched "{name}" for {seconds:.0f} s'
 
     def leaf(self, v, k):
         """The window goes back to one of the stops, and numbers and places mean what they mean in that picture. At the end of a page the last scroll was shorter, so it may take a second try."""
@@ -2448,8 +2311,8 @@ class Jarvis:
         if verb == 'open' and any(RUNS.search(p) for p in paths): verb = 'show'; note = ', because opening it would start or install something'
         else: note = ''
         if verb == 'open':
-            w = re.search(r'\b(?:in|with)\s+(.+)$', rest); a = app(w[1].strip('"'))[0] if w else None; pill('do', f'Opening {name}'); launch(*(['-a', a[1]] if a else []), *paths); return f'opened {name}' + (f' in {a[0]}' if a else '')
-        if verb == 'show': pill('do', f'Here is {name}'); launch(*([] if fs[0]['kind'] == 'folder' else ['-R']), *paths[:1]); return f'showed {name} in Finder' + note
+            w = re.search(r'\b(?:in|with)\s+(.+)$', rest); a = app(w[1].strip('"'))[0] if w else None; pill('do', f'Opening {name}'); subprocess.run(['open'] + (['-a', a[1]] if a else []) + paths, check=True, timeout=20); return f'opened {name}' + (f' in {a[0]}' if a else '')
+        if verb == 'show': pill('do', f'Here is {name}'); subprocess.run(['open'] + ([] if fs[0]['kind'] == 'folder' else ['-R']) + paths[:1], check=True, timeout=20); return f'showed {name} in Finder' + note
         if verb == 'copy': clipboard('files', *paths); pill('do', f'Copied {name}'); return f'copied {name}'
         words, kinds = set(tokens(said)), {ALSO[w] for w in re.findall(r'[a-z]+', said.lower()) if ALSO.get(w)}
         this = job.get('this'); own = all(f.get('own') or this in (f['name'], os.path.splitext(f['name'])[0]) or f['name'].startswith('Screen Recording') and (FILMED.search(said.lower()) or re.search(r'\brecordings?\b', said, re.I)) or f['kind'] in kinds or any(same(w, h) for w in words - NOISE if len(w) > 2 for h in tokens(f['name'].replace('_', ' ')) + [key(f['name'])[:len(w)]]) for f in fs)
@@ -2560,7 +2423,7 @@ class Jarvis:
         """The people in Chrome, by the names they have there. A name in the sentence opens it at once, otherwise it asks which one."""
         c = json.load(open(os.path.expanduser('~/Library/Application Support/Google/Chrome/Local State')))['profile']; rows = []
         for folder_name, v in c['info_cache'].items():
-            n = v.get('name') or folder_name; rows.append((n, Plan(does('open the profile ' + n, lambda f=folder_name, n=n: (launch('-na', 'Google Chrome', '--args', '--profile-directory=' + f), print(f'opened the profile {n}'))))))
+            n = v.get('name') or folder_name; rows.append((n, Plan(does('open the profile ' + n, lambda f=folder_name, n=n: (subprocess.run(['open', '-na', 'Google Chrome', '--args', '--profile-directory=' + f], check=True, timeout=15), print(f'opened the profile {n}'))))))
         for n, p in rows:
             if len(key(n)) > 2 and key(n) in key(low): return p
         m = re.search(r'\b(?:(all|every|each|both|for|four|4|three|3|two|2|five|5)\b(?: of)?(?: the| my| our)*(?: different)?(?: google)?(?: chrome| browser)?) profiles?\b', low)
