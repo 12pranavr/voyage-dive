@@ -6,31 +6,54 @@ public struct SpokenAnswer: Sendable {
     /// Then a bare "yes" is not enough, it has to say what: "yes, send it". So it is when the owner also talks with somebody else, or lets the question wait.
     public private(set) var strict: Bool
     private let asked: Double, words: Set<String>, deeds: Set<String>
-    private var old: Double, began = Double.infinity, quiet = 0.0, changed = 0.0, speaking = false, played = false, parts: [String] = [], tail = ""
+    /// `from`: only a voice that starts after this moment answers. `played`: nobody has shown that the ears are at the microphone. `loud`: the Mac itself makes sound.
+    private var old: Double, from: Double, began = Double.infinity, quiet = 0.0, changed = 0.0, speaking = false, played: Bool, loud = false, parts: [String] = [], tail = ""
     static let pause = 0.45, soon = 20.0
 
     /// `old` is the place in the sound up to which the words were acted on already. They belong to the wish, not to the answer. `question` comes without the text that would be sent.
-    public init(asked: Double, question: String, old: Double = -1, strict: Bool = false) {
-        self.asked = asked; self.old = old; self.strict = strict
+    /// `live`: the ears have a microphone open. `after`: when the question before this one was answered by voice. People say yes twice, and the second one is not for this question.
+    public init(asked: Double, question: String, old: Double = -1, strict: Bool = false, live: Bool = true, after: Double = -.infinity) {
+        self.asked = asked; self.old = old; self.strict = strict; played = !live; from = max(asked, after + 1.5)
         let w = Set(Router.key(question).split(separator: " ").map(String.init))
         words = w; deeds = Set(Self.kinds.filter { !w.isDisjoint(with: $0) }.joined())
+    }
+
+    /// Whether a voice can answer right now. Not while the Mac plays sound, and not before the ears are known to be at the microphone.
+    public var counts: Bool { !played && !loud }
+
+    /// What comes out of the speakers while a question waits. A voice in a video, a call or a song is not the owner's.
+    public enum Room: Sendable { case silent, work, loud }
+    /// Programs for film, music and dictation keep the speakers open all day, also when nothing plays. They matter only while the owner works in them, and then a bare "yes" is not enough.
+    /// Nil means that macOS did not say who plays.
+    public static func room(_ playing: [String]?, front: String) -> Room {
+        guard let playing else { return .loud }
+        let holds = #"(?i)^(com\.(blackmagic-design|adobe|ableton|avid|image-line|epicgames|apple\.(logic|garageband|finalcut|motionapp)|electron\.wispr-flow)|org\.blenderfoundation)"#
+        func hit(_ s: String) -> Bool { s.range(of: holds, options: .regularExpression) != nil }
+        if playing.contains(where: { !hit($0) }) { return .loud }
+        return !playing.isEmpty && hit(front) ? .work : .silent
     }
 
     /// One line from the ears. `now` runs on the same clock as theirs. True is yes, false is no, nil is nothing yet.
     public mutating func hear(_ e: [String: Any], now: Double) -> Bool? {
         if now > asked + Self.soon { strict = true }
         switch e["ev"] as? String {
-        case "ears": played = e["on"] as? Bool == true && e["rate"] == nil; old = -1; forget()     // they started anew, and the sound counts from zero. A recording in place of the microphone is nobody's answer
+        // They started anew, and the sound counts from zero. Only the microphone has a rate: a recording in its place is nobody's answer, and neither is what still comes after the ears went off.
+        case "ears": played = !(e["on"] as? Bool == true && e["rate"] != nil); old = -1; began = .infinity; forget()
+        case "sound":
+            let on = e["on"] as? Bool ?? true
+            if loud, !on { from = max(from, now) }     // what was said while it played belongs to nobody
+            loud = on; began = .infinity; forget()
+        case "work": strict = true
         case "spoken": played = true; forget()
         case "voice":
             let t = e["t"] as? Double ?? now
             speaking = e["on"] as? Bool ?? false
-            if !speaking { quiet = t } else if t - quiet > Self.pause { forget(); began = t > asked + 0.3 ? t : .infinity }     // something new, not the rest of the same sentence
+            if !speaking { quiet = t } else if t - quiet > Self.pause { forget(); began = t > from + 0.3 ? t : .infinity }     // something new, not the rest of the same sentence
         case "words":
-            let text = e["text"] as? String ?? "", from = e["from"] as? Double ?? 0, to = e["to"] as? Double ?? 0, end = e["final"] as? Bool ?? false
+            let text = e["text"] as? String ?? "", start = e["from"] as? Double ?? 0, to = e["to"] as? Double ?? 0, end = e["final"] as? Bool ?? false
             // What was still on its way when the question came belongs to the wish before it.
             guard now > asked + 0.8, now > began + 0.2 else { old = max(old, to); return nil }
-            guard !played, from >= old - 0.05 else { return nil }
+            guard counts, start >= old - 0.05 else { return nil }
             if text != tail { changed = now }
             tail = text
             if end { parts.append(text); tail = ""; old = max(old, to) }
@@ -42,7 +65,7 @@ public struct SpokenAnswer: Sendable {
 
     /// Nobody speaks any more and the words stand still.
     private mutating func settled(now: Double) -> Bool? {
-        guard began < now, !speaking, now - changed > 0.1 else { return nil }
+        guard counts, began < now, !speaking, now - changed > 0.1 else { return nil }
         let all = (parts + [tail]).joined(separator: " ")
         guard all.contains(where: \.isLetter) else { return nil }
         let (answer, whole) = Self.meaning(all, words: words, deeds: deeds, strict: strict)

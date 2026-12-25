@@ -194,7 +194,7 @@ private func click(_ label: String, _ role: String = "button", _ bundle: String 
 
 @Test func returnAsksOnlyWhereItSends() {
     let message = Target(role: "textarea", label: "Type a message"), bare = Target(role: "textarea", label: ""), title = Target(role: "field", label: "Title"), mail = Target(role: "field", label: "To"), list = Target(role: "group", label: "Chat with Anna")
-    for (f, b) in [(Target(role: "search", label: ""), web), (Target(role: "field", label: "Address and search bar"), web), (Target(role: "field", label: "Search or start a new chat"), web), (Target(role: "field", label: "Search"), chat)] { #expect(key("return", f, b) == (f.label != "Search or start a new chat"), "\(f.label)") }
+    for (f, b) in [(Target(role: "search", label: ""), web), (Target(role: "field", label: "Address and search bar"), web), (Target(role: "field", label: "Search or start a new chat"), web), (Target(role: "field", label: "Search"), chat)] { #expect(key("return", f, b), "\(f.label)") }
     // A message box always asks, also when it does not say that something is in it.
     for b in [web, chat, "com.apple.MobileSMS", "com.apple.mail"] { for d in [true, false] { #expect(!key("return", message, b, drafting: d), "\(b)") } }
     // The program may name something else as the place of the cursor.
