@@ -3,27 +3,43 @@
 # ./build-app advance   builds "Voyage Advance.app", the hands and eyes. It holds the two Mac switches. After a rebuild both have to be switched on again.
 # ./build-app jarvis    builds "Jarvis.app", the ears. Every rebuild changes its signature, so macOS asks for the microphone again.
 # ./build-app brain     builds bin/brain: closeness of meaning and short answers, with what Apple built in. It has no permission.
-# Apps with switches are only replaced with a second word: ./build-app advance again
+# Apps with switches are only replaced with a second word: ./build-app advance again. The old one is kept in build/old.
+# The hands know the ears by their signature. After a new Jarvis.app build the hands once more. Another place for it: JARVIS_APP=/path/Jarvis.app ./build-app advance
 set -e
 cd "$(dirname "$0")"
-bin=""; held=""
+bin=""; held=""; ears=""
 case "$1" in
 advance) name=Advance; exe=VoyageHands; bin=VoyageAdvance; app="Voyage Advance.app"; held=1;;
 stage) name=Stage; exe=VoyageStage; app="Voyage Stage.app";;
 jarvis) name=Jarvis; exe=Jarvis; app="Jarvis.app"; held=1;;
 brain) mkdir -p bin; swiftc -O Sources/Brain/main.swift -o bin/brain.new && mv bin/brain.new bin/brain && echo 'Built bin/brain'; exit;;
-*) sed -n 2,6p "$0"; exit 1;; esac
+*) sed -n 2,7p "$0"; exit 1;; esac
 if [ -n "$held" ] && [ -d "$app" ] && [ "$2" != again ]; then echo "$app is there already. A new build loses its switches. If that is meant: ./build-app $1 again"; exit 1; fi
+# A spoken yes only counts from the ears whose signature is sealed into the app. Better no build than one that knows no ears.
+if [ "$1" = advance ]; then
+    jarvis="${JARVIS_APP:-Jarvis.app}"
+    ears=$(codesign -d -r- "$jarvis" 2>/dev/null | sed -n 's/^.*designated => //p')
+    if [ -z "$ears" ]; then echo "I cannot read the signature of $jarvis, so nothing was built and nothing was changed. Without it a spoken yes would never count. Say where the app is: JARVIS_APP=/path/Jarvis.app ./build-app $*"; exit 1; fi
+fi
 log=$(mktemp)
 # Without this check an old build could be packed when the new one failed.
 if ! swift build -c release --product $exe >"$log" 2>&1; then grep -E "error" "$log"; rm "$log"; exit 1; fi
 rm "$log"
-rm -rf "$app"
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "$(swift build -c release --show-bin-path)/$exe" "$app/Contents/MacOS/${bin:-$exe}"
-cp "Support/$name.plist" "$app/Contents/Info.plist"
-cp LICENSE NOTICES.md "$app/Contents/Resources/"
-[ -d "Resources/$name" ] && cp -R "Resources/$name/" "$app/Contents/Resources/"
+# Put together and signed beside the old one, which only goes when the new one is whole.
+new="build/new/$app"
+rm -rf "$new"
+mkdir -p "$new/Contents/MacOS" "$new/Contents/Resources"
+cp "$(swift build -c release --show-bin-path)/$exe" "$new/Contents/MacOS/${bin:-$exe}"
+cp "Support/$name.plist" "$new/Contents/Info.plist"
+if [ -n "$ears" ]; then plutil -insert VoyageEars -string "$ears" "$new/Contents/Info.plist"; fi
+cp LICENSE NOTICES.md "$new/Contents/Resources/"
+if [ -d "Resources/$name" ]; then cp -R "Resources/$name/" "$new/Contents/Resources/"; fi
 rights="Support/$name.entitlements"
-if [ -f "$rights" ]; then codesign --force --sign - --options runtime --entitlements "$rights" "$app"; else codesign --force --sign - --options runtime "$app"; fi
-codesign --verify --strict "$app" && echo "Built $app"
+if [ -f "$rights" ]; then codesign --force --sign - --options runtime --entitlements "$rights" "$new"; else codesign --force --sign - --options runtime "$new"; fi
+codesign --verify --strict "$new"
+if [ -d "$app" ] && [ -n "$held" ]; then
+    old="build/old/${app%.app} $(date '+%Y-%m-%d %H.%M.%S').app"
+    mkdir -p build/old; mv "$app" "$old"; echo "Kept the old one: $old"
+fi
+rm -rf "$app"
+mv "$new" "$app"; echo "Built $app"
