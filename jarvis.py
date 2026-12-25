@@ -1106,11 +1106,14 @@ EDIT = re.compile(START + r"(?:no|nope|not|instead|change|make it|add|remove|wri
 _END = r"(?:[ ,]+(?:away|off|down|up|now|too|also|again|jarvis|man|bro|yaar|please|quickly|there|right now|for now|once|(?:from|on|off) (?:the |my )?(?:left |right )?(?:screen|side|left)(?: side)?))*"
 # While its own card is on the screen, "close it" means that card. "Close this window", "close the tab" and "close Chrome" are what they always were.
 UNSHOW = re.compile(rf"(?:(?:close|hide|dismiss|clear|shut|take(?= .*\baway\b)|put(?= .*\baway\b))(?: (?:off|away))? (?:it|this|that|them|these|those)|(?:close|hide|dismiss|clear|shut|remove|take(?= .*\b(?:away|off|down)\b)|put(?= .*\baway\b)|get rid of)(?: (?:off|away|down|up))? (?:(?:all|the|this|that|those|these|your|my|of) )*(?:left |sales |small |little )?(?:notes?|cards?|points?|answers?|tips?|tactics|box|panel|pop ?up)){_END}", re.I)
+# "Keep it on the left side" while its card is there: that is where it always is. "Put this window on the left" is what it always was.
+LEFT = re.compile(r"(?:keep|put|move|place|shift|bring|show|leave|make|push|pin)(?: (?:it|this|that|these|those|them|everything|all|of|the|your|my|only|just|things?|cards?|notes?|points?|answers?|text|box|panel|small|always))* (?:(?:only|just|fully|completely|always|totally|small|there|to|on|at|in|the|my|a|far|full|very) )*left(?: (?:side|hand|corner|edge|part|only|always|fully|please|man|bro|now|(?:on|of) (?:the |my )?screen|screen))*", re.I)
 # Help in a sales call: on, off, and what to say to somebody who finds the price too high
 SALES = re.compile(r"(?P<off>(?:no(?: more)?|stop|end|hide|turn off|switch off)(?: (?:the|my|this|any|that))? )?(?:(?:start|turn on|switch on|open|show(?: me)?|give me|use|i (?:need|want))(?: (?:the|my|some|this|a))? )?(?:sales|selling|client|prospect)(?: call)? (?:help|mode|coach|coaching|tips|tactics|assistant)(?: (?:on|off|now|please|again|man|bro|(?:in|for|during) (?:this|the|my) (?:call|meeting)))*"
                    r"|(?:you )?(?:(?:have to|should|must|need to|can|also) )*help me (?:also )?(?:in|with|on|during|through) (?:(?:the|this|my|a|that|our) )?(?:(?:sales|client|prospect) )?(?:call|meeting|pitch|google meet|meet)s?(?: (?:now|also|too|please|man|bro|today|with (?:the|a|my|this) (?:client|prospect|customer)))*", re.I)
 COUNTER = re.compile(r"\b(?:what|how) (?:should|can|do|shall|could|would|must|will) (?:i|we) (?:say|answer|reply|respond|tell|counter|handle|react)\b|\bhow (?:to|do you) (?:counter|handle|answer|respond|reply)\b|\bwhat to (?:say|answer|reply)\b", re.I)
 _THE_CALL = r"(?:the|this|my|that|our) (?:last |sales |client |whole )*(?:call|meeting|conversation|discussion)\b"
+CLIENT = re.compile(r"\b(?:prospects?|clients?|customers?|leads?|he|she|they|somebody|someone) (?:(?:just|also|still|always) )?(?:says?|said|saying|asks?|asked|tells?|told|wants?|is|are|thinks?)\b", re.I)
 ON_CALL = re.compile(r"\b(?:what|how) (?:should|can|do|shall|could|must) (?:i|we) (?:say|answer|reply|respond|tell|counter|handle)\b|\bwhat to (?:say|answer|reply)\b"
                      r"|\bwhat (?:did|do|does|is|was|were|are|has|have) (?:he|she|they|the (?:other (?:side|person)|client|prospect|customer|guy|lady|man|woman)) (?:say|said|saying|want|wants|wanted|need|needs|ask|asked|asking|mean|means|meant|think|thinks|tell|told|offer|offered|agree|agreed)\b"
                      r"|\bdid (?:he|she|they|the (?:client|prospect|customer)) (?:say|want|ask|mention|agree|tell|give|name)\b"
@@ -1886,10 +1889,11 @@ class Jarvis:
         if way is not None: return Plan(does('pace', lambda: self.pace(way)), closed=False)
         if free and self.drawn and WIPE.fullmatch(low) and (self.tidy or now - self.inked < FIRMLY or re.search(_DRAWN, low)): return Plan(does('wipe', lambda: self.wipe()), closed=bool(re.search(_DRAWN, low)))
         if (front.card or now - front.gone < 3) and UNSHOW.fullmatch(low): return Plan(does('card away', lambda: self.unshow()), closed=len(low.split()) > 2)
+        if front.card and LEFT.fullmatch(low): return Plan(does('card left', lambda: self.stands()), closed=False)
         sells = SALES.fullmatch(low)
         if sells and (talk or 'sales' in low): return Plan(does('sales help', lambda: self.sells(not (sells['off'] or low.endswith(' off')))), closed=False)
-        tip = next((k for k, t in TACTICS.items() if t[0].search(said)), '') if COUNTER.search(said) and len(low.split()) < 40 and not re.search(r'\d', low) else ''
-        if tip and (talk or re.search(r'\b(?:prospects?|clients?|customers?|leads?|he|she|they|somebody|someone) (?:says?|said|asks?|asked|tells?|wants?|is|are)\b', low)): return Plan(does('sales tip', lambda: self.tips(tip)), closed=False)     # that is known here, so it is there at once and costs nothing
+        tip = self.tip_for(said)
+        if tip and (talk or CLIENT.search(low)): return Plan(does('sales tip', lambda: self.tips(tip)), closed=False)     # that is known here, so it is there at once and costs nothing
         if self.small[0] and self.small[1] <= self.last > now - 25 and not self.hand.busy() and now >= max(self.asks, self.other):     # "more", "again", "too much": the same small command once more, or some of it back
             few = TAIL.sub('', low); line = self.small[0] if AGAIN.fullmatch(few) else undone(self.small[0]) if ENOUGH.fullmatch(few) else None
             if line: self.small = (line, now); return Plan(step(line) if line != 'bigger' else does('bigger', bigger))
@@ -2014,13 +2018,14 @@ class Jarvis:
     def elsewhere(self, said):
         """Why these words belong to another program that hears them too. The name always gets through."""
         now, s = clock(), self.eyes.now or {}; near = now < self.awake; low = POLITE.sub('', said.lower().strip(' .,!?'))
-        if (front.card or now - front.gone < 3) and UNSHOW.fullmatch(low): return ''     # its own card, or one that went away while they said it. Never the window behind it
+        if (front.card or now - front.gone < 3) and UNSHOW.fullmatch(low) or front.card and LEFT.fullmatch(low): return ''     # its own card, or one that went away while they said it. Never the window behind it
         guest = self.room.has('call', 'recording', 'assistant')
         if guest and not (near and (self.offer or (complete(said) if self.call.on else REQUEST.match(said)))): return Room.SAYS[guest] + ', so it waits for its name'     # "so what do you want" is for the client
         if not self.room.has('dictation', after=1): return ''
         # Wispr Flow writes down what is said, often for minutes, and they speak to Jarvis in between. A clear command that stands alone is for it, and right after it did something every wish is. In front of Claude, in a chat and in a long text the words are for those.
         if s.get('behind'): return 'they dictate a text'
         if 1 < len(low.split()) < 9 and now - self.talked > 8 and complete(said): return ''
+        if CLIENT.search(low) and self.tip_for(said): return ''     # "if a client says ..., what should I say?" is a question for it, and all that comes is a card
         if near and not CHATS.search(f"{s.get('name') or ''} {s.get('title') or ''} {urllib.parse.urlparse(s.get('url') or '').netloc}") and (self.offer or REQUEST.match(said) or front.card and WISH.search(said)): return ''
         return 'they dictate a text'
 
@@ -2880,6 +2885,12 @@ class Jarvis:
         self.due = True; pill('done', 'I am with you in the call 🤝'); self.hold = clock() + 2.4
         if not self.call.on: draw({'a': 'card', 'title': 'Sales call', 'text': '# Ready when you are\n- Start the notetaker of Wispr Flow | then I can follow the call\n- What to say comes up here by itself\n- Their points stay below it\n---\n- Or ask me now | “what do I say when it is too expensive?”'})
 
+    def stands(self): pill('done', 'Always here on the left 👈'); self.hold = clock() + 1.6
+
+    def tip_for(self, said):
+        """Which piece of advice they ask for, such as "if a client says your price is too much, what should I say". Empty: none."""
+        return next((k for k, t in TACTICS.items() if t[0].search(said)), '') if COUNTER.search(said) and len(said.split()) < 40 and not re.search(r'\d', said) else ''
+
     def tips(self, kind): draw({'a': 'card', 'title': 'Sales call', 'text': sales(kind)}); print('answered: ' + TACTICS[kind][1])
 
     def talk(self, said):
@@ -3017,7 +3028,7 @@ class Jarvis:
     def go(self, said, p, used=None, cut=False, typed=False):
         span = (self.start, self.place) if used is None and self.start is not None and self.place > self.start else None     # where in the sound it was said, for the second ears
         ended = self.spoken or self.ended or self.changed; self.spoken = 0; self.done(used); self.thought = (None, None); near, self.near = self.near, 0
-        if p.code in ('hello', 'pace', 'wipe', 'eyes closed', 'eyes open', 'card away', 'sales help'): p.do(); p.code != 'hello' and log(said, p.code); return     # at once, and what is being done goes on
+        if p.code in ('hello', 'pace', 'wipe', 'eyes closed', 'eyes open', 'card away', 'card left', 'sales help'): p.do(); p.code != 'hello' and log(said, p.code); return     # at once, and what is being done goes on
         if p.code == 'stop': return self.halt(said)
         longer = 0; loose = getattr(p, 'loose', False); turn = False
         with self.hand.pen:
