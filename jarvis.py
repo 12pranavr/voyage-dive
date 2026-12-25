@@ -2564,7 +2564,7 @@ class Jarvis:
     def hears(self, now):
         """Every word that arrives is to be seen, also one that is not for it, and also while it works. So nobody has to wonder whether it listens."""
         busy = self.hand.busy() or self.asking
-        if not self.full or now < self.other and not self.named or now - self.changed > 1.6 or self.off or self.room.has('dictation', after=1):
+        if not self.full or now < self.other and not self.named or now - self.changed > 1.6 or self.off or not self.named and self.room.has('dictation', after=1):     # its name is always answered, also while somebody dictates
             if self.tail and busy and shown and shown[2].startswith('👂'): pill(shown[0], shown[1])
             self.tail = False; return self.sign(now)
         words = self.full if len(self.full) < 58 else '… ' + self.full[-56:].split(' ', 1)[-1]
