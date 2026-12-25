@@ -108,6 +108,7 @@ Reply ONLY with action lines, one per line. Each is carried out the moment you f
 say TEXT              an answer on a card on the screen
 note N TEXT           a small white note right beside thing N (or note X,Y TEXT beside a spot in the picture). Several at once for a list: one line about each mail, day or row, right where it stands
 click N               press the thing with this number (also: double N, right N, or double X Y WORDS for a spot in the picture). In Finder a file or folder opens with double
+click "NAME"          press what is not on the list yet, because only the line before brings it up. It is waited for, and needs exactly this name (also: type "NAME" TEXT, double "NAME")
 tap X Y WORDS         press a spot in the picture, in its pixels, for things that are not on the list. WORDS say what is there
 drag X Y X2 Y2 WORDS  drag from one spot in the picture to another: cards and tools on a board, sliders, files. WORDS say what is dragged
 type N TEXT           write into field number N (type - TEXT writes where the cursor is). \\n in the TEXT starts a new line
@@ -128,6 +129,7 @@ attach F1 F2          puts files in: into the chat, mail, board or folder in fro
 shot N NAME           takes a picture of thing N, shot X,Y X2,Y2 NAME one of a part of the picture (two corners), shot window one of the window. It is saved and copied, and comes back as an F number for attach
 wait 5                waits some seconds, while something loads, uploads or renders
 message NAME | TEXT   a WhatsApp message to the chat with that exact name
+chat NAME             opens the WhatsApp chat with that name, wherever you are. To send a file there: chat NAME, attach F1, type - TEXT if they want words with it, click "Send", all in one go
 remember TEXT         keeps one short fact or habit of theirs for good. forget TEXT takes it out again
 sketch COLOUR X,Y X,Y X,Y …   one stroke of a drawing by hand on top of the screen, through these spots in the picture. Colours: white, black, red, orange, yellow, green, blue, light blue, pink, purple, brown. thick or thin may follow the colour. One line for each stroke, 8 to 25 spots for a curve, the big shape first, small ones for eyes, rays or drops
 style text #8EC5FF    how your own sign, card and notes look, when they ask for that: background #RRGGBB, text #RRGGBB, size 20, one or more in one line. What you leave out stays. The sign is dark and 16 is the usual size. style normal is as before. After it say one short line, so that they see it

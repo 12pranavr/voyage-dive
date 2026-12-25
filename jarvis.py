@@ -140,22 +140,27 @@ def called(label, name):
     a, b = (re.sub(r'[\W_]+', '', re.sub(r'\s*\([^()]*\)\s*$', '', bare(x).lower())) for x in (label, name)); return bool(b) and a == b
 
 
-def message(who, text):
-    """Opens the one chat with this name, writes the text there, and leaves the sending to a click on Yes."""
-    d.act('open WhatsApp'); found = {}
+def chat(who):
+    """Opens the one WhatsApp chat with this name, and says how it is called there. Only when the head of the chat carries the same name it counts as open."""
+    d.act('open WhatsApp'); found = {}; head = lambda n, items: any(bare(t['label']).lower().endswith('call with ' + n.lower()) for t in items)
     for _ in range(12):
-        found = {bare(t['label']): t for t in d.scan()['items'] if t['role'] == 'button' and re.match(re.escape(who) + r'\b', bare(t['label']), re.I) and ',' not in t['label']}
+        items = d.scan()['items']; found = {bare(t['label']): t for t in items if t['role'] == 'button' and re.match(re.escape(who) + r'\b', bare(t['label']), re.I) and ',' not in t['label']}
         if found: break
         time.sleep(.12)
     exact = [n for n in found if n.lower() == who.lower()]; names = exact or list(found)
-    if not names: raise d.Stop(f'I see no chat named {who}')
-    if len(names) > 1: raise d.Stop('Which one: ' + ' or '.join(names[:3]) + '?')
+    if not names: raise d.Trouble('FAILED', f'I see no chat named {who} in WhatsApp. Use its search field')
+    if len(names) > 1: raise d.Trouble('FAILED', 'several chats begin like that: ' + ', '.join(names[:5]) + '. Take the one they mean, with its whole name')
+    if head(names[0], items): return names[0]     # it is open already
     d.use('click', found[names[0]])
-    for _ in range(15):     # the head of the chat must carry the same name before anything is typed
+    for _ in range(15):
         time.sleep(.1)
-        if any(bare(t['label']).lower().endswith('call with ' + names[0].lower()) for t in d.scan()['items']): break
-    else: raise d.Stop(f'I am not sure that the chat with {names[0]} is open')
-    d.use('type', d.find('Compose message', typing=True), ' ' + d.quote(text)); pill('do', f'To {names[0]}: “{text}”'); d.act('key return'); print(f'sent to {names[0]}')
+        if head(names[0], d.scan()['items']): return names[0]
+    raise d.Trouble('FAILED', f'I am not sure that the chat with {names[0]} is open')
+
+
+def message(who, text):
+    """Writes the text into the one chat with this name, and leaves the sending to the question of the Mac."""
+    name = chat(who); d.use('type', d.find('Compose message', typing=True), ' ' + d.quote(text)); pill('do', f'To {name}: “{text}”'); d.act('key return'); print(f'sent to {name}')
 
 
 def close():
@@ -574,7 +579,7 @@ def showing():
 
 def slide():
     """The same as the Mac's own key for the desktop: all windows slide aside at once, and the next time back again."""
-    if DRY: raise d.Stop('only a test')
+    if DRY or os.environ.get('JARVIS_KEPT'): raise d.Stop('only a test')     # no test ever moves the owner's windows
     CG.CoreDockSendNotification(ASIDE, 0)
 
 
@@ -752,10 +757,12 @@ CODE = re.compile(r'\.(?:pyc?|sh|c|cc|cpp|h|hpp|hlsl|usf|ush|js|ts|tsx|jsx|json|
 TREE = {'video': 'public.movie', 'photo': 'public.image', 'sound': 'public.audio', 'document': 'public.composite-content', 'folder': 'public.folder'}
 
 
+FILMED = re.compile(r'\b(?:screen|desktop) ?(?:recording|record|film|video|capture)s?\b|\brecordings? of (?:the|my|this) (?:screen|desktop)\b|\brecorded (?:the|my) screen\b')
 COUNTED = dict(zip('two three four five six seven eight nine ten'.split(), '2 3 4 5 6 7 8 9 10'.split()))
 def aims(words):
     """What to look for: the words that can be in a name, the kind of file, whether the newest counts, and whether program files count. None: there is nothing to look for."""
     low = words.lower(); want = []
+    if FILMED.search(low): return ('screen', 'recording'), 'video', True, False     # the Mac names it so, and the newest one is meant
     for w in re.findall(r'[a-z0-9]+', re.sub(r'(?<=[a-z])(?=\d)|(?<=\d)(?=[a-z])', ' ', low.replace("'s", ''))):
         w = COUNTED.get(w, w)
         if stem(w) in NOISE or w in NOISE or not (len(w) > 2 or w.isdigit()): continue
@@ -939,7 +946,7 @@ class Ask(d.Stop):
 
 PRESSED = {'click', 'double', 'right', 'tap', 'drag', 'with'}     # after these something has to look different
 INKS = {'white': '#ffffff', 'black': '#1c1c1e', 'red': '#ff453a', 'orange': '#ff9f0a', 'yellow': '#ffd60a', 'green': '#30d158', 'blue': '#0a84ff', 'light blue': '#64d2ff', 'pink': '#ff6fae', 'purple': '#bf5af2', 'brown': '#ac8e68', 'grey': '#98989d', 'gray': '#98989d'}
-VERBS = set('say note click double right tap drag type key menu scroll open url search play front window media ring message remember forget files show copy attach shot wait choose look skip doing more sketch style'.split())
+VERBS = set('say note click double right tap drag type key menu scroll open url search play front window media ring message remember forget files show copy attach shot wait choose look skip doing more sketch style chat'.split())
 # Voyage Advance 5 also holds a key down with the mouse, and reads a whole page. Nothing looser than this counts as such a line, because an answer may go on with "with a smile" or "read it once more".
 NEWER = re.compile(r'with (?:(?:cmd|command|shift|option|alt|ctrl|control)[ +]+)+(?:click|tap|drag|double|right|swipe) +["“\d]|read(?: (?:all|everything|(?:the |this )?(?:whole |full |entire )?(?:page|window|document|text|chat|mail|article|site|website)))?\W*$', re.I)
 HOLDS = {'cmd': 'cmd', 'command': 'cmd', 'shift': 'shift', 'option': 'option', 'alt': 'option'}
@@ -1748,12 +1755,12 @@ class Jarvis:
 
     def unfinished(self, said, job):
         """Their sentence broke off in the middle. What they say next joins it, see go(). When nothing comes, Claude does what fits best."""
-        pill('think', said[0].upper() + said[1:] + ' …', 'go on, I listen'); began = clock(); self.near = max(self.near, began + self.patience)
-        while clock() - began < self.patience or self.full and clock() - began < 3 * self.patience:
+        pill('think', said[0].upper() + said[1:] + ' …', 'go on, I listen'); began = clock(); self.near = max(self.near, began + self.lingers)
+        while clock() - began < self.lingers or self.full and clock() - began < 3 * self.lingers:
             if job.get('off'): raise d.Stop('stopped')
             time.sleep(.03)
         job.setdefault('news', []).append(f'They said nothing more after "{said}". Do what fits best now, or ask them with choose.')
-    patience = 8
+    lingers = 8     # seconds
 
     def unmoved(self, v, before, job):
         """Whether the window still looks exactly as it did before a click. Somebody who watches the screen sees that a click went nowhere, so Claude has to hear of it."""
@@ -1861,11 +1868,12 @@ class Jarvis:
             if not job.get('ringed'): job['ringed'] = True; d.page({'a': 'clear', 'what': 'marks'})
             d.page({'a': 'ring', 'r': r, 'text': words.strip('"')}, {'a': 'go', 'x': r[0] + r[2] * .8, 'y': r[1] + r[3] * .8}); self.tidy = clock() + 9; return f'ring around "{words}"'
         if verb == 'sketch':     # one stroke of a drawing by hand, on top of the screen. One follows the other, as with a pen
-            m = re.match(r'(#[0-9a-f]{3,6}|(?:light )?[a-z]+)?[ :,]*?(thick|thin)?[ :,]*((?:-?\d+(?:\.\d+)? *, *-?\d+(?:\.\d+)?[ ;]*)+)$', rest, re.I)
+            thin = re.search(r'\b(thick|thin)\b', rest, re.I); rest = re.sub(r'\b(?:thick|thin)\b', ' ', rest, flags=re.I).strip()     # before the colour or behind it
+            m = re.match(r'(#[0-9a-f]{3,6}|(?:light )?[a-z]+)?[ :,]*((?:-?\d+(?:\.\d+)? *, *-?\d+(?:\.\d+)?[ ;]*)+)$', rest, re.I)
             if not (m and v.file): raise d.Trouble('FAILED', 'sketch needs a colour and then the spots in the picture, such as sketch yellow 120,80 140,60 160,80')
-            at = [v.back(float(a), float(b)) for a, b in re.findall(r'(-?\d+(?:\.\d+)?) *, *(-?\d+(?:\.\d+)?)', m[3])]; at += [(at[0][0] + 1, at[0][1] + 1)] if len(at) == 1 else []
+            at = [v.back(float(a), float(b)) for a, b in re.findall(r'(-?\d+(?:\.\d+)?) *, *(-?\d+(?:\.\d+)?)', m[2])]; at += [(at[0][0] + 1, at[0][1] + 1)] if len(at) == 1 else []
             ms = min(900, max(90, sum(math.dist(a, b) for a, b in zip(at, at[1:])) / 1.3)); start = max(clock(), job.get('pen', 0)); job['pen'], self.tidy = start + ms / 1000, clock() + 90
-            d.page({'a': 'line', 'p': [[round(x, 1), round(y, 1)] for x, y in at], 'color': INKS.get((m[1] or 'white').lower(), m[1] if (m[1] or '').startswith('#') else '#ffffff'), 'w': {'thick': 8, 'thin': 2.5}.get((m[2] or '').lower(), 4.5), 'ms': round(ms), 'delay': round((start - clock()) * 1000)}); return 'drew on the screen'
+            d.page({'a': 'line', 'p': [[round(x, 1), round(y, 1)] for x, y in at], 'color': INKS.get((m[1] or 'white').lower(), m[1] if (m[1] or '').startswith('#') else '#ffffff'), 'w': {'thick': 8, 'thin': 2.5}.get(thin[1].lower() if thin else '', 4.5), 'ms': round(ms), 'delay': round((start - clock()) * 1000)}); return 'drew on the screen'
         if verb == 'note':     # a few words right beside the thing they are about
             m = re.match(r'(\d+)[ ,]+(\d+)\s+(?=\D)(.+)', rest) if v.file and re.match(r'\d+\s*,', rest) else None; n = re.match(r'(\d+)[: ]+(.+)', rest)
             if not (m or n): raise d.Trouble('FAILED', 'note needs a number and then the words')
@@ -1888,6 +1896,7 @@ class Jarvis:
         if verb == 'choose':
             q, *rows = [x.strip() for x in rest.split('|') if x.strip()]
             raise Ask(q, [(r, Plan(does('claude', lambda r=r: self.with_claude(r, '', True)))) for r in rows[:4]])
+        if verb == 'chat': pill('do', f'Opening the chat with {rest}'); return f'opened the chat with {chat(rest.strip(chr(34)))}'
         if verb == 'message':
             who, _, text = (x.strip().strip('"') for x in rest.partition('|'))     # it is only written. The one question comes before it is sent, with the text in it
             if not who or not text: raise d.Trouble('FAILED', 'message needs NAME | TEXT')
@@ -1959,7 +1968,7 @@ class Jarvis:
         if verb == 'show': pill('do', f'Here is {name}'); subprocess.run(['open'] + ([] if fs[0]['kind'] == 'folder' else ['-R']) + paths[:1], check=True, timeout=20); return f'showed {name} in Finder' + note
         if verb == 'copy': clipboard('files', *paths); pill('do', f'Copied {name}'); return f'copied {name}'
         words, kinds = set(tokens(said)), {ALSO[w] for w in re.findall(r'[a-z]+', said.lower()) if ALSO.get(w)}
-        own = all(f.get('own') or this in (f['name'], os.path.splitext(f['name'])[0]) or f['kind'] in kinds or any(same(w, h) for w in words - NOISE if len(w) > 2 for h in tokens(f['name'].replace('_', ' ')) + [key(f['name'])[:len(w)]]) for f in fs)
+        own = all(f.get('own') or this in (f['name'], os.path.splitext(f['name'])[0]) or f['name'].startswith('Screen Recording') and re.search(r'\brecording|\bscreen', said, re.I) or f['kind'] in kinds or any(same(w, h) for w in words - NOISE if len(w) > 2 for h in tokens(f['name'].replace('_', ' ')) + [key(f['name'])[:len(w)]]) for f in fs)
         do = lambda: self.puts(paths, name)
         if own: return do()
         raise Ask(f'Put “{name}” in here?', [('Yes, put it in', Plan(does('attach', lambda: print(do())))), ('No', Plan(does('leave it', lambda: print('left it'))))])     # its owner has not spoken of this file, so a page may have
