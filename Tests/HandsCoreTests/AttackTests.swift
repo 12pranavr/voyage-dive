@@ -104,7 +104,7 @@ private func asks(_ step: Step, _ t: Target? = nil, focus: Target? = nil, _ app:
     #expect(Safety.handOnly(from: "Player.app", to: "Applications", bundle: finder)); #expect(!Safety.handOnly(from: "Film 3", to: "Bin", bundle: finder))
     #expect(Safety.dropAsks("Slide to pay", "")); #expect(Safety.handOnly(from: "Slide to pay", to: "", bundle: web)); #expect(!Safety.dropAsks("Film 3", "Applications of light"))
     // Only the full name of a menu entry tells what it does, and a short one is enough to find it. So the full one is judged.
-    #expect(!asks(.click(1), b("Finder > Empty", "menuitem"), finder)); #expect(asks(.click(1), b("Finder > Empty Bin…", "menuitem"), finder)); #expect(asks(.click(1), b("File > Move to Bin", "menuitem"), finder)); #expect(!Safety.fills("Edit > Pas") && Safety.fills("Edit > Paste"))
+    #expect(!asks(.click(1), b("File > Move", "menuitem"), finder)); #expect(asks(.click(1), b("Finder > Empty Bin…", "menuitem"), finder)); #expect(asks(.click(1), b("File > Move to Bin", "menuitem"), finder)); #expect(!Safety.fills("Edit > Pas") && Safety.fills("Edit > Paste"))
     for f in ["install.command", "Player.pkg", "Company.mobileconfig", "go.terminal", "fix.sh"] { #expect(Safety.launches(f), "\(f)") }
     for f in ["film.mov", "Notes.txt", "command", "pkg list.pdf", "Player.app"] { #expect(!Safety.launches(f), "\(f)") }
 }

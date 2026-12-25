@@ -18,13 +18,13 @@ public enum Safety {
     /// Words that are often only a name: "Post by Anna" is something to read, "Post", "Post now" and "Save and post" publish. They count at the start, or after "and".
     private static let deeds = #"(?i)(?:^\W*(?:yes\W+)?|\b(?:and|then|schedule|boost|promote|finish)\s+(?:this |your |my |the |a )?|[&+]\s*)(?:(?:re)?(?:post|tweet)|retweet|invite|trash|grant|trade)\b(?!\s+(?:by|from|of|with|in|office|production|show|only|can|\d))"#
     /// These only as the whole name of a button, or as the last word of a menu. "Share" can publish, "Share this film with a friend" and "Share…" open a box, "Sort order" sorts.
-    private static let whole = #"(?i)^(?!.*(?:…|\.\.\.))\W*(share|order|bin|leave|reset|replace|swap|convert|merge|merge pull request|schedule|schedule (?:send|post|message))\W*$"#
+    private static let whole = #"(?i)^(?!.*(?:…|\.\.\.))\W*(share|order|bin|empty|leave|reset|replace|swap|convert|merge|merge pull request|schedule|schedule (?:send|post|message))\W*$"#
     /// Buttons that mostly open something to write in: "Create post", "New invite". Where words already stand in a box, the same button can be the last step.
     private static let opens = #"(?i)^\s*(create|new|add)\b.*\b(post|tweet|invite|invitation)\W*$"#
     /// Money, access and new programs, in the words of shops, stores, share boxes and browsers.
-    private static let costs = #"(?i)(?:\b(?:authori[sz]e|sign up|continue as|create (?:an? |your |my |new )*account|recharge|top[- ]?up|renew|invest|redeem|start (?:my |your |an? |the )?(?:free )?trial|try (?:.{1,30} )?(?:for )?free|upgrade (?:now|plan|to)|request (?:an? )?(?:money|payment|(?:edit )?access)|(?:make|proceed to|continue to|complete) (?:an? |the |my |your )?payment|add (?:money|funds|cash|credits?|balance)|book (?:tickets?|seats?|an? |your |this )|give .{0,24}\baccess|anyone (?:with|who has|on) the|(?:enable|turn on|activate) .{0,20}(?:extension|add-?on|plug-?in|macros?)|enable (?:content|macros?)|add (?:to (?:chrome|brave|edge|firefox|safari|opera|vivaldi|arc|comet)|extension|add-?on))\b|^\W*(?:book|upgrade|enroll?|go (?:pro|premium)|get premium|trust(?: this .{1,20}| and .{1,20})?)\W*$)"#
+    private static let costs = #"(?i)(?:\b(?:authori[sz]e|sign up|continue as|create (?:an? |your |my |new )*account|recharge|top[- ]?up|renew|invest|redeem|start (?:my |your |an? |the )?(?:free )?trial|try (?:.{1,30} )?(?:for )?free|upgrade (?:now|plan|to)|request (?:an? )?(?:money|payment|(?:edit )?access)|(?:make|proceed to|continue to|complete) (?:an? |the |my |your )?payment|add (?:money|funds|cash|credits?|balance)|book (?:tickets?|seats?|an? |your |this )|give .{0,24}\baccess|invite with (?:an? )?link|anyone (?:with|who has|on) the|(?:enable|turn on|activate) .{0,20}(?:extension|add-?on|plug-?in|macros?)|enable (?:content|macros?)|add (?:to (?:chrome|brave|edge|firefox|safari|opera|vivaldi|arc|comet)|extension|add-?on))\b|^\W*(?:book|upgrade|enroll?|go (?:pro|premium)|get premium|trust(?: this .{1,20}| and .{1,20})?)\W*$)"#
     /// What everybody can see from then on.
-    private static let airs = #"(?i)(?:\bstart (?:an? |the |your )?(?:live |live ?stream|stream|broadcast)|\b(?:make|set to|change to|switch to) (?:it |this )?(?:.{1,20} )?public\b|\bshare to (?:your |my |the )?(?:story|feed|timeline|page|profile|group|reels?)\b|^\W*public\W*$)"#
+    private static let airs = #"(?i)(?:\bstart (?:an? |the |your )?(?:live |live ?stream|stream|broadcast)|\b(?:make|set to|change to|switch to) (?:it |this )?(?:.{1,20} )?public\b|\bupload (?:directly |straight )?to\b|\bshare to (?:your |my |the )?(?:story|feed|timeline|page|profile|group|reels?)\b|^\W*public\W*$)"#
     /// What a store writes on a button that installs, and sometimes takes money for it.
     private static let priced = #"(?i)^\W*(?:(?:₹|rs\.?|inr|us\$|\$|€|£|¥)\s?\d[\d,.]*(?:\s*(?:/|per|an?)\s*\w+)?|\d[\d,.]*\s?(?:₹|€|£|\$))\W*$"#
     /// Buttons that only agree to what the box around them says.
@@ -37,6 +37,41 @@ public enum Safety {
     private static let runs = #"(?i)\b(run|execute|debug|paste|play|start|launch|continue|yes|proceed|ok|okay|apply|always|commit|push)\b"#
     /// A long link on a web page is mostly a title, such as "How to install Unreal". It asks when it starts with what it does: "Delete my account and everything in it".
     private static let firm = #"(?i)(?:^\W*(?:(?:yes|please|permanently|i|click(?: here)? to|tap to|press to)\W+)*(?:pay|buy|delete|remove|unsubscribe|transfer|withdraw|donate|confirm|approve|accept|agree|authorize|allow|grant|install|uninstall|sign out|log out|sign in|log in|continue with|send|submit|publish)\b|\b(?:clear\b.{0,30}?\b(?:data|history|cookies)|place (?:your |the )?order|buy now|(?:delete|close|deactivate) (?:my|your|this) account)\b)"#
+    /// The same words further on in a title that is no link: "Save the card and pay", "Book now".
+    private static let joined = #"(?i)\b(?:(?:and|&|then)\s+(?:pay|buy|send|post|publish|submit|delete|order|book|install|subscribe|confirm|accept|agree|transfer|donate|(?:sign|log) in)|(?:pay|buy|book|order|send|post|publish|submit|subscribe|donate|install|join) now)\b|\bpay\s*(?:₹|rs\b|inr\b|\$|€|£)"#
+    /// A title that asks something: "How to install Unreal".
+    private static let asked = #"(?i)^\W*(?:how|why|what|when|where|who|which)\b"#
+    /// When something was written. A line of a list of chats or mails has it: who, what and when.
+    private static let dated = #"(?i)\b(?:(?:[01]?\d|2[0-3]):[0-5]\d|yesterday|today|(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.? \d{1,2}|\d{1,2} (?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})\b"#
+    /// How much the words on something say about a click on it. On a button every word counts, and on everything nobody can place.
+    /// `title`, `line`: something to read or a chat to open counts by how it starts. `name`: a clip or a note is only chosen, whatever somebody called it. `none`: a file.
+    private enum Weight { case all, title, line, name, none }
+    private static func weight(_ t: Target, _ bundle: String, _ place: Readers) -> Weight {
+        let words = t.label.split(separator: " ").count, thing = ["row", "icon", "text"].contains(t.role), web = Policy.isBrowser(bundle)
+        if runsCode(bundle) { return .all }
+        if thing, hit(#"(?i)^com\.apple\.finder$"#, bundle) { return .none }
+        if thing, edits(bundle) || place == .notes || hit(#"(?i)^com\.apple\.(preview|photos|ical|quicktimeplayerx|voicememos)$"#, bundle) { return .name }
+        if words > 3, (chats(bundle) && (thing || t.role == "button")) || (web && t.role == "row"), hit(dated, t.label) { return .line }
+        if web, thing || t.role == "link" || t.role == "tab", words > 4 || hit(asked, t.label) { return .title }
+        return .all
+    }
+    /// A name somebody gave to a note or a clip: "Buy props", "Pay the crew", "Send My Love.wav", "Delete scene 4.mov". It has one of the everyday deeds and a thing of the owner's world.
+    /// "Pay now", "Buy credits", "Submit form", "Sign in with Google" are what a program writes on a button, and whatever is not clearly a name counts as that.
+    private static func given(_ label: String) -> Bool {
+        if [costs, airs, whole, #"(?i)^\W*(?:yes|no|ok|okay)\b|[₹$€£]|\brs\b"#].contains(where: { hit($0, label) }) { return false }
+        var rest = label
+        for p in [risky, deeds] {
+            while let r = rest.range(of: p, options: .regularExpression) {
+                guard ["send", "pay", "buy", "purchase", "post", "submit", "confirm", "delete", "remove"].contains(Router.key(String(rest[r]))) else { return false }
+                rest.replaceSubrange(r, with: "·")
+            }
+        }
+        if hitFolded(riskyAbroad, rest) { return false }
+        let left = Router.key(rest).split(separator: " ").map(String.init).filter { !$0.allSatisfy(\.isNumber) }
+        let small = Set("it this that these the a an my your our and or for to from of with in on at by me us here please again item items file files".split(separator: " ").map(String.init))
+        let program = Set("click tap press hold slide swipe now later today tomorrow all everything everyone permanently forever anyway immediately money funds credit credits coins tokens bid trial pro premium plus plan plans subscription membership license storage google apple facebook microsoft paypal upi card cards wallet bank account accounts workspace team group member members user users guest guests editor editors people device devices access permission permissions invitation invite invites request requests feedback form application answer answers page site website changes change draft drafts reply replies review update updates app apps message messages comment comments email mail link payment order booking project projects database databases preset presets library libraries stills media cache render settings preferences history version versions template templates".split(separator: " ").map(String.init))
+        return !left.allSatisfy(small.contains) && !left.contains(where: program.contains)
+    }
     /// Fields for codes, cards and numbers that identify a person.
     private static let codes = #"(?i)\b(cvv|cvc|cvn|card (?:number|no)|(?:credit|debit) card|security code|one[- ]time (?:password|code|pin)|otp|verification code|authentication code|two[- ]factor|2fa|(?:upi|atm|card|m)[- ]?pin|passcode|passphrase|recovery (?:code|phrase|key)|seed phrase|social security|aadhaar|aadhar|iban|account number)\b"#
     /// What stands in such a field is nobody's business, also when the page shows it: a password that was made visible is an ordinary field.
@@ -93,8 +128,8 @@ public enum Safety {
     /// Characters that work like a key when they are typed: Enter, Delete, Escape, the arrows.
     private static func presses(_ c: Unicode.Scalar) -> Bool { (c.value < 32 && ![9, 10, 13].contains(c.value)) || (127...159).contains(c.value) && c.value != 133 || (0xF700...0xF7FF).contains(c.value) }
     /// A drag that can lose or send something: onto a bin, or along a "slide to pay". What stands on a card that is moved does not matter.
-    public static func dropAsks(_ from: String, _ to: String, place: Readers = .other) -> Bool {
-        if undone(to, place), !hit(#"(?i)\b((?:slide|swipe|drag) to|power off)\b"#, from) { return false }
+    public static func dropAsks(_ from: String, _ to: String, place: Readers = .other, bundle: String = "") -> Bool {
+        if undone(to, place, bundle) || (folders(bundle) && hit(#"(?i)\bbins?\b"#, to)), !hit(#"(?i)\b((?:slide|swipe|drag) to|power off)\b"#, from) { return false }
         let away = #"(?i)(?:\b(bin|trash|airdrop|delete|remove|erase)\b|^\W*applications\W*$)"#
         return hit(away, to) || hit(#"(?i)\b((?:slide|swipe|drag) to|power off|(?:to|into|onto) (?:the )?(?:bin|trash))\b"#, from)
     }
@@ -104,37 +139,60 @@ public enum Safety {
             .replacingOccurrences(of: #"(?i)\b(?:the|a|an|blue|green|red|orange|white|black|gr[ae]y|purple|big|small|little|large|round|main|button|icon|link|arrow|control|item|that says|says|called|named|labell?ed)\b"#, with: " ", options: .regularExpression)
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
-    /// Who reads what is written. `notes`: nobody else, and Return is a new line. `ai`: an AI that answers. `other`: it can reach people.
-    public enum Readers: Sendable { case other, notes, ai }
+    /// Who reads what is written. `notes`: nobody else, and Return is a new line. `ai`: an AI that answers. `other`: it can reach people, and so it can below a film (`film`).
+    public enum Readers: Sendable {
+        case other, notes, ai, film
+        var people: Bool { self == .other || self == .film }
+    }
     /// Apps for notes, documents and boards.
     public static func writes(_ bundle: String) -> Bool { hit(#"(?i)^(com\.(apple\.(Notes|TextEdit|iWork\..*|Pages|Keynote|Numbers|freeform|reminders|Stickies)|microsoft\.(Word|Excel|Powerpoint)|figma\.Desktop|milanote\..*)|notion\.id|md\.obsidian|net\.shinyfrog\.bear)$"#, bundle) }
     public static func chats(_ bundle: String) -> Bool { hit(#"(?i)(whatsapp|mobilesms|telegram|signal|slack|discord|teams|messenger|\.mail$|outlook|spark|wechat|viber|naver\.line|skype|zoom\.xos|webex|mattermost|riot|element|zulip|beeper|facebook\.archon|thunderbird|airmail|mimestream|superhuman|facetime)"#, bundle) }
+    /// Of these the apps for mails, where Forward only opens a draft.
+    private static func letters(_ bundle: String) -> Bool { hit(#"(?i)(\.mail$|outlook|spark|thunderbird|airmail|mimestream|superhuman)"#, bundle) }
     /// A box for words to somebody, by its name.
     private static func talks(_ field: Target) -> Bool { hit(#"(?i)\b(messages?|comments?|reply|replies|chat|post|tweet|say|mail|status|caption|happening|mind)\b"#, field.label) }
     /// One line to look something up, not sent to anybody.
     public static func looksUp(_ field: Target) -> Bool {
-        field.role == "search" || (field.role == "field" && !talks(field) && hit(#"(?i)\b(search|find|filter|address|url|website|go to|query)\b"#, field.label))
+        field.role == "search" || (field.isField && hit(#"(?i)^\W*search\b"#, field.label)) || (field.role == "field" && !talks(field) && hit(#"(?i)\b(search|find|filter|address|url|website|go to|query)\b"#, field.label))
+    }
+    /// The text of a mail, of a film's description or of notes, where Return is only a new line. Apple Mail writes its mails on a page of its own.
+    private static func letter(_ field: Target?, _ bundle: String) -> Bool {
+        guard let field else { return false }
+        if hit(#"(?i)^com\.apple\.mail$"#, bundle) { return field.role == "AXWebArea" }
+        return field.role == "textarea" && !chats(bundle) && hit(#"(?i)\b(?:message|e-?mail) body\b|\b(?:description|summary|biography|tell viewers)\b|^\W*(?:notes?|bio)\W*$"#, field.label)
     }
     /// Apps in which nothing can be sent to anybody: files, pictures, music, film and 3D.
     private static func quiet(_ bundle: String) -> Bool {
         hit(#"(?i)^(com\.apple\.(finder|preview|photos|photobooth|music|tv|podcasts|ibooksx|quicktimeplayerx|voicememos|calculator|maps|weather|clock|stocks|dictionary|fontbook|ical|garageband.*|imovie.*|finalcut.*|logic.*|motionapp)|com\.(adobe|blackmagic-design|epicgames|spotify|colliderli|lemon|bytedance)\..*|org\.(blenderfoundation|videolan)\..*)$"#, bundle)
     }
+    /// Apps for film, pictures, sound and 3D. Command Z brings back what was deleted there.
+    public static func edits(_ bundle: String) -> Bool { hit(#"(?i)^(com\.(blackmagic-design\.(davinciresolve|fusion)|adobe\.(photoshop|premiere|aftereffects|illustrator|indesign|audition|animate)|apple\.(finalcut|motionapp|logic|garageband|imovie)|lemon\.)|org\.blenderfoundation\.)"#, bundle) }
+    /// Programs for film in which a bin is a folder.
+    private static func folders(_ bundle: String) -> Bool { hit(#"(?i)^com\.(blackmagic-design|adobe\.premiere)"#, bundle) }
+    /// Work on a timeline or a canvas. A project, a preset, a cache and a file do not come back, so they are left out.
+    private static func edited(_ label: String) -> Bool {
+        hit(#"(?i)^edit >.*\b(?:delete|remove|clear|reset|replace)\b|\b(?:delete|remove|clear|reset|replace)\b.*\b(?:selected|selection|clips?|tracks?|gaps?|markers?|keyframes?|transitions?|effects?|filters?|attributes?|grades?|nodes?|composition|layers?|masks?|shapes?|objects?|pixels|artboards?|guides?|automation|background|noise|silence|tool|in and out)\b|^\W*reset\W*$"#, label)
+            && !hit(#"(?i)\b(?:purge|permanent(?:ly)?|forever|projects?|databases?|librar(?:y|ies)|events?|presets?|templates?|caches?|prox(?:y|ies)|stills?|gallery|files?|media|disk|accounts?|preferences|settings|shortcuts|workspaces?|versions?|history|cloud|timelines)\b"#, label)
+    }
     /// Notes and boards keep what is deleted, and command Z brings it back.
-    private static func undone(_ label: String, _ place: Readers) -> Bool {
-        place == .notes && hit(#"(?i)\b(delete|remove|trash|bin)\b"#, label) && !hit(#"(?i)\b(permanent(?:ly)?|forever|empty|accounts?|workspace|team|everyone|members?|users?|access)\b"#, label)
+    private static func undone(_ label: String, _ place: Readers, _ bundle: String = "", said: String = "") -> Bool {
+        // A box that asks before it deletes does so because this is no small thing.
+        if edits(bundle) { return said.isEmpty && (edited(label) || (folders(bundle) && hit(#"(?i)^\W*(?:move|add)\b.*\bto\b.*\bbins?\b"#, label))) }
+        return place == .notes && hit(#"(?i)\b(delete|remove|trash|bin)\b"#, label) && !hit(#"(?i)\b(permanent(?:ly)?|forever|empty|accounts?|workspace|team|everyone|members?|users?|access)\b"#, label)
     }
     /// The few keys that ask: they send, delete, end the session or eject a disk. All others only write, move, open or mark, or can be undone.
     private static func critical(_ keys: [String], _ focus: Target?, _ bundle: String, _ place: Readers) -> Bool {
         guard let last = keys.last else { return true }
         let with = Set(keys.dropLast()), field = focus?.isField == true
         switch last {
-        case "return": return !with.isDisjoint(with: ["cmd", "ctrl"]) && (place == .other || focus.map(talks) == true) && !quiet(bundle)     // with shift or option it is a new line
-        case "delete", "forwarddelete": return with.count > 1 || !(field || place == .notes)
+        case "return": return !with.isDisjoint(with: ["cmd", "ctrl"]) && (place.people || focus.map(talks) == true) && !quiet(bundle)     // with shift or option it is a new line
+        // Final Cut and iMovie throw files away with the command key.
+        case "delete", "forwarddelete": return edits(bundle) ? !field && with.contains("cmd") && hit(#"(?i)^com\.apple\."#, bundle) : with.count > 1 || !(field || place == .notes)
         case "q": return with.contains("cmd") && with.count > 1
         case "escape": return with.count > 2
         case "e": return with == ["cmd"] && hit(#"(?i)^com\.apple\.finder$"#, bundle)
         case "d": return with == ["cmd", "shift"] && chats(bundle)
-        case "1", "3": return with == ["shift"] && !field && place == .other && (chats(bundle) || Policy.isBrowser(bundle))     // in a mail page # deletes and ! reports
+        case "1", "3": return with == ["shift"] && !field && place.people && (chats(bundle) || Policy.isBrowser(bundle))     // in a mail page # deletes and ! reports
         case "space": return with.contains("cmd") && !with.contains("ctrl")
         default: return false
         }
@@ -359,24 +417,39 @@ public enum Safety {
         return .confirm(ask + " " + detail)
     }
 
+    /// Whether the words on something ask before it is pressed.
+    private static func serious(_ t: Target, _ weight: Weight, _ waiting: Bool) -> Bool {
+        switch weight {
+        case .all: risky(t.label) || (waiting && hit(opens, t.label))
+        case .title: hit(firm, t.label) || hitFolded(sendsAbroad, t.label) || (t.role != "link" && (hit(joined, t.label) || (!hit(asked, t.label) && risky(t.label.split(separator: " ").prefix(3).joined(separator: " ")))))
+        case .line: hit(firm, t.label) || hitFolded(sendsAbroad, t.label) || hit(#"(?i)^\W*(?:subscribe|purchase|check ?out|order|reserve|deposit|sell)\b"#, t.label)
+        case .name: risky(t.label) && !given(t.label)
+        case .none: false
+        }
+    }
+
     /// `focus` is the field that has the keyboard, when known.
     /// `drafting` says that words may stand in a box of the window. Then a button without a name could send them, and so could Return. `place` says who would read them.
     /// `said` is what the box around the button says, when there is something to choose.
     public static func check(_ step: Step, target: Target?, focus: Target?, bundle: String, drafting: Bool = true, place: Readers = .other, said: String = "") -> Verdict {
-        let waiting = drafting && place == .other, name = target?.label ?? "", target = target.map(read), focus = focus.map(read)     // `name` is for the question: what is hidden in it is shown
+        let waiting = drafting && place.people, name = target?.label ?? "", target = target.map(read), focus = focus.map(read)     // `name` is for the question: what is hidden in it is shown
         switch step {
         case .click:
             guard let target else { return .deny("That control is gone.") }
+            // A click into a field only puts the cursor there.
+            if target.isField, !runsCode(bundle) { return .allow }
             // A picture of an arrow or a plane is the button that sends, wherever words are waiting.
             if target.label.isEmpty || (Router.key(target.label).isEmpty && target.label.unicodeScalars.contains { "➤➢➣➜➔→⇨↑⬆↗⏎↵✈📤📨".unicodeScalars.contains($0) }) { return waiting || runsCode(bundle) || chats(bundle) ? .confirm("Click a \(target.role) with no name?") : .allow }
             // The question goes to an AI, not to a person.
             if place == .ai, hit(#"(?i)^\s*(send|submit|ask)(?: (?:message|prompt|question))?\W*$"#, target.label) { return .allow }
             // The Bin in a sidebar only shows what is in it. A button of that name throws something away.
             if ["trash", "bin"].contains(Router.key(target.label)), target.role != "button" { return .allow }
-            if undone(target.label, place), !final(said) { return .allow }
-            let title = target.role == "link" && Policy.isBrowser(bundle) && target.label.split(separator: " ").count > 4
-            let ask = (title ? hit(firm, target.label) || hitFolded(sendsAbroad, target.label) : risky(target.label) || (waiting && hit(opens, target.label))) || (runsCode(bundle) && runs(target.label)) || (chats(bundle) && hit(#"(?i)^\s*forward\W*$"#, target.label))
-                || agreed(target.label, said) || (target.role != "link" && hit(priced, target.label)) || (["button", "menuitem"].contains(target.role) && launches(target.label)) || (hit(#"(?i)^com\.apple\.appstore$"#, bundle) && hit(#"(?i)^\W*(get|update(?: all)?|open in .*)\W*$"#, target.label))
+            if undone(target.label, place, bundle, said: said), !final(said) { return .allow }
+            // These open a menu of macOS, a box or change a list of the owner's own. In that box the same word gives something away.
+            if said.isEmpty, quiet(bundle) && hit(#"(?i)^com\.apple\."#, bundle) ? Router.key(target.label) == "share" : place == .film && hit(#"(?i)^\W*(?:share|subscribe to (?!.*\b(?:premium|music|tv|plan|membership)\b).+|remove from (?!.*\b(?:history|group|channel|family|team|account)\b).+)$"#, target.label) { return .allow }
+            let weight = weight(target, bundle, place)
+            let ask = serious(target, weight, waiting) || (runsCode(bundle) && runs(target.label)) || (chats(bundle) && !letters(bundle) && hit(#"(?i)^\s*forward\W*$"#, target.label))
+                || agreed(target.label, said) || (target.role != "link" && weight != .name && weight != .none && hit(priced, target.label)) || (target.role != "row" && hit(#"(?i)^\W*airdrop\W*$"#, target.label)) || (["button", "menuitem"].contains(target.role) && launches(target.label)) || (hit(#"(?i)^com\.apple\.appstore$"#, bundle) && hit(#"(?i)^\W*(get|update(?: all)?|open in .*)\W*$"#, target.label))
             return ask ? .confirm("Click “\(plain(name))”?") : .allow
         case .point(_, _, let name):
             // The AI chose the name from a picture, so what macOS knows about that place counts as well.
@@ -401,10 +474,10 @@ public enum Safety {
             if text.unicodeScalars.contains(where: presses) { return .deny("There is an invisible key in that text, such as Enter or Delete.") }
             if Policy.isBrowser(bundle), focus.map({ $0.role != "textarea" }) ?? true, runsAsCode(text) { return .deny("That text would run as code in the browser.") }
             // Words to people stay words to people on a page for notes: a comment.
-            let read = place == .other || focus.map(talks) == true
+            let read = place.people || focus.map(talks) == true
             // Tab goes to the next button, and the space after it presses that one.
             if text.contains("\t"), read || place == .ai, !quiet(bundle) { return .confirm("Type this with a Tab in it? It can go to a button and press it.") }
-            if text.contains(where: \.isNewline), read, !quiet(bundle), focus.map(looksUp) != true { return .confirm("Type several lines? Line breaks can send a message.") }
+            if text.contains(where: \.isNewline), read, !quiet(bundle), !letter(focus, bundle), focus.map(looksUp) != true { return .confirm("Type several lines? Line breaks can send a message.") }
             return .allow
         case .key(let keys):
             // Cmd+R runs the program in code apps.
@@ -413,16 +486,18 @@ public enum Safety {
             if runsCode(bundle), own != combo, combo == "return" { return .confirm("Press \(own)?") }
             if runsCode(bundle) { return .confirm(combo == "cmd+v" ? "Paste here? It can run or send something." : combo == "return" ? "Press Return? It can send or submit." : "Press \(combo)?") }
             if combo == "return" {
-                guard let focus else { return place == .notes || quiet(bundle) ? .allow : .confirm(press) }
+                // Without a button under the cursor Return is a new line, a new name or opens what is chosen.
+                let calm = place == .notes || quiet(bundle) || letter(focus, bundle)
+                guard let focus else { return calm ? .allow : .confirm(press) }
                 if focus.isField {
                     // Looking something up, a new line in a note, a new name for a file, or a question to an AI.
-                    if looksUp(focus) || place == .ai || (place == .notes && !talks(focus)) || quiet(bundle) { return .allow }
+                    if looksUp(focus) || place == .ai || (place == .notes && !talks(focus)) || (calm && place != .notes) || hit(#"(?i)^\W*(?:to|cc|bcc) recipients\W*$"#, focus.label) { return .allow }
                     if !drafting, !talks(focus), !chats(bundle) { return .allow }
-                } else if !focus.label.isEmpty, !risky(focus.label), !agreed(focus.label, said), !chats(bundle), !waiting { return .allow }     // it presses what has the keyboard
+                } else if calm || !(focus.label.isEmpty || chats(bundle) || waiting), !serious(focus, weight(focus, bundle, place), waiting), !agreed(focus.label, said) { return .allow }     // it presses what has the keyboard
                 return .confirm(press)
             }
             // Space on a button presses it.
-            if combo == "space", let focus, !focus.isField { return risky(focus.label) || agreed(focus.label, said) || (focus.role == "button" && focus.label.isEmpty && waiting) ? .confirm("Press space?") : .allow }
+            if combo == "space", let focus, !focus.isField { return serious(focus, weight(focus, bundle, place), false) || agreed(focus.label, said) || (focus.role == "button" && focus.label.isEmpty && waiting) ? .confirm("Press space?") : .allow }
             return critical(Keys.same(keys), focus, bundle, place) ? .confirm("Press \(combo)?") : .allow
         case .open(let name): return checkOpen(app: name, bundle: "", alias: nil, request: "")
         case .web(let site, let query): return checkWeb(site, query, request: "")

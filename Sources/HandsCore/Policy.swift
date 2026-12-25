@@ -68,6 +68,7 @@ public enum Policy {
         guard ["http", "https"].contains(parts?.scheme?.lowercased() ?? "") else { return .other }
         func on(_ sites: [String]) -> Bool { sites.contains { host == $0 || host.hasSuffix("." + $0) } }
         if on(["milanote.com", "notion.so", "notion.com", "keep.google.com", "figma.com", "miro.com", "canva.com", "evernote.com", "onenote.com", "overleaf.com", "tldraw.com", "excalidraw.com", "localhost"]) { return .notes }
+        if ["youtube.com", "www.youtube.com", "m.youtube.com"].contains(host) { return .film }
         if host == "docs.google.com" { return (parts?.path ?? "").hasPrefix("/forms") ? .other : .notes }
         return on(["chatgpt.com", "gemini.google.com", "aistudio.google.com", "notebooklm.google.com", "perplexity.ai", "copilot.microsoft.com", "grok.com", "chat.deepseek.com", "meta.ai"]) ? .ai : .other
     }

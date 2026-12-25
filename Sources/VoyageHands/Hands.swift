@@ -628,11 +628,11 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
     }
     /// Asks before something is dropped where it is lost, sent or installed. True when the owner was asked and said yes.
     @discardableResult private func drop(_ from: [String], _ to: String, _ f: Front) async throws -> Bool {
-        let place = await readers(f), names = from.filter { !$0.trimmed.isEmpty }, what = names.first { Safety.dropAsks($0, "", place: place) } ?? names.first ?? "this"
+        let place = await readers(f), names = from.filter { !$0.trimmed.isEmpty }, what = names.first { Safety.dropAsks($0, "", place: place, bundle: f.bundle) } ?? names.first ?? "this"
         // In the AirDrop window of Finder every place is somebody else's Mac or phone.
         var to = to
         if f.bundle == "com.apple.finder", Router.key(await screen.title(f)) == "airdrop" { to = "AirDrop " + to }
-        guard Policy.alwaysAsks(f.bundle) || (asks && Safety.dropAsks(what, to, place: place)) else { return false }
+        guard Policy.alwaysAsks(f.bundle) || (asks && Safety.dropAsks(what, to, place: place, bundle: f.bundle)) else { return false }
         guard try await ask("Drag “\(Safety.plain(what))”\(to.isEmpty ? "" : " to “\(Safety.plain(to))”") in \(f.name)?", hand: Safety.handOnly(from: what, to: to, bundle: f.bundle, place: place), f, await moment(f)) else { throw Halt("the owner said no to the drag") }
         return true
     }
