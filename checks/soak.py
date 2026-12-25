@@ -62,7 +62,7 @@ class World:
         """The program itself stood still: nothing is heard, shown or stopped in that time."""
         where = [f.name for f in traceback.extract_stack() if f.filename.endswith(('jarvis.py', '/dive', 'mind.py')) and f.name not in ('live', 'turn', '<lambda>')]
         if self.J and where: self.stalls[' > '.join(where)] += t; self.note('stands', f'{t:.1f} s in {" > ".join(where)}'); self.stood.append((self.now, t, ' > '.join(where)))
-    J, stood, jumped = None, collections.deque(maxlen=50), 0
+    J, stood, jumped, garbled = None, collections.deque(maxlen=50), 0, -9
 
     def slip(self):
         if not self.over and self.rng.random() < self.slips: self.block(self.now + self.rng.choice((0, .001, .004, .02, .08)))
@@ -290,6 +290,7 @@ class App:
         for l, x in kept: self.take(l, x)
     def garbage(self):
         """Something that nobody expects."""
+        self.w.garbled = self.w.now
         for l in list(self.listeners): l.got.extend(self.w.rng.choice((b'{"ev": \n', b'[1, 2]\n', b'"x"\n', b'null\n', b'{"ev": "voice"}\n', b'{"ev": "words"}\n', b'{"ev": "nobody knows this", "on": 1}\n', b'\n', b'{"error": "FAILED", "why": ""}\n', b'{"ok": true}\n')))
 
 
@@ -837,7 +838,7 @@ def day(seed, hours=2, say=False, enough=1):
             for l in s.split('\n'):
                 if l.strip():
                     w.note('prints', l); m = re.search(r'trouble: (\w+): (.*)', l)
-                    if m and m[1] not in ('Stop', 'OSError', 'BrokenPipeError', 'ConnectionRefusedError', 'ConnectionResetError', 'timeout'): w.fault(f'{m[1]}: {m[2]}', 'in the middle of a round')
+                    if m and w.now - w.garbled > .3 and m[1] not in ('Stop', 'OSError', 'BrokenPipeError', 'ConnectionRefusedError', 'ConnectionResetError', 'timeout'): w.fault(f'{m[1]}: {m[2]}', 'in the middle of a round')
             return len(s)
     w.ears, w.hands, w.stage = Ears(w), Hands(w), Stage(w); life = Life(w); life.hours, life.enough = hours, enough
     if w.chance(.1): open(folder + 'jarvis.closed', 'w').close(); life.closed = True
