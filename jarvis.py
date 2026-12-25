@@ -2120,6 +2120,7 @@ class Jarvis:
         now = clock(); busy, near = self.hand.busy(), now < self.awake; self.small = ('', 0)
         how = '' if called or d.hands.ai and TO_AI.match(said) and not self.room.has('claude', after=3) else ', without your name, while you were working for them' if busy else ', without your name, but right after you did something for them' if near else ', without your name, while Claude listens as well, so maybe to Claude' if self.room.has('claude', after=3) else ', without your name, and the window of Claude is in front, so maybe to Claude' if (self.eyes.now or {}).get('behind') \
             else ', without your name, and a moment ago they talked with Claude, so maybe not to you' if now - self.hey < 90 else ', without your name'
+        if how and self.room.has('dictation', after=1): how += ', while Wispr Flow writes down what they say, so it may only be a text that they dictate'
         p = Plan(does('claude', lambda: self.with_claude(said, how)), closed='claude'); p.sure = .9; p.loose = not (called or busy or near or REQUEST.match(said)); return p
 
     def with_claude(self, said, how='', chose=False):
