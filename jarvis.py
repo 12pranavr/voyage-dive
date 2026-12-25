@@ -186,7 +186,7 @@ def screenshot():
     subprocess.run(['sips', '-s', 'format', 'png', r['file'], '--out', os.path.expanduser('~/Downloads/' + name)], check=True, capture_output=True); print(f'saved in Downloads: {name}')
 
 
-def web(url): subprocess.run(['open', url], check=True, timeout=15); print('opened ' + urllib.parse.urlparse(url).netloc)
+def web(url): subprocess.run(['open', url], check=True, timeout=15); settle.page = clock(); print('opened ' + urllib.parse.urlparse(url).netloc)
 
 
 def play(q):
@@ -1079,14 +1079,16 @@ def moved(a, b):
     return a[1:] != b[1:] or int((abs(a[0] - b[0]) > 5).sum()) > 2
 
 
-def settle(most=2.6):
-    """Waits until the window in front stands still: pages load, menus open."""
-    time.sleep(.25); last, end = None, clock() + most
-    while clock() < end:
-        try: s = d.scan(); now = (s['app'], s['title'], len(s['items']))
+def outline(s): return s.get('app'), s.get('title'), len(s.get('items') or [])
+def settle(most=2.6, was=None):
+    """Waits until the window in front stands still: pages load, menus open. `was`: its outline before the last step. While that is still the same, something may be on its way, and so may a page that was opened a moment ago."""
+    time.sleep(max(.25, settle.page + 1.1 - clock())); last, since = None, clock()
+    while clock() < since + most:
+        try: now = outline(d.scan())
         except d.Trouble: now = None
-        if now and now == last: return
+        if now and now == last and (now != was or clock() > since + .9): return
         last = now; time.sleep(.16)
+settle.page = 0     # when a web page was opened
 
 
 # ---- the signs. They have a line of their own, so they never wait for something that is being done.
@@ -1716,7 +1718,7 @@ class Jarvis:
             if fails > 2: raise d.Stop('That did not work: ' + acts[-1].split('did not work: ')[-1])
             news, job['news'] = job.get('news') or [], []; again = again or bool(news); old = v
             if news and not failed and all(a.startswith(('looked for ', 'read ', 'note ', 'ring ', 'remembered ', 'forgot ')) for a in acts[did:]) and not job.get('heard'): head, v = '\n'.join(news), None; continue     # nothing has changed on the screen
-            pill('think', said[0].upper() + said[1:], 'looking again'); settle(); v = View(self.eyes, True)
+            pill('think', said[0].upper() + said[1:], 'looking again'); settle(2.6, None if failed or blank else outline(v.s)); v = View(self.eyes, True)
             head = ''.join(x + '\n' for x in news) + f'After your last lines: {"; ".join(acts[-6:]) or "nothing was done yet"}. ' + ('But the window looks exactly as it did before that. If it did not work, do it another way. If that is how it should be, write only skip. ' if blank else '') + 'This is the screen now. ' + (f'Go on with "{said}", or end.' if again else f'"{said}" is done.') + self.more(job)
         job['acts'] = acts
         self.mind.past.append(f'they said "{d.cut(said, 160)}", you did: {d.cut("; ".join(acts + ["said " + " ".join(told)] if told else acts) or "nothing", 260)}')
@@ -1909,12 +1911,18 @@ class Jarvis:
         m = re.match(r'["“]([^"“”]+)["”]', words)
         if not m: return None
         if v.behind: raise d.Trouble('FAILED', 'look first')
-        if getattr(v, 'used', True) and any(called(i['label'], m[1]) for i in v.s['items']):     # one of that name stood there before the last step: first the window has to change, or the words land in the old one
+        if getattr(v, 'used', True) and any(called(x, m[1]) for x in [i['label'] for i in v.s['items']] + [w['text'] for w in getattr(v, 'texts', [])]):     # one of that name stood there before the last step: first the window has to change, or the words land in the old one
             settle()
             if typing and [i['label'] for i in d.scan()['items']] == [i['label'] for i in v.s['items']]: raise d.Trouble('FAILED', 'nothing has changed there yet')
-        t = d.find(m[1], typing=typing, wait=1500 if getattr(v, 'poor', False) else 3000)     # a window that an app draws itself has no names: then the words in its picture have to do, and they come after this wait
-        if not called(t['label'], m[1]): raise d.Trouble('FAILED', f'there is only “{d.cut(bare(t["label"]), 50)}”')
-        return t
+        wait, end = 300 if getattr(v, 'poor', False) else 3000, clock() + 2.7     # a window that an app draws itself has no names: then the words in its picture have to do, and those are read only after this wait
+        while True:
+            try:
+                t = d.find(m[1], typing=typing, wait=wait)
+                if called(t['label'], m[1]): return t
+                raise d.Trouble('FAILED', f'there is only “{d.cut(bare(t["label"]), 50)}”')
+            except d.Trouble as e:     # what is only called alike stood there before. The right one may still come
+                if e.kind != 'FAILED' or e.rule or clock() > end: raise
+                wait = 300; time.sleep(.1)
 
     def file(self, verb, rest, said, this=None):
         """Opens, shows, copies or puts in files that were found before."""

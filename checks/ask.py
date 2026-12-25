@@ -4,7 +4,7 @@ import os, sys, time, contextlib, io, importlib.util, threading, collections, re
 os.environ['JARVIS_DRY'] = '1'; os.environ['JARVIS_KEPT'] = __import__('tempfile').mkdtemp() + '/'; sys.dont_write_bytecode = True; group = sys.argv[1:] or ['1', '2', '3', '4', '5', '6', '7', '8', '10']; sys.argv = ['x']; B = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, B); os.chdir(os.path.dirname(B))
 spec = importlib.util.spec_from_file_location('jarvis', 'jarvis.py'); j = importlib.util.module_from_spec(spec); spec.loader.exec_module(j); d = j.d; bad = 0
 def forbidden(*a, **k): raise RuntimeError('THE TEST TOUCHED THE REAL SCREEN')
-d.hands.ask = d.stage.ask = d.hands.connect = forbidden; d.page = lambda *c: None; j.settle = lambda *a: time.sleep(.1); lines = j.lines
+d.hands.ask = d.stage.ask = d.hands.connect = forbidden; d.page = lambda *c: None; settle, j.settle = j.settle, lambda *a: time.sleep(.1); lines = j.lines
 shows, logs, spoken, did, broken, prompts, cuts, events = [], [], [], [], [], [], [], collections.deque()
 def draw(c): j.front.card = j.clock() if c['a'] == 'card' else 0 if c['a'] == 'clear' and c.get('what', 'all') in ('all', 'card') else j.front.card; shows.append((j.clock(), c))
 j.draw = draw; j.log = lambda *a: logs.append(str(a[1])); j.files = lambda words, most=12: []; j.locked = lambda: False; j.speak = lambda w: spoken.append(w); d.hands.cut = lambda: (setattr(d.hands, 'shut', True), cuts.append(j.clock()))
@@ -220,7 +220,17 @@ if '5' in group:     # files, pictures and waiting, and what Claude is told abou
     a = [does(*x)[0] for x in (('click', '"Save"'), ('type', '"Save As" final cut'), ('type', '"Name" "bakery film"'), ('type', '"Message Body" one\\ntwo'), ('double', '“Reel 14”'))]
     check('a step may name what only comes up after the step before', true=acts == ['click Save (⌘S)', 'type Save As: "final cut"', 'type Name: "bakery film"', 'click Message Body:', 'lines one\ntwo', 'double Reel 14:'] and found[:2] == [('Save', False, 3000), ('Save As', True, 3000)] or print('   got', a, acts, found))
     acts.clear(); a = does('click', '"Export"')[0]; b = does('click', '"Download"', 'play the rain video')[0]; check('but nothing that is only called alike, and a download is still asked about', true=not acts and 'only “Export As' in a and b.startswith('ASKS') or print('   got', a, b, acts)); j.lines = lines; files_over(); rest()
-    files_ready(('Play',)); acts.clear(); d.use = use; a = does('type', '"Play" hello')[0]; b = does('click', '"Play"')[0]; d.scan = lambda *a, **k: {'items': [{'label': 'Play'}, {'label': 'Rohan'}]}; c = does('type', '"Play" hello')[0]; check('a name that stood there before the last step', true='nothing has changed' in a and acts == ['click Play', 'type Play "hello"'] or print('   got', a, b, c, acts)); files_over(); rest()
+    files_ready(); acts.clear(); found.clear(); d.use = use; come = iter([d.Trouble('FAILED', 'nothing named "Export" is on screen'), {'n': None, 'label': 'Quick Export'}, {'n': None, 'label': 'Export'}])
+    def late(name, typing=False, wait=0):
+        found.append(wait); t = next(come)
+        if isinstance(t, Exception): raise t
+        return t
+    d.find = late; V.poor = True; a = does('click', '"Export"')[0]; V.poor = False; check('in an app that draws itself it reads the picture again until the right word stands there', true=acts == ['click Export'] and found == [300, 300, 300] or print('   got', a, acts, found)); files_over(); rest()
+    files_ready(('Play',)); acts.clear(); d.use = use; d.find = lambda name, **k: {'label': name}; a = does('type', '"Play" hello')[0]; b = does('click', '"Play"')[0]; d.scan = lambda *a, **k: {'items': [{'label': 'Play'}, {'label': 'Rohan'}]}; c = does('type', '"Play" hello')[0]; check('a name that stood there before the last step', true='nothing has changed' in a and acts == ['click Play', 'type Play "hello"'] or print('   got', a, b, c, acts)); files_over(); rest()
+    def looks(*steps, was=('Chrome', 'Inbox', 2), page=0):     # how long it waits, when the window goes through these outlines: (seconds, title, things)
+        t = time.time(); j.settle.page = j.clock() - 9 + page; rows = lambda: next((n, k) for s_, n, k in reversed(steps) if time.time() - t >= s_); d.scan = lambda *a, **k: (lambda n, k: {'app': 'Chrome', 'title': n, 'items': [0] * k})(*rows()); settle(2.6, was); return time.time() - t, rows()[0]
+    scan = d.scan; a = looks((0, 'Inbox', 2), (.6, 'A mail', 3)); b = looks((0, 'Inbox', 2)); c = looks((0, 'A mail', 3)); e = looks((0, 'New tab', 1), (.8, 'A page', 9), page=9); d.scan = scan
+    check('it looks again when the page is there, and does not wait long for one that never comes', true=a[1] == 'A mail' and 1 < b[0] < 1.7 and c[0] < .8 and e[1] == 'A page' or print('   got', a, b, c, e))
     a = chosen(['choose Open it? | Yes | No', 'click Never']); check('a question with one way to go on goes back to Claude', did=['Film'], prompt=['do not want to be asked'], true=a == (2, [], 0) or print('   got', a)); rest()
     a = chosen('say I see the film. Shall I open it for you?'); check('and so does "Shall I"', did=['Film'], prompt=['do not want to be asked'], true=a[0] == 2 and shows[-1][1]['a'] != 'card' and not j.front.card or print('   got', a)); rest()
     a = chosen('choose Open it? | Open | Cancel', 'choose Really open it? | Open | Cancel'); check('but only once', did=[], true=a[:2] == (2, ['Open', 'Cancel']) or print('   got', a)); rest()
