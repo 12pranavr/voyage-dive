@@ -1627,7 +1627,7 @@ class Jarvis:
         if not isinstance(sys.stdout, Out): sys.stdout = Out(sys.stdout)
         self.heard, self.finals, self.full, self.free = [], [], '', {}     # the words since the last command, each with the time since when it stands like that and the time it first came
         self.changed = self.awake = self.ended = self.spoken = self.hold = self.tidy = self.near = self.let = self.held = self.hint = self.lined = 0
-        self.speaking, self.seen, self.done_to, self.closed, self.old, self.starts, self.upto, self.sealed = False, None, -1, None, [], [], (-9, 0), 0     # what was acted on is never heard twice
+        self.speaking, self.seen, self.done_to, self.closed, self.old, self.starts, self.upto, self.sealed, self.cut = False, None, -1, None, [], [], (-9, 0), 0, 0     # what was acted on is never heard twice
         self.quick, self.eyes = Brain(), Eyes(); self.hand = Hand(self.eyes); self.hand.start(); self.named = False; self.thought, self.best, self.offer, self.stay = (None, None), [], [], False
         self.answer = {'id': 0, 'said': None, 'text': '', 'end': False, 'on': False, 'drawn': 0}
         self.off, self.asking, self.loud, self.over, self.rest = 0, None, 0, 0, False
@@ -1653,7 +1653,7 @@ class Jarvis:
     def done(self, used=None):
         """The first `used` words were acted on, or all of them. The others may be the next command."""
         words = self.full.split(); n = len(words) if used is None else used
-        if self.seen: self.done_to, self.old = self.seen['to'], [key(w) for w in (self.old if self.seen['from'] < self.done_to - .05 else []) + words[:n]][-40:]; self.upto = (-9, 0) if self.seen['final'] else (self.seen['from'], len(self.seen['text'].split()) - len(words) + n)     # where they end is what counts. A final piece never comes again
+        if self.seen: self.done_to, self.old = max(self.seen['to'], self.cut * (n > len(self.finals))), [key(w) for w in (self.old if self.seen['from'] < self.done_to - .05 else []) + words[:n]][-40:]; self.upto = (-9, 0) if self.seen['final'] else (self.seen['from'], len(self.seen['text'].split()) - len(words) + n)     # where they end is what counts. A final piece never comes again
         rest = self.heard[n:]; self.finals = self.finals[n:]; self.heard, self.full, self.starts, self.free, self.rest = rest, ' '.join(w for w, *_ in rest), [], {}, bool(rest)
 
     def fresh(self, e, words):
@@ -1674,14 +1674,18 @@ class Jarvis:
 
     def begins(self):
         """The ears have started over, and their clock with them. What was heard before stays, and what comes now is new."""
-        self.finals = [w for w, *_ in self.heard]; self.place, self.done_to, self.closed, self.old, self.seen, self.speaking, self.since = -1, -1, None, [], None, False, 0
+        self.finals = [w for w, *_ in self.heard]; self.place, self.done_to, self.closed, self.old, self.seen, self.speaking, self.since, self.cut = -1, -1, None, [], None, False, 0, 0
 
     def words(self, e):
         if e['final'] and (not e['text'].strip() or (e['from'], e['to']) == self.closed): return     # an end without words takes nothing back, and the same final words once more say nothing new
         if self.closed and e['from'] < self.closed[1] - 1: self.begins()     # they never go back behind words that are final. So their clock began again and nobody told, and nothing of this was heard before
-        if self.heard and self.seen and not self.seen['final'] and e['from'] >= self.seen['to'] - .05: self.finals = [w for w, *_ in self.heard]     # what everybody saw is not lost, although the ears never closed it
-        self.seen, self.place, now = e, e['to'], clock(); new = self.fresh(e, e['text'].split()); full = self.finals + new; was = self.heard
+        last, was, rest = self.seen, self.heard, []
+        if was and last and e['from'] >= (self.cut or 1e9 * last['final'] or last['to']) - .05: self.finals = [w for w, *_ in was]     # what everybody saw is not lost, although the ears never closed it
+        self.seen, now = e, clock(); full = self.finals + self.fresh(e, e['text'].split()); n = len(full)
+        if e['final'] and last and not last['final'] and abs(e['from'] - last['from']) < .05 and e['to'] < last['to'] - .05 and n < len(was):     # the ears close only the first part. The rest comes again in a moment, as a piece of its own, and until then it stays
+            rest = was[next((k for k in (n, n + 1, n - 1, n + 2) if 0 < k <= len(was) and key(was[k - 1][0]) == key(full[-1])), n) if n else 0:]; was = was[:n] + rest
         if e['final']: self.finals, self.closed, self.sealed = full, (e['from'], e['to']), now + 1e-6
+        self.cut = last['to'] if rest else 0; self.place = max(e['to'], self.cut); full = full + [w for w, *_ in rest]
         same = [i < len(was) and key(was[i][0]) == key(w) for i, w in enumerate(full)]
         self.heard = [(w, was[i][1] if same[i] else now, was[i][2] if i < len(was) else now) for i, w in enumerate(full)]
         if not all(same) or len(full) != len(was): self.changed, self.starts = now, []
@@ -2714,7 +2718,7 @@ class Jarvis:
     def works(self, now):
         """What is being done now stands in the sign again, after the one before it said that it is done."""
         j = self.hand.job
-        if j and now >= self.hold and not self.asking and shown and shown[0] in ('done', 'no', 'awake', 'idle'): pill('think' if j['p'].code == 'claude' else 'do', d.cut(j['said'][:1].upper() + j['said'][1:], 90))
+        if j and now >= self.hold and not (self.asking or self.held or self.let) and shown and shown[0] in ('done', 'no', 'awake', 'idle', 'hear'): pill('think' if j['p'].code == 'claude' else 'do', d.cut(j['said'][:1].upper() + j['said'][1:], 90))
 
     def sign(self, now):
         """The sign when nothing is said to it: a big ear at first, then a small one next to the notch while it needs no name, otherwise only the small dot."""
