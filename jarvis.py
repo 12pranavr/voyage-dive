@@ -372,7 +372,7 @@ def one(c):
     if m: return one(f'search spotify for {m[1]}')
     m = tune(low)
     if m: return Plan(does(('play ' if m[1] else 'search ') + m[0], (lambda: play(m[0])) if m[1] else lambda: web('https://www.youtube.com/results?search_query=' + urllib.parse.quote_plus(m[0]))), closed=None if m[0] else False)
-    m = re.fullmatch(r'(?:search|google|look up|find)(?: (google|youtube|spotify))?(?: for)? (.+?)(?: (?:on|in) (google|youtube))?', low)
+    m = None if re.match(r'google (?:chrome|crome|krome)\b', low) else re.fullmatch(r'(?:search|google|look up|find)(?: (google|youtube|spotify))?(?: for)? (.+?)(?: (?:on|in) (google|youtube))?', low)
     if m and low.split()[0] != 'find':
         where, q = m[1] or m[3] or 'google', urllib.parse.quote_plus(m[2])
         return Plan(does('search ' + m[2], lambda: web({'youtube': 'https://www.youtube.com/results?search_query=', 'spotify': 'https://open.spotify.com/search/'}.get(where, 'https://www.google.com/search?q=') + q)), closed=None)
@@ -465,7 +465,7 @@ def buried(said):
     for size in range(min(8, len(w)), 0, -1):
         for i in range(len(w) - size, -1, -1):
             head, few, rest = ' '.join(w[:i]), ' '.join(w[i:i + size]), ' '.join(w[i + size:])
-            if i and rest and i > 4 or not SMALL.search(few) or size < 2 and few.lower() not in ALONE and mend(few.lower()) not in ALONE and not (late != said and not head and not rest): continue
+            if i and rest and i > 4 or i and size < 3 and w[i].lower() in ('and', 'or') or not SMALL.search(few) or size < 2 and few.lower() not in ALONE and mend(few.lower()) not in ALONE and not (late != said and not head and not rest): continue
             cut = i and re.search(r'[,.;!?]', late[at[i - 1].end():at[i].start()])
             if head and (w[i - 1].lower() in LEADS and not cut or governed(head) or other(head) or not (cut or REASON.match(head) or FILLS.fullmatch(head))) or rest and (not REASON.match(rest) or other(rest) or w[i].lower() == 'come' or w[i + size].lower() == 'before' and 'shot' not in few.lower()): continue
             p = one(few)
@@ -865,6 +865,7 @@ _SCREEN = r"(?:(?:at|into|on) )?(?:me|(?:my|the|this) (?:whole |full |entire |ma
 _WHILE = r"(?: (?:any ?more|now|please|again|for now|for (?:a|one|some) (?:minute|moment|while|second|time)|jarvis|man|bro|okay|ok|until i (?:say|tell you)(?: so)?))*"
 UNWATCH = re.compile(rf"(?:can you |could you )?{_POLITE}(?:(?:do not|don'?t|do ?nt|never|no more|not) (?:look(?:ing)?|see(?:ing)?|watch(?:ing)?|view(?:ing)?|read(?:ing)?) {_SCREEN}|(?:stop|quit|pause|end) (?:look|see|watch|view|read)ing {_SCREEN}|(?:stop|quit) (?:look|see|watch)ing|(?:close|shut|cover) your eyes|look away|(?:turn|switch) (?:off your eyes|your eyes off)|(?:close|stop|end|turn off|switch off) (?:the |my |your )?screen (?:watching|seeing|viewing|vision)){_WHILE}\W*", re.I)
 REWATCH = re.compile(rf"{_POLITE}(?:(?:start |keep |go on )?(?:look(?:ing)?|see(?:ing)?|watch(?:ing)?|view(?:ing)?) {_SCREEN}|(?:be )?able to (?:see|watch|look at) {_SCREEN}|open your eyes|(?:turn|switch) (?:on your eyes|your eyes on)|(?:start|turn on|switch on) (?:the |my |your )?screen (?:watching|seeing|viewing|vision)|(?:look|watch|see) again){_WHILE}(?: (?:all the time|always|every ?time|24 hours|the whole time|all day|continuously))*{_WHILE}\W*", re.I)
+CAN_IT = re.compile(r"\b(?:can|could|do|did|are|will) (?:you|u) (?:(?:still|also|even|now|really|able to) )*see\b", re.I)     # "can you see my screen" is a question. It opens no eyes that were closed
 ALWAYS = re.compile(r"\b(?:all the time|always|every ?time|24 hours|the whole time|all day|continuously|keep (?:looking|seeing|watching))\b", re.I)
 MONEY = re.compile(r"\b(?:bank\w*|net ?banking|pay\w*|wallet|upi|invoice|statement|salary|tax\w*|password\w*|passwd|login|log ?in|sign ?in|otp|aadhaar|passport|medical|health)\b", re.I)     # of such windows only the name is noted, never a word that stands in them
 SHUTEYES = 'they told you not to look at their screen, and so you do not. Everything that needs no look goes on. If this wish does need one, say in one short line that "see my screen" opens your eyes again'
@@ -1568,6 +1569,8 @@ def voices():
 
 # ---- Jarvis
 BASE = ['Jarvis', 'yes', 'no', 'yes, send it', 'WhatsApp', 'minimise', 'minimise everything', 'Chrome', 'Chrome profiles', 'YouTube', 'Dhurandhar', 'desktop', 'Milanote', 'LinkedIn', 'Instagram', 'write to', 'scroll down', 'close it']     # names it must never miss
+BASE += 'maadu maadi open maadu close maadu pause maadu play maadu torsu helu nodu kalisu haaku tegi mucchu nillisu saaku beda beku hudku idannu adannu kooda ella illi alli mele kelage munde hinde swalpa jaasti kadime dodda chikka hosa eega ivaga aamele eshtu yaake hege yenu nanna nange aagide cheyyi chupinchu cheppu pampinchu karo kholo dikhao'.replace(' maadu', '_maadu').replace('maadu_maadu', 'maadu').split()     # Kannada first, then Telugu and Hindi: its ears are English, and write what they do not know as something that only sounds like it
+BASE = list(dict.fromkeys(w.replace('_', ' ').strip() for w in BASE))
 try: BASE += [w for w in open(KEPT + 'words.txt').read().split('\n') if w.strip()][:60]     # names its owner says often, one in a line. They stay on this Mac
 except OSError: pass
 IDLE = 'Just say what you want'
@@ -1811,7 +1814,7 @@ class Jarvis:
             if n and n <= len(self.offer): return Plan(self.offer[n - 1][1].do if self.offer[n - 1][1].code == 'claude' else does('choice', self.offer[n - 1][1].do))
         if re.fullmatch(r'(?:stay awake|wake up|keep (?:on )?listening|always listen|do not sleep|don.t sleep|listen all the time|listen (?:to me )?(?:always|without (?:your|the) name))', low): return Plan(does('stay awake', lambda: self.keep(True)))
         if free and re.fullmatch(r'(?:go to sleep|sleep(?: now)?|stop listening(?: to everything)?|(?:only )?(?:listen )?(?:only )?when i (?:call|say) (?:you|your name)|wait for your name)', low): return Plan(does('sleep', lambda: self.keep(False)), back=False)
-        if REWATCH.fullmatch(low) and (Sight.off and (talk or re.search(r'\b(?:screen|display|eyes)\b', low)) or talk and ALWAYS.search(low)): return Plan(does('eyes open', lambda: self.watches(True)), back=False)
+        if REWATCH.fullmatch(low) and not CAN_IT.search(said) and (Sight.off and (talk or re.search(r'\b(?:screen|display|eyes)\b', low)) or talk and ALWAYS.search(low)): return Plan(does('eyes open', lambda: self.watches(True)), back=False)
         if talk and SHUT.fullmatch(low): return Plan(does('close Jarvis', lambda: setattr(self, 'shut', True)), back=False)
         if called and (re.fullmatch(r'(?:shut|turn|switch|power|close) (?:down|off)|shut', low) or self.at_end and low in ('close', 'quit', 'exit')): return Plan(does('close Jarvis?', lambda: self.leaves()))
         way = speed(low) if talk else None

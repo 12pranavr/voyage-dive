@@ -504,7 +504,7 @@ const stage=window.stage={
       case'keys':{const k={cmd:'⌘',shift:'⇧',option:'⌥',ctrl:'⌃',return:'↩',space:'space',escape:'esc',up:'↑',down:'↓',left:'←',right:'→',delete:'⌫',tab:'⇥'};$('keys').innerHTML=q.keys.map((s,i)=>`<kbd style="animation-delay:${i*70}ms">${esc(k[s]||s.toUpperCase())}</kbd>`).join('');busy();const mine=$('keys').innerHTML;setTimeout(()=>{if($('keys').innerHTML===mine)drop('keys')},q.ms||1600);break}
       case'wait':await wait(q.ms);break;
       case'clear':if(q.rest)rest(works.find(w=>w.doodle&&performance.now()-w.last<PAUSE));else if(!q.what||q.what==='marks'||q.what==='all')gone=0;drop(q.what);break;     // rest: also what is still being drawn
-      case'state':out={tags:tags.length,marks:marks.children.length,words:things.children.length,works:works.length,task:doing,say:say.classList.contains('on'),me:c.on,size:[W(),H()]};break;
+      case'state':out={tags:tags.length,marks:marks.children.length,words:things.children.length,works:works.length,task:doing,say:say.classList.contains('on'),me:c.on,edge:$('edge').classList.contains('on'),size:[W(),H()]};break;
       default:{if(!Object.hasOwn(draw,q.a))throw new Error('unknown drawing '+q.a);if((q.a==='line'||q.a==='write')&&performance.now()<gone){gone=performance.now()+PAUSE;break}const was=new Set(pieces()),drawn=draw[q.a](q);own(pieces().filter(e=>!was.has(e)),q);await drawn}}}
     // Left alone, my arrow goes away by itself.
     clearTimeout(idle);idle=setTimeout(()=>{if(!tags.length&&!marks.children.length&&!things.children.length&&!say.classList.contains('on'))drop('me')},4500);
