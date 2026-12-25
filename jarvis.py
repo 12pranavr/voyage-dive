@@ -1203,8 +1203,10 @@ class Painter(threading.Thread):
     def __init__(self, wire, last=lambda: []): super().__init__(daemon=True); self.wire, self.last, self.todo, self.bell, self.lost = wire, last, collections.deque(maxlen=60), threading.Event(), False
 
     def draw(self, *cmds, wait=0):
-        done = threading.Event(); self.todo.append((clock(), cmds, done)); self.bell.set()
+        """What the page answers. None: it was not waited for, or there was no answer in time."""
+        done = threading.Event(); done.out = None; self.todo.append((clock(), cmds, done)); self.bell.set()
         if wait and self.is_alive() and not self.lost: done.wait(wait)
+        return done.out
 
     def run(self):
         while True:
@@ -1213,9 +1215,10 @@ class Painter(threading.Thread):
             cmds = [c for at, cs, _ in some for c in cs if clock() - at < 5]; line = self.wire.s
             if self.lost or not line: cmds = self.last() + cmds
             cmds = [c for n, c in enumerate(cmds) if c['a'] not in ('jarvis', 'loud') or c['a'] not in [x['a'] for x in cmds[n + 1:]]]     # of these only the newest counts
-            try: self.wire.ask(op='page', cmds=cmds, wait=3); self.lost = bool(line) and self.wire.s is not line
+            out = None
+            try: out = self.wire.ask(op='page', cmds=cmds, wait=3).get('out'); self.lost = bool(line) and self.wire.s is not line
             except Exception as e: self.lost = True; isinstance(e, d.Trouble) and self.heal()
-            for _, _, done in some: done.set()
+            for _, _, done in some: done.out = out; done.set()
 
     def heal(self):
         """The page gave back an error. When it cannot even draw nothing, it is dead, and is loaded anew."""
@@ -1229,7 +1232,8 @@ class Painter(threading.Thread):
 front, shown = d.Wire('stage.sock', 'Voyage Stage'), None
 def sign(s): return {'a': 'jarvis', 'state': s[0], 'text': s[1], 'small': s[2], 'dot': s[3]}
 SIGNS, MARKS = Painter(front, lambda: ([sign(shown)] if shown else []) + ([front.what] if front.what and clock() - front.card < 15 else [])), Painter(d.stage)
-def page(*cmds): MARKS.draw(*cmds, wait=.2)
+def page(*cmds): MARKS.draw(*cmds, wait=page.most)
+page.most = .2     # slow: until the hand has arrived where everybody can see it (dress)
 d.page = page     # the cursor that glides, rings and notes: a step waits a moment for them, and never fails because of them
 
 
@@ -1243,7 +1247,7 @@ front.card, front.what = 0, None     # since when a card is on the screen, and w
 def draw(cmd):
     if cmd['a'] == 'card': front.card, front.what = clock(), cmd
     elif cmd['a'] == 'clear' and cmd.get('what', 'all') in ('all', 'card'): front.card, front.what = 0, None
-    SIGNS.draw(cmd, wait=1 if cmd.get('state') == 'gone' else 0)
+    return SIGNS.draw(cmd, wait=1 if cmd.get('state') == 'gone' else 3.3 if 'idle' in cmd else .7 if cmd['a'] == 'type' and not cmd['on'] else 0)     # the next step may be a key, so the field has to be closed by then. idle: the hands ask that, and they wait until the page has answered or is given up (keyboard)
 
 
 def log(heard, did, ms=0, start=0):
@@ -1525,7 +1529,7 @@ class Jarvis:
         self.dead, self.noted = 0, -600     # since when the microphone gives nothing at all, and when that was last written down
         self.always, self.last, self.hey, self.other, self.shy, self.skips = True, -LATELY, -LATELY, 0, 0, collections.deque(maxlen=8)     # no name needed, when something was last done, when they last called Claude and until when that talk goes on, and until when only clear commands count
         self.mind, self.alone, self.owner = Mind(), 0, collections.deque(maxlen=8)     # Claude, until when to go on without it, and what the owner said lately
-        self.taste = chosen()
+        self.works = 0; self.taste = chosen()
         self.wants = self.typing = self.esc = self.stepped = 0; self.tap = False     # when somebody asked for the field to type in, since when it is open, until when an Escape was only for it, and when the last step was given to the hands
         self.crowd, self.asks, self.worked, self.why, self.lately, self.tail, self.at_end = 0, 0, -9, '', collections.deque(maxlen=2), False, False     # until when it waits for its name, because others talk a lot, until when a question of Claude is open, when it last finished something, why the words are not for it, what was said just before a wish, whether heard words stand beside the sign, and whether the name came last
 
@@ -1617,7 +1621,7 @@ class Jarvis:
         if called and (re.fullmatch(r'(?:shut|turn|switch|power|close) (?:down|off)|shut', low) or self.at_end and low in ('close', 'quit', 'exit')): return Plan(does('close Jarvis?', lambda: self.leaves()))
         way = speed(low) if talk else None
         if way is not None: return Plan(does('pace', lambda: self.pace(way)), closed=False)
-        if free and WIPE.fullmatch(low) and self.lies(): return Plan(does('wipe', lambda: self.wipe()), closed=bool(re.search(_DRAWN, low)))
+        if free and self.works and WIPE.fullmatch(low): return Plan(does('wipe', lambda: self.wipe()), closed=bool(re.search(_DRAWN, low)))
         if self.small[0] and self.small[1] <= self.last > now - 25 and not self.hand.busy() and now >= max(self.asks, self.other):     # "more", "again", "too much": the same small command once more, or some of it back
             few = TAIL.sub('', low); line = self.small[0] if AGAIN.fullmatch(few) else undone(self.small[0]) if ENOUGH.fullmatch(few) else None
             if line: self.small = (line, now); return Plan(step(line) if line != 'bigger' else does('bigger', bigger))
@@ -2398,7 +2402,7 @@ class Jarvis:
     def dress(self):
         """Tells the page how its owner wants the signs, and how fast. A page that was just loaded knows nothing of it."""
         t = self.taste; colours = {'sign': readable(t, DARK, WHITE), 'card': readable(t, WHITE, '#15110F')} if 'text' in t or 'background' in t else {}
-        draw({'a': 'style', **colours, 'k': t.get('size', 16) / 16}); draw({'a': 'pace', 'v': t.get('pace', 'normal')}); return colours
+        draw({'a': 'style', **colours, 'k': t.get('size', 16) / 16}); draw({'a': 'pace', 'v': t.get('pace', 'normal')}); page.most = 1.2 if t.get('pace') == 'slow' else .2; return colours
 
     def prefers(self, **new):
         """Kept from one day to the next. None takes a part out again."""
@@ -2425,7 +2429,6 @@ class Jarvis:
         else: pill('done', text); self.hold = clock() + 1.6
         return f'the speed is {new} now'
 
-    def lies(self): return bool((draw({'a': 'state'}) or {}).get('works'))     # whether something drawn lies on the screen
     def wipe(self):
         self.tidy = 0; draw({'a': 'clear', 'what': 'marks', 'rest': True})     # and the strokes that Claude is still writing
         if not self.hand.busy(): pill('done', 'All gone ✨'); self.hold = clock() + 1
@@ -2440,7 +2443,7 @@ class Jarvis:
     # ---- typing in place of speaking
     def field(self):
         """A short tap on the two keys, or the small keyboard in the sign: a field to type in opens under the sign, or goes away again."""
-        if self.typing or self.wants: self.typing = self.wants = 0; draw({'a': 'type', 'on': False})
+        if self.typing or self.wants: draw({'a': 'type', 'on': False}); self.typing = self.wants = 0
         else: self.wants = clock(); self.opens()
 
     def opens(self):
@@ -2456,8 +2459,10 @@ class Jarvis:
         job, was = self.hand.job or {}, shown; self.stepped = clock()
         while self.typing:
             if job.get('off'): raise d.Stop('stopped')
-            if draw({'a': 'type', 'on': False, 'idle': 8 if job.get('began', 0) < self.typing else .8}) is not True: self.typing = 0; break
-            pill('think', 'Go on typing, I wait'); time.sleep(.1)
+            still = draw({'a': 'type', 'on': False, 'idle': 8 if job.get('began', 0) < self.typing else .8})
+            if still is False or still is None and (SIGNS.lost or not SIGNS.is_alive()): self.typing = 0; break     # no answer does not mean that it is closed. But a page that is gone took its field with it
+            if still: pill('think', 'Go on typing, I wait')
+            time.sleep(.1)
         if was and shown != was: pill(*was)
         self.stepped = clock()
 
@@ -2505,7 +2510,7 @@ class Jarvis:
         self.asking, now, name = None, clock(), None
         for name in NAME.finditer(self.full): pass
         said = self.full[name.end():].strip() if name else ''; mine = len(self.full[name.start():].split()) if name and (said or e.get('by') != 'voice') and not REPLY.fullmatch(said) else 0
-        if e['yes'] and self.typing: self.typing = 0; draw({'a': 'type', 'on': False})     # the hands go on at once, and perhaps with a key
+        if e['yes'] and self.typing: draw({'a': 'type', 'on': False}); self.typing = 0     # the hands go on at once, and perhaps with a key
         if e.get('by') != 'voice': return self.done(len(self.full.split()) - mine)
         after = REFUSED.match(self.full) if not e['yes'] else None; more = self.full[after.end():].split() if after else []
         if len(more) > 1 or mine: self.done(len(self.full.split()) - (mine or len(more))); self.awake = max(self.awake, now + 15)
@@ -2710,6 +2715,7 @@ class Jarvis:
         """What the owner did with the mouse or the keys."""
         ev, now = e.get('ev'), clock()
         if ev == 'ready': self.anew(None)
+        elif ev == 'works': self.works = e.get('n') or 0     # so many drawings lie on the screen now
         elif ev == 'jarvis' and e.get('what') in ('typed', 'typing'): self.typed(e, now)
         elif ev == 'jarvis':
             what = e.get('what', 'open')
@@ -2734,7 +2740,7 @@ class Jarvis:
     def hush(self, e):
         ev = e.get('ev')
         if ev == 'esc' and (self.typing or clock() < self.esc):     # that one only closes the field. The next one stops everything
-            if self.typing: self.typing = 0; draw({'a': 'type', 'on': False})
+            if self.typing: draw({'a': 'type', 'on': False}); self.typing = 0
             self.esc = clock() + .5
         elif ev == 'esc' and (self.hand.busy() or self.offer or self.answer['on'] or self.asking or front.card): self.halt('Escape')
         elif ev == 'question':
@@ -2776,11 +2782,11 @@ class Jarvis:
     def anew(self, w):
         """That line broke. Whoever looks after it opens a new one. None: only the page of the signs was loaded again."""
         global shown
-        if not w: shown, self.typing, self.wants = None, 0, 0; return self.dress()
+        if not w: shown, self.typing, self.wants, self.works = None, 0, 0, 0; return self.dress()
         w.drop()
         if w is self.mine: self.speaking, self.since = False, 0
         elif w is self.page:     # nobody can tell any more when the keys are let go
-            shown, self.typing, self.wants = None, 0, 0
+            shown, self.typing, self.wants, self.works = None, 0, 0, 0
             if self.held: self.held, self.let = 0, clock()
         elif w is self.keys: self.asking = None
 

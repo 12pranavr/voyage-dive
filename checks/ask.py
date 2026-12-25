@@ -6,6 +6,7 @@ spec = importlib.util.spec_from_file_location('jarvis', 'jarvis.py'); j = import
 def forbidden(*a, **k): raise RuntimeError('THE TEST TOUCHED THE REAL SCREEN')
 d.hands.ask = d.stage.ask = d.hands.connect = forbidden; d.page = lambda *c: None; settle, j.settle = j.settle, lambda *a: time.sleep(.1); lines = j.lines
 shows, logs, spoken, did, broken, prompts, cuts, events = [], [], [], [], [], [], [], collections.deque()
+to_page = j.draw     # the real way of the signs to the page
 def draw(c): j.front.card = j.clock() if c['a'] == 'card' else 0 if c['a'] == 'clear' and c.get('what', 'all') in ('all', 'card') else j.front.card; shows.append((j.clock(), c))
 j.draw = draw; j.log = lambda *a: logs.append(str(a[1])); j.files = lambda words, most=12: []; j.locked = lambda: False; j.speak = lambda w: spoken.append(w); d.hands.cut = lambda: (setattr(d.hands, 'shut', True), cuts.append(j.clock()))
 class View:
@@ -154,6 +155,13 @@ def really(*verbs):
     J.carry = does
 def drawn(a='style'): return ([c for _, c in shows if c['a'] == a] or [{}])[-1]     # the last command of this kind to the page
 def field(): return [c['on'] for _, c in shows if c['a'] == 'type']     # opened, closed
+class PageLine:
+    """In place of the line to the page. answer: what it says to these commands."""
+    def __init__(self, answer): self.s, self.sent, self.answer = True, [], answer
+    def ask(self, op, cmds=(), wait=0): self.sent += cmds; return {'out': self.answer(cmds)}
+def wired(answer):
+    """From here on the signs go their real way, up to that line."""
+    line = PageLine(answer); j.SIGNS = j.Painter(line); j.SIGNS.start(); j.draw = to_page; return line
 def steps(run, typing=lambda: False):
     """The real way of a step from here to the hands, with a made-up screen and made-up hands: what went out, in this order. typing: whether somebody still writes in the field."""
     out, keep = [], (d.page, d.hands.ask, j.draw); d.page = lambda *c: out.extend(x['a'] for x in c)
@@ -470,6 +478,14 @@ if '9' in group:     # typing in place of speaking, how it looks, and how fast i
     really('pace'); M.script.append(['pace slow', 'say Slowly now']); say('Jarvis show me calmly how that works', after=1.8); check('Claude can choose it too', true=J.taste == {'pace': 'slow'} or print('   got', J.taste)); J.carry = carry; rest()
     J.taste = {'pace': 'slow'}; t = time.time(); out = steps(lambda: d.act('key return')); a = time.time() - t; J.taste = {}; t = time.time(); steps(lambda: d.act('key return')); check('slow: a moment to look before each step, else none', true=a > j.REST and time.time() - t < .1 and out[-1] == 'key return' or print('   got', a, time.time() - t, out)); rest()
     J.taste = {'pace': 'slow'}; J.hand.job = {'p': j.Plan(None)}; threading.Timer(.15, J.hand.job.update, [{'off': 'stopped'}]).start(); t = time.time(); out = steps(lambda: d.act('key return')); J.hand.job = None; check('stopped in that moment, the step is never sent', true=out[-1] == 'stopped' and 'key return' not in out and time.time() - t < .35 or print('   got', out)); rest()
-    j.draw = lambda c: (draw(c), {'works': 1} if c['a'] == 'state' else None)[1]; J.last = j.clock(); say('clear that', after=.8); check('what was drawn goes, without Claude and without the name', did=[], true=drawn('clear') == {'a': 'clear', 'what': 'marks', 'rest': True} and not prompts); say('now remove the drawings please', after=.8); check('all the drawings', did=[], true=[c['what'] for _, c in shows if c['a'] == 'clear'] == ['marks'] * 2 and not prompts or print('   got', [c for _, c in shows if c['a'] == 'clear'])); j.draw = draw; rest()
+    J.told({'ev': 'works', 'n': 1}); J.last = j.clock(); say('clear that', after=.8); check('what was drawn goes, without Claude and without the name', did=[], true=drawn('clear') == {'a': 'clear', 'what': 'marks', 'rest': True} and not prompts); say('now remove the drawings please', after=.8); check('all the drawings', did=[], true=[c['what'] for _, c in shows if c['a'] == 'clear'] == ['marks'] * 2 and not prompts or print('   got', [c for _, c in shows if c['a'] == 'clear'])); J.told({'ev': 'works', 'n': 0}); rest()
+    says_ = [True, True, False]; line_ = wired(lambda c: says_.pop(0) if c[0]['a'] == 'type' else None); J.typing = j.clock(); J.keyboard(); check('the real way: it waits until the page says that the field is closed', true=not says_ and not J.typing and sum(c['a'] == 'type' for c in line_.sent) == 3 or print('   got', says_, line_.sent))
+    wired(lambda c: (time.sleep(1), False)[1]); J.typing = j.clock(); t = time.time(); J.keyboard(); check('no answer yet does not mean that it is closed', true=1 <= time.time() - t < 1.6 and not J.typing or print('   got', time.time() - t))
+    def dead_(c): raise OSError('gone')
+    wired(dead_); J.typing = j.clock(); t = time.time(); J.keyboard(); check('a page that is gone holds up no step', true=time.time() - t < 1 and not J.typing or print('   got', time.time() - t))
+    wired(lambda c: (time.sleep(.2), False)[1]); J.typing = j.clock(); J.field(); check('closed with a tap: closed before the next step', true=not j.SIGNS.todo and not J.typing)
+    j.draw = draw; keep_ = j.MARKS; j.MARKS = j.Painter(PageLine(lambda c: time.sleep(.6))); j.MARKS.start(); took_ = []
+    for way in ('slow', 'normal'): J.pace(way); t = time.time(); j.page({'a': 'go', 'x': 9, 'y': 9}); took_.append(time.time() - t); time.sleep(.7)
+    j.MARKS = keep_; check('slow: a step waits until the hand has arrived, else only a moment', true=.55 < took_[0] < .9 and took_[1] < .3 or print('   got', took_)); rest()
     M.script.append(['say Which one?']); say('Jarvis clear that', after=1.4); check('nothing drawn there: then something else is meant', prompt=['"clear that"'], true=not drawn('clear').get('what') == 'marks' or print('   got', drawn('clear'))); rest()
 print('ALL GOOD' if not bad else f'{bad} BAD', flush=True); os._exit(0)
