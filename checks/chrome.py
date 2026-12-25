@@ -206,7 +206,7 @@ def within(r, x, y, a=0, b=0): return r[0] - a <= x <= r[0] + r[2] + a and r[1] 
 
 class Hands:
     """One line for the hand and for the eyes, as d.hands and as Eyes.wire. `asked` holds the questions of the gate, `went` where the browser was sent, `answer` is its owner's yes or no."""
-    name, app, version, shut, extra = 'chrome', 'Voyage Advance', 5, False, dict
+    name, app, version, shut, extra, reflex, acted = 'chrome', 'Voyage Advance', 5, False, dict, False, (0, 0, 0)
 
     def __init__(self, chrome, Trouble, folder):
         self.c, self.Trouble, self.folder, self.pen, self.s, self.rest = chrome, Trouble, folder, threading.RLock(), True, b''
@@ -223,12 +223,12 @@ class Hands:
         """Between two parts of a step, like stillOK."""
         if self.shut: self.fail('stopped', 'STOPPED')
 
-    def ask(self, wait=95, ms=None, **q):
+    def ask(self, wait=95, ms=None, pen=None, **q):
         self.still(); op = q.pop('op'); began = time.time(); f = getattr(self, 'do_' + op, None)
         if ms is not None: q['wait'] = ms
         if not f: self.fail(f'I do not know the request {op}')
         try:
-            with self.pen: return {'ok': True, **f(**q)}
+            with pen or self.pen: return {'ok': True, **f(**q)}
         finally: self.times.append((began, time.time(), op, q.get('step', '')))
 
     # ---- what there is
@@ -250,7 +250,7 @@ class Hands:
 
     def shown(self, i): return {k: v for k, v in i.items() if k not in ('page', 'choice')}
 
-    def do_hello(self): return {'name': self.app, 'version': 5, 'browsers': ['Google Chrome'], 'quiet': False, 'voice': True, 'hands': True, 'eyes': True, 'allowed': True, 'paused': False}
+    def do_hello(self): return {'name': self.app, 'version': 5, 'browsers': ['Google Chrome'], 'quiet': False, 'voice': True, 'hands': True, 'eyes': True, 'allowed': True, 'paused': False, 'reflex': self.reflex}
     def do_note(self, text=''): return {}
     def do_listen(self): return {}
 
@@ -526,6 +526,14 @@ class Hands:
     def step_minimize(self, rest, q, n): self.went.append('minimize'); return 'minimised the Google Chrome window', []
 
 
+class Second:
+    """One more line to the same hands. What is asked here does not wait for the first line."""
+    def __init__(self, hands): self.h, self.pen = hands, threading.RLock()
+    def connect(self): return self
+    def drop(self): pass
+    def ask(self, wait=95, ms=None, **q): return self.h.ask(wait, ms, self.pen, **q)
+
+
 class Rig:
     """The real jarvis.py with these hands. Every other way out is a note in `did`: nothing is opened, played, written or shown on this Mac. `claude`: a made-up one in place of the real one."""
     def __init__(self, claude=None):
@@ -534,7 +542,7 @@ class Rig:
         spec = importlib.util.spec_from_file_location('jarvis', ROOT + '/jarvis.py'); self.j = j = importlib.util.module_from_spec(spec); spec.loader.exec_module(j); sys.argv = had; self.d = d = j.d; self.did, self.shows, self.logs, self.sound = [], [], [], 0
         def forbidden(*a, **k): raise RuntimeError('THE TEST TOUCHED THE REAL SCREEN')
         def note(name): return lambda *a, **k: (self.did.append((time.time(), ' '.join([name, *map(str, a)]))), print('did ' + name))[1]
-        d.stage.ask = d.stage.connect = d.hands.ask = d.hands.connect = j.front.ask = j.front.connect = forbidden; self.chrome = Chrome(); self.hands = d.hands = Hands(self.chrome, d.Trouble, self.kept)
+        d.stage.ask = d.stage.connect = d.hands.ask = d.hands.connect = j.front.ask = j.front.connect = forbidden; self.chrome = Chrome(); self.hands = d.hands = Hands(self.chrome, d.Trouble, self.kept); d.Wire.connect = forbidden; d.Wire = lambda name, app: Second(self.hands)
         d.mem.d, d.mem.keep = {}, lambda **k: d.mem.d.update(k); d.page = lambda *c: self.shows.extend((time.time(), x) for x in c); d.replace = lambda **k: None; d.folder = lambda n: n.lower() in d.FOLDERS and note('folder')(n) is None
         for f in ('web', 'play', 'start', 'message', 'close', 'speak', 'clipboard'): setattr(j, f, note(f))
         def lines(text):     # the clipboard of this Mac belongs to its owner, so the lines go in one by one

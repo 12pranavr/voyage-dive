@@ -4,7 +4,7 @@ import os, sys, time, contextlib, io, importlib.util, threading, collections, ma
 os.environ['JARVIS_DRY'] = '1'; os.environ['JARVIS_KEPT'] = __import__('tempfile').mkdtemp() + '/'; sys.dont_write_bytecode = True; group = sys.argv[1:] or ['1', '10', '2', '3', '4', '5', '6', '7', '8', '9']; sys.argv = ['x']; B = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, B); os.chdir(os.path.dirname(B))
 spec = importlib.util.spec_from_file_location('jarvis', 'jarvis.py'); j = importlib.util.module_from_spec(spec); spec.loader.exec_module(j); d = j.d; bad = 0
 def forbidden(*a, **k): raise RuntimeError('THE TEST TOUCHED THE REAL SCREEN')
-d.stage.ask = d.hands.connect = forbidden; d.hands.ask = lambda **q: {} if q.get('op') == 'words' and not q.get('all') else forbidden(); d.page = lambda *c: None; settle, j.settle = j.settle, lambda *a, **k: time.sleep(.1); lines = j.lines
+d.stage.ask = d.hands.connect = d.Wire.connect = forbidden; d.hands.ask = lambda **q: {} if q.get('op') == 'words' and not q.get('all') else forbidden(); d.page = lambda *c: None; settle, j.settle = j.settle, lambda *a, **k: time.sleep(.1); lines = j.lines
 shows, logs, spoken, did, broken, prompts, cuts, events = [], [], [], [], [], [], [], collections.deque()
 to_page = j.draw     # the real way of the signs to the page
 def draw(c): j.front.card = j.clock() if c['a'] == 'card' else 0 if c['a'] == 'clear' and c.get('what', 'all') in ('all', 'card') else j.front.card; shows.append((j.clock(), c))

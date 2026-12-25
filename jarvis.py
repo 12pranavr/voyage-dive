@@ -2560,7 +2560,7 @@ class Jarvis:
         """The people in Chrome, by the names they have there. A name in the sentence opens it at once, otherwise it asks which one."""
         c = json.load(open(os.path.expanduser('~/Library/Application Support/Google/Chrome/Local State')))['profile']; rows = []
         for folder_name, v in c['info_cache'].items():
-            n = v.get('name') or folder_name; rows.append((n, Plan(does('open the profile ' + n, lambda f=folder_name, n=n: (subprocess.run(['open', '-na', 'Google Chrome', '--args', '--profile-directory=' + f], check=True, timeout=15), print(f'opened the profile {n}'))))))
+            n = v.get('name') or folder_name; rows.append((n, Plan(does('open the profile ' + n, lambda f=folder_name, n=n: (launch('-na', 'Google Chrome', '--args', '--profile-directory=' + f), print(f'opened the profile {n}'))))))
         for n, p in rows:
             if len(key(n)) > 2 and key(n) in key(low): return p
         m = re.search(r'\b(?:(all|every|each|both|for|four|4|three|3|two|2|five|5)\b(?: of)?(?: the| my| our)*(?: different)?(?: google)?(?: chrome| browser)?) profiles?\b', low)

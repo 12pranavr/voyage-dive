@@ -19,7 +19,7 @@ def scenes_after(name, a):
         x, y, w, h = next((i['rect'] for i in now['items'] if i['role'] == 'textarea'), [500, 700, 500, 100]); now['chips'] = now.get('chips', 0) + 1
         J.eyes.now['items'] = now['items'] = now['items'] + [{'n': 80 + now['chips'], 'role': 'link', 'label': now['clip'] + f' ({next((z for n, _, z, _ in FILES if n in now["clip"]), 3e6) / 1e6:.0f} MB), attached', 'rect': [x + 12, y + h - 40 * now['chips'], min(440, w - 24), 32]}]
 def forbidden(*a, **k): raise RuntimeError('THE TEST TOUCHED THE REAL SCREEN')
-d.stage.ask = d.hands.connect = forbidden
+d.stage.ask = d.hands.connect = d.Wire.connect = forbidden
 def look_only(**q):     # only a picture of a part is allowed, and it shows the made-up page
     if q.get('op') == 'words' and not q.get('all'): return {'words': [i['label'] for i in now['items']]}     # it reads along whether the window still says the same while Claude writes
     if q.get('op') != 'see' or not (q.get('area') or q.get('window')): forbidden()
