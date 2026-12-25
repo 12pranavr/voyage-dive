@@ -56,7 +56,7 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 - It leaves the Claude app alone, and with Claude in front it watches the window behind it. "Open Claude" only brings that app to the front. Only when your own wish names Claude may it look there, scroll, open a chat, write a message and send it, and you see every message and say yes before it goes. It never answers a question of Claude such as Allow or Deny, presses no keys there, and never changes its modes, settings or connectors.
 - Move the mouse and it waits until you are done. Click or press a key and it hands over to you, and finishes when you say go on. The menu bar sign pauses or quits it.
 
-**Start**: `./jarvis.py`. The apps start by themselves. It begins asleep, with its J in the menu bar, and waits for your click. `./jarvis.py log` shows the last sixty things it did. Ordinary talk is never written down.
+**Start**: by itself, together with the Mac, once `tools/at-login.sh on` was run (`off` ends that). macOS then asks for three folders in the name of "Jarvis Start", a small app that does nothing but start Jarvis and start it again should it break down. By hand: `./jarvis.py`. The other apps start by themselves. It begins asleep, with its J in the menu bar, and waits for your click. `./jarvis.py log` shows the last sixty things it did. Ordinary talk is never written down.
 
 **What is new in version 5 of `Voyage Advance.app`**
 - You can answer the question under the notch by voice. Only what you say after the question counts, and only if it is a clear yes or no: "yes", "yes, send it", "no".
