@@ -70,19 +70,22 @@ final class Floor: NSView { override var isFlipped: Bool { true } }
     }
 
     /// `on`: what is shown here stays out of every picture and film of the screen. Whoever sees it shared does not see Jarvis, and its owner still does. `away`: not even that is sure, so nothing is shown at all.
-    /// The page lies under a mask for that, which macOS protects like a film (Veil). The blur has no such mask, so for this time the page is solid and not glass.
-    /// The window itself must not be left out (sharingType = .none). On macOS 26 a see-through window is then not drawn for its owner either while something takes the picture of the screen. That is how it was on 25 Dec 2026 in a real Meet, and other projects say the same.
-    func keep(_ on: Bool, away gone: Bool) {
+    /// The window as a whole is left out for that (sharingType = .none). The other way is a mask over the page that macOS protects like a film (`veiled`, see Veil). In a real Meet on 25 Dec 2026 the owner saw everything under that mask until Chrome began to take the picture of the screen, and then nothing any more. So the mask is only there to be compared.
+    /// The page is solid and not glass for this time.
+    func keep(_ on: Bool, away gone: Bool, veiled: Bool = false) {
         if gone != away { away = gone; panel.alphaValue = gone ? 0 : 1; if gone { panel.ignoresMouseEvents = true } }
         if on, alone, let v = sheet.veil, !v.look(), ProcessInfo.processInfo.systemUptime - v.since > 2 { sheet.cover(true) }     // a mask without its frame hides the page from everybody, its owner as well. So it gets a new one
+        panel.sharingType = on && !veiled ? .none : .readOnly
+        if (on && veiled) != (sheet.veil != nil) { sheet.cover(on && veiled) }
         guard on != alone else { return }
-        alone = on; sheet.cover(on); if on { pour([]) }
+        alone = on; if on { pour([]) }
         if loaded { call("stage.solid(\(on))") }
     }
     /// When the display was asleep, nobody knows what became of the frame of the mask. So it gets a new one.
     func woke() { if alone, sheet.veil != nil { sheet.cover(true) } }
-    /// For the log: 0 there is no mask and anybody can see it, 1 the mask is still empty, 2 it is there with its frame.
-    var mask: Int { !alone ? 0 : sheet.veil?.look() == true ? 2 : 1 }
+    var veiled: Bool { sheet.veil != nil }
+    /// For the log: 0 anybody can see it, 1 there is a mask that is still empty, 2 the mask is there with its frame, 3 the window is left out of every picture.
+    var mask: Int { !alone ? 0 : panel.sharingType == .none ? 3 : sheet.veil?.look() == true ? 2 : 1 }
     func load() { panel.back(); loaded = false; hot = []; busy = false; pour([]); web.loadFileURL(pages.appendingPathComponent("overlay.html"), allowingReadAccessTo: pages) }
     func webView(_: WKWebView, didFinish _: WKNavigation!) { if alone { call("stage.solid(true)") }; loaded = true; for w in waiting { w.resume() }; waiting = [] }
     func webViewWebContentProcessDidTerminate(_: WKWebView) { load() }     // a page that has died must not keep the keyboard
@@ -232,7 +235,7 @@ final class TalkKey: @unchecked Sendable {
     var talkers = 0 { didSet { talk.held = { [weak self] on, held in MainActor.assumeIsolated { self?.tell(["ev": "talk", "on": on, "held": held]) } }; if talkers > 0 { talk.on() } else { talk.off() } } }
     private var line: Line?, ears: [Int: ([String: Any]) -> Void] = [:], next = 0
     lazy var front = Overlay(level: Int(CGWindowLevelForKey(.screenSaverWindow))) { [weak self] in self?.tell($0) }
-    lazy var desk: Overlay = { let o = Overlay(level: Int(CGWindowLevelForKey(.desktopIconWindow)) - 1) { _ in }; o.keep(front.alone, away: front.away); below = o; return o }()
+    lazy var desk: Overlay = { let o = Overlay(level: Int(CGWindowLevelForKey(.desktopIconWindow)) - 1) { _ in }; o.keep(front.alone, away: front.away, veiled: front.veiled); below = o; return o }()
     private weak var below: Overlay?     // the one on the wallpaper, once somebody has drawn there
 
     func applicationDidFinishLaunching(_: Notification) {
@@ -254,7 +257,7 @@ final class TalkKey: @unchecked Sendable {
             case "page":
                 // Two of them are for this app and not for the page, and they come before everything that is drawn with them: `private`, whether others may see this screen, and `button`, the sign in the menu bar.
                 let all = q["cmds"] as? [Any] ?? []; func last(_ a: String) -> [String: Any]? { all.compactMap { $0 as? [String: Any] }.last { $0["a"] as? String == a } }
-                if let mine = last("private") { for o in [front, below].compactMap({ $0 }) { o.keep(mine["on"] as? Bool == true, away: mine["away"] as? Bool == true) } }
+                if let mine = last("private") { for o in [front, below].compactMap({ $0 }) { o.keep(mine["on"] as? Bool == true, away: mine["away"] as? Bool == true, veiled: mine["veiled"] as? Bool == true) } }
                 if let b = last("button"), !ears.isEmpty { mark.show(awake: b["awake"] as? Bool == true) }
                 return ["ok": true, "out": try await (q["desk"] as? Bool == true ? desk : front).run(all.filter { !["private", "button"].contains(($0 as? [String: Any])?["a"] as? String ?? "") }) ?? NSNull()]
             case "reload": front.load(); if q["desk"] as? Bool == true { desk.load() }; return ["ok": true]

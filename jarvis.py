@@ -2961,8 +2961,8 @@ class Jarvis:
             time.sleep(.5)
         if Sight.off or not self.rim()['on']: seen = None
         else: wire = d.Wire(d.hands.name, d.hands.app); seen = pictured(wire); wire.drop()
-        try: mask = {0: 'no mask', 1: 'an empty mask', 2: 'with the mask'}[front.ask(op='hello', wait=3).get('mask')]
-        except (d.Stop, OSError, ValueError, KeyError): mask = 'no answer about the mask'
+        try: mask = {0: 'open to all', 1: 'an empty mask', 2: 'with the mask', 3: 'the window is left out'}[front.ask(op='hello', wait=3).get('mask')]
+        except (d.Stop, OSError, ValueError, KeyError): mask = 'no answer about how'
         print(f'{time.strftime("%H:%M:%S")} ' + ('in a picture of this screen my signs are ' + {True: 'there', False: 'not there', None: 'not looked for'}[seen]) + f' ({mask}{", shared by " + by if by else ""})', flush=True)
         if not on or self.private != on: return
         if seen is not None: self.leaks = seen
