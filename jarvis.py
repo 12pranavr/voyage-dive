@@ -1348,35 +1348,66 @@ def sight(said, s):
     app = SHOWS.search((s or {}).get('name', '')); return bool(LOOKS.search(said) or WHO.search(said) and (app or PICTURE.search(said)) or app and BROAD.match(said.strip()))
 
 
+class Late(OSError): pass
+
+
 class Brain(Quick):
-    """The small model on this Mac, which can hang or die like every program. Nobody waits long for it: then nothing is guessed for a moment, and meanwhile a new one is started."""
-    well, wait, p = False, 12, None
-    def __init__(self): self.answers, self.n = collections.deque(), 0; self.again(True)
+    """The small model on this Mac, which can hang, die, or be slow because the Mac renders. Nobody waits long for it: what it does not know in a moment is looked up again (`late`) while the same
+    words stand there. One that says nothing at all for a long time is started anew, and each time it gets twice as long, so that a slow one is not ended again and again."""
+    well, wait, p, late, patience, gone = False, .25, None, False, 6, -9
+    def __init__(self):
+        self.answers, self.n, self.asks, self.knows, self.todo, self.bell = collections.deque(), 0, {}, {}, collections.deque(), threading.Event()     # asks: what it still owes, with the time. knows: its last answers
+        threading.Thread(target=self.writes, daemon=True).start(); self.again(True)
 
     def again(self, once=False):
         """Starts it, as often as it takes. One that does not even start is ended after a while."""
         while not self.well:
-            old, n = self.p, self.n; old and old.kill(); late = threading.Timer(20, lambda: self.p is not old and not self.well and self.p.kill()); late.daemon = True; late.start()
-            try: self.wait = 12; super().__init__(); self.n += n; self.wait, self.well = .7, True
+            old, n = self.p, self.n; old and old.kill(); late = threading.Timer(14 + self.patience, lambda: self.p is not old and not self.well and self.p.kill()); late.daemon = True; late.start()
+            try: self.asks.clear(); super().__init__(); self.n += n; self.wait, self.well = .25, True
             except Exception as e:
-                print(f'{time.strftime("%H:%M:%S")} the small model does not start: {type(e).__name__}: {e}', flush=True)
+                print(f'{time.strftime("%H:%M:%S")} the small model does not start: {type(e).__name__}: {e}', flush=True); self.patience = min(60, 2 * self.patience)
                 if once: return threading.Thread(target=self.again, daemon=True).start()
                 time.sleep(5)
             finally: late.cancel()
 
     def sick(self):
-        if self.well: self.well = False; print(f'{time.strftime("%H:%M:%S")} the small model does not answer, so it starts over', flush=True); threading.Thread(target=self.again, daemon=True).start()
+        if self.well: self.well, self.gone, self.patience = False, clock(), min(60, 2 * self.patience); print(f'{time.strftime("%H:%M:%S")} the small model does not answer, so it starts over', flush=True); threading.Thread(target=self.again, daemon=True).start()
+
+    def looks(self):
+        """Every round: whether it owes an answer for too long."""
+        with self.ring: owed = [at for n, at in self.asks.values() if n not in self.got] if self.well else []
+        if owed and clock() - min(owed) > self.patience or self.well and self.p.poll() is not None: self.sick()
+
+    def send(self, q): self.n += 1; q['id'] = self.n; self.todo.append((self.p, json.dumps(q) + '\n')); self.bell.set(); return self.n
+    def writes(self):
+        """A line of its own to it, because a program that hangs takes nothing any more, and then writing hangs as well."""
+        while True:
+            self.bell.wait(); self.bell.clear()
+            while self.todo:
+                p, text = self.todo.popleft()
+                try: p.stdin.write(text); p.stdin.flush()
+                except (OSError, ValueError): pass     # it is gone, and `looks` sees that
 
     def vectors(self, said):
-        n = self.send({'near': said})
+        k, now = tuple(said), clock()
         with self.ring:
-            if not self.ring.wait_for(lambda: n in self.got, self.wait): raise OSError('no answer')
-            return self.got.pop(n)
+            for o in [o for o, (n, _) in self.asks.items() if n in self.got]: self.knows[o] = self.got.pop(self.asks.pop(o)[0])
+            if k not in self.knows and k not in self.asks and len(self.asks) < 3: self.asks[k] = self.send({'near': said}), now     # a slow one gets no long row of half sentences
+            if k in self.asks:
+                n = self.asks[k][0]; there = self.ring.wait_for(lambda: n in self.got, self.wait if self.well else 2 * self.patience)
+                if there: self.knows[k] = self.got.pop(n); del self.asks[k]; self.patience = max(6, self.patience - 2 * (clock() - now < .15))
+                if self.well: self.wait = .25 if there else .02
+            while len(self.knows) > 40: del self.knows[next(iter(self.knows))]
+            if k in self.knows: return self.knows[k]
+        raise Late('not yet')
 
     def tries(self, do, other, *a):
-        if not self.well: return other
-        try: return do(*a)
-        except Exception: self.sick(); return other
+        if self.well:
+            try: return do(*a)
+            except Late: self.late = True; return other
+            except Exception: self.sick()
+        self.late = self.late or clock() - self.gone < 4     # a new one is on its way, and mostly that is quick
+        return other
     def meant(self, said): return self.tries(super().meant, [(0.0, 'none')], said)
     def ask(self, question, screen): return self.tries(super().ask, 0, question, screen)
 
@@ -1398,7 +1429,7 @@ class Jarvis:
         self.voice, self.need, self.place, self.left, self.echo = False, '', -1, None, 0     # how the open question can be answered, where in the sound the last words were, what was cut off, and until when its own voice may be heard
         d.hands.extra = self.beside
         self.ears = self.mine = self.page = self.keys = None; self.deaf = self.checked = self.moved = self.mute = self.since = self.calls = 0
-        self.till = self.asked = 0     # until when it waits for its name, and since when a question is open
+        self.till = self.asked = self.looked = 0     # until when it waits for its name, since when a question is open, and when words were last thought about
         self.want, self.tape, self.alive, self.patience, self.stumbled = False, None, clock(), 6, 0     # whether the ears are to be opened, the recording in place of the microphone, when anything last came from the ears, how long nothing may come, and how often in a row the thinking went wrong
         self.room, self.guest, self.missed, self.hellos = Room(), '', (-99, ''), 0     # who else hears them, and since when, the last sentence that was left alone, and how often it said hello
         self.unanswered, self.offered = [0, 0], 0     # how often nobody answered whether something was for it, and until when that question stays
@@ -1468,13 +1499,14 @@ class Jarvis:
 
     # ---- understanding
     def wish(self, said, called):
-        """What these words ask for, or None. The same words are thought about only once."""
+        """What these words ask for, or None. The same words are thought about only once, unless the small model still owes its answer."""
         now = clock(); how = (said, called, now < self.awake, now < self.other, self.hand.busy())
-        if self.thought[0] == how: return self.thought[1]
-        self.best, rows = [], self.offer
+        if self.thought[0] == how and not (self.quick.late and now - self.looked > .08): return self.thought[1]
+        self.best, rows, self.looked, self.quick.late = [], self.offer, now, False
         if rows and (self.heard and self.heard[0][2] < front.card + .4 or len(said.split()) > 6 and not any(key(r[0]) in key(said) for r in rows)): self.offer = []     # begun before the question was on the screen, or a whole sentence that only has a "second" in it: that is no answer
         try: p = self.think_about(said, called)
         finally: self.offer = self.offer or rows
+        if p and (p.sure == 1 or p.code == 'claude'): self.quick.late = False     # it is not needed
         self.thought = (how, p); return p
 
     small = ('', 0)     # the last small command and when it was understood
@@ -2042,7 +2074,7 @@ class Jarvis:
         """Claude cannot be reached: then what this Mac can do by itself has to do."""
         self.alone = clock() + (900 if re.search(r'limit|credit', why, re.I) else 45); self.thought = (None, None); log(said, 'Claude did not answer: ' + d.cut(why, 120)); print(f'{time.strftime("%H:%M:%S")} without Claude for a while: {why}', flush=True)
         if re.search(r'log ?in|auth|sign', why, re.I): self.mind.signed = False
-        p = self.think_about(said, True)
+        self.quick.wait = .7; p = self.think_about(said, True)
         if p: self.go(said, p, 0)
         else: self.ask_back(said)
 
@@ -2179,6 +2211,7 @@ class Jarvis:
             if now - self.changed > 12: self.done()
             return
         soft = self.changed - self.ended > .9; still, quiet = now - self.changed, 0 if self.speaking else now - (self.changed if soft else self.ended)     # words long after the last voice: somebody speaks so softly that only the words tell when it is quiet
+        if self.quick.late and still < 3: return     # it has not answered yet, because the Mac is busy
         if p and p.code == 'ask' and not getattr(p, 'loose', False) and still > .12 and self.answer['said'] != said and not sight(said, self.eyes.now): self.prepare(said)
         need, hush, most = PACE['loose' if p and getattr(p, 'loose', False) else p.closed if p else None]
         if p and p.code == 'claude' and HANGING.search(said): need, hush, most = .5, 1.5, 3     # "open ...": the rest is still to come
@@ -2232,7 +2265,10 @@ class Jarvis:
         # No fixed command, and no silence either. Every beginning that has stood for a while is weighed once, and of the clear ones the longest counts.
         for n in range(2, min(len(words), 16)):
             text = ' '.join(w for w, *_ in words[:n])
-            if text not in self.free and now - max(s for _, s, _ in words[:n]) > 1.8: self.free[text] = (text, self.think_about(text, True), n)
+            if text in self.free or now - max(s for _, s, _ in words[:n]) <= 1.8: continue
+            self.quick.late = False; p = self.think_about(text, True)
+            if self.quick.late and long < 10: break     # the next round asks again
+            self.free[text] = (text, p, n)
         found = [f for f in self.free.values() if f[1] and ' '.join(w for w, *_ in words[:f[2]]) == f[0]]
         if found:
             top = max(f[1].sure for f in found); text, p, n = max((f for f in found if f[1].sure >= top - .12), key=lambda f: f[2])
@@ -2255,9 +2291,10 @@ class Jarvis:
         if self.held: self.held, self.let = 0, now
         still = now - max(self.changed, self.let); settled = still > (.3 if not self.speaking else .15 if self.sealed > max(self.let, self.changed) else .7) or now - self.let > 1.4     # the last words need a moment to arrive, unless the ears have closed them
         if not settled: return
+        p = self.wish(said, True) if said else None
+        if said and self.quick.late and now - self.let < 3: return
         self.let = 0
         if not said: self.done(); self.awake = max(self.awake, now + 15); return
-        p = self.wish(said, True)
         if p: self.go(said, p)
         else: self.ask_back(said); self.done()
 
@@ -2315,7 +2352,7 @@ class Jarvis:
         if self.asking and REPLY.fullmatch(said):
             no = REFUSED.match(said)
             if len(said[no.end():].split() if no else ()) < 2: return self.halt(said) if NO.fullmatch(said) else self.invite()
-        self.ended, self.spoken, self.named, self.at_end = now, 0, False, False; p = self.think_about(said, True)
+        self.ended, self.spoken, self.named, self.at_end, self.quick.wait = now, 0, False, False, .7; p = self.think_about(said, True)
         if p: self.go(said, p, 0, typed=True)
         else: self.ask_back(said)
 
@@ -2327,7 +2364,7 @@ class Jarvis:
     def watch(self):
         """Nothing keeps the next wish waiting for long. What hangs is ended when something waits for it, and left behind when it does not even end then. And no state that makes it listen less lasts for ever."""
         global shown
-        h, now = self.hand, clock()
+        h, now = self.hand, clock(); self.quick.looks()
         with h.pen:
             j, a = h.job, d.hands.asked
             if j and j.get('off'):
