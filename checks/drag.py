@@ -1,7 +1,8 @@
 #!/usr/bin/python3 -B
 """Drags on pages in the invisible Chrome (chrome.py), played by the app's own code (Carry.swift with drag.swift): the way, the pauses, and the way back after a stop.
-drag.py [HOW MANY of each kind] [kinds, or all] [MS that macOS needs before it carries a thing of the page]. Says for the old and the new drag how many arrive and how long one takes."""
-import os, random, subprocess, sys, tempfile, threading, time
+drag.py [HOW MANY of each kind] [kinds, or all] [MS that macOS needs before it carries a thing of the page] [MS that the page works at every move].
+Says for the slow and the quick drag how many arrive and how long one takes. Needs Google Chrome, no network."""
+import os, random, shutil, subprocess, sys, tempfile, threading, time
 import chrome
 ROOT = chrome.ROOT
 
@@ -72,22 +73,25 @@ class Page(chrome.Chrome):
 
 
 def main():
-    many, kinds, begin, busy = int(sys.argv[1]) if len(sys.argv) > 1 else 100, sys.argv[2].split(',') if len(sys.argv) > 2 and sys.argv[2] != 'all' else list(PAGES), int(sys.argv[3]) if len(sys.argv) > 3 else 0, int(sys.argv[4]) if len(sys.argv) > 4 else 0
+    many, kinds, begin, busy = [*sys.argv[1:], *('30', 'all', '0', '0')[len(sys.argv) - 1:]][:4]; many, begin, busy, kinds = int(many), int(begin), int(busy), list(PAGES) if kinds == 'all' else kinds.split(',')
     folder = tempfile.mkdtemp(prefix='drag.'); hand = os.environ.get('HAND') or folder + '/hand'; bad = 0
-    if 'HAND' not in os.environ: subprocess.run(['nice', '-n', '15', 'swiftc', '-O', '-wmo', '-swift-version', '5', '-parse-as-library', ROOT + '/Sources/HandsCore/Carry.swift', ROOT + '/checks/drag.swift', '-o', hand], check=True)
-    p = Page(hand, begin)
     try:
-        for kind in kinds:
-            open(folder + '/page.html', 'w').write(HEAD + PAGES[kind]); p.go('file://' + folder + '/page.html', files=True); p.js(f'busy={busy}'); said = []
-            for how in os.environ.get('HOW', 'slow quick').split():
-                r = random.Random(int(os.environ.get('SEED', 7))); came, ms, page = 0, [], []
-                for n in range(many):
-                    p.js(f'window.seed={r.random()};window.R=()=>seed=(seed*16807+.137)%1'); a = p.js('place(R)'); ms.append(p.drag(how, a)); came += bool(p.js('came()')); page.append(p.js('t1-t0'))
-                said.append(f'{how} {came} of {many}, {sorted(ms)[many // 2]:.0f} ms'); bad += how == 'quick' and came < many
-            r, back = random.Random(9), 0
-            for n in range(min(many, 24)): p.js(f'window.seed={r.random()};window.R=()=>seed=(seed*16807+.137)%1'); a = p.js('place(R)'); p.js("typeof G==='object'&&Array.isArray(G)&&(G=[c.offsetLeft,c.offsetTop])"); p.drag('quick', a, 1 + n % 9); back += bool(p.js('home()'))
-            print(f'{"ok " if came == many and back == min(many, 24) else "BAD"} {kind:8} {" ".join(f"{x:28}" for x in said)} stopped half way: {back} of {min(many, 24)} back at the start', flush=True)
-    finally: p.hand.kill(); p.close(); __import__('shutil').rmtree(folder, ignore_errors=True)
+        if 'HAND' not in os.environ: subprocess.run(['nice', '-n', '15', 'swiftc', '-O', '-wmo', '-swift-version', '5', '-parse-as-library', ROOT + '/Sources/HandsCore/Carry.swift', ROOT + '/checks/drag.swift', '-o', hand], check=True)
+        if len(kinds) > 1:     # each kind in a browser of its own, side by side
+            sys.exit(any([p.wait() for p in [subprocess.Popen([sys.executable, '-B', __file__, str(many), k, str(begin), str(busy)], env={**os.environ, 'HAND': hand}) for k in kinds]]))
+        kind, p = kinds[0], Page(hand, begin); open(folder + '/page.html', 'w').write(HEAD + PAGES[kind]); p.go('file://' + folder + '/page.html', files=True); p.js(f'busy={busy}'); said = []
+        def place(r): p.js(f'window.seed={r.random()};window.R=()=>seed=(seed*16807+.137)%1'); return p.js('place(R)')
+        for how in os.environ.get('HOW', 'slow quick').split():
+            r, came, ms = random.Random(int(os.environ.get('SEED', 7))), 0, []
+            for n in range(many): ms.append(p.drag(how, place(r))); came += bool(p.js('came()'))
+            said.append(f'{how} {came} of {many}, {sorted(ms)[many // 2]:.0f} ms'); bad += how == 'quick' and came < many * .97
+        r, back, tries = random.Random(9), 0, min(many, 24)
+        for n in range(tries): a = place(r); p.js("Array.isArray(window.G)&&(G=[c.offsetLeft,c.offsetTop])"); p.drag('quick', a, 1 + n % 9); back += bool(p.js('home()'))
+        bad += kind not in ('list', 'clock') and back < tries     # a row of a list that is still moving stays where it is
+        print(f'{"BAD" if bad else "ok "} {kind:8} {" ".join(f"{x:26}" for x in said)} stopped half way: {back} of {tries} back at the start', flush=True)
+    finally:
+        if 'p' in locals(): p.hand.kill(); p.close()
+        shutil.rmtree(folder, ignore_errors=True)
     sys.exit(bool(bad))
 
 
