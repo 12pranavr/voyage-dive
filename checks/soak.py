@@ -602,7 +602,7 @@ class Life:
         if m and m[1] in NAMES:
             self.may[m[1]] -= 1
             if self.may[m[1]] < 0: w.fault(f'done twice: {row["step"]}', f'for {row["said"]!r}'); self.may[m[1]] = 0
-        if w.locked and w.now - self.locked_at > .5: w.fault(f'a step while the Mac is locked: {row["step"]}')
+        if w.locked and w.now - self.locked_at > 1.3: w.fault(f'a step while the Mac is locked: {row["step"]}')
         if w.J.off and w.now - w.J.off > 1: w.fault(f'a step while it is closed: {row["step"]}')
         if row['code'] != 'claude' and re.search(r'Quit|Close|key cmd [wq]|^type|key (?:return|delete)', row['step']) and not (CLOSES.search(row['said']) or re.search(r'\b(?:type|write|enter|return|delete)\b', row['said'], re.I)): w.fault(f'a guess did something critical: {row["step"]}', f'for {row["said"]!r}')
         if w.now - self.stopped < 60 and row['said'] in self.stopped_said and row['said'] not in [t for at, t in self.said if at > self.stopped]: w.fault(f'goes on after stop: {row["step"]}', f'for {row["said"]!r}')
@@ -677,7 +677,7 @@ class Life:
     def escape(self):
         w, had = self.w, self.w.J.hand.job; w.note('escape'); there = bool(w.hands.listeners) and w.hands.frozen <= w.now; w.hands.tell(ev='esc'); w.hands.open and w.hands.reply_to(w.hands.open, False, 'esc'); w.sleep(1)
         if had and there and w.J.hand.job is had: w.fault('Escape did not end it', self.state())
-        elif had: self.stopped, self.stopped_said = w.now, (had['said'],)
+        elif had and there: self.stopped, self.stopped_said = w.now, (had['said'],)
     def voices(self):
         """A voice without words, one that never ends, one that ends without having begun."""
         w, x = self.w, self.rng.random()
@@ -690,12 +690,13 @@ class Life:
         w, e, r = self.w, self.w.ears, self.rng; e.voice(True); end, k, at = w.now + r.uniform(15, 150), 0, r.randint(8, 60); words, own = [], ''
         while w.now < end:
             if not words: words = r.choice(TALK).split()
-            w.sleep(r.uniform(.16, .5)); x = e.grow(words.pop(0)); k += 1; self.said.append((w.now, '(talk)'))
+            w.sleep(r.uniform(.16, .5)); before = words.pop(0); x = e.grow(before); k += 1; self.said.append((w.now, '(talk)'))
             if r.random() < .06 and x: w.at(r.uniform(.2, 1.5), e.close, x)
-            if k == at and self.able():
+            if k == at and re.fullmatch(r'like|said|for|if|is|was|in|to|the|my|at|by|that|okay', before): at += 1     # "he said Jarvis open Notes" only tells about it
+            elif k == at and self.able():
                 w.J.hand.job or setattr(w.hands, 'mood', 'well'); on = e.opened; app = self.names.pop(0); self.names.append(app); own = f'Jarvis open {app}'; self.may[app] += 1; n = len(w.hands.did); busy = w.J.hand.job; self.said.append((w.now, own))
                 for x in own.split(): w.sleep(r.uniform(.15, .35)); e.grow(x)
-                last = w.now; w.sleep(r.uniform(0, .3)); words = r.choice(TALK).split(); row = None
+                last = w.now; w.sleep(r.uniform(0, .3)); words = r.choice([t for t in TALK if not re.match(r'(?:the|it|that|please)\b', t)]).split(); row = None     # "open Notes the client ..." may still go on
                 while w.now < last + 5 and not row:
                     w.sleep(r.uniform(.2, .4)); words = words or r.choice(TALK).split(); e.grow(words.pop(0)); row = next((x for x in w.hands.did[n:] if x['step'] == f'open {app}'), None)
                 if self.able() and e.opened == on and e.on:

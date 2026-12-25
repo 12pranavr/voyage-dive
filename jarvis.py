@@ -1081,7 +1081,7 @@ class Jarvis:
         if not isinstance(sys.stdout, Out): sys.stdout = Out(sys.stdout)
         self.heard, self.finals, self.full, self.free = [], [], '', {}     # the words since the last command, each with the time since when it stands like that and the time it first came
         self.changed = self.awake = self.ended = self.spoken = self.hold = self.tidy = self.near = self.let = self.held = self.hint = 0
-        self.speaking, self.seen, self.done_to, self.closed, self.old, self.starts, self.upto, self.zero = False, None, -1, None, [], [], (-9, 0), 0     # what was acted on is never heard twice
+        self.speaking, self.seen, self.done_to, self.closed, self.old, self.starts, self.upto = False, None, -1, None, [], [], (-9, 0)     # what was acted on is never heard twice
         self.quick, self.eyes = Brain(), Eyes(); self.hand = Hand(self.eyes); self.hand.start(); self.named = False; self.thought, self.best, self.offer, self.stay = (None, None), [], [], False
         self.answer = {'id': 0, 'said': None, 'text': '', 'end': False, 'on': False, 'drawn': 0}
         self.off, self.asking, self.loud, self.over, self.rest = 0, None, 0, 0, False
@@ -1127,8 +1127,7 @@ class Jarvis:
 
     def words(self, e):
         if e['final'] and (e['from'], e['to']) == self.closed: return     # the same final words once more
-        zero, self.zero = self.zero, e['t'] - e['to']
-        if self.zero - zero > 8 and e['from'] < self.done_to: self.begins()     # the clock of the ears began again and nobody told: then nothing of this was heard before
+        if self.closed and e['from'] < self.closed[1] - 1: self.begins()     # they never go back behind words that are final. So their clock began again and nobody told, and nothing of this was heard before
         if self.heard and self.seen and not self.seen['final'] and (e['from'] >= self.seen['to'] - .05 or e['final'] and not e['text'].strip()): self.finals = [w for w, *_ in self.heard]     # what everybody saw is not lost, although the ears never closed it, or closed it with nothing
         self.seen, self.place, now = e, e['to'], clock(); new = self.fresh(e, e['text'].split()); full = self.finals + new; was = self.heard
         if e['final']: self.finals, self.closed = full, (e['from'], e['to'])
@@ -1744,8 +1743,9 @@ class Jarvis:
         need, hush, most = PACE['loose' if p and getattr(p, 'loose', False) else p.closed if p else None]
         if p and p.code == 'claude' and HANGING.search(said): need, hush, most = .5, 1.5, 3     # "open ...": the rest is still to come
         if self.at_end and not (p and p.sure == 1 and not p.named): need, hush = max(need, .7), max(hush, .7)     # "..., Jarvis": the name can also begin the next sentence
+        elif called and p and p.sure == 1 and p.closed: most = .95     # complete, and by its name: a voice that goes on is somebody else's
         if p and (still >= need and quiet >= hush or still > most): return self.go(said, p)
-        if called:
+        if called and not (self.at_end and still < .7):
             part = self.early(first, now, p)
             if part: return self.go(part[0], part[1], first + part[2])
         if not p and still > .9 and (quiet > .6 or still > 2.6):
