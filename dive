@@ -209,8 +209,8 @@ def act(line, rect=None, grace=0):
     """One step with Claude's own hand on the screen: the cursor glides there, the step happens, a ripple shows where."""
     began = time.monotonic(); first = [{'a': 'clear', 'what': 'tags'}, {'a': 'clear', 'what': 'marks'}, {'a': 'hush'}]
     if rect: first.append({'a': 'go', 'fast': True, **middle(rect)})
-    k = re.match(r'key\s+(.+)', line)
-    if k: first.append({'a': 'keys', 'keys': k[1].replace('+', ' ').split()})
+    k = re.match(r'key\s+(.+)|with\s+(\w+) ', line)     # keys are shown on the screen, also one that is held down with the mouse
+    if k: first.append({'a': 'keys', 'keys': (k[1] or k[2]).replace('+', ' ').split()})
     page(*first)
     r = hands.ask(op='do', step=line, grace=grace or GRACE, **hands.extra())
     if r.get('rect'): page({'a': 'go', 'fast': True, **middle(r['rect'])}, {'a': 'ripple', **middle(r['rect'])}) if not rect else page({'a': 'ripple', **middle(r['rect'])})
@@ -218,12 +218,13 @@ def act(line, rect=None, grace=0):
     return r
 
 
-def use(verb, t, extra='', grace=0):
-    """A verb on a thing that `find` or a list gave: by its number, or by its place when only the picture shows it."""
-    if t.get('n'): return act(f'{verb} {t["n"]} {quote(t["label"])}{extra}', t['rect'], grace)
+def use(verb, t, extra='', grace=0, hold=''):
+    """A verb on a thing that `find` or a list gave: by its number, or by its place when only the picture shows it. `hold`: cmd or shift, held down meanwhile, which needs Voyage Advance 5."""
+    held = f'with {hold} ' if hold else ''
+    if t.get('n'): return act(f'{held}{verb} {t["n"]} {quote(t["label"])}{extra}', t['rect'], grace)
     m, spot = middle(t['rect']), {'click': 'tap', 'double': 'doubletap', 'right': 'righttap'}.get(verb)
     if not spot: raise Stop(f'I can only click on something that has no name of its own')
-    hands.ask(op='see'); return act(f'{spot} {m["x"]:.0f} {m["y"]:.0f} {quote(t["label"] or "that spot")}', t['rect'], grace)
+    hands.ask(op='see'); return act(f'{held}{spot} {m["x"]:.0f} {m["y"]:.0f} {quote(t["label"] or "that spot")}', t['rect'], grace)
 
 
 def pick(k, how=None, grace=0):
