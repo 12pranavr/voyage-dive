@@ -55,22 +55,20 @@ public enum Safety {
         if web, thing || t.role == "link" || t.role == "tab", words > 4 || hit(asked, t.label) { return .title }
         return .all
     }
-    /// A name somebody gave to a note or a clip: "Buy props", "Pay the crew", "Send My Love.wav", "Delete scene 4.mov". It has one of the everyday deeds and a thing of the owner's world.
-    /// "Pay now", "Buy credits", "Submit form", "Sign in with Google" are what a program writes on a button, and whatever is not clearly a name counts as that.
+    /// A name somebody gave to a note or a clip: "Buy props", "Pay the crew", "Send My Love.wav", "Delete scene 4.mov". It starts with an everyday deed, and what follows is of the owner's world.
+    /// "Pay now", "Buy credits", "Submit form", "Save and post" are what a program writes on a button, and whatever is not clearly a name counts as that.
     private static func given(_ label: String) -> Bool {
-        if [costs, airs, whole, #"(?i)^\W*(?:yes|no|ok|okay)\b|[₹$€£]|\brs\b"#].contains(where: { hit($0, label) }) { return false }
-        var rest = label
-        for p in [risky, deeds] {
-            while let r = rest.range(of: p, options: .regularExpression) {
-                guard ["send", "pay", "buy", "purchase", "post", "submit", "confirm", "delete", "remove"].contains(Router.key(String(rest[r]))) else { return false }
-                rest.replaceSubrange(r, with: "·")
-            }
-        }
-        if hitFolded(riskyAbroad, rest) { return false }
-        let left = Router.key(rest).split(separator: " ").map(String.init).filter { !$0.allSatisfy(\.isNumber) }
-        let small = Set("it this that these the a an my your our and or for to from of with in on at by me us here please again item items file files".split(separator: " ").map(String.init))
-        let program = Set("click tap press hold slide swipe now later today tomorrow all everything everyone permanently forever anyway immediately money funds credit credits coins tokens bid trial pro premium plus plan plans subscription membership license storage google apple facebook microsoft paypal upi card cards wallet bank account accounts workspace team group member members user users guest guests editor editors people device devices access permission permissions invitation invite invites request requests feedback form application answer answers page site website changes change draft drafts reply replies review update updates app apps message messages comment comments email mail link payment order booking project projects database databases preset presets library libraries stills media cache render settings preferences history version versions template templates".split(separator: " ").map(String.init))
-        return !left.allSatisfy(small.contains) && !left.contains(where: program.contains)
+        guard let deed = label.range(of: #"(?i)^\W*(?:send|pay|buy|purchase|post|submit|confirm|delete|remove)\b"#, options: .regularExpression), !hit(costs, label), !hit(airs, label), !hit(#"[₹$€£]|(?i)\brs\b"#, label) else { return false }
+        let rest = String(label[deed.upperBound...]), left = Router.key(rest).split(separator: " ").map(String.init).filter { !$0.allSatisfy(\.isNumber) }
+        let small = Set("it this that these the a an my your our and or for to from of with in on at by me us here please again item items file files button".split(separator: " ").map(String.init))
+        let program = Set("now later today tomorrow all everything everyone permanently forever anyway immediately money funds credit credits coins tokens bid trial pro premium plus plan plans subscription membership license storage google apple facebook microsoft paypal upi card cards wallet bank account accounts workspace team group member members user users guest guests editor editors people device devices access permission permissions invitation invite invites request requests feedback form application answer answers page site website changes change draft drafts reply replies review update updates app apps message messages comment comments chat chats email mail link prompt payment order booking project projects database databases preset presets library libraries timelines stills media cache render disk settings preferences history version versions template templates".split(separator: " ").map(String.init))
+        return !risky(rest) && !left.allSatisfy(small.contains) && !left.contains(where: program.contains)
+    }
+    /// Words that belong together and mean one thing wherever they stand: "move … to the bin", "log out", "place your order".
+    private static func phrase(_ label: String) -> Bool {
+        var at = label.startIndex
+        while let r = label.range(of: risky, options: .regularExpression, range: at..<label.endIndex) { if label[r].contains(" ") { return true }; at = r.upperBound }
+        return false
     }
     /// Fields for codes, cards and numbers that identify a person.
     private static let codes = #"(?i)\b(cvv|cvc|cvn|card (?:number|no)|(?:credit|debit) card|security code|one[- ]time (?:password|code|pin)|otp|verification code|authentication code|two[- ]factor|2fa|(?:upi|atm|card|m)[- ]?pin|passcode|passphrase|recovery (?:code|phrase|key)|seed phrase|social security|aadhaar|aadhar|iban|account number)\b"#
@@ -421,8 +419,8 @@ public enum Safety {
     private static func serious(_ t: Target, _ weight: Weight, _ waiting: Bool) -> Bool {
         switch weight {
         case .all: risky(t.label) || (waiting && hit(opens, t.label))
-        case .title: hit(firm, t.label) || hitFolded(sendsAbroad, t.label) || (t.role != "link" && (hit(joined, t.label) || (!hit(asked, t.label) && risky(t.label.split(separator: " ").prefix(3).joined(separator: " ")))))
-        case .line: hit(firm, t.label) || hitFolded(sendsAbroad, t.label) || hit(#"(?i)^\W*(?:subscribe|purchase|check ?out|order|reserve|deposit|sell)\b"#, t.label)
+        case .title: hit(firm, t.label) || hitFolded(sendsAbroad, t.label) || (t.role != "link" && (hit(joined, t.label) || (!hit(asked, t.label) && (phrase(t.label) || risky(t.label.split(separator: " ").prefix(3).joined(separator: " "))))))
+        case .line: hit(firm, t.label) || hitFolded(sendsAbroad, t.label) || hit(#"(?i)^\W*(?:subscribe|purchase|check ?out|order|reserve|deposit|sell)\b|\b(?:pay|buy|book|order|subscribe|install) now\b"#, t.label)
         case .name: risky(t.label) && !given(t.label)
         case .none: false
         }
@@ -449,7 +447,7 @@ public enum Safety {
             if said.isEmpty, quiet(bundle) && hit(#"(?i)^com\.apple\."#, bundle) ? Router.key(target.label) == "share" : place == .film && hit(#"(?i)^\W*(?:share|subscribe to (?!.*\b(?:premium|music|tv|plan|membership)\b).+|remove from (?!.*\b(?:history|group|channel|family|team|account)\b).+)$"#, target.label) { return .allow }
             let weight = weight(target, bundle, place)
             let ask = serious(target, weight, waiting) || (runsCode(bundle) && runs(target.label)) || (chats(bundle) && !letters(bundle) && hit(#"(?i)^\s*forward\W*$"#, target.label))
-                || agreed(target.label, said) || (target.role != "link" && weight != .name && weight != .none && hit(priced, target.label)) || (target.role != "row" && hit(#"(?i)^\W*airdrop\W*$"#, target.label)) || (["button", "menuitem"].contains(target.role) && launches(target.label)) || (hit(#"(?i)^com\.apple\.appstore$"#, bundle) && hit(#"(?i)^\W*(get|update(?: all)?|open in .*)\W*$"#, target.label))
+                || agreed(target.label, said) || (target.role != "link" && weight != .none && hit(priced, target.label)) || (target.role != "row" && hit(#"(?i)^\W*airdrop\W*$"#, target.label)) || (["button", "menuitem"].contains(target.role) && launches(target.label)) || (hit(#"(?i)^com\.apple\.appstore$"#, bundle) && hit(#"(?i)^\W*(get|update(?: all)?|open in .*)\W*$"#, target.label))
             return ask ? .confirm("Click “\(plain(name))”?") : .allow
         case .point(_, _, let name):
             // The AI chose the name from a picture, so what macOS knows about that place counts as well.
