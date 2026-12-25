@@ -1972,7 +1972,7 @@ class Jarvis:
         head = (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"') + self.before(job) + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '')
         while tries < (9 if len(acts) < 6 else 30):     # a big task, such as tidying a whole board, may take longer as long as it gets on
             tries += 1; again = failed = idles = blank = turned = False; did = len(acts); last = '', ''; self.mind.version = d.hands.version
-            try: n = self.mind.ask(head + ('\n' + v.text() + self.guide(v) if v else ''), v.file if v else None, tries > 1)
+            try: n = self.mind.ask(lambda: head + ('\n' + v.text() + self.guide(v) if v else ''), v.file if v else None, tries > 1)
             except (OSError, ValueError) as e: raise Gone(f'the line to Claude is broken ({e})')
             v = v or old; v.seen = dots(v.file) if getattr(v, 'file', None) else None; before = None if job.get('blank') else v.seen     # Claude has the picture by now, and the next one takes its place
             for line in self.written(n, job, told, v):
@@ -2817,7 +2817,7 @@ class Jarvis:
             if p: self.go(left, p, 0, job.get('off') == 'new')
 
     def result(self, job):
-        p, ok, did, now = job['p'], job['ok'], job['did'], clock()
+        p, ok, did, now = job['p'], job['ok'], job['did'] or 'done', clock()
         if job.get('off') and not ok: return None if job.get('went on') else log(job['said'], 'stopped before it was done')
         if job.get('hung') and not ok: did = 'that did not answer any more'
         if job.get('gone'): return self.without(job['said'], job['gone'])

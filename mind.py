@@ -321,19 +321,22 @@ class Mind:
                 except (OSError, ValueError): self.p = None
 
     def ask(self, words, picture=None, stay=False):
-        """Sends one turn. The lines that come back carry the number this returns. `stay`: the same talk goes on, whatever its length, because lines of it are still to be done."""
+        """Sends one turn. The lines that come back carry the number this returns. `stay`: the same talk goes on, whatever its length, because lines of it are still to be done.
+        `words` may also be a function that gives them. It is called when it is clear which talk goes on, because what has to be in them depends on what that one knows already."""
+        whole = lambda: ('Before this: ' + ' / '.join(self.past) + '\n\n' if self.turns == 0 and self.past else '') + (words() if callable(words) else words)
         with self.pen:
             self.hush()
             if not stay and (len(self.open) > 2 or self.turns >= 24 or self.made != (self.web, self.version)): self.drop()     # a long talk makes every answer slower, and one that was made for other hands knows the wrong things
             if not self.p or self.p.poll() is not None: self.start()
-            if self.turns == 0 and self.past: words = 'Before this: ' + ' / '.join(self.past) + '\n\n' + words
-            c = [{'type': 'text', 'text': words}]
+        text = whole()     # not while it holds the talk, because it may ask the hands something, and a stop does not wait for that
+        with self.pen:
+            c = [{'type': 'text', 'text': text}]
             image = lambda raw: {'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/jpeg', 'data': base64.b64encode(raw).decode()}}
             if isinstance(picture, list): c[:0] = [x for k, raw in enumerate(picture, 1) for x in ({'type': 'text', 'text': f'Picture {k}:'}, image(raw))]     # several at once, already light
             elif picture: c.insert(0, image(light(picture)))
             self.trouble, self.used = '', time.time(); self.turns += 1; self.serial += 1; self.open.append(self.serial)
             try: self.write({'type': 'user', 'message': {'role': 'user', 'content': c}})
-            except (OSError, ValueError): self.start(); self.lines.clear(); self.open.append(self.serial); self.write({'type': 'user', 'message': {'role': 'user', 'content': c}})
+            except (OSError, ValueError): self.start(); self.lines.clear(); c[-1]['text'] = whole(); self.open.append(self.serial); self.write({'type': 'user', 'message': {'role': 'user', 'content': c}})
             return self.serial
 
     def drop(self):

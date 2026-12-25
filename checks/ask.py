@@ -18,6 +18,7 @@ class Claude:
     signed = web = True; trouble = part = apps = ''; cost = asked = n = 0; told = set()
     def __init__(self): self.lines, self.past, self.script = collections.deque(), collections.deque(maxlen=6), collections.deque()
     def ask(self, words, picture=None, stay=False):
+        words = words() if callable(words) else words
         self.n += 1; prompts.append(words); n, rows = self.n, self.script.popleft() if self.script else ['skip']
         def play():
             time.sleep(self.wait)

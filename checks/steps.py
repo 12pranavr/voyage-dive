@@ -18,6 +18,7 @@ class Claude:
         return re.sub(r'\{(@?)([^}]+)\}', one, line)
 
     def ask(self, words, picture=None, stay=False):
+        words = words() if callable(words) else words
         self.n += 1; n = self.n; rows = self.script.popleft() if self.script else ['skip']; self.asks.append((time.time(), words, picture))
         def play():
             time.sleep(self.wait)
