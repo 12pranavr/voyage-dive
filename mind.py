@@ -293,7 +293,10 @@ class Mind:
             self.p = None
             if self.open: self.trouble = self.trouble or 'the line to Claude broke off'; self.lines.append((self.serial, None)); self.open.clear()
 
-    def write(self, m): self.p.stdin.write(json.dumps(m) + '\n'); self.p.stdin.flush()
+    def write(self, m):
+        p = self.p     # it may just have ended
+        if not p: raise OSError('Claude is not there')
+        p.stdin.write(json.dumps(m) + '\n'); p.stdin.flush()
 
     def writing(self, n):
         """The line of this answer that is not finished yet."""
