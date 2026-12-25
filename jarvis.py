@@ -1813,7 +1813,7 @@ class Jarvis:
         self.mind, self.alone, self.owner = Mind(), 0, collections.deque(maxlen=8)     # Claude, until when to go on without it, and what the owner said lately
         self.drawn, self.inked = 0, -999; self.taste = chosen(); SIGNS.beat = lambda: [self.rim()]
         self.call, self.sales, self.met, self.joined, self.tip, self.due, self.coached = Call(), None, '', '', ('', 0), False, 0     # the call that is going on, whether to help in it (None: by itself in Google Meet), which one was seen there and which one was greeted, the last piece of advice, whether the card is to be drawn anew, and when it last looked
-        self.mute = ''     # the call for which they wanted no help
+        self.spared = ''     # the call for which they wanted no help
         self.talked, self.flowed = -99, -99     # when somebody last told something longer, and when it last said that Wispr Flow is writing
         self.wants = self.typing = self.esc = self.stepped = 0; self.tap = False     # when somebody asked for the field to type in, since when it is open, until when an Escape was only for it, and when the last step was given to the hands
         self.crowd, self.asks, self.worked, self.why, self.lately, self.tail, self.at_end = 0, 0, -9, '', collections.deque(maxlen=2), False, False     # until when it waits for its name, because others talk a lot, until when a question of Claude is open, when it last finished something, why the words are not for it, what was said just before a wish, whether heard words stand beside the sign, and whether the name came last
@@ -2923,7 +2923,7 @@ class Jarvis:
 
     # ---- help in a sales call
     def sells(self, on):
-        self.sales, self.mute = on, '' if on or not self.call.on else self.call.file
+        self.sales, self.spared = on, '' if on or not self.call.on else self.call.file
         if not on:
             if (front.what or {}).get('sales'): draw({'a': 'clear', 'what': 'card'})
             pill('done', 'No sales help now', 'say “sales help” to have it back'); self.hold = clock() + 2.4; return
@@ -2953,7 +2953,7 @@ class Jarvis:
         c, now = self.call, clock()
         if now - self.coached < .3: return
         self.coached = now; mine = bool((front.what or {}).get('sales'))
-        if self.sales is False and self.mute and c.file != self.mute: self.sales, self.mute = None, ''     # that was for the call before
+        if self.sales is False and self.spared and c.file != self.spared: self.sales, self.spared = None, ''     # that was for the call before
         if not c.on or self.sales is False:
             if mine and time.time() - c.changed > 240: draw({'a': 'clear', 'what': 'card'})     # the call is over. Their points stay a little longer
             return
