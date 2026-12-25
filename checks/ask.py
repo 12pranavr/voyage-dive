@@ -1,7 +1,7 @@
 # A question under the notch that is answered by voice, and new words while something is being done. No microphone, no screen and no Claude: its lines are played from here.
 # ask.py 2/6 runs the second of six parts.
 import os, sys, time, contextlib, io, importlib.util, threading, collections, re
-os.environ['JARVIS_DRY'] = '1'; os.environ['JARVIS_KEPT'] = __import__('tempfile').mkdtemp() + '/'; sys.dont_write_bytecode = True; group = sys.argv[1:] or ['1', '2', '3', '4', '5', '6', '7', '8', '10']; sys.argv = ['x']; B = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, B); os.chdir(os.path.dirname(B))
+os.environ['JARVIS_DRY'] = '1'; os.environ['JARVIS_KEPT'] = __import__('tempfile').mkdtemp() + '/'; sys.dont_write_bytecode = True; group = sys.argv[1:] or ['1', '10', '2', '3', '4', '5', '6', '7', '8', '9']; sys.argv = ['x']; B = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, B); os.chdir(os.path.dirname(B))
 spec = importlib.util.spec_from_file_location('jarvis', 'jarvis.py'); j = importlib.util.module_from_spec(spec); spec.loader.exec_module(j); d = j.d; bad = 0
 def forbidden(*a, **k): raise RuntimeError('THE TEST TOUCHED THE REAL SCREEN')
 d.hands.ask = d.stage.ask = d.hands.connect = forbidden; d.page = lambda *c: None; settle, j.settle = j.settle, lambda *a: time.sleep(.1); lines = j.lines
@@ -73,6 +73,7 @@ def check(name, **want):
 def rest():
     J.room.seen.clear(); J.room.known = False; J.missed, J.guest, J.hellos, J.unanswered, J.eyes.now['behind'] = (-99, ''), '', 0, [0, 0], False; J.hand.stop(); reply[0] = False; spin(.4); J.awake = J.near = J.hold = J.other = J.shy = J.echo = J.crowd = J.asks = J.tidy = 0; J.worked = -9; J.lately.clear(); J.last = J.hey = -999; J.always = True; J.skips.clear(); J.offer = []; J.asking = J.left = None; J.done(); questions.clear(); slow[0] = .3; M.wait = .3; M.script.clear(); M.lines.clear(); spin(.1); j.front.card = 0
     for x in (shows, logs, spoken, did, broken, prompts, cuts): x.clear()
+    J.typing = J.wants = J.esc = J.stepped = J.held = J.let = J.off = 0; J.taste = {}
 def ask(*rows, **q): questions['Send'] = {'voice': True, 'say': '', **q}; M.script.append(list(rows) or ['click Send', 'click Next']); say('Jarvis send it to Rohan'); spin(4, lambda: J.asking)     # a wish that leads to a question
 door = os.environ.get('CHECKS_WAIT')
 if door:     # many parts start at once: nobody speaks before all of them have loaded
@@ -141,6 +142,26 @@ class Same(View):
     def now(self): return j.dots(K + after_[0])
 def pictures(name): after_[0] = name; j.View = Same if name else View     # from now on the window looks like this after a step
 def tasks(): return [c['text'] for _, c in shows if c['a'] == 'task']
+def tap(t=.12): J.told({'ev': 'talk', 'on': True}); spin(t); J.told({'ev': 'talk', 'on': False, 'held': t}); spin(.1)     # Control and Space, for t seconds
+def typed(text, after=1): J.told({'ev': 'jarvis', 'what': 'typed', 'text': text}); spin(after)     # what the page tells after Return in the field
+def really(*verbs):
+    """These verbs are done and not only noted, until J.carry = carry."""
+    def does(verb, rest_, v, job):
+        if verb not in verbs: return carry(verb, rest_, v, job)
+        j.DRY = False
+        try: return j.Jarvis.carry(J, verb, rest_, v, job)
+        finally: j.DRY = True
+    J.carry = does
+def drawn(a='style'): return ([c for _, c in shows if c['a'] == a] or [{}])[-1]     # the last command of this kind to the page
+def field(): return [c['on'] for _, c in shows if c['a'] == 'type']     # opened, closed
+def steps(run, typing=lambda: False):
+    """The real way of a step from here to the hands, with a made-up screen and made-up hands: what went out, in this order. typing: whether somebody still writes in the field."""
+    out, keep = [], (d.page, d.hands.ask, j.draw); d.page = lambda *c: out.extend(x['a'] for x in c)
+    j.draw = lambda c: (draw(c), out.append(c['a']) if c['a'] == 'type' else None, typing() if c['a'] == 'type' and not c['on'] else None)[2]; d.hands.ask = lambda **q: (out.append(q.get('step', q['op'])), {'did': 'x'})[1]
+    try: run()
+    except d.Stop as t: out.append(str(t))
+    finally: d.page, d.hands.ask, j.draw = keep
+    return out
 if '/' in group[0]: import parts; exec(parts.part(open(B + '/ask.py').read(), group[0])); group = []
 if '1' in group:     # yes and no
     ask(); check('it says how to answer', last='Say yes or no', did=[]); say('yes'); check('the yes is shown', last='yes', says=[]); answer(True); check('understood', says=['understood'], sign=['Understood']); spin(1.5); check('and it goes on', did=['Send', 'Next'], says=['understood']); rest()
@@ -396,4 +417,33 @@ if '10' in group:     # what Skydive's own recordings taught: the line about the
     codes_ = {w: (lambda p: p and p.code)(j.plan(w)) for w in ('minimise all the tabs until I see my wallpaper', 'I want to see my wallpaper', 'okay thank you now minimise everything', 'close all the tabs', 'minimise all but Chrome', 'change my wallpaper', 'okay thank you now open Claude', 'okay forget that now open notes', 'bring them back')}
     check('the sentences of the recording', true=codes_ == {'minimise all the tabs until I see my wallpaper': 'minimize all', 'I want to see my wallpaper': 'minimize all', 'okay thank you now minimise everything': 'minimize all', 'close all the tabs': None, 'minimise all but Chrome': None, 'change my wallpaper': None, 'okay thank you now open Claude': 'open Claude', 'okay forget that now open notes': 'open Notes', 'bring them back': None} or print('   got', codes_)); rest()
     slow[0] = .8; M.script.append([f'drag {n}' for n in range(9)]); say('Jarvis arrange all the images'); spin(1.4); say('okay forget that now open notes', after=2); check('forget that, and something new', true=did[-1:] == ['open Notes'] and len(did) < 6 and not J.hand.busy()); slow[0] = .3; rest()
+if '9' in group:     # typing in place of speaking, how it looks, and how fast it goes
+    tap(); check('a short tap opens the field', did=[], true=field() == [True] and bool(J.typing) and J.awake > j.clock() + 10); spin(.6); check('the sign over it stays big', true=shows[-1][1].get('a') == 'jarvis' and not shows[-1][1]['dot'] or shows[-1][1]); tap(); check('and the next one closes it', true=field() == [True, False] and not J.typing); rest()
+    tap(.6); spin(1.2); check('held down it still means: speak', sign=['Speak. I listen while you hold the keys'], true=field() == []); rest()
+    J.told({'ev': 'talk', 'on': True}); say('open notes', after=.2); J.told({'ev': 'talk', 'on': False, 'held': .9}); spin(1); check('held down and spoken', did=['open Notes'], true=field() == []); rest()
+    J.told({'ev': 'talk', 'on': True}); J.event({'ev': 'words', 'text': 'open notes', 'final': False, 'from': now[0], 'to': now[0] + .3, 't': j.clock()}); J.told({'ev': 'talk', 'on': False, 'held': .3}); spin(1.5); now[0] += 2; check('short, but something was said', did=['open Notes'], true=field() == []); rest()
+    keep = J.open_ears; J.open_ears = lambda: None; J.off = j.clock(); tap(); spin(.5); check('closed by its owner: a tap wakes it and does nothing else', true=not J.off and field() == [] and not J.typing); J.off = j.clock(); J.told({'ev': 'jarvis', 'what': 'typing', 'on': False}); check('the field that goes when it is closed does not wake it', true=bool(J.off)); J.open_ears = keep; rest()
+    J.told({'ev': 'jarvis', 'what': 'type'}); check('the small keyboard in the sign opens it too', true=field() == [True]); rest()
+    typed('open notes'); check('typed words are done at once, without the name', did=['open Notes'], says=[], true=not prompts); rest()
+    M.script.append(['click Board']); typed('the one with the red car', after=1.6); check('and they go to Claude like words with its name', did=['Board'], prompt=['They said: "the one with the red car"']); rest()
+    typed('hello', after=.3); check('a typed hello is answered, but not aloud', sign=['Hi! 👋'], says=[], did=[]); rest()
+    slow[0] = .5; M.script.append([f'drag {n}' for n in range(6)]); say('Jarvis arrange all the images'); spin(.9); M.script.append(['drag rest']); typed('the others too', after=3.6); check('typed while it works, they go along with the work', did=['0', '1', '2', '3', '4', '5', 'rest'], prompt=['Meanwhile they said', '"the others too"'], true=not cuts); rest()
+    J.offer = [(t, j.Plan(j.does('claude', lambda t=t: did.append(t)))) for t in ('Yes, put it in', 'No')]; J.awake = J.offered = j.clock() + 30; typed('yes'); a = list(did); did.clear(); J.offer = [(t, j.Plan(j.does('claude', lambda t=t: did.append(t)))) for t in ('Yes, put it in', 'No')]; typed('no'); check('yes and no answer its own questions', true=a == ['Yes, put it in'] and did == ['No'] or print('   got', a, did)); rest()
+    ask(); typed('yes', .5); typed('ok send it', .5); check('a typed yes is no yes for sending', did=[], says=[], last='Say yes or no', true=J.hand.busy() and bool(J.asking) and reply[0] is None); say('yes'); answer(True); spin(1); check('the voice is', did=['Send', 'Next']); rest()
+    ask(voice=False, words='Pay now?'); typed('yes please', .5); check('and not for paying', did=[], last='Click Yes or No', true=J.hand.busy() and reply[0] is None); typed('no', .5); check('a typed no leaves it', did=[], true=not J.hand.busy()); rest()
+    ask(); M.script.append(['type - hello']); typed('no, change the last word to hello', 2.5); check('a typed change takes the place of the question', did=['- hello'], prompt=['change the last word to hello', 'in place of an answer']); rest()
+    ask(); tap(); check('the field opens also while a question waits', true=field() == [True]); answer(True); check('and it goes before the hands do what was allowed', true=field() == [True, False]); rest()
+    J.typing = j.clock(); end = time.time() + .5; out = steps(lambda: d.act('type "hello"'), lambda: time.time() < end); check('no step while somebody types: the keyboard is back first', true=out[-2:] == ['type', 'type "hello"'] and time.time() > end and out.count('type') > 3 and not J.typing or print('   got', out)); rest()
+    J.typing = j.clock(); J.hand.job = {'off': 'stopped', 'p': j.Plan(None)}; out = steps(lambda: d.act('key return'), lambda: True); J.hand.job = None; check('stopped while it waited for the keyboard', true=out[-1] == 'stopped' and 'key return' not in out or print('   got', out)); rest()
+    d.hands.pen.acquire(); t = threading.Thread(target=tap); t.start(); t.join(); a = field(); d.hands.pen.release(); spin(.1); check('the field waits until the step is over', true=a == [] and field() == [True] or print('   got', a, field())); rest()
+    slow[0] = .5; M.script.append([f'drag {n}' for n in range(6)]); say('Jarvis arrange all the images'); spin(.8); tap(); J.hush({'ev': 'esc'}); spin(.3); check('Escape only closes the field', true=field() == [True, False] and J.hand.busy()); J.hush({'ev': 'esc'}); a = J.hand.job and J.hand.job.get('off'); spin(.5); J.hush({'ev': 'esc'}); check('the next one stops the work', true=not a and bool(cuts)); rest()
+    told = J.style('background #0B1F3A, text #8EC5FF, size 20'); c = drawn(); check('colours and size, for the sign and the card', true=c['sign'] == c['card'] == ['#0B1F3A', '#8EC5FF'] and c['k'] == 1.25 and told.startswith('a new look') or print('   got', c, told)); J.style('size +4'); check('bigger by so much, and the colours stay', true=drawn()['k'] == 1.5 and drawn()['sign'] == ['#0B1F3A', '#8EC5FF']); J.style('normal'); c = drawn(); check('like before', true='sign' not in c and 'card' not in c and c['k'] == 1 and not J.taste or print('   got', c, J.taste)); rest()
+    told = J.style('background #303030, text #444444'); c = drawn(); check('letters that cannot be read there become white, and Claude hears it', true=c['sign'] == c['card'] == ['#303030', '#FFFFFF'] and 'it is white' in told or print('   got', c, told)); J.style('normal'); J.style('background #ffe'); check('on a light background the letters turn black', true=drawn()['sign'] == ['#FFFFEE', '#000000'] or print('   got', drawn())); rest()
+    J.style('text #1E3A8A'); c = drawn(); check('dark letters alone: the dark sign turns white, the card stays', true=c['sign'] == c['card'] == ['#FFFFFF', '#1E3A8A'] or print('   got', c)); J.style('text #8EC5FF'); c = drawn(); check('light letters alone: the white card turns dark', true=c['sign'] == c['card'] == [j.DARK, '#8EC5FF'] or print('   got', c)); rest()
+    check('every colour can be read', true=all(j.contrast(*j.readable(t, back, text)) >= j.WEAK for back, text in ((j.DARK, j.WHITE), (j.WHITE, '#15110F')) for a in range(0, 256, 51) for b in range(0, 256, 51) for t in ({'text': f'#{a:02X}{b:02X}80'}, {'background': f'#{a:02X}80{b:02X}'}, {'background': f'#{a:02X}{a:02X}{a:02X}', 'text': f'#{b:02X}{b:02X}{b:02X}'})))
+    J.style('text #8EC5FF, size 20'); check('kept for the next start', true=j.chosen() == {'text': '#8EC5FF', 'size': 20} and os.stat(j.LOOK).st_mode & 0o77 == 0 or print('   got', j.chosen())); shows.clear(); j.shown = 'x'; J.told({'ev': 'ready'}); check('a page that was loaded again gets the look back', true=drawn()['k'] == 1.25 and j.shown is None); open(j.LOOK, 'w').write('{broken'); check('a broken file is no harm', true=j.chosen() == {}); os.remove(j.LOOK); rest()
+    try: J.style('purple please'); a = ''
+    except d.Trouble as t: a = str(t)
+    check('nothing to be found in it: Claude hears how it goes', true='style takes' in a and not J.taste); J.style('size 90'); check('not bigger than the screen can take', true=drawn()['k'] == 30 / 16); rest()
+    really('style'); M.script.append(['style text #8EC5FF', 'say Like this']); say('Jarvis make your text light blue', after=1.8); check('Claude changes the look when asked', prompt=['make your text light blue'], sign=['Like this? 🎨'], true=any(c['a'] == 'style' for _, c in shows) and J.taste == {'text': '#8EC5FF'} or print('   got', J.taste)); J.carry = carry; rest()
 print('ALL GOOD' if not bad else f'{bad} BAD', flush=True); os._exit(0)

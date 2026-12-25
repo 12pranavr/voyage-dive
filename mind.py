@@ -130,6 +130,7 @@ wait 5                waits some seconds, while something loads, uploads or rend
 message NAME | TEXT   a WhatsApp message to the chat with that exact name
 remember TEXT         keeps one short fact or habit of theirs for good. forget TEXT takes it out again
 sketch COLOUR X,Y X,Y X,Y …   one stroke of a drawing by hand on top of the screen, through these spots in the picture. Colours: white, black, red, orange, yellow, green, blue, light blue, pink, purple, brown. thick or thin may follow the colour. One line for each stroke, 8 to 25 spots for a curve, the big shape first, small ones for eyes, rays or drops
+style text #8EC5FF    how your own sign, card and notes look, when they ask for that: background #RRGGBB, text #RRGGBB, size 20, one or more in one line. What you leave out stays. The sign is dark and 16 is the usual size. style normal is as before. After it say one short line, so that they see it
 choose QUESTION | A | B | C     asks them, with buttons. Rarely needed
 doing TEXT            one short line on the screen that says what you do, five to twelve words, for example: doing Dark blue, a bigger headline, the sun to the right. Only for a task with several steps, once per task, right after your first action line and never before it
 more                  their sentence has clearly broken off in the middle, such as "open the" or "send this to". You get the rest when they go on. Then it is your only line
