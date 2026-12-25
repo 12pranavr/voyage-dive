@@ -1889,10 +1889,10 @@ class Jarvis:
         if self.small[0] and self.small[1] <= self.last > now - 25 and not self.hand.busy() and now >= max(self.asks, self.other):     # "more", "again", "too much": the same small command once more, or some of it back
             few = TAIL.sub('', low); line = self.small[0] if AGAIN.fullmatch(few) else undone(self.small[0]) if ENOUGH.fullmatch(few) else None
             if line: self.small = (line, now); return Plan(step(line) if line != 'bigger' else does('bigger', bigger))
-        if re.search(r'\bprofiles?\b', low) and (WANTS.search(low) or re.search(r'\b(?:other|another|change|different)\b', low)) :
+        if re.search(r'\bprofiles?\b', low) and (WANTS.search(low) or re.search(r'\b(?:other|another|change|different)\b', low)):
             try:
                 p, s = self.profiles(low), self.eyes.now or {}
-                if 'chrome' in low or 'Chrome' in (s.get('name') or '') or p.code.startswith('open the profile ') and key(p.code[17:]) in key(low) and not CHATS.search(f"{s.get('name') or ''} {s.get('title') or ''}"): return p     # by its own name it is meant from everywhere, except in a chat with that person
+                if 'chrome' in low or 'Chrome' in (s.get('name') or '') or p.code.startswith('open the profile ') and len(key(p.code[17:])) > 2 and key(p.code[17:]) in key(low) and not CHATS.search(f"{s.get('name') or ''} {s.get('title') or ''}"): return p     # by its own name it is meant from everywhere, except in a chat with that person
             except (OSError, ValueError, KeyError): pass
         if (not talk or now >= self.asks and not self.hand.busy()) and now >= self.other and low not in ORDINARY and low not in ALONE and (low in SITES or low in ALIAS or key(low) in APPS): return Plan(does('open ' + low, lambda: self.opened(low)), closed=False)     # only the name of an app or a website: then they want to have it
         again = '' if self.hand.busy() or now < max(self.asks, self.other) else twice(low)
