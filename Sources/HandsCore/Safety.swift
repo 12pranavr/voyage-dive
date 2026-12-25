@@ -12,11 +12,19 @@ public enum Verdict: Equatable, Sendable {
 /// Every step from every lane passes here right before it runs.
 /// Rules follow Freefall's gate.py (MIT), with label checks added.
 public enum Safety {
-    private static let risky = #"(?i)\b(send|reply all|forward|delete|remove|erase|trash|discard|don['’]?t save|pay|buy|purchase|order|checkout|check out|subscribe|unsubscribe|transfer|withdraw|donate|submit|post|publish|tweet|share|invite|confirm|approve|accept|agree|authorize|allow|grant|install|uninstall|reset|format|sign out|log out|shut down|restart|deploy|merge|overwrite|replace|clear\b.{0,30}?\b(?:all|everything|data|history|cache|cookies)|sell|trade|swap|bid|bet|deposit|convert|book now|empty trash|sign in|log in|continue with)\b"#
+    /// Only what reaches other people, costs money, gives something away or cannot be taken back.
+    /// Opening, closing, moving, showing and writing never ask: one question before it posts, sends, deletes or pays is what the owner wants, and no others.
+    private static let risky = #"(?i)\b(send|reply all|delete|remove|erase|discard|don['’]?t save|pay|buy|purchase|checkout|check out|subscribe|unsubscribe|transfer|withdraw|donate|submit|publish|go live|confirm|approve|accept|agree|authorize|allow|install|uninstall|sign out|log out|shut down|restart|deploy|overwrite|sell|bid|bet|deposit|book now|reserve|sign in|log in|continue with|force quit|quit anyway|without saving|(?:leave|exit) (?:the |this )?(?:group|community|channel|server|team|workspace|organi[sz]ation)|empty (?:the )?(?:recycle )?(?:bin|trash|junk|spam)|(?:move|send|put|throw)\b.{0,40}\b(?:bin|trash)|(?:place|create|confirm|complete)(?: an?| your| the| my)? (?:order|booking|purchase|reservation)|order now|cancel(?: my| the| your| this)? (?:order|subscription|booking|plan|membership|reservation|trip|ticket)|(?:close|deactivate)(?: my| the| your| this)? account|factory reset|reset (?:all|everything|passwords?|settings|your|this|to)|format (?:the |this )?(?:disk|drive|volume|card|stick)|share (?:now|post|story|reel)|clear\b.{0,30}?\b(?:all|everything|data|history|cache|cookies|chats?))\b"#
+    /// Words that are often only a name: "Post by Anna" is something to read, "Post", "Post now" and "Save and post" publish. They count at the start, or after "and".
+    private static let deeds = #"(?i)(?:^\W*(?:yes\W+)?|\b(?:and|then|schedule|boost|promote|finish)\s+(?:this |your |my |the |a )?|[&+]\s*)(?:(?:re)?(?:post|tweet)|retweet|invite|trash|grant|trade)\b(?!\s+(?:by|from|of|with|in|office|production|show|only|can|\d))"#
+    /// These only as the whole name of a button, or as the last word of a menu. "Share" can publish, "Share this film with a friend" and "Share…" open a box, "Sort order" sorts.
+    private static let whole = #"(?i)^(?!.*(?:…|\.\.\.))\W*(share|order|bin|leave|reset|replace|swap|convert|merge|merge pull request|schedule|schedule (?:send|post|message))\W*$"#
+    /// Buttons that mostly open something to write in: "Create post", "New invite". Where words already stand in a box, the same button can be the last step.
+    private static let opens = #"(?i)^\s*(create|new|add)\b.*\b(post|tweet|invite|invitation)\W*$"#
     private static let shell = #"(?i)(rm\s+-[a-z]*r[a-z]*f|rm\s+-[a-z]*f[a-z]*r|\bsudo\b|\bmkfs\b|\bdd\s+if=|:\(\)\s*\{|curl[^|]*\|\s*(ba|z)?sh|wget[^|]*\|\s*(ba|z)?sh|\bdiskutil\s+erase|csrutil\s+disable)"#
     private static let runs = #"(?i)\b(run|execute|debug|paste|play|start|launch|continue|yes|proceed|ok|okay|apply|always|commit|push)\b"#
-    /// Words that ask also in a long link on a web page. There the other risky words are mostly part of a title, such as "How to sell a house".
-    private static let firm = #"(?i)\b(pay|delete|remove|unsubscribe|transfer|withdraw|donate|confirm|approve|accept|agree|authorize|allow|grant|install|uninstall|sign out|log out|sign in|log in|continue with|clear\b.{0,30}?\b(?:data|history|cookies)|place (?:your |the )?order|buy now|checkout|check out)\b"#
+    /// A long link on a web page is mostly a title, such as "How to install Unreal". It asks when it starts with what it does: "Delete my account and everything in it".
+    private static let firm = #"(?i)(?:^\W*(?:(?:yes|please|permanently|i|click(?: here)? to|tap to|press to)\W+)*(?:pay|buy|delete|remove|unsubscribe|transfer|withdraw|donate|confirm|approve|accept|agree|authorize|allow|grant|install|uninstall|sign out|log out|sign in|log in|continue with|send|submit|publish)\b|\b(?:clear\b.{0,30}?\b(?:data|history|cookies)|place (?:your |the )?order|buy now|(?:delete|close|deactivate) (?:my|your|this) account)\b)"#
     /// Fields for codes, cards and numbers that identify a person.
     private static let codes = #"(?i)\b(cvv|cvc|cvn|card (?:number|no)|(?:credit|debit) card|security code|one[- ]time (?:password|code|pin)|otp|verification code|authentication code|two[- ]factor|2fa|(?:upi|atm|card|m)[- ]?pin|passcode|passphrase|recovery (?:code|phrase|key)|seed phrase|social security|aadhaar|aadhar|iban|account number)\b"#
     /// 13 to 19 digits with the check digit of a payment card, also when spaces or hyphens stand between them.
@@ -32,8 +40,11 @@ public enum Safety {
         let combo = (Keys.modifiers.filter(keys.contains) + keys.filter { !Keys.modifiers.contains($0) }).joined(separator: "+")
         return safeCombos.contains(combo) && !(combo == "cmd+r" && runsCode(bundle)) || keys.allSatisfy(safeKeys.contains)
     }
-    /// Keys that close or hide something of the app itself, not of the page in it. They are still asked.
-    public static func leaves(_ keys: [String]) -> Bool { [["cmd", "w"], ["cmd", "q"], ["cmd", "h"], ["cmd", "m"], ["cmd", "shift", "t"]].contains(keys) }
+    /// Keys that close, hide or change tabs and windows, whatever page is open.
+    public static func leaves(_ keys: [String]) -> Bool {
+        let combo = (Keys.modifiers.filter(keys.contains) + keys.filter { !Keys.modifiers.contains($0) }).joined(separator: "+")
+        return ["cmd+w", "cmd+q", "cmd+h", "cmd+m", "cmd+shift+t", "cmd+shift+n", "cmd+shift+[", "cmd+shift+]", "cmd+ctrl+f", "ctrl+left", "ctrl+right", "ctrl+up", "ctrl+down"].contains(combo) || (keys.count == 2 && keys[0] == "cmd" && keys[1].count == 1 && "123456789".contains(keys[1]))
+    }
     /// Menu commands that put something into the page or field with the cursor.
     public static func fills(_ path: String) -> Bool { hit(#"(?i)\b(paste|auto ?fill|insert|cut|delete|dictation)\b"#, path) }
     /// Buttons that open a box on one page and publish what is in it on the next.
@@ -59,13 +70,106 @@ public enum Safety {
         default: false
         }
     }
-    /// Where a drag starts or ends that can lose or send something.
-    public static func dropAsks(_ label: String) -> Bool { risky(label) || hit(#"(?i)\b(bin|trash|airdrop)\b"#, label) }
+    /// A drag that can lose or send something: onto a bin, or along a "slide to pay". What stands on a card that is moved does not matter.
+    public static func dropAsks(_ from: String, _ to: String, place: Readers = .other) -> Bool {
+        if undone(to, place), !hit(#"(?i)\b((?:slide|swipe|drag) to|power off)\b"#, from) { return false }
+        let away = #"(?i)\b(bin|trash|airdrop|delete|remove|erase)\b"#
+        return hit(away, to) || hit(#"(?i)\b((?:slide|swipe|drag) to|power off|(?:to|into|onto) (?:the )?(?:bin|trash))\b"#, from)
+    }
+    /// What Claude calls a spot in the picture, without the words around the name: "the blue Post button at the bottom" is "Post".
+    public static func bare(_ what: String) -> String {
+        what.replacingOccurrences(of: #"(?i)\s+(?:at|in|on|near|next to|under|below|above|beside|inside|to)\s+(?:the|its|this|that)\b.*$"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)\b(?:the|a|an|blue|green|red|orange|white|black|gr[ae]y|purple|big|small|little|large|round|main|button|icon|link|arrow|control|item|that says|says|called|named|labell?ed)\b"#, with: " ", options: .regularExpression)
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+    /// Who reads what is written. `notes`: nobody else, and Return is a new line. `ai`: an AI that answers. `other`: it can reach people.
+    public enum Readers: Sendable { case other, notes, ai }
+    /// Apps for notes, documents and boards.
+    public static func writes(_ bundle: String) -> Bool { hit(#"(?i)^(com\.(apple\.(Notes|TextEdit|iWork\..*|Pages|Keynote|Numbers|freeform|reminders|Stickies)|microsoft\.(Word|Excel|Powerpoint)|figma\.Desktop|milanote\..*)|notion\.id|md\.obsidian|net\.shinyfrog\.bear)$"#, bundle) }
+    public static func chats(_ bundle: String) -> Bool { hit(#"(?i)(whatsapp|mobilesms|telegram|signal|slack|discord|teams|messenger|\.mail$|outlook|spark)"#, bundle) }
+    /// A box for words to somebody, by its name.
+    private static func talks(_ field: Target) -> Bool { hit(#"(?i)\b(messages?|comments?|reply|replies|chat|post|tweet|say|mail|status|caption|happening|mind)\b"#, field.label) }
+    /// One line to look something up, not sent to anybody.
+    public static func looksUp(_ field: Target) -> Bool {
+        field.role == "search" || (field.role == "field" && !talks(field) && hit(#"(?i)\b(search|find|filter|address|url|website|go to|query)\b"#, field.label))
+    }
+    /// Apps in which nothing can be sent to anybody: files, pictures, music, film and 3D.
+    private static func quiet(_ bundle: String) -> Bool {
+        hit(#"(?i)^(com\.apple\.(finder|preview|photos|photobooth|music|tv|podcasts|ibooksx|quicktimeplayerx|voicememos|calculator|maps|weather|clock|stocks|dictionary|fontbook|ical|garageband.*|imovie.*|finalcut.*|logic.*|motionapp)|com\.(adobe|blackmagic-design|epicgames|spotify|colliderli|lemon|bytedance)\..*|org\.(blenderfoundation|videolan)\..*)$"#, bundle)
+    }
+    /// Notes and boards keep what is deleted, and command Z brings it back.
+    private static func undone(_ label: String, _ place: Readers) -> Bool {
+        place == .notes && hit(#"(?i)\b(delete|remove|trash|bin)\b"#, label) && !hit(#"(?i)\b(permanent(?:ly)?|forever|empty|accounts?|workspace|team|everyone|members?|users?|access)\b"#, label)
+    }
+    /// The few keys that ask: they send, delete, end the session or eject a disk. All others only write, move, open or mark, or can be undone.
+    private static func critical(_ keys: [String], _ focus: Target?, _ bundle: String, _ place: Readers) -> Bool {
+        guard let last = keys.last else { return true }
+        let with = Set(keys.dropLast()), field = focus?.isField == true
+        switch last {
+        case "return": return !with.isDisjoint(with: ["cmd", "ctrl"]) && place == .other && !quiet(bundle)     // with shift or option it is a new line
+        case "delete", "forwarddelete": return with.count > 1 || !(field || place == .notes)
+        case "q": return with.contains("cmd") && with.count > 1
+        case "escape": return with.count > 2
+        case "e": return with == ["cmd"] && hit(#"(?i)^com\.apple\.finder$"#, bundle)
+        case "d": return with == ["cmd", "shift"] && chats(bundle)
+        case "1", "3": return with == ["shift"] && !field && place == .other && (chats(bundle) || Policy.isBrowser(bundle))     // in a mail page # deletes and ! reports
+        case "space": return with.contains("cmd") && !with.contains("ctrl")
+        default: return false
+        }
+    }
+
+    /// What only a real click may confirm: money, access, running code, and what is gone for good. For everything else a spoken yes is enough.
+    public static func handOnly(_ step: Step, _ label: String, bundle: String, place: Readers = .other) -> Bool {
+        if runsCode(bundle) || Policy.alwaysAsks(bundle) { return true }
+        switch step {
+        case .type: return false
+        case .key(let keys):
+            let combo = (Keys.modifiers.filter(keys.contains) + keys.filter { !Keys.modifiers.contains($0) }).joined(separator: "+")
+            return !["return", "cmd+return", "shift+return", "cmd+shift+return", "cmd+shift+d", "cmd+v", "cmd+delete", "delete", "forwarddelete", "space"].contains(combo) || lasting(label, bundle, place)
+        default: return lasting(label, bundle, place)
+        }
+    }
+    /// The same for a drag: onto a bin it can be taken back, along a "slide to pay" not.
+    public static func handOnly(from: String, to: String, bundle: String, place: Readers = .other) -> Bool {
+        runsCode(bundle) || Policy.alwaysAsks(bundle) || hit(#"(?i)\b((?:slide|swipe|drag) to|power off|erase|format)\b"#, from + " " + to) || (!hit(#"(?i)\b(bin|trash|airdrop)\b"#, from + " " + to) && lasting(to, bundle, place))
+    }
+    /// Money, access, and everything that nobody can take back. Finder, Mail, Photos, notes and boards keep for a while what is deleted.
+    private static func lasting(_ label: String, _ bundle: String, _ place: Readers) -> Bool {
+        if sends(Target(role: "button", label: label)) { return false }
+        if hit(#"(?i)\b(pay|buy|purchase|check ?out|orders?|subscribe|transfer|withdraw|donate|deposit|sell|trade|bid|bet|swap|convert|book|booking|reserve|reservation|confirm|sign in|log in|sign out|log out|continue with|authorize|allow|grant|approve|accept|agree|install|uninstall|deploy|merge|accounts?|subscription|membership)\b"#, label) { return true }
+        if hit(#"(?i)\b(discard|don['’]?t save|without saving|erase|format|reset|overwrite|replace|shut down|restart|force quit|quit anyway|permanent(?:ly)?|forever|for everyone|empty|clear)\b"#, label) { return true }
+        if hit(#"(?i)\b(delete|remove)\b"#, label) { return !(place == .notes || writes(bundle) || hit(#"(?i)^com\.apple\.(finder|mail|photos)$"#, bundle)) }
+        return hitFolded(riskyAbroad, label)
+    }
+    /// The buttons of a box that asks whether to save, when one of them throws the work away.
+    public static func losesWork(_ buttons: [String]) -> Bool {
+        let k = buttons.map(Router.key)
+        return k.contains("cancel") && k.contains { $0 == "save" || $0.hasPrefix("save ") } && k.contains { ["don t save", "delete", "discard", "discard changes", "revert changes"].contains($0) }
+    }
+    /// A tool that makes a box to write in. Right after a click on it the keys go there, also in apps that do not tell macOS so.
+    public static func opensText(_ label: String) -> Bool { hit(#"(?i)^\W*(?:(?:insert|add|new|create)\s+)?(?:an?\s+)?(?:text(?:\s*(?:box|tool|field))?|(?:sticky\s+)?note|sticky|label|title|heading)\W*$"#, label) }
+
+    /// "Start video call with Rohan 101" names who a chat is with.
+    public static func partner(_ label: String) -> String? {
+        guard let r = label.range(of: #"(?i)^\W*(?:start |make )?(?:a )?(?:voice|video|audio) call (?:with|to) "#, options: .regularExpression) else { return nil }
+        let name = label[r.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? nil : name
+    }
+    /// The question in plain words, saying what goes where: "Send it to Rohan?", "Post it on linkedin.com?".
+    public static func plainly(_ label: String, place: String, who: String? = nil) -> String {
+        let k = Router.key(label)
+        let reach = ["send": "Send it", "send now": "Send it", "send message": "Send the message", "send email": "Send the email", "reply": "Send the reply", "send reply": "Send the reply"][k]
+        let short = ["post": "Post it", "post now": "Post it", "tweet": "Post it", "share": "Share it", "publish": "Publish it", "submit": "Submit it", "schedule": "Schedule it", "comment": "Post the comment",
+                     "delete": "Delete it", "remove": "Remove it", "discard": "Throw it away", "don t save": "Close it without saving"][k]
+        if let reach { return "\(reach) \(who.map { "to \(plain($0))" } ?? place)?" }
+        return "\(short ?? "Click “\(plain(label))”") \(place)?"
+    }
 
     /// A name for a question: short, on one line, with nothing invisible in it.
     public static func plain(_ text: String) -> String { String(shown(text).prefix(60)) }
     private static func shown(_ text: String) -> String {
-        String(String.UnicodeScalarView(text.unicodeScalars.map { hidden($0) ? "·" : $0 }))
+        // WhatsApp puts a mark for left-to-right writing before every name. It changes nothing in what is shown here, so it is left out.
+        String(String.UnicodeScalarView(text.unicodeScalars.filter { ![0x200E, 0x200F, 0x061C].contains($0.value) }.map { hidden($0) ? "·" : $0 }))
     }
 
     /// `app` and `bundle` describe what was found on disk; `bundle` is nil for a folder.
@@ -129,7 +233,10 @@ public enum Safety {
     /// For the Words patterns: no case, no accents, one kind of apostrophe.
     private static func hitFolded(_ pattern: String, _ text: String) -> Bool { hit(pattern, Words.fold(text).replacingOccurrences(of: "’", with: "'")) }
     /// A label that asks first in any language.
-    static func risky(_ label: String) -> Bool { hit(risky, label) || hitFolded(riskyAbroad, label) }
+    static func risky(_ label: String) -> Bool {
+        let end = label.components(separatedBy: " > ").last ?? label
+        return hit(risky, label) || hit(deeds, end) || hit(whole, end) || hitFolded(riskyAbroad, label)
+    }
     /// A label that runs or pastes something in a code app, in any language.
     static func runs(_ label: String) -> Bool { hit(runs, label) || hitFolded(runsAbroad, label) }
 
@@ -203,13 +310,20 @@ public enum Safety {
     }
 
     /// `focus` is the field that has the keyboard, when known.
-    public static func check(_ step: Step, target: Target?, focus: Target?, bundle: String) -> Verdict {
+    /// `drafting` says that words may stand in a box of the window. Then a button without a name could send them, and so could Return. `place` says who would read them.
+    public static func check(_ step: Step, target: Target?, focus: Target?, bundle: String, drafting: Bool = true, place: Readers = .other) -> Verdict {
+        let waiting = drafting && place == .other
         switch step {
         case .click:
             guard let target else { return .deny("That control is gone.") }
-            if target.label.isEmpty { return .confirm("Click a \(target.role) with no name?") }
+            if target.label.isEmpty { return waiting || runsCode(bundle) || chats(bundle) ? .confirm("Click a \(target.role) with no name?") : .allow }
+            // The question goes to an AI, not to a person.
+            if place == .ai, hit(#"(?i)^\s*(send|submit|ask)(?: (?:message|prompt|question))?\W*$"#, target.label) { return .allow }
+            // The Bin in a sidebar only shows what is in it. A button of that name throws something away.
+            if ["trash", "bin"].contains(Router.key(target.label)), target.role != "button" { return .allow }
+            if undone(target.label, place) { return .allow }
             let title = target.role == "link" && Policy.isBrowser(bundle) && target.label.split(separator: " ").count > 4
-            let ask = (title ? hit(firm, target.label) || hitFolded(sendsAbroad, target.label) : risky(target.label)) || (runsCode(bundle) && runs(target.label))
+            let ask = (title ? hit(firm, target.label) || hitFolded(sendsAbroad, target.label) : risky(target.label) || (waiting && hit(opens, target.label))) || (runsCode(bundle) && runs(target.label)) || (chats(bundle) && hit(#"(?i)^\s*forward\W*$"#, target.label))
             return ask ? .confirm("Click “\(shown(String(target.label.prefix(60))))”?") : .allow
         case .point(_, _, let name):
             // The AI chose the name from a picture, so what macOS knows about that place counts as well.
@@ -231,23 +345,25 @@ public enum Safety {
                 if text.unicodeScalars.contains(where: hidden) { return .deny("I only type one plain line at a time in this app.") }
                 return .confirm("Type this here? \(text)")
             }
-            if text.contains(where: \.isNewline) { return .confirm("Type several lines? Line breaks can send a message.") }
+            if text.contains(where: \.isNewline), place == .other, !quiet(bundle) { return .confirm("Type several lines? Line breaks can send a message.") }
             return .allow
         case .key(let keys):
-            let combo = (Keys.modifiers.filter(keys.contains) + keys.filter { !Keys.modifiers.contains($0) }).joined(separator: "+")
-            if combo == "cmd+v" {
-                return !runsCode(bundle) && focus?.isField == true ? .allow : .confirm("Paste here? It can run or send something.")
-            }
             // Cmd+R runs the program in code apps.
             if harmless(keys, bundle: bundle) { return .allow }
+            let combo = (Keys.modifiers.filter(keys.contains) + keys.filter { !Keys.modifiers.contains($0) }).joined(separator: "+")
+            if runsCode(bundle) { return .confirm(combo == "cmd+v" ? "Paste here? It can run or send something." : combo == "return" ? "Press Return? It can send or submit." : "Press \(combo)?") }
             if combo == "return" {
-                // The role comes from the search subrole. Labels are app text and never decide.
-                if !runsCode(bundle), focus?.role == "search" { return .allow }
+                guard let focus else { return place == .notes || quiet(bundle) ? .allow : .confirm("Press Return? It can send or submit.") }
+                if focus.isField {
+                    // Looking something up, a new line in a note, a new name for a file, or a question to an AI.
+                    if looksUp(focus) || place == .ai || (place == .notes && !talks(focus)) || quiet(bundle) { return .allow }
+                    if !drafting, !talks(focus), !chats(bundle) { return .allow }
+                } else if !focus.label.isEmpty, !risky(focus.label), !chats(bundle), !waiting { return .allow }     // it presses what has the keyboard
                 return .confirm("Press Return? It can send or submit.")
             }
-            // Outside a text field a single key can be an app shortcut.
-            if keys.count == 1, combo != "forwarddelete", !runsCode(bundle), focus?.isField == true { return .allow }
-            return .confirm("Press \(combo)?")
+            // Space on a button presses it.
+            if combo == "space", let focus, !focus.isField { return risky(focus.label) || (focus.role == "button" && focus.label.isEmpty && waiting) ? .confirm("Press space?") : .allow }
+            return critical(keys, focus, bundle, place) ? .confirm("Press \(combo)?") : .allow
         case .open(let name): return checkOpen(app: name, bundle: "", alias: nil, request: "")
         case .web(let site, let query): return checkWeb(site, query, request: "")
         case .scroll, .glide, .notifications, .back, .take, .look, .read, .see, .windows, .window, .note, .hard, .say, .done: return .allow

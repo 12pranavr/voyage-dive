@@ -25,7 +25,10 @@ struct Notch: Shape {
 struct Saying: Equatable {
     var emoji = "", title = "", detail = "", hint = "", question = false
     @MainActor static func of(_ h: Hands) -> Saying? {
-        if let q = h.question { return Saying(emoji: "✋", title: q, question: true) }
+        if let q = h.question {
+            let how = switch h.way { case .click: "This one needs your click"; case .voice(let say): say.map { "Say “\($0)”, or “no”" } ?? "Say “yes” or “no”" }
+            return Saying(emoji: h.way == .click ? "✋" : "👂", title: q, hint: how, question: true)
+        }
         switch h.sign {
         case .looking(let app): return Saying(emoji: "👀", title: "Jarvis is looking at \(app)")
         case .acting(let app): return Saying(emoji: "🖐️", title: "Jarvis is controlling \(app)", detail: h.detail, hint: "Esc stops")
@@ -77,6 +80,7 @@ struct Island: View {
                 emoji(say.emoji, 23)
                 Text(say.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true).frame(maxWidth: 380, alignment: .leading)
             }
+            Text(say.hint).font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.72)).lineLimit(1)
             HStack(spacing: 9) {
                 button("No", .white.opacity(0.16)) { answer(false) }
                 button("Yes", Look.coral) { answer(true) }

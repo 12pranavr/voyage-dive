@@ -1,4 +1,5 @@
 import Foundation
+import Security
 
 /// The other end of a private line: JSON objects, one per line, both ways. A frame follows its own line as raw bytes.
 public final class Peer: @unchecked Sendable {
@@ -20,6 +21,13 @@ public final class Peer: @unchecked Sendable {
             guard n > 0, rest.count + n < 400_000 else { return nil }
             rest += chunk[0..<n]
         }
+    }
+
+    /// Waits for something to read, at most so many milliseconds. Also true when the other side hung up, which `next` then tells.
+    public func waits(_ ms: Int32) -> Bool {
+        if rest.contains(10) { return true }
+        var p = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+        return poll(&p, 1, ms) > 0
     }
 
     /// True once the other side hung up. Takes nothing off the line.
@@ -46,6 +54,33 @@ public final class Peer: @unchecked Sendable {
     /// Wakes up anything that waits on this line.
     public func hangUp() { shutdown(fd, SHUT_RDWR) }
     deinit { close(fd) }
+}
+
+extension Line {
+    /// Calls another app of this project. Nil when nobody answers, or when the program at the other end is not the one that `need` describes, as `codesign -d -r-` prints it.
+    public static func call(_ name: String, need: String) -> Peer? {
+        let path = folder.appendingPathComponent(name).path
+        var at = sockaddr_un(); at.sun_family = sa_family_t(AF_UNIX)
+        guard path.utf8.count < MemoryLayout.size(ofValue: at.sun_path) else { return nil }
+        withUnsafeMutableBytes(of: &at.sun_path) { $0.copyBytes(from: path.utf8) }
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0), size = socklen_t(MemoryLayout<sockaddr_un>.size)
+        guard fd >= 0 else { return nil }
+        let met = withUnsafePointer(to: &at) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, size) } }
+        var on: Int32 = 1, uid: uid_t = 0, gid: gid_t = 0, most = timeval(tv_sec: 1, tv_usec: 0)
+        guard met == 0, getpeereid(fd, &uid, &gid) == 0, uid == getuid(), known(fd, need) else { close(fd); return nil }
+        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &most, socklen_t(MemoryLayout<timeval>.size))
+        return Peer(fd)
+    }
+    /// macOS itself says which running program is at the other end, and whether it is unchanged since it was signed.
+    private static func known(_ fd: Int32, _ need: String) -> Bool {
+        var token = audit_token_t(), n = socklen_t(MemoryLayout<audit_token_t>.size), code: SecCode?, rule: SecRequirement?
+        guard getsockopt(fd, SOL_LOCAL, LOCAL_PEERTOKEN, &token, &n) == 0, n == MemoryLayout<audit_token_t>.size else { return false }
+        let who = withUnsafeBytes(of: &token) { Data($0) }
+        guard SecRequirementCreateWithString(need as CFString, [], &rule) == errSecSuccess, let rule,
+              SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributeAudit: who] as CFDictionary, [], &code) == errSecSuccess, let code else { return false }
+        return SecCodeCheckValidity(code, [], rule) == errSecSuccess
+    }
 }
 
 /// A socket file only this Mac user can open. Nothing listens on the network.

@@ -22,12 +22,14 @@ enum Input {
         }
     }
 
-    static func click(_ p: CGPoint, count: Int = 1, right: Bool = false) throws {
+    static func flags(_ h: Command.Hold?) -> CGEventFlags { switch h { case .cmd: .maskCommand; case .shift: .maskShift; case .option: .maskAlternate; case nil: [] } }
+
+    static func click(_ p: CGPoint, count: Int = 1, right: Bool = false, hold: Command.Hold? = nil) throws {
         let button: CGMouseButton = right ? .right : .left
         for n in 1...count {
             let down = CGEvent(mouseEventSource: nil, mouseType: right ? .rightMouseDown : .leftMouseDown, mouseCursorPosition: p, mouseButton: button)
             let up = CGEvent(mouseEventSource: nil, mouseType: right ? .rightMouseUp : .leftMouseUp, mouseCursorPosition: p, mouseButton: button)
-            for e in [down, up] { e?.flags = []; e?.setIntegerValueField(.mouseEventClickState, value: Int64(n)) }
+            for e in [down, up] { e?.flags = flags(hold); e?.setIntegerValueField(.mouseEventClickState, value: Int64(n)) }
             try post(down, up)
         }
     }
@@ -49,8 +51,8 @@ enum Input {
 
     static func move(_ p: CGPoint) throws { try post(CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left)) }
 
-    static func drag(from a: CGPoint, to b: CGPoint, stillOK: () throws -> Void) async throws {
-        func e(_ t: CGEventType, _ p: CGPoint) throws { let e = CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left); e?.flags = []; try post(e) }
+    static func drag(from a: CGPoint, to b: CGPoint, hold: Command.Hold? = nil, stillOK: () throws -> Void) async throws {
+        func e(_ t: CGEventType, _ p: CGPoint) throws { let e = CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left); e?.flags = flags(hold); try post(e) }
         try e(.leftMouseDown, a)
         // Whatever happens next, the button must come up again.
         do {
@@ -101,13 +103,13 @@ enum Input {
         }
     }
 
-    static func scroll(_ lines: Int, in window: CGRect) async throws {
+    static func scroll(_ lines: Int, in window: CGRect, side: Bool = false) async throws {
         try aim(window)
         var left = lines
         while left != 0 {
             try Task.checkCancellation()
             let part = max(-6, min(6, left))
-            try post(CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: Int32(-part), wheel2: 0, wheel3: 0))
+            try post(CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 2, wheel1: side ? 0 : Int32(-part), wheel2: side ? Int32(-part) : 0, wheel3: 0))
             left -= part
             if left != 0 { try await sleepMS(8) }
         }
