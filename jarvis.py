@@ -2543,7 +2543,7 @@ class Jarvis:
             if shown and (shown[0] in ('do', 'think') or self.asking): self.tail = True; pill(shown[0], shown[1], '👂 ' + words)
         elif now >= self.hold and (self.always or self.stay): self.moved = now; pill('awake', words)
 
-    def early(self, first, now, whole):
+    def early(self, first, now, whole, plain=False):
         """Another voice goes on talking, so it never gets quiet. Then the longest complete command right after the name counts, once it has stood there for a while."""
         words = self.heard[first:]
         if len(words) < 2 or whole and whole.sure == 1 and whole.closed is not None: return None
@@ -2557,6 +2557,7 @@ class Jarvis:
             if whole and whole.sure == 1 or joined and self.smart(): continue     # Claude gets the whole sentence, not the first half of it
             if now - max(s for _, s, _ in words[:n]) > (2.8 if joined else 1.3): return text, p, n
         long = now - words[0][2]
+        if plain: return None     # the keys are held: the rest waits until they are let go
         if self.smart():     # Claude finds what was meant for it between the other words
             if long < 7 or whole and whole.sure == 1: return None
             text = ' '.join(w for w, *_ in words[:40]); return text, self.to_claude(text, True), min(40, len(words))
@@ -2587,7 +2588,7 @@ class Jarvis:
             clear = self.full[call.end():].strip(); p = plan(clear)
             if p and p.sure == 1 and p.closed is not None and p.code != 'stop': self.held, self.named = 0, True; return self.go(clear, self.here(p, clear))
         if self.held and call and not QUOTED.search(self.full[:call.start()]):
-            first = len(self.full[:call.end()].split()); part = self.early(first, now, None)
+            first = len(self.full[:call.end()].split()); part = self.early(first, now, None, plain=True)
             if part and part[1].sure == 1: self.held, self.named = 0, True; return self.go(part[0], part[1], first + part[2])
         if self.held and now - self.held < 90 and silent < (6 if said else 20): return
         if self.held: self.held, self.let = 0, now
