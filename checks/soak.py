@@ -62,7 +62,7 @@ class World:
         """The program itself stood still: nothing is heard, shown or stopped in that time."""
         where = [f.name for f in traceback.extract_stack() if f.filename.endswith(('jarvis.py', '/dive', 'mind.py')) and f.name not in ('live', 'turn', '<lambda>')]
         if self.J and where: self.stalls[' > '.join(where)] += t; self.note('stands', f'{t:.1f} s in {" > ".join(where)}'); self.stood.append((self.now, t, ' > '.join(where)))
-    J, stood, jumped, garbled = None, collections.deque(maxlen=50), 0, -9
+    J, stood, jumped, garbled, hung = None, collections.deque(maxlen=50), 0, -9, -99
 
     def slip(self):
         if not self.over and self.rng.random() < self.slips: self.block(self.now + self.rng.choice((0, .001, .004, .02, .08)))
@@ -391,7 +391,7 @@ class Hands(App):
         self.did.append(row); w.life.step(row); w.note('step', f'{step}   (for: {row["said"]!r})'); w.stir = w.now
         x = w.rng.random(); mood, self.mood = self.mood or ('fails' if x < .03 else 'hangs' if x < .045 else 'slow' if x < .07 else 'mouse' if x < .08 else 'empty' if x < .085 else 'dies' if x < .088 else 'well'), None; row['mood'] = mood
         if mood == 'dies': return self.dies(w.rng.choice((0, 0, 5)))
-        if mood == 'hangs': w.note('trouble', 'this step hangs'); return
+        if mood == 'hangs': w.note('trouble', 'this step hangs'); w.hung = w.now; return
         if mood in ('fails', 'mouse', 'empty'): return self.reply(l, w.between(.02, .4), error={'mouse': 'STOPPED'}.get(mood, 'FAILED'), why={'mouse': 'the owner moved the mouse', 'empty': '', 'fails': 'that did not work'}[mood])
         if row['critical']: return self.ask(l, row)
         w.at(w.between(8, 200) if mood == 'slow' else w.between(.05, .35), self.finish, l, row)
@@ -541,7 +541,7 @@ class Life:
         def speaks(k):
             x = e.grow(r.choice(('the', 'a', 'uh', words[k][:2])) if k == wrong else words[k]); got.append(x)
             if k == wrong and x: w.at(gap * .5, e.mend, x, words[k])     # heard wrong at first
-        for k in range(len(words)): w.sleep(gap * r.uniform(.6, 1.4)); w.at(lag, speaks, k)
+        for k in range(len(words)): w.sleep(gap * r.uniform(.6, 1.4)); w.at(lag, speaks, k); self.speaks = w.now
         w.sleep(gap * .3); e.last = w.now; w.sleep(lag); last = w.now; fin = max(0, .2 - lag) + r.uniform(.1, .7)
         if ends and mood != 'nooff': w.at(max(0, .2 - lag), e.voice, False)
         if mood == 'nooff': w.at(r.uniform(4, 40), e.voice, False)
@@ -566,19 +566,20 @@ class Life:
         while w.now < last + most and not row: w.sleep(.02); row = next((x for x in w.hands.did[n:] if x['step'] == f'open {app}'), None)
         if not self.able() or w.ears.opened != on or not w.ears.on: self.lost['trouble began meanwhile'] += 1; return     # the ears started over in the middle of it: nobody can have heard that
         t = row['at'] - last if row else 99; self.times.append((t, why, busy)); self.good['probe'] += 1
+        limit += sum(t for at, t, _ in w.stood if at > began) + 5 * (busy and w.now - w.hung < 9)     # another app hangs, and what was wished before has to end first
         if not row: w.fault(f'not done: "Jarvis open {app}", {why}', self.state())
         elif t > limit + (1.6 if busy else 0): w.fault(f'done only after {t:.1f} s: "Jarvis open {app}", {why}' + (', while it worked' if busy else ''), self.state())
 
     def hello(self, why):
         w = self.w
         if not self.able() or w.stage.broken() or w.stage.frozen or not w.stage.up or w.now < w.stage.fails + 5: return
-        t0 = w.now; on = w.ears.opened; text = self.rng.choice(HELLOS[1:3] + HELLOS[5:]); last = self.say(text)
-        while w.now < last + 2.2 and not self.greeted(t0): w.sleep(.05)
-        if self.able() and w.ears.opened == on and not w.stage.broken() and not self.greeted(t0): w.fault(f'no sign after "{text}", {why}', self.state())
+        t0 = w.now; on = w.ears.opened; free = not (w.J.hand.busy() or w.J.answer['on']); text = self.rng.choice(HELLOS[1:3] + HELLOS[5:]); last = self.say(text)
+        while w.now < last + 2.2 and not self.greeted(t0, free): w.sleep(.05)
+        if self.able() and w.ears.opened == on and not w.stage.broken() and not self.greeted(t0, free): w.fault(f'no sign after "{text}", {why}', self.state())
         self.good['hello'] += 1
-    def greeted(self, since):
+    def greeted(self, since, free):
         """Something on the screen says that it was heard: an answer, the words themselves, or what it made of them."""
-        return any(t > since and (HELLO.search(a + ' ' + b) or s in ('do', 'think') or s == 'hear' and re.search(r'jarvis|hello|hear me|there|morning', a, re.I)) for t, s, a, b in self.w.stage.signs) or bool(self.w.stage.card and self.w.stage.card[0] > since)
+        return any(t > since and (HELLO.search(a + ' ' + b) or s in ('do', 'think') or s == 'done' and free or s == 'hear' and re.search(r'jarvis|hello|hear me|there|morning', a, re.I)) for t, s, a, b in self.w.stage.signs) or bool(self.w.stage.card and self.w.stage.card[0] > since)
 
     def state(self):
         J, w = self.w.J, self.w; keep = {k: (round(v - w.now, 1) if isinstance(v, float) and abs(v - w.now) < 1e5 else v) for k, v in vars(J).items() if k in ('full', 'awake', 'near', 'other', 'hold', 'held', 'let', 'asking', 'always', 'crowd', 'shy', 'speaking', 'off', 'away', 'over', 'guest', 'alone') and v}
@@ -608,7 +609,7 @@ class Life:
         if w.J.off and w.now - w.J.off > 1: w.fault(f'a step while it is closed: {row["step"]}')
         if row['code'] != 'claude' and re.search(r'Quit|Close|key cmd [wq]|^type|key (?:return|delete)', row['step']) and not (CLOSES.search(row['said']) or re.search(r'\b(?:type|write|enter|return|delete)\b', row['said'], re.I)): w.fault(f'a guess did something critical: {row["step"]}', f'for {row["said"]!r}')
         if w.now - self.stopped < 60 and row['said'] in self.stopped_said and row['said'] not in [t for at, t in self.said if at > self.stopped]: w.fault(f'goes on after stop: {row["step"]}', f'for {row["said"]!r}')
-    stopped, stopped_said, locked_at = -99, (), 0
+    stopped, stopped_said, locked_at, speaks = -99, (), 0, -9     # speaks: when somebody last said a word
 
     def question(self, row):
         """The hands ask. Mostly somebody answers, sometimes the right way."""
@@ -618,7 +619,7 @@ class Life:
     def answers(self, row, yes):
         w = self.w
         if w.hands.open is not row or w.locked: return
-        if row['spoken'] and self.rng.random() < .7: w.ears.words_at_once('yes send it' if yes else 'no'); w.at(.7, w.hands.reply_to, row, yes, 'voice')
+        if row['spoken'] and w.now - max(self.speaks, w.ears.last) > 1.5 and self.rng.random() < .7: w.ears.words_at_once('yes send it' if yes else 'no'); w.at(.7, w.hands.reply_to, row, yes, 'voice')
         else: w.hands.reply_to(row, yes, 'click')
 
     def thinks(self, words):
