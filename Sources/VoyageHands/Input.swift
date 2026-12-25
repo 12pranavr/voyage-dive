@@ -22,12 +22,14 @@ enum Input {
         }
     }
 
-    static func click(_ p: CGPoint, count: Int = 1, right: Bool = false) throws {
+    static func flags(_ h: Command.Hold?) -> CGEventFlags { switch h { case .cmd: .maskCommand; case .shift: .maskShift; case .option: .maskAlternate; case nil: [] } }
+
+    static func click(_ p: CGPoint, count: Int = 1, right: Bool = false, hold: Command.Hold? = nil) throws {
         let button: CGMouseButton = right ? .right : .left
         for n in 1...count {
             let down = CGEvent(mouseEventSource: nil, mouseType: right ? .rightMouseDown : .leftMouseDown, mouseCursorPosition: p, mouseButton: button)
             let up = CGEvent(mouseEventSource: nil, mouseType: right ? .rightMouseUp : .leftMouseUp, mouseCursorPosition: p, mouseButton: button)
-            for e in [down, up] { e?.flags = []; e?.setIntegerValueField(.mouseEventClickState, value: Int64(n)) }
+            for e in [down, up] { e?.flags = flags(hold); e?.setIntegerValueField(.mouseEventClickState, value: Int64(n)) }
             try post(down, up)
         }
     }
@@ -49,17 +51,20 @@ enum Input {
 
     static func move(_ p: CGPoint) throws { try post(CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left)) }
 
-    static func drag(from a: CGPoint, to b: CGPoint, stillOK: () throws -> Void) async throws {
-        func e(_ t: CGEventType, _ p: CGPoint) throws { let e = CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left); e?.flags = []; try post(e) }
-        try e(.leftMouseDown, a)
-        // Whatever happens next, the button must come up again.
-        do {
-            try await sleepMS(120)
-            for n in 1...24 { try stillOK(); let t = Double(n) / 24; try e(.leftMouseDragged, CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)); try await sleepMS(14) }
-            try await sleepMS(160)
-            try e(.leftMouseUp, b)
-        } catch { try? e(.leftMouseUp, a); throw error }
+    static func drag(_ way: Carry, hold: Command.Hold? = nil, stillOK: () throws -> Void) async throws {
+        var last = way.from
+        func e(_ t: CGEventType, _ p: CGPoint) throws {
+            let e = CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)
+            e?.flags = flags(hold)
+            // Number fields and 3D views (Blender, Unreal) only ask how far the mouse went.
+            e?.setIntegerValueField(.mouseEventDeltaX, value: Int64((p.x - last.x).rounded())); e?.setIntegerValueField(.mouseEventDeltaY, value: Int64((p.y - last.y).rounded()))
+            last = p; try post(e)
+        }
+        let before = await drags()
+        try await way.play(ok: stillOK, carried: { await drags() != before }, sleep: sleepMS) { try e($0 == .down ? .leftMouseDown : $0 == .up ? .leftMouseUp : .leftMouseDragged, $1) }
     }
+    /// How often macOS itself has carried something so far: files, and what a page or an app hands over to it. Only the number, never what it was.
+    @MainActor private static func drags() -> Int { NSPasteboard(name: .drag).changeCount }
 
     @MainActor static func key(_ keys: [String]) throws {
         guard let last = keys.last, let code = Keys.codes[last] else { throw DiveError("Unknown key.") }
@@ -101,13 +106,13 @@ enum Input {
         }
     }
 
-    static func scroll(_ lines: Int, in window: CGRect) async throws {
+    static func scroll(_ lines: Int, in window: CGRect, side: Bool = false) async throws {
         try aim(window)
         var left = lines
         while left != 0 {
             try Task.checkCancellation()
             let part = max(-6, min(6, left))
-            try post(CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: Int32(-part), wheel2: 0, wheel3: 0))
+            try post(CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 2, wheel1: side ? 0 : Int32(-part), wheel2: side ? Int32(-part) : 0, wheel3: 0))
             left -= part
             if left != 0 { try await sleepMS(8) }
         }

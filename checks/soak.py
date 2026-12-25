@@ -62,7 +62,7 @@ class World:
         """The program itself stood still: nothing is heard, shown or stopped in that time."""
         where = [f.name for f in traceback.extract_stack() if f.filename.endswith(('jarvis.py', '/dive', 'mind.py')) and f.name not in ('live', 'turn', '<lambda>')]
         if self.J and where: self.stalls[' > '.join(where)] += t; self.note('stands', f'{t:.1f} s in {" > ".join(where)}'); self.stood.append((self.now, t, ' > '.join(where)))
-    J, stood, jumped, garbled = None, collections.deque(maxlen=50), 0, -9
+    J, stood, jumped, garbled, hung, heavy = None, collections.deque(maxlen=50), 0, -9, -99, (0, 0)
 
     def slip(self):
         if not self.over and self.rng.random() < self.slips: self.block(self.now + self.rng.choice((0, .001, .004, .02, .08)))
@@ -391,7 +391,7 @@ class Hands(App):
         self.did.append(row); w.life.step(row); w.note('step', f'{step}   (for: {row["said"]!r})'); w.stir = w.now
         x = w.rng.random(); mood, self.mood = self.mood or ('fails' if x < .03 else 'hangs' if x < .045 else 'slow' if x < .07 else 'mouse' if x < .08 else 'empty' if x < .085 else 'dies' if x < .088 else 'well'), None; row['mood'] = mood
         if mood == 'dies': return self.dies(w.rng.choice((0, 0, 5)))
-        if mood == 'hangs': w.note('trouble', 'this step hangs'); return
+        if mood == 'hangs': w.note('trouble', 'this step hangs'); w.hung = w.now; return
         if mood in ('fails', 'mouse', 'empty'): return self.reply(l, w.between(.02, .4), error={'mouse': 'STOPPED'}.get(mood, 'FAILED'), why={'mouse': 'the owner moved the mouse', 'empty': '', 'fails': 'that did not work'}[mood])
         if row['critical']: return self.ask(l, row)
         w.at(w.between(8, 200) if mood == 'slow' else w.between(.05, .35), self.finish, l, row)
@@ -477,7 +477,7 @@ class Claude(Process):
         if mood == 'limit': return w.at(.8, self.ends, n, True, "You've hit your limit · resets 7pm")
         if mood == 'error': return w.at(.8, self.ends, n, True, 'API Error: 529 overloaded')
         rows = ['skip'] if test else w.life.thinks(words) if mood != 'nonsense' else w.rng.choice((['```', '{"action": "click"}', '```'], ['Sure! I will do that for you.', 'click', 'click 99999', 'tap here', 'drag 1'], [''], ['\u0000\ufffd', 'type', 'key', 'front x', 'url ://'], ['wait abc', 'ring', 'note', 'open'], ['say'] * 40))
-        t = w.between(9, 24) if mood == 'slow' else w.between(.9, 2.6)
+        w.note('claude', f'writes {rows}'[:200]); t = w.between(9, 24) if mood == 'slow' else w.between(.9, 2.6)
         for k, r in enumerate(rows):
             for part in (r[:len(r) // 2], r[len(r) // 2:] + '\n'): w.at(t, self.says, n, part); t += w.between(.02, .25)
             if mood == 'dies' and k == len(rows) // 2: w.at(t, self.dies, n); return
@@ -496,11 +496,12 @@ def meaning(word):
 
 class Brain(Process):
     """The small model of macOS. Here words that are alike are close, and nothing more."""
-    def __init__(self, w): super().__init__(w); w.brain = self; self.out({'answers': True})
+    def __init__(self, w): super().__init__(w); w.brain = self; self.ready = 0; self.out({'answers': True})
     def took(self, m):
         if self.hung > self.w.now: return
         if 'near' in m:
-            v = [[round(float(x), 3) for x in sum((meaning(t) for t in re.findall(r"[a-z']+", s.lower())), np.zeros(48))] for s in m['near']]; self.w.at(.004, self.out, {'id': m['id'], 'near': [[a, a] for a in v]})
+            v = [[round(float(x), 3) for x in sum((meaning(t) for t in re.findall(r"[a-z']+", s.lower())), np.zeros(48))] for s in m['near']]; now = self.w.now
+            self.ready = max(now, self.ready) + (self.w.heavy[1] * self.w.rng.uniform(.5, 1.6) if self.w.heavy[0] > now else .004); self.w.at(self.ready - now, self.out, {'id': m['id'], 'near': [[a, a] for a in v]})     # one after the other
         elif 'ask' in m:
             for k in range(1, 5): self.w.at(.3 * k, self.out, {'id': m['id'], 'text': 'This is a page about cars.'[:7 * k], 'end': k == 4})
     def flush(self):
@@ -541,7 +542,7 @@ class Life:
         def speaks(k):
             x = e.grow(r.choice(('the', 'a', 'uh', words[k][:2])) if k == wrong else words[k]); got.append(x)
             if k == wrong and x: w.at(gap * .5, e.mend, x, words[k])     # heard wrong at first
-        for k in range(len(words)): w.sleep(gap * r.uniform(.6, 1.4)); w.at(lag, speaks, k)
+        for k in range(len(words)): w.sleep(gap * r.uniform(.6, 1.4)); w.at(lag, speaks, k); self.speaks = w.now
         w.sleep(gap * .3); e.last = w.now; w.sleep(lag); last = w.now; fin = max(0, .2 - lag) + r.uniform(.1, .7)
         if ends and mood != 'nooff': w.at(max(0, .2 - lag), e.voice, False)
         if mood == 'nooff': w.at(r.uniform(4, 40), e.voice, False)
@@ -566,17 +567,20 @@ class Life:
         while w.now < last + most and not row: w.sleep(.02); row = next((x for x in w.hands.did[n:] if x['step'] == f'open {app}'), None)
         if not self.able() or w.ears.opened != on or not w.ears.on: self.lost['trouble began meanwhile'] += 1; return     # the ears started over in the middle of it: nobody can have heard that
         t = row['at'] - last if row else 99; self.times.append((t, why, busy)); self.good['probe'] += 1
+        limit += sum(t for at, t, _ in w.stood if at > began) + 5 * (busy and w.now - w.hung < 9)     # another app hangs, and what was wished before has to end first
         if not row: w.fault(f'not done: "Jarvis open {app}", {why}', self.state())
         elif t > limit + (1.6 if busy else 0): w.fault(f'done only after {t:.1f} s: "Jarvis open {app}", {why}' + (', while it worked' if busy else ''), self.state())
 
     def hello(self, why):
         w = self.w
         if not self.able() or w.stage.broken() or w.stage.frozen or not w.stage.up or w.now < w.stage.fails + 5: return
-        t0 = w.now; on = w.ears.opened; text = self.rng.choice(HELLOS[1:3] + HELLOS[5:]); last = self.say(text)
-        while w.now < last + 2.2 and not self.greeted(t0): w.sleep(.05)
-        if self.able() and w.ears.opened == on and not w.stage.broken() and not self.greeted(t0): w.fault(f'no sign after "{text}", {why}', self.state())
+        t0 = w.now; on = w.ears.opened; free = not (w.J.hand.busy() or w.J.answer['on']); text = self.rng.choice(HELLOS[1:3] + HELLOS[5:]); last = self.say(text)
+        while w.now < last + 2.2 and not self.greeted(t0, free): w.sleep(.05)
+        if self.able() and w.ears.opened == on and not w.stage.broken() and not self.greeted(t0, free): w.fault(f'no sign after "{text}", {why}', self.state())
         self.good['hello'] += 1
-    def greeted(self, since): return any(t > since and (HELLO.search(a + ' ' + b) or s in ('do', 'think')) for t, s, a, b in self.w.stage.signs)
+    def greeted(self, since, free):
+        """Something on the screen says that it was heard: an answer, the words themselves, or what it made of them."""
+        return any(t > since and (HELLO.search(a + ' ' + b) or s in ('do', 'think') or s == 'done' and free or s == 'no' and 'did not get' in a or s == 'hear' and re.search(r'jarvis|hello|hear me|there|morning', a, re.I)) for t, s, a, b in self.w.stage.signs) or bool(self.w.stage.card and self.w.stage.card[0] > since)
 
     def state(self):
         J, w = self.w.J, self.w; keep = {k: (round(v - w.now, 1) if isinstance(v, float) and abs(v - w.now) < 1e5 else v) for k, v in vars(J).items() if k in ('full', 'awake', 'near', 'other', 'hold', 'held', 'let', 'asking', 'always', 'crowd', 'shy', 'speaking', 'off', 'away', 'over', 'guest', 'alone') and v}
@@ -599,14 +603,14 @@ class Life:
     def step(self, row):
         """Every step on the screen passes here before it happens."""
         m = re.match(r'open (\w+)$', row['step']); w = self.w
-        if m and m[1] in NAMES:
+        if m and m[1] in NAMES and not (w.hands.front == 'Claude' and w.hands.behind == m[1]):     # that one only brings the window forward that it works in
             self.may[m[1]] -= 1
             if self.may[m[1]] < 0: w.fault(f'done twice: {row["step"]}', f'for {row["said"]!r}'); self.may[m[1]] = 0
         if w.locked and w.now - self.locked_at > 1.3: w.fault(f'a step while the Mac is locked: {row["step"]}')
         if w.J.off and w.now - w.J.off > 1: w.fault(f'a step while it is closed: {row["step"]}')
         if row['code'] != 'claude' and re.search(r'Quit|Close|key cmd [wq]|^type|key (?:return|delete)', row['step']) and not (CLOSES.search(row['said']) or re.search(r'\b(?:type|write|enter|return|delete)\b', row['said'], re.I)): w.fault(f'a guess did something critical: {row["step"]}', f'for {row["said"]!r}')
         if w.now - self.stopped < 60 and row['said'] in self.stopped_said and row['said'] not in [t for at, t in self.said if at > self.stopped]: w.fault(f'goes on after stop: {row["step"]}', f'for {row["said"]!r}')
-    stopped, stopped_said, locked_at = -99, (), 0
+    stopped, stopped_said, locked_at, speaks = -99, (), 0, -9     # speaks: when somebody last said a word
 
     def question(self, row):
         """The hands ask. Mostly somebody answers, sometimes the right way."""
@@ -616,7 +620,7 @@ class Life:
     def answers(self, row, yes):
         w = self.w
         if w.hands.open is not row or w.locked: return
-        if row['spoken'] and self.rng.random() < .7: w.ears.words_at_once('yes send it' if yes else 'no'); w.at(.7, w.hands.reply_to, row, yes, 'voice')
+        if row['spoken'] and w.now - max(self.speaks, w.ears.last) > 1.5 and self.rng.random() < .7: w.ears.words_at_once('yes send it' if yes else 'no'); w.at(.7, w.hands.reply_to, row, yes, 'voice')
         else: w.hands.reply_to(row, yes, 'click')
 
     def thinks(self, words):
@@ -692,7 +696,7 @@ class Life:
             if not words: words = r.choice(TALK).split()
             w.sleep(r.uniform(.16, .5)); before = words.pop(0); x = e.grow(before); k += 1; self.said.append((w.now, '(talk)'))
             if r.random() < .06 and x: w.at(r.uniform(.2, 1.5), e.close, x)
-            if k == at and re.fullmatch(r'like|said|for|if|is|was|in|to|the|my|at|by|that|okay', before): at += 1     # "he said Jarvis open Notes" only tells about it
+            if k == at and re.fullmatch(r'like|say|said|tell|told|ask|asked|for|if|with|about|when|is|was|in|to|the|my|at|by|that|okay', before): at += 1     # "he said Jarvis open Notes" only tells about it
             elif k == at and self.able():
                 w.J.hand.job or setattr(w.hands, 'mood', 'well'); on = e.opened; app = self.names.pop(0); self.names.append(app); own = f'Jarvis open {app}'; self.may[app] += 1; n = len(w.hands.did); busy = w.J.hand.job; self.said.append((w.now, own))
                 for x in own.split(): w.sleep(r.uniform(.15, .35)); e.grow(x)
@@ -702,7 +706,7 @@ class Life:
                 if self.able() and e.opened == on and e.on:
                     t = row['at'] - last if row else 99; self.waits.append(t); self.good['crowd'] += 1
                     if t > 3.6 + (1.6 if busy else 0): w.fault(('not done' if t == 99 else f'done only after {t:.1f} s') + f': "{own}" while others talk', self.state())
-        e.last = w.now; e.voice(False); w.sleep(.4); e.text and e.close(e.text[-1])
+        e.last = w.now; e.voice(False); w.sleep(.4); e.text and e.close(e.text[-1]); self.pause(.8, 2)     # "he said Jarvis open Notes" in one breath only tells about it
     def room(self):
         """Another program takes the microphone, and gives it back."""
         w, r = self.w, self.rng; who = r.choice(('com.electron.wispr-flow', 'us.zoom.xos', 'net.whatsapp.WhatsApp', 'com.apple.QuickTimePlayerX', 'com.openai.chat', 'com.anthropic.claudefordesktop', 'com.google.Chrome.helper')); w.note('room', who + ' has the microphone')
@@ -783,7 +787,8 @@ class Life:
         elif x < .5: w.lost = w.now + r.choice((20, 200)); w.claude and w.claude.kill(); self.wish()
         elif x < .55: w.signed = False; w.claude and w.claude.kill(); w.at(r.choice((40, 400)), lambda: setattr(w, 'signed', True)); self.wish()
         elif x < .7: w.claude and w.claude.kill()
-        elif x < .85: w.brain.kill(); w.note('trouble', 'the small model died')
+        elif x < .8: w.brain.kill(); w.note('trouble', 'the small model died')
+        elif x < .92: w.heavy = w.now + r.choice((30, 300, 3000)), r.choice((.2, .6, 1.2, 2.5)); w.note('trouble', f'the Mac renders, so the small model takes {w.heavy[1]} s'); self.wish()
         else: w.brain.hung = w.now + r.choice((2, 20, 200)); w.note('trouble', 'the small model hangs')
         self.pause(0, 4)
     def disk(self): self.w.full = self.w.now + self.rng.choice((5, 60)); self.w.note('trouble', 'the disk is full'); self.plain()
