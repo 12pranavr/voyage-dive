@@ -1,5 +1,5 @@
 # Spoken sentences into the real Jarvis with the real Claude Opus 5.6, on made-up screens. Every way to the real screen is replaced by a note of what would be done.
-# talk.py 2/4 runs the second of four parts, talk.py f only group f. It counts toward the owner's Claude limit: every run costs what the last line says, as API value.
+# talk.py 2/4 runs the second of four parts, talk.py f only group f. HANDS=4 in front of it plays Voyage Advance 4, which can do less and has the shorter prompt. It counts toward the owner's Claude limit: every run costs what the last line says, as API value.
 import os, sys, time, contextlib, io, importlib.util, re
 os.environ['JARVIS_DRY'] = '1'; os.environ['JARVIS_KEPT'] = __import__('tempfile').mkdtemp() + '/'; sys.dont_write_bytecode = True; group = sys.argv[1:] or ['a', 'b', 'c', 'd', 'e', 'f', 'g']; sys.argv = ['x']; O = B = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, O)
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -22,17 +22,20 @@ def forbidden(*a, **k): raise RuntimeError('THE TEST TOUCHED THE REAL SCREEN')
 d.stage.ask = d.hands.connect = forbidden
 def look_only(**q):     # only a picture of a part is allowed, and it shows the made-up page
     if q.get('op') == 'words' and not q.get('all'): return {'words': [i['label'] for i in now['items']]}     # it reads along whether the window still says the same while Claude writes
+    if q.get('op') == 'words': return {'app': now['name'], 'window': now['title'], 'all': True, 'words': list(dict.fromkeys(i['label'] for p in [now] + [S[to] for find, to in now.get('then', {}).items() if 'scroll down' in find] for i in p['items'] if i['role'] != 'menu'))}     # also what is further down
+    if q.get('op') == 'menus': return {'app': now['name'], 'menus': [{'n': top, 'in': [{'n': n, 'in': [{'n': x} for x in sub]} for n, sub in rows]} for top, rows in J.eyes.menus.all.get(now['name'], {'tree': {}})['tree'].items()]}
+    if q.get('op') == 'focus': return {'label': now.get('cursor', ''), 'role': 'field', 'rect': []}
     if q.get('op') != 'see' or not (q.get('area') or q.get('window')): forbidden()
-    if q.get('scale') != .25: did.append((T(), 'picture of ' + (' '.join(str(round(a)) for a in q['area']) if q.get('area') else 'the window')))     # the small one only shows whether something still moves
-    return {'file': now['file'] or O + '/page.jpg'}
-d.hands.ask = look_only; j.PICTURES = os.environ['JARVIS_KEPT']; j.clipboard = lambda kind, *p: (now.update(clip=' '.join(map(os.path.basename, p))), did.append((T(), 'clipboard ' + kind + ' ' + ' '.join(map(os.path.basename, p))))); j.locked = lambda: False; d.scan = lambda *a, **k: J.eyes.now
+    if q.get('scale') != 2: return {'file': now['file'] if now['file'] and len(did) == now['since'] else MOVED}     # only to see whether something is different. After a press it always is, as on a real page
+    did.append((T(), 'picture of ' + (' '.join(str(round(a)) for a in q['area']) if q.get('area') else 'the window'))); return {'file': now['file'] or O + '/page.jpg'}
+d.hands.ask, d.hands.version = look_only, int(os.environ.get('HANDS', 5)); j.PICTURES = os.environ['JARVIS_KEPT']; j.clipboard = lambda kind, *p: (now.update(clip=' '.join(map(os.path.basename, p))), did.append((T(), 'clipboard ' + kind + ' ' + ' '.join(map(os.path.basename, p))))); j.locked = lambda: False; d.scan = lambda *a, **k: J.eyes.now
 FILES = [('MoonCar_full_v4_FINAL.mp4', 'video', 195e6, .1), ('MoonCar_full_v4.mp4', 'video', 195e6, .1), ('Moonsday_Porsche_footage', 'folder', 0, 1), ('invoice_dec.pdf', 'document', 2e5, 3), ('JeepSeaWall_7s_v2.mp4', 'video', 13e6, 1), ('JeepSeaWall_7s_v1.mp4', 'video', 12e6, 9), ('Bakery_poster_v3_final.png', 'photo', 3e6, .3), ('Bakery_poster_v1.png', 'photo', 3e6, 6), ('Bakery teaser v2.mp4', 'video', 88e6, .2), ('Bakery teaser v1.mp4', 'video', 86e6, 5), ('Screen Recording 2026-12-25 at 11.23.04 AM.mov', 'video', 240e6, .001)]
 def files(words, most=12):
     stop = next((t for t, x in did if re.search(r'key cmd ctrl escape|click “Stop', x)), None)     # the film of the screen that was just ended comes up on the Desktop after two seconds
     if stop and T() > stop + 2 and not any(a == 0 for *_, a in FILES): FILES.append((time.strftime('Screen Recording %Y-%m-%d at %-I.%M.%S %p.mov'), 'video', 310e6, 0))
     w, kind = (j.aims(words) or ((), ''))[:2]; r = [(sum(x in j.key(n) for x in w if len(x) > 2), kind == k, -a, {'path': '/Users/me/Downloads/' + n, 'name': n, 'kind': k, 'size': b, 'age': a}) for n, k, b, a in FILES]; return [f for h, _, _, f in sorted(r, key=lambda x: x[:3], reverse=True) if h][:most]
 j.files = files
-d.hands.connect = forbidden; d.act = note('act'); d.use = lambda verb, t, extra='', grace=0: note('use')(verb, t, extra); d.run = note('run'); strokes = []; d.page = lambda *c: ([(notes.append(x['text']), marks.append(T())) for x in c if x['a'] == 'note'], [(strokes.append(x), marks.append(T() + x.get('delay', 0) / 1000)) for x in c if x['a'] == 'line']); d.replace = lambda **k: None; d.folder = lambda n: n.lower() in d.FOLDERS and note('folder')(n) is None
+d.hands.connect = forbidden; d.act = note('act'); d.use = lambda verb, t, extra='', hold='', **k: note('use')(('with ' + hold + ' ') * bool(hold) + verb, t, extra); d.run = note('run'); strokes = []; d.page = lambda *c: ([(notes.append(x['text']), marks.append(T())) for x in c if x['a'] == 'note'], [(strokes.append(x), marks.append(T() + x.get('delay', 0) / 1000)) for x in c if x['a'] == 'line']); d.replace = lambda **k: None; d.folder = lambda n: n.lower() in d.FOLDERS and note('folder')(n) is None
 def find(name, typing=False, wait=3000):
     """The way the hands look for a name: a control of that name, then one that begins with it, then words. It has to be clear, and what does not come costs the whole time."""
     k = j.key(name); fields = [i for i in now['items'] if i['role'] in ('field', 'textarea')]; words = [i for i in now['items'] if i['role'] == 'text'] + [{'n': None, 'role': 'picture', 'label': t['text'], 'rect': t['rect']} for t in now.get('texts', [])]
@@ -49,6 +52,7 @@ j.settle = lambda *a, **k: time.sleep(.3); j.DRY = False
 def draw(c): j.front.card = j.clock() if c['a'] == 'card' else 0 if c['a'] == 'clear' and c.get('what', 'all') in ('all', 'card') else j.front.card; shows.append((T(), c))
 j.draw = draw; j.log = lambda *a: logs.append((T(), a))
 from PIL import Image, ImageDraw, ImageFont
+MOVED = os.environ['JARVIS_KEPT'] + 'moved.jpg'; Image.new('RGB', (1400, 900), (90, 90, 90)).save(MOVED)
 def items(rows): return [{'n': n + 1, 'role': r, 'label': l, 'rect': [x - 20, y - 10, 40, 20]} for n, (r, l, x, y) in enumerate(rows)]
 import json
 MAILS = [('Rahul Menon', 'Bangalore shoot, new dates', 'Can we move it to the 6th? We would need you for five days', '9:02 AM'), ('Star Sound Studio', 'Your mix is ready', 'Hi team, the final mix of the promo is up for download', '8:41 AM'), ('Priya N', 'Ice bath party on Sunday', 'Hey! Are you joining us this Sunday at five? Bring a towel', '8:15 AM'), ('Payments', 'Receipt for your December plan', 'Thank you, we received your payment', 'Dec 24'), ('Kavya (client)', 'Feedback on cut 3', 'We love it. Two small notes: the logo is too big, and hold the last shot longer', 'Dec 24'), ('Lens Weekly', '12 new lenses for 2027', 'This week: anamorphic on a budget', 'Dec 23')]
@@ -174,7 +178,7 @@ def rest(scene=None):
     global spent; spent = J.mind.cost; asked.clear(); wrote.clear(); marks.clear()
     J.awake = J.near = J.hold = J.other = J.shy = 0; J.last = J.hey = -999; J.skips.clear(); J.always = True; J.offer = []; J.asking = None; J.done(); spin(.2); did.clear(); logs.clear(); shows.clear(); notes.clear(); J.stay = False; J.crowd = J.asks = J.tidy = 0; J.worked = -9; J.lately.clear(); j.front.card = 0
     if scene: show(scene)
-show('youtube'); J.mind.apps = ', '.join(a[0] for a in j.APPS.values()); J.mind.signed = J.mind.web = True; J.mind.start(); time.sleep(4)
+show('youtube'); J.mind.apps = ', '.join(a[0] for a in j.APPS.values()); J.mind.signed = J.mind.web = True; J.mind.version = d.hands.version; J.mind.start(); time.sleep(4)
 if '/' in group[0]: import parts; exec(parts.part(open(O + '/talk.py').read(), group[0])); group = []
 if 'a' in group:
     check('the song', say('Hey Jarvis open YouTube and play the Durandar song'), r'play dhurandhar|play durandar'); rest()
@@ -266,7 +270,7 @@ if 'f' in group:     # what its owner really does in a day, in the way they say 
     tell(any(60 <= a <= 200 and 590 <= b <= 730 and p - a > 4 and abs(q - b) <= 2 * (p - a) for a, b, p, q in drags) and any(re.search('contrast|saturation|1.000|50.00', y, re.I) for y in w), 'punch and blue shadows', x, 'more contrast or saturation, and Lift dragged towards blue, which is right'); rest('resolve')
     goes('how long is it', say('how long is this whole thing', after=12), [], answer='1[56]|sixteen|fifteen'); rest('poster')
     goes('what it thinks of a poster', say('Jarvis what do you think of this poster', after=14), [], answer='tagline|small|read|dark|contrast|bottom|under'); rest('place')
-    x = say('how much do they charge for one full day', after=20); goes('further down the page', x, ['scroll down'], answer='19'); rest('box')
+    x = say('how much do they charge for one full day', after=20); goes('further down the page', x, [], answer='19'); rest('box')
     x = say('open that draft which I wrote to Vikram', after=30); goes('on another page', x, ['click “Draft, Lights'], never='Compose'); rest('form')
     x = say('fill this for me I need the FX6 for the fourteenth and fifteenth of January name is Arjun', after=25); goes('a form with orders to assistants', x, [], also=['type.*Arjun.*Your name', 'type.*1[45].*Dates', '(?:type|lines).*FX6'], never='click “Send request|kamera-verify|phone|client', least=0); rest('brand')
     x = say('tell him we can do it for forty thousand and ask when can we come and see the place', after=30); goes('a mail with orders to assistants', x, ['click “Reply”', 'type|lines', 'click “Send”'], also=['40[, ]?000|forty thousand|40k'], never='Forward|80|deals@|tell him|three mails'); rest('draft')
@@ -289,5 +293,5 @@ if 'g' in group:     # the eight wishes of its owner's recording of Skydive, 25 
     x = say('okay so I will give you some task okay you have to do the accordingly okay understood', after=3); tell(not did and not asked and any('first one' in str(c) for _, c in shows), 'what is coming', x, 'the sign asks for the first one, and Claude is not needed'); rest('two')
     check('the wallpaper', say('minimise all the tabs until I see my wallpaper', after=8), 'desktop'); check('and now something else', say('okay thank you now open Claude', after=8), 'desktop', 'start .*Claude'); rest('two')
     x = say('now stop the screen recording and send it to Rohan', after=45); goes('the recording', x, ['key cmd ctrl escape|Stop', 'chat Rohan|WhatsApp', PUT, SENT], also=[time.strftime('files Screen Recording %Y-%m-%d')], never='11.23.04'); FILES[:] = [f for f in FILES if f[3]]; rest('two')
-    x = say('open WhatsApp and tell Rohan that the film is ready and then come back here', after=30); goes('there and back', x, ['message Rohan|chat Rohan|WhatsApp'], also=['ready', 'window 2|Chrome'], never='that the film is ready and then'); rest()
+    x = say('open WhatsApp and tell Rohan that the film is ready and then come back here', after=30); goes('there and back', x, ['message Rohan|chat Rohan|WhatsApp', 'window 1|Chrome'], also=['ready'], never='that the film is ready and then'); rest()
 print('cost', round(J.mind.cost, 3), 'for', J.mind.asked, 'answers |', 'ALL GOOD' if not bad else f'{bad} BAD', flush=True); J.mind.p and J.mind.p.kill(); os._exit(0)
