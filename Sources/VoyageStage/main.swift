@@ -8,7 +8,7 @@ let pages = Line.folder.appendingPathComponent("stage")
 
 /// A see-through panel over everything. It never takes a click unless the page says there is something to click under the mouse.
 final class Pane: NSPanel {
-    var clicked: (CGPoint) -> Void = { _ in }, typing = false
+    var clicked: (CGPoint) -> Void = { _ in }, disturbed: () -> Void = {}, typing = false
     init(_ level: Int) {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         isOpaque = false; backgroundColor = .clear; self.level = NSWindow.Level(level); hasShadow = false; isReleasedWhenClosed = false; hidesOnDeactivate = false; ignoresMouseEvents = true
@@ -18,7 +18,25 @@ final class Pane: NSPanel {
     override var canBecomeKey: Bool { typing }
     override func sendEvent(_ e: NSEvent) {
         if e.type == .leftMouseDown { clicked(CGPoint(x: e.locationInWindow.x, y: frame.height - e.locationInWindow.y)) }
+        if ours(e) { back(); return disturbed() }
         if typing || ![.leftMouseDown, .leftMouseUp, .leftMouseDragged].contains(e.type) { super.sendEvent(e) }
+    }
+    /// This app has no menu, so the usual keys for cut, copy, paste, undo and select all are looked up here.
+    override func performKeyEquivalent(with e: NSEvent) -> Bool {
+        if ours(e) { back(); disturbed(); return true }
+        let edits = ["x": "cut:", "c": "copy:", "v": "paste:", "a": "selectAll:", "z": "undo:"]
+        if typing, e.type == .keyDown, e.modifierFlags.intersection([.command, .shift, .option, .control]) == .command, let k = e.charactersIgnoringModifiers?.lowercased(), let edit = edits[k] { return NSApp.sendAction(Selector(edit), to: contentView, from: self) }
+        return super.performKeyEquivalent(with: e)
+    }
+    /// The last guard: what Voyage Advance types is meant for the app below, so it never gets into a field of this page.
+    private func ours(_ e: NSEvent) -> Bool {
+        guard [.keyDown, .keyUp].contains(e.type), let pid = e.cgEvent?.getIntegerValueField(.eventSourceUnixProcessID), pid > 0 else { return false }
+        return NSRunningApplication(processIdentifier: pid_t(pid))?.bundleIdentifier?.hasPrefix("in.voyage.") == true
+    }
+    /// Gives the keyboard back to the app in front. macOS does that when the panel is ordered out, and not when it only resigns.
+    func back() {
+        typing = false
+        if isKeyWindow { orderOut(nil); orderFrontRegardless() }
     }
 }
 
@@ -36,10 +54,12 @@ final class Pane: NSPanel {
         c.userContentController.add(self, name: "stage")
         panel.contentView = web
         panel.clicked = { [weak self] p in self?.call("stage.click(\(p.x),\(p.y))") }
+        panel.disturbed = { [weak self] in self?.call("stage.take([{a:'type'}])") }
         load()
     }
-    func load() { loaded = false; hot = []; busy = false; web.loadFileURL(pages.appendingPathComponent("overlay.html"), allowingReadAccessTo: pages) }
+    func load() { panel.back(); loaded = false; hot = []; busy = false; web.loadFileURL(pages.appendingPathComponent("overlay.html"), allowingReadAccessTo: pages) }
     func webView(_: WKWebView, didFinish _: WKNavigation!) { loaded = true; for w in waiting { w.resume() }; waiting = [] }
+    func webViewWebContentProcessDidTerminate(_: WKWebView) { load() }     // a page that has died must not keep the keyboard
     private func call(_ js: String) { web.evaluateJavaScript(js, completionHandler: nil) }
 
     /// Runs drawing commands in the page and gives back what it answers.
@@ -52,9 +72,16 @@ final class Pane: NSPanel {
 
     func userContentController(_: WKUserContentController, didReceive m: WKScriptMessage) {
         guard m.frameInfo.isMainFrame, let d = m.body as? [String: Any] else { return }
-        if d["ev"] != nil { return tell(d) }
+        if d["ev"] != nil {
+            guard d["ev"] as? String == "typed" || d["what"] as? String == "typed" else { return tell(d) }
+            Task {     // typed words go out when the keyboard is back with the app in front, and not before
+                for _ in 0..<50 where panel.isKeyWindow { try? await Task.sleep(for: .milliseconds(10)) }
+                try? await Task.sleep(for: .milliseconds(60)); tell(d)
+            }
+            return
+        }
         if let h = d["hot"] as? [[Double]] { hot = h.filter { $0.count == 4 }.map { CGRect(x: $0[0], y: $0[1], width: $0[2], height: $0[3]) } }
-        if let t = d["typing"] as? Bool, t != panel.typing { panel.typing = t; if t { panel.makeKeyAndOrderFront(nil); panel.makeFirstResponder(web) } else { panel.resignKey() } }
+        if let t = d["typing"] as? Bool, t != panel.typing { panel.typing = t; if t { panel.makeKeyAndOrderFront(nil); panel.makeFirstResponder(web) } else { panel.back() } }
         if let b = d["busy"] as? Bool { busy = b; if !b { panel.orderOut(nil) } }
         if hot.isEmpty { pump?.cancel(); pump = nil; panel.ignoresMouseEvents = true } else if pump == nil { follow() }
     }
@@ -72,16 +99,19 @@ final class Pane: NSPanel {
     }
 }
 
-/// Control and Space held down: then everything said is for Jarvis, without its name. macOS hands these two keys over, so it needs no permission and sees no other key.
+/// Control and Space held down: then everything said is for Jarvis, without its name. Only tapped they open the field to type in, so it also tells for how long they were held.
+/// macOS hands these two keys over, so it needs no permission and sees no other key.
 final class TalkKey: @unchecked Sendable {
-    var held: (Bool) -> Void = { _ in }
-    private var key: EventHotKeyRef?, handler: EventHandlerRef?
+    var held: (Bool, Double) -> Void = { _, _ in }
+    private var key: EventHotKeyRef?, handler: EventHandlerRef?, since = 0.0
     func on() {
         guard key == nil else { return }
         if handler == nil {
             var kinds = [kEventHotKeyPressed, kEventHotKeyReleased].map { EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32($0)) }
             InstallEventHandler(GetApplicationEventTarget(), { _, e, me in
-                Unmanaged<TalkKey>.fromOpaque(me!).takeUnretainedValue().held(GetEventKind(e) == UInt32(kEventHotKeyPressed)); return noErr
+                let k = Unmanaged<TalkKey>.fromOpaque(me!).takeUnretainedValue(), on = GetEventKind(e) == UInt32(kEventHotKeyPressed), t = GetEventTime(e)
+                if on { k.since = t }
+                k.held(on, on ? 0 : t - k.since); return noErr
             }, 2, &kinds, Unmanaged.passUnretained(self).toOpaque(), &handler)
         }
         RegisterEventHotKey(UInt32(kVK_Space), UInt32(controlKey), EventHotKeyID(signature: 0x564A5256, id: 1), GetApplicationEventTarget(), 0, &key)
@@ -92,7 +122,7 @@ final class TalkKey: @unchecked Sendable {
 @MainActor final class App: NSObject, NSApplicationDelegate {
     private let talk = TalkKey()
     /// How many programs listen for the two keys. Without one the keys do what they always did.
-    var talkers = 0 { didSet { talk.held = { [weak self] on in MainActor.assumeIsolated { self?.tell(["ev": "talk", "on": on]) } }; if talkers > 0 { talk.on() } else { talk.off() } } }
+    var talkers = 0 { didSet { talk.held = { [weak self] on, held in MainActor.assumeIsolated { self?.tell(["ev": "talk", "on": on, "held": held]) } }; if talkers > 0 { talk.on() } else { talk.off() } } }
     private var line: Line?, ears: [Int: ([String: Any]) -> Void] = [:], next = 0
     lazy var front = Overlay(level: Int(CGWindowLevelForKey(.screenSaverWindow))) { [weak self] in self?.tell($0) }
     lazy var desk = Overlay(level: Int(CGWindowLevelForKey(.desktopIconWindow)) - 1) { _ in }

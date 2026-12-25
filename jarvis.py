@@ -939,6 +939,7 @@ ALONE = set('minimise minimize maximise maximize screenshot mute unmute undo red
 CLOSES = re.compile(r'(?:close|quit|exit) (?:the|this|that) (?:window|tab|app|application|page)\b(?: \w+){0,2}', re.I)
 AWAKE, NEAR_CLAUDE = 60, 20     # how long after something was done one word is enough, and how long when Claude is in front
 STUCK = 5     # how long a single step may keep new words waiting
+TAP = .35     # Control and Space let go sooner than that, and nothing said meanwhile: then they want to type
 LATELY = 300     # how long after that it also closes, types and presses keys without its name
 ELSEWHERE = 20     # how long somebody who said "Hey Claude" is taken to go on talking with Claude
 HANGING = re.compile(r"(?:^|\b(?:and|then|or|but|to|on|in|for|from|with|of|into|by|about|called|the|a|an|my|your|his|her|its|this|these|some|can you|i want|four|two|three)\W+)$|^\W*(?:(?:now|then|and|so|okay|please|can you) )*(?:open|play|show|show me|find|search|type|write|click|press|put|move|make|go|take|tell me|give me|send|search for|look for|close|create|i want|i want to|can you)\W*$|\b(?:and|then|or|to|on|in|for|from|with|of|into|by|about|called|the|a|an|my|your|some)\W*$", re.I)
@@ -991,6 +992,7 @@ class Jarvis:
         self.taught = [0, 0, None]     # when the ears last learned names, from which look, and which
         self.always, self.last, self.hey, self.other, self.shy, self.skips = True, -LATELY, -LATELY, 0, 0, collections.deque(maxlen=8)     # no name needed, when something was last done, when they last called Claude and until when that talk goes on, and until when only clear commands count
         self.mind, self.alone, self.owner = Mind(), 0, collections.deque(maxlen=8)     # Claude, until when to go on without it, and what the owner said lately
+        self.wants = self.typing = self.esc = self.stepped = 0; self.tap = False     # when somebody asked for the field to type in, since when it is open, until when an Escape was only for it, and when the last step was given to the hands
         self.crowd, self.asks, self.worked, self.why, self.lately, self.tail, self.at_end = 0, 0, -9, '', collections.deque(maxlen=2), False, False     # until when it waits for its name, because others talk a lot, until when a question of Claude is open, when it last finished something, why the words are not for it, what was said just before a wish, whether heard words stand beside the sign, and whether the name came last
 
     # ---- hearing
@@ -1568,6 +1570,7 @@ class Jarvis:
     # ---- deciding when
     def think(self):
         now, name = clock(), None
+        if self.wants: self.opens()
         if self.tidy and now > self.tidy: self.tidy = 0; draw({'a': 'clear', 'what': 'marks'})
         if self.held or self.let: return self.key_held(now)
         for name in NAME.finditer(self.full): pass
@@ -1676,7 +1679,7 @@ class Jarvis:
         """Control and Space: while they are held, everything is for Jarvis. It acts the moment they are let go."""
         said = self.full; name = NAME.match(said)
         if name: said = said[name.end():].strip()
-        pill('hear', said or 'Speak. I listen while you hold the keys')
+        pill('hear', said or ('I am listening' if self.held and now - self.held < TAP else 'Speak. I listen while you hold the keys'))
         if self.held and now - self.held < 90: return
         if self.held: self.held, self.let = 0, now
         settled = now - max(self.changed, self.let) > .3 and not self.speaking or now - self.let > 1.4     # the last words need a moment to arrive
@@ -1687,9 +1690,44 @@ class Jarvis:
         if p: self.go(said, p)
         else: self.ask_back(said); self.done()
 
+    # ---- typing in place of speaking
+    def field(self):
+        """A short tap on the two keys, or the small keyboard in the sign: a field to type in opens under the sign, or goes away again."""
+        if self.typing or self.wants: self.typing = self.wants = 0; draw({'a': 'type', 'on': False})
+        else: self.wants = clock(); self.opens()
+
+    def opens(self):
+        """The field opens between two steps, never during one: what the hands type at that moment must not land in it. While they wait for a yes they type nothing."""
+        if self.away or self.off or clock() - self.wants > 12: self.wants = 0; return
+        waits = bool(self.asking)
+        if not waits and (clock() - self.stepped < .15 or not d.hands.pen.acquire(blocking=False)): return pill(shown[0], shown[1], '⌨️ one moment') if shown and clock() - self.wants > .4 else None
+        try: self.wants, self.typing = 0, clock(); draw({'a': 'type', 'on': True})
+        finally: waits or d.hands.pen.release()
+
+    def keyboard(self):
+        """Before every step the keyboard has to be back with the app in front, and the keys of its owner would stop the step. So it waits while they type, and closes a field that nobody types in."""
+        job, was = self.hand.job or {}, shown; self.stepped = clock()
+        while self.typing:
+            if job.get('off'): raise d.Stop('stopped')
+            if draw({'a': 'type', 'on': False, 'idle': 8 if job.get('began', 0) < self.typing else .8}) is not True: self.typing = 0; break
+            pill('think', 'Go on typing, I wait'); time.sleep(.1)
+        if was and shown != was: pill(*was)
+        self.stepped = clock()
+
+    def typed(self, e, now):
+        """The field was closed, perhaps with words in it. They count like spoken ones with the name before them, but never as the yes that Voyage Advance waits for: that takes a click or the voice, as always."""
+        self.typing, self.esc = 0, now + .5 if e.get('esc') else 0; said = ' '.join(str(e.get('text') or '').split()); name = NAME.match(said); said = said[name.end():].strip() or said if name else said
+        if not said or self.off or self.away: return
+        if self.asking and REPLY.fullmatch(said):
+            no = REFUSED.match(said)
+            if len(said[no.end():].split() if no else ()) < 2: return self.halt(said) if NO.fullmatch(said) else self.invite()
+        self.ended, self.spoken, self.named, self.at_end = now, 0, False, False; p = self.think_about(said, True)
+        if p: self.go(said, p, 0, typed=True)
+        else: self.ask_back(said)
+
     def beside(self):
         """Goes along with every step. A spoken yes counts only when it was said after this, and beside another talk it has to say what: "yes, send it"."""
-        now = clock(); return {'heard': self.place, 'strict': now < self.other or bool(self.skips) and now - self.skips[-1] < 25 or bool(self.room.has('claude', 'call', 'recording', 'assistant'))}
+        self.keyboard(); now = clock(); return {'heard': self.place, 'strict': now < self.other or bool(self.skips) and now - self.skips[-1] < 25 or bool(self.room.has('claude', 'call', 'recording', 'assistant'))}
 
     def invite(self):
         """How the question under the notch can be answered."""
@@ -1699,6 +1737,7 @@ class Jarvis:
     def answered(self, e):
         """The owner said yes or no. What was said meanwhile is no command, except what follows a no: "no, change the last word"."""
         self.asking, now = None, clock()
+        if e['yes'] and self.typing: self.typing = 0; draw({'a': 'type', 'on': False})     # the hands go on at once, and perhaps with a key
         if e.get('by') != 'voice': return self.done()
         after = REFUSED.match(self.full) if not e['yes'] else None; more = self.full[after.end():].split() if after else []
         if len(more) > 1: self.done(len(self.full.split()) - len(more)); self.awake = max(self.awake, now + 15)
@@ -1708,6 +1747,7 @@ class Jarvis:
     def sign(self, now):
         """The sign when nothing is said to it: a big ear at first, then a small one next to the notch while it needs no name, otherwise only the small dot."""
         if now < self.hold or self.hand.busy() or self.answer['on'] or self.off: return
+        if self.typing: self.hint = max(self.hint, now + 1)     # it stays big while somebody types below it
         if self.offer and now >= max(self.awake, self.offered): self.offer = []; draw({'a': 'clear', 'what': 'card'})
         guest = self.room.has('call', 'recording', 'assistant')
         if guest != self.guest: self.guest = guest; self.hint = max(self.hint, now + 5) if guest else self.hint
@@ -1717,7 +1757,7 @@ class Jarvis:
         pill('idle', f'{Room.SAYS[guest]}. Say “Jarvis” first' if guest else CALL) if now < self.hint else pill('idle', dot=True)
 
     # ---- doing
-    def go(self, said, p, used=None, cut=False):
+    def go(self, said, p, used=None, cut=False, typed=False):
         ended = self.spoken or self.ended or self.changed; self.spoken = 0; self.done(used); self.thought = (None, None); self.near = 0
         if p.code == 'hello': return p.do()
         if p.code == 'stop': return self.halt(said)
@@ -1739,7 +1779,7 @@ class Jarvis:
         if p.code == 'claude': self.near = clock() + 2.5     # what follows right away belongs to it
         if len(self.hand.waiting) >= 3: pill('no', 'One moment, I am still busy'); self.hold = clock() + 1.2; return
         pill('hear' if loose else 'think' if p.code == 'claude' else 'do', said[0].upper() + said[1:], 'Claude Opus 5.6' if p.code == 'claude' and not loose else ''); self.answer['on'] = False
-        self.hand.give({'said': said, 'p': p, 'ended': ended, 'behind': (self.eyes.now or {}).get('behind'), 'longer': longer, 'called': self.named, 'cut': cut})
+        self.hand.give({'said': said, 'p': p, 'ended': ended, 'behind': (self.eyes.now or {}).get('behind'), 'longer': longer, 'called': self.named or typed, 'cut': cut})
 
     def takes(self, j, said, p):
         """New words while Claude works on something. What only adds to it goes along with its next look, and small commands are done in between, so nothing is broken off. False when the new words must end it."""
@@ -1819,7 +1859,7 @@ class Jarvis:
         names = spoken(s.get('items', []), self.eyes.words); self.taught = [now, s['at'], self.taught[2]]
         if names != self.taught[2]: self.taught[2] = names; self.ears.ask(op='names', names=(BASE + names + [a[0] for a in APPS.values()])[:400])
 
-    def open_page(self): self.page = d.Wire('stage.sock', 'Voyage Stage').connect(); self.page.ask(op='listen', talk=True)
+    def open_page(self): self.typing = self.wants = 0; self.page = d.Wire('stage.sock', 'Voyage Stage').connect(); self.page.ask(op='listen', talk=True)
 
     def open_keys(self):
         """Voyage Advance tells when Escape is pressed and when it asks something. No other key, ever."""
@@ -1863,17 +1903,22 @@ class Jarvis:
     def told(self, e):
         """What the owner did with the mouse or the keys."""
         ev, now = e.get('ev'), clock()
-        if ev == 'jarvis':
+        if ev == 'jarvis' and e.get('what') in ('typed', 'typing'): self.typed(e, now)
+        elif ev == 'jarvis':
             what = e.get('what', 'open')
             if self.off: self.rise()
             elif self.away: pass
             elif what == 'sleep': self.close_me(now)
             elif what == 'stop': self.halt('a click on stop')
+            elif what == 'type': self.field()
             else: self.done(); self.other = 0; self.near, self.awake = now + 15, max(self.awake, now + 15); pill('hear', 'Yes?'); self.hold = now + 1
         elif ev == 'talk' and e['on']:
+            self.tap = not self.off     # the tap that wakes it only wakes it
             if self.off: self.rise()
             self.done(); self.held, self.let = now, 0; self.eyes.deep = True; self.eyes.wake.set()
-        elif ev == 'talk': self.held, self.let = 0, now if self.held else 0
+        elif ev == 'talk':
+            tap = self.tap and self.held and not self.full and e.get('held', now - self.held) < TAP; self.held, self.let = 0, now if self.held and not tap else 0
+            if tap: self.awake = max(self.awake, now + 15); self.field()
         elif self.off: pass
         elif ev == 'choice' and self.offer and e['i'] < len(self.offer): label, p = self.offer[e['i']]; self.ended = now; self.go(label, p, 0)
         elif ev == 'pick': self.ended = now; self.go(f'number {e["n"]}', Plan(does('pick', lambda: d.pick(e['n'], 'open', grace=900))), 0)
@@ -1881,7 +1926,10 @@ class Jarvis:
 
     def hush(self, e):
         ev = e.get('ev')
-        if ev == 'esc' and (self.hand.busy() or self.offer or self.answer['on'] or self.asking or front.card): self.halt('Escape')
+        if ev == 'esc' and (self.typing or clock() < self.esc):     # that one only closes the field. The next one stops everything
+            if self.typing: self.typing = 0; draw({'a': 'type', 'on': False})
+            self.esc = clock() + .5
+        elif ev == 'esc' and (self.hand.busy() or self.offer or self.answer['on'] or self.asking or front.card): self.halt('Escape')
         elif ev == 'question':
             self.asking, self.voice, self.need = e.get('words') or 'this', bool(e.get('voice')), e.get('say') or ''; self.hand.loose(); self.invite()
             if self.hand.job: self.hand.job['asked'] = self.asking
