@@ -3146,7 +3146,7 @@ class Jarvis:
                 if not w.s or b'\n' not in w.rest and not select.select([w.s], [], [], 0)[0]: break
         while self.hand.done: self.safely(self.finished, self.hand.done.popleft())
         if self.off:
-            if clock() - self.off > 12: pill('off', 'Jarvis is off. Click to wake', dot=True)
+            if clock() - self.off > 2.5: pill('off', 'J', dot=True)     # its owner wants it small, because it lies over the menu bar
             return
         if self.away: return
         if self.hand.since() > 4 and not self.hand.thinks(): self.hand.loose()
@@ -3189,7 +3189,7 @@ class Jarvis:
             while not self.mine: time.sleep(.05)
             self.recording(os.path.abspath(file))
         self.hint = clock() + 8
-        if self.off: pill('off', 'Jarvis is off. Click to wake'); print(f'asleep, waiting for a click, with {d.hands.app}', flush=True)
+        if self.off: pill('off', 'J', dot=True); print(f'asleep, waiting for a click, with {d.hands.app}', flush=True)
         else: pill('awake', IDLE); print(f'listening and watching, with {d.hands.app}', flush=True)
         began = clock()
         while not file or clock() < (self.over + 2.5 if self.over else began + 24):

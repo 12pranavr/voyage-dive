@@ -25,9 +25,9 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 - To switch it off: delete `~/Library/Application Support/VoyageDive/claude-allowed` and start Jarvis again. It then goes on with what this Mac can do alone, but without eyes for pictures.
 
 **What you see**
-- A small orange sign right of the notch: it is listening and watching. To close it, click the sign and then the ■, or tell it by name to turn itself off. Then the sign shows 💤, and nothing is heard or seen until you click it again.
+- A small orange sign right of the notch: it is listening and watching. To close it, click the sign and then the ■, or tell it by name to turn itself off. Then only a small J is left there, and nothing is heard or seen until you click it.
 - An orange edge around the whole screen for as long as it watches, so all the time until you close its eyes.
-- The capsule under the notch: 🧠 thinks, 🖐️ acts, ✅ done, 🤔 asks, 💤 off. The ■ in it also switches everything off.
+- The capsule under the notch: 🧠 thinks, 🖐️ acts, ✅ done, 🤔 asks, 💤 going to sleep. The ■ in it also switches everything off.
 
 **Three small apps**
 - `Jarvis.app`: the ears. It only listens while `jarvis.py` runs.
@@ -48,7 +48,7 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 - It leaves the Claude app alone, and with Claude in front it watches the window behind it. Only when your own wish names Claude may it look there, scroll, open a chat, write a message and send it, and you see every message and say yes before it goes. It never answers a question of Claude such as Allow or Deny, presses no keys there, and never changes its modes, settings or connectors.
 - Move the mouse and it waits until you are done. Click or press a key and it hands over to you, and finishes when you say go on. The menu bar sign pauses or quits it.
 
-**Start**: `./jarvis.py`. The apps start by themselves. It begins asleep, with 💤 at the notch, and waits for your click. `./jarvis.py log` shows the last sixty things it did. Ordinary talk is never written down.
+**Start**: `./jarvis.py`. The apps start by themselves. It begins asleep, with a small J at the notch, and waits for your click. `./jarvis.py log` shows the last sixty things it did. Ordinary talk is never written down.
 
 **What is new in version 5 of `Voyage Advance.app`**
 - You can answer the question under the notch by voice. Only what you say after the question counts, and only if it is a clear yes or no: "yes", "yes, send it", "no".
