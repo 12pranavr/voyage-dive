@@ -357,7 +357,10 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
                                        usable: { pages in do { try self.usable(pages, f); return nil } catch { return error.localizedDescription } }, drafting: { await self.waiting(f) }, place: place)
             let r = try await Reaction(peer, f, what, look: thing.look, area: area, address: under.pages.last?.address ?? "", rules: rules)
             try same(f); show(.reacting(f.name), "", app: f.pid)
-            var end = await r.run(seconds: max(1, min(180, q["seconds"] as? Double ?? 60)), most: Int(max(0, min(9999, q["most"] as? Double ?? 0))), asked: p)
+            let was = Input.pointer
+            var end = await r.run(seconds: max(1, min(180, q["seconds"] as? Double ?? 60)), most: Int(max(0, min(9999, q["most"] as? Double ?? 0))), asked: CGPoint(x: thing.rect.midX, y: thing.rect.midY))
+            // The pointer goes back to where it was, also after Escape, but never when the owner has a hand on the mouse.
+            if was != Input.pointer, !["the owner moved the mouse", "the owner clicked"].contains(stopped) { await Task.detached { try? await sleepMS(45) }.value; Input.put(was) }
             let why = stopped ?? end["end"] as? String ?? ""
             end["end"] = why.isEmpty ? "Jarvis ended it" : why
             show(.stopped(end["end"] as? String ?? ""), keep: 1600)

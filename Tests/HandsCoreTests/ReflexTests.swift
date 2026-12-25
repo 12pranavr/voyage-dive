@@ -119,7 +119,18 @@ private func square(_ n: Int) -> CGRect { CGRect(x: 10 + n % 16 * 24, y: 10 + n 
         let good = done.filter { !square(200).contains($0.p) }; hits = good.count
         return [square(200)] + (good.last.map { t - $0.at < 0.3 } == true ? [] : [square(1 + good.count % 100)])
     }
-    #expect(square(1).contains(beside.presses[0].p) && beside.presses.count - hits <= 3 && hits > 45 && beside.why == "the time is over", "\(beside.why) \(beside.presses.count) \(hits)")
+    #expect(square(1).contains(beside.presses[0].p) && beside.presses.count == hits && hits > 45 && beside.why == "the time is over", "\(beside.why) \(beside.presses.count) \(hits)")
+    // When the real one stays away for two seconds the other gets one click, and the game goes on.
+    let slow = played(20, asked: CGPoint(x: 35, y: 20)) { t, done in
+        let good = done.filter { !square(200).contains($0.p) }; hits = good.count
+        return [square(200)] + (good.last.map { t - $0.at < 2 } == true ? [] : [square(1 + good.count % 100)])
+    }
+    #expect(slow.presses.count == hits + 1 && hits >= 9 && slow.why == "the time is over", "\(slow.why) \(slow.presses.count) \(hits)")
+    // A button that only gets darker while it is pressed, for 100 ms, and two of them.
+    for n in [1, 2] {
+        let dark = played(20, asked: CGPoint(x: 20, y: 20)) { t, done in (0..<n).map { square($0 * 8) }.filter { b in done.last { b.contains($0.p) }.map { t - $0.at > 0.1 } ?? true } }
+        #expect(dark.why == "it does not react to my clicks" && dark.presses.count <= 3 + n, "\(dark.why) \(dark.presses.count)")
+    }
     // Thirty of them, and each goes away after its click: all get theirs, the first soon and the rest one right after the other.
     let wrap = played(20, asked: CGPoint(x: 20, y: 20)) { _, done in (0..<30).map { square($0 * 2) }.filter { s in !done.contains { s.contains($0.p) } } }
     #expect(wrap.presses.count == 30 && wrap.presses[0].at < 100.05 && wrap.presses[29].at < 104, "\(wrap.why) \(wrap.presses.count)")

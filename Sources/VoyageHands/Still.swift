@@ -67,7 +67,7 @@ import ScreenCaptureKit
         guard guardian == nil else { return }
         guardian = Task { [weak self] in
             while let self, !Task.isCancelled, self.may(), self.now < self.until { try? await sleepMS(250) }
-            self?.close()
+            if !Task.isCancelled { self?.close() }
         }
     }
     func close() { live?.stop(); live = nil; shown = []; guardian?.cancel(); guardian = nil; notes.clear(.zero) }

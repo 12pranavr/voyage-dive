@@ -33,30 +33,6 @@ final class Live: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendabl
     func stop() { if let stream { Task { try? await stream.stopCapture() } } }
 }
 
-/// The newest thing somebody left here. The one who waits for it gets it at once, or nothing after a while.
-final class Newest<T: Sendable>: @unchecked Sendable {
-    private let lock = NSLock()
-    private var value: T?, waiter: CheckedContinuation<T?, Never>?, turn = 0
-    func put(_ v: T) {
-        let w = lock.withLock { () -> CheckedContinuation<T?, Never>? in defer { waiter = nil }; if waiter == nil { value = v }; return waiter }
-        w?.resume(returning: v)
-    }
-    func take(_ wait: Double) async -> T? {
-        await withCheckedContinuation { c in
-            let (now, mine) = lock.withLock { () -> (T?, Int) in
-                defer { value = nil }
-                if value == nil, wait > 0 { waiter = c; turn += 1; return (nil, turn) }
-                return (value, 0)
-            }
-            guard mine > 0 else { return c.resume(returning: now) }
-            DispatchQueue.global(qos: .userInteractive).asyncAfter(deadline: .now() + wait) { [self] in
-                let w = lock.withLock { () -> CheckedContinuation<T?, Never>? in guard turn == mine else { return nil }; defer { waiter = nil }; return waiter }
-                w?.resume(returning: nil)
-            }
-        }
-    }
-}
-
 /// One run of the reflex on the real screen. `Reflex` decides, this gives it the pictures, the look before a press and the hand.
 /// What the owner does ends it through `Hands`, like any other step.
 final class Reaction: Ground, @unchecked Sendable {
@@ -87,15 +63,13 @@ final class Reaction: Ground, @unchecked Sendable {
 
     /// Runs until something ends it. The answer is the last line for Jarvis.
     func run(seconds: Double, most: Int, asked: CGPoint) async -> [String: Any] {
-        let was = pointer, start = now
+        let start = now
         var r = Reflex(start: start, seconds: seconds, most: most, asked: asked)
         peer.send(["ok": true, "area": await Hands.list(area)])
         let watch = [Task { await self.watchLine() }, Task { await self.watchPage() }, Task { await self.watchWords() }]
         let end = await r.run(self)
         for w in watch { w.cancel() }
         live?.stop(); look?.cancel()
-        // The hand goes back to where it was, unless the owner has theirs on the mouse now.
-        if r.presses > 0 || pointer != was, !Task.isCancelled { try? await sleepMS(45); Input.put(was) }
         return ["end": end, "n": r.presses, "ms": r.ms, "seconds": ((now - start) * 10).rounded() / 10]
     }
 
