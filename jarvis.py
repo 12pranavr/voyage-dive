@@ -1096,6 +1096,10 @@ def settle(most=2.6, was=None):
         if now and now == last and (now != was or clock() > since + .9): return
         last = now; time.sleep(.16)
 settle.page = 0     # when a web page was opened
+def brings(line, s):
+    """Whether this step may bring up another page or window. A key or a command that comes right after it is meant for that one."""
+    n = re.match(r'click (\d+)\b', line); role = next((i['role'] for i in s['items'] if n and i.get('n') == int(n[1])), '')
+    return bool(re.match(r'(?:double(?! \d+[ ,x]+\d)|open|url|search|play|front)\b|menu .*(?:…|\.{3})\W*$', line) or role not in ('', 'field', 'textarea', 'checkbox', 'radio', 'slider') and s.get('name') != 'Finder')     # one click in Finder only selects
 
 
 # ---- the signs. They have a line of their own, so they never wait for something that is being done.
@@ -1754,6 +1758,8 @@ class Jarvis:
                 with self.hand.pen:     # from here on the sentence is not changed any more
                     if job.get('off'): raise d.Stop('stopped')
                     job['acted'] = True
+                if getattr(v, 'brings', False) and re.match(r'(?:key|menu|scroll|attach)\b', line): settle(2.6, outline(v.s))     # it is meant for what the step before brings up
+                v.brings = brings(line, v.s)
                 if verb == 'say': told.append(line[4:].strip()); self.card(told, v, True); continue
                 try: job['step'], job['verb'] = clock(), verb; done = self.carry(verb, line[len(verb):].strip(), v, job); acts += [] if done == 'drew on the screen' and acts[-1:] == [done] else [done]; job['step'] = 0; v.used = True; last = verb, line
                 except (Ask, Gone): raise
@@ -1863,9 +1869,9 @@ class Jarvis:
             if not k or k == ('cmd' if m[2].lower() == 'drag' else 'option'): raise d.Trouble('FAILED', 'with is only for click and tap with cmd or shift, and for drag with shift or option')
             verb, rest, held, more = m[2].lower(), m[3], f'with {k} ', {'hold': k}
             if verb == 'click' and re.fullmatch(r'\d+(?:(?:[ ,]| and )+\d+)+', rest): return ', '.join(self.carry('with', f'{k} click {n}', v, job) for n in re.findall(r'\d+', rest))     # several things at once: none of them may get lost
-        if verb in ('double', 'right') and re.match(r'\d+[ ,x]+\d+\s+\D', rest):     # a spot in the picture
+        if verb in ('double', 'right') and re.match(r'\d+[ ,x]+\d+(?:\s|$)', rest):     # a spot in the picture
             if not v.file: raise d.Trouble('FAILED', 'there is no picture')
-            m = re.match(r'(\d+)[ ,x]+(\d+)\s+(.*)', rest); x, y = v.back(int(m[1]), int(m[2])); name = d.cut(m[3].strip('"'), 50); pill('do', f'{"Opening" if verb == "double" else "Right-clicking"} “{name}”')
+            m = re.match(r'(\d+)[ ,x]+(\d+)\s*(.*)', rest); x, y = v.back(int(m[1]), int(m[2])); name = d.cut(m[3].strip('"') or 'that spot', 50); pill('do', f'{"Opening" if verb == "double" else "Right-clicking"} “{name}”')
             d.act(f'{verb}tap {x:.0f} {y:.0f} {d.quote(name)}', [x - 12, y - 12, 24, 24]); return f'{verb} "{name}"'
         if verb in ('click', 'double', 'right'):
             t = self.coming(rest, v) or v.thing(rest); name = d.cut(bare(t['label']), 50) or t['role']; self.fetches(name, said, lambda: d.use(verb, d.find(t['label']), **more))
@@ -1988,7 +1994,7 @@ class Jarvis:
                 if called(t['label'], m[1]): return t
                 raise d.Trouble('FAILED', f'there is only “{d.cut(bare(t["label"]), 50)}”')
             except d.Trouble as e:     # what is only called alike stood there before. The right one may still come
-                if e.kind != 'FAILED' or e.rule or clock() > end: raise
+                if e.kind != 'FAILED' or e.rule or clock() > end or 'more than one' in str(e): raise
                 wait = 300; time.sleep(.1)
 
     def file(self, verb, rest, said, this=None):
