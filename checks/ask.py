@@ -1,10 +1,10 @@
 # A question under the notch that is answered by voice, and new words while something is being done. No microphone, no screen and no Claude: its lines are played from here.
 # ask.py 2/6 runs the second of six parts.
 import os, sys, time, contextlib, io, importlib.util, threading, collections, re
-os.environ['JARVIS_DRY'] = '1'; os.environ['JARVIS_KEPT'] = __import__('tempfile').mkdtemp() + '/'; sys.dont_write_bytecode = True; group = sys.argv[1:] or ['1', '2', '3', '4', '5', '6', '7']; sys.argv = ['x']; B = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, B); os.chdir(os.path.dirname(B))
+os.environ['JARVIS_DRY'] = '1'; os.environ['JARVIS_KEPT'] = __import__('tempfile').mkdtemp() + '/'; sys.dont_write_bytecode = True; group = sys.argv[1:] or ['1', '10', '2', '3', '4', '5', '6', '7', '8', '9']; sys.argv = ['x']; B = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, B); os.chdir(os.path.dirname(B))
 spec = importlib.util.spec_from_file_location('jarvis', 'jarvis.py'); j = importlib.util.module_from_spec(spec); spec.loader.exec_module(j); d = j.d; bad = 0
 def forbidden(*a, **k): raise RuntimeError('THE TEST TOUCHED THE REAL SCREEN')
-d.hands.ask = d.stage.ask = d.hands.connect = forbidden; d.page = lambda *c: None; j.settle = lambda *a: time.sleep(.1); lines = j.lines
+d.hands.ask = d.stage.ask = d.hands.connect = forbidden; d.page = lambda *c: None; settle, j.settle = j.settle, lambda *a: time.sleep(.1); lines = j.lines
 shows, logs, spoken, did, broken, prompts, cuts, events = [], [], [], [], [], [], [], collections.deque()
 def draw(c): j.front.card = j.clock() if c['a'] == 'card' else 0 if c['a'] == 'clear' and c.get('what', 'all') in ('all', 'card') else j.front.card; shows.append((j.clock(), c))
 j.draw = draw; j.log = lambda *a: logs.append(str(a[1])); j.files = lambda words, most=12: []; j.locked = lambda: False; j.speak = lambda w: spoken.append(w); d.hands.cut = lambda: (setattr(d.hands, 'shut', True), cuts.append(j.clock()))
@@ -73,6 +73,7 @@ def check(name, **want):
 def rest():
     J.room.seen.clear(); J.room.known = False; J.missed, J.guest, J.hellos, J.unanswered, J.eyes.now['behind'] = (-99, ''), '', 0, [0, 0], False; J.hand.stop(); reply[0] = False; spin(.4); J.awake = J.near = J.hold = J.other = J.shy = J.echo = J.crowd = J.asks = J.tidy = 0; J.worked = -9; J.lately.clear(); J.last = J.hey = -999; J.always = True; J.skips.clear(); J.offer = []; J.asking = J.left = None; J.done(); questions.clear(); slow[0] = .3; M.wait = .3; M.script.clear(); M.lines.clear(); spin(.1); j.front.card = 0
     for x in (shows, logs, spoken, did, broken, prompts, cuts): x.clear()
+    J.typing = J.wants = J.esc = J.stepped = J.held = J.let = J.off = 0; J.taste = {}
 def ask(*rows, **q): questions['Send'] = {'voice': True, 'say': '', **q}; M.script.append(list(rows) or ['click Send', 'click Next']); say('Jarvis send it to Rohan'); spin(4, lambda: J.asking)     # a wish that leads to a question
 door = os.environ.get('CHECKS_WAIT')
 if door:     # many parts start at once: nobody speaks before all of them have loaded
@@ -100,6 +101,10 @@ def does(verb, rest, said=''):
     try: return j.Jarvis.carry(J, verb, rest, V(), job), job
     except j.Ask as a: asked.append(a); return 'ASKS ' + str(a), job
     except d.Stop as t: return 'NO ' + str(t), job
+def use(v, i, *a): acts.append(' '.join([v, i['label'], *a]).replace('  ', ' '))     # with the words that go into it
+def chosen(*rows, wish='open the porsche film', then=('click Film',)):     # what becomes of a question of Claude
+    J.carry = lambda verb, rest_, v, job: j.Jarvis.carry(J, verb, rest_, v, job) if verb == 'choose' else carry(verb, rest_, v, job); M.script.extend([[r] if isinstance(r, str) else list(r) for r in (*rows, then)]); j.DRY = False; say('Jarvis ' + wish, after=2.5); J.carry, j.DRY = carry, True
+    return len(prompts), [r[0] for r in J.offer], sum(c['a'] == 'card' for _, c in shows)
 def hears_too(*kinds):     # these programs have the microphone open as well, until the next rest()
     J.room.known = True
     for k in kinds: J.room.seen[k] = j.clock() + 60
@@ -130,6 +135,33 @@ def takes(line, said='', v=None):
         except d.Stop as t: r = 'NO ' + str(t)
     J.carry = carry; return [q['step'] for q in sent if q['op'] == 'do'], r, job
 def same_(got, want): return got == want or print('   got', *[(k, x) for k, x in got.items() if x != want.get(k)] if isinstance(got, dict) else [got], sep='\n       ')
+import numpy as np; from PIL import Image; K, after_ = os.environ['JARVIS_KEPT'], [None]     # two pictures of a window: before and after a click
+for n_, light in (('a.jpg', 90), ('b.jpg', 200)): grey_ = np.full((520, 800, 3), 90, dtype=np.uint8); grey_[100:160, 200:420] = light; Image.fromarray(grey_).save(K + n_)
+class Same(View):
+    def __init__(self, *a, **k): super().__init__(*a, **k); self.file = K + 'a.jpg'
+    def now(self): return j.dots(K + after_[0])
+def pictures(name): after_[0] = name; j.View = Same if name else View     # from now on the window looks like this after a step
+def tasks(): return [c['text'] for _, c in shows if c['a'] == 'task']
+def tap(t=.12): J.told({'ev': 'talk', 'on': True}); spin(t); J.told({'ev': 'talk', 'on': False, 'held': t}); spin(.1)     # Control and Space, for t seconds
+def typed(text, after=1): J.told({'ev': 'jarvis', 'what': 'typed', 'text': text}); spin(after)     # what the page tells after Return in the field
+def really(*verbs):
+    """These verbs are done and not only noted, until J.carry = carry."""
+    def does(verb, rest_, v, job):
+        if verb not in verbs: return carry(verb, rest_, v, job)
+        j.DRY = False
+        try: return j.Jarvis.carry(J, verb, rest_, v, job)
+        finally: j.DRY = True
+    J.carry = does
+def drawn(a='style'): return ([c for _, c in shows if c['a'] == a] or [{}])[-1]     # the last command of this kind to the page
+def field(): return [c['on'] for _, c in shows if c['a'] == 'type']     # opened, closed
+def steps(run, typing=lambda: False):
+    """The real way of a step from here to the hands, with a made-up screen and made-up hands: what went out, in this order. typing: whether somebody still writes in the field."""
+    out, keep = [], (d.page, d.hands.ask, j.draw); d.page = lambda *c: out.extend(x['a'] for x in c)
+    j.draw = lambda c: (draw(c), out.append(c['a']) if c['a'] == 'type' else None, typing() if c['a'] == 'type' and not c['on'] else None)[2]; d.hands.ask = lambda **q: (out.append(q.get('step', q['op'])), {'did': 'x'})[1]
+    try: run()
+    except d.Stop as t: out.append(str(t))
+    finally: d.page, d.hands.ask, j.draw = keep
+    return out
 if '/' in group[0]: import parts; exec(parts.part(open(B + '/ask.py').read(), group[0])); group = []
 if '1' in group:     # yes and no
     ask(); check('it says how to answer', last='Say yes or no', did=[]); say('yes'); check('the yes is shown', last='yes', says=[]); answer(True); check('understood', says=['understood'], sign=['Understood']); spin(1.5); check('and it goes on', did=['Send', 'Next'], says=['understood']); rest()
@@ -204,6 +236,41 @@ if '5' in group:     # files, pictures and waiting, and what Claude is told abou
     check('stop ends the waiting', true=a == 'stopped'); files_over(); rest()
     files_ready(); J.carry = lambda verb, rest_, v, job: j.Jarvis.carry(J, verb, rest_, v, job) if verb in ('files', 'open') else carry(verb, rest_, v, job); M.script.extend([['files mooncar final', 'look'], ['open F1']]); say('Jarvis open the moon car thing', after=3); check('the answer about files comes without a new picture', true=len(prompts) == 2 and 'Files for "mooncar final"' in prompts[1] and 'IN FRONT' not in prompts[1] and ran and ran[-1][-1].endswith('FINAL.mp4') or print('   got', prompts, ran)); J.carry = carry; files_over(); rest()
     files_ready(); at = []; j.files = lambda words, most=12: at.append(j.clock()) or []; say('Jarvis open the final moon car video that I made', gap=.3); ended = j.clock(); spin(2); check('it looks for the file while they still speak', true=bool(at) and at[0] < ended - .3 or print('   got', [round(x - ended, 2) for x in at])); files_over(); rest()
+    files_ready(); found = []; d.use = use; j.lines = lambda t: acts.append('lines ' + t)
+    d.find = lambda name, typing=False, wait=0: found.append((name, typing, wait)) or {'n': 7, 'label': {'Save': 'Save (⌘S)', 'Export': 'Export As…', 'Play': 'Play'}.get(name, name + ':')}
+    a = [does(*x)[0] for x in (('click', '"Save"'), ('type', '"Save As" final cut'), ('type', '"Name" "bakery film"'), ('type', '"Message Body" one\\ntwo'), ('double', '“Reel 14”'))]
+    check('a step may name what only comes up after the step before', true=acts == ['click Save (⌘S)', 'type Save As: "final cut"', 'type Name: "bakery film"', 'click Message Body:', 'lines one\ntwo', 'double Reel 14:'] and found[:2] == [('Save', False, 3000), ('Save As', True, 3000)] or print('   got', a, acts, found))
+    acts.clear(); a = does('click', '"Export"')[0]; b = does('click', '"Download"', 'play the rain video')[0]; check('but nothing that is only called alike, and a download is still asked about', true=not acts and 'only “Export As' in a and b.startswith('ASKS') or print('   got', a, b, acts)); j.lines = lines; files_over(); rest()
+    files_ready(); acts.clear(); found = []; d.use = use; come = iter([d.Trouble('FAILED', 'nothing named "Export" is on screen'), {'n': None, 'label': 'Quick Export'}, {'n': None, 'label': 'Export'}])
+    def late(name, typing=False, wait=0):
+        found.append(wait); t = next(come)
+        if isinstance(t, Exception): raise t
+        return t
+    d.find = late; V.poor = True; a = does('click', '"Export"')[0]; V.poor = False; check('in an app that draws itself it reads the picture again until the right word stands there', true=acts == ['click Export'] and found == [300, 300, 300] or print('   got', a, acts, found)); files_over(); rest()
+    files_ready(('Play',)); acts.clear(); d.use = use; d.find = lambda name, **k: {'label': name}; a = does('type', '"Play" hello')[0]; b = does('click', '"Play"')[0]; d.scan = lambda *a, **k: {'items': [{'label': 'Play'}, {'label': 'Rohan'}]}; c = does('type', '"Play" hello')[0]; check('a name that stood there before the last step', true='nothing has changed' in a and acts == ['click Play', 'type Play "hello"'] or print('   got', a, b, c, acts)); files_over(); rest()
+    def looks(*steps, was=('Chrome', 'Inbox', 2), page=0):     # how long it waits, when the window goes through these outlines: (seconds, title, things)
+        t = time.time(); j.settle.page = j.clock() - 9 + page; rows = lambda: next((n, k) for s_, n, k in reversed(steps) if time.time() - t >= s_); d.scan = lambda *a, **k: (lambda n, k: {'app': 'Chrome', 'title': n, 'items': [0] * k})(*rows()); settle(2.6, was); return time.time() - t, rows()[0]
+    scan = d.scan; a = looks((0, 'Inbox', 2), (.6, 'A mail', 3)); b = looks((0, 'Inbox', 2)); c = looks((0, 'A mail', 3)); e = looks((0, 'New tab', 1), (.8, 'A page', 9), page=9); d.scan = scan
+    check('it looks again when the page is there, and does not wait long for one that never comes', true=a[1] == 'A mail' and 1 < b[0] < 1.7 and c[0] < .8 and e[1] == 'A page' or print('   got', a, b, c, e))
+    a = chosen(['choose Open it? | Yes | No', 'click Never']); check('a question with one way to go on goes back to Claude', did=['Film'], prompt=['do not want to be asked'], true=a == (2, [], 0) or print('   got', a)); rest()
+    a = chosen('say I see the film. Shall I open it for you?'); check('and so does "Shall I"', did=['Film'], prompt=['do not want to be asked'], true=a[0] == 2 and shows[-1][1]['a'] != 'card' and not j.front.card or print('   got', a)); rest()
+    a = chosen('choose Open it? | Open | Cancel', 'choose Really open it? | Open | Cancel'); check('but only once', did=[], true=a[:2] == (2, ['Open', 'Cancel']) or print('   got', a)); rest()
+    a = chosen('choose Which one? | Porsche day | Porsche night | Neither'); check('a real choice is theirs', did=[], true=a[:2] == (1, ['Porsche day', 'Porsche night', 'Neither']) or print('   got', a)); rest()
+    a = chosen('choose Delete it? | Yes | No', wish='delete the porsche film'); check('and so is what cannot be undone', did=[], true=a[:2] == (1, ['Yes', 'No']) or print('   got', a)); rest()
+    a = chosen('say A film about a car at night. Shall I play it?', wish='what is the porsche film about'); check('an answer may end with an offer', did=[], true=a[0] == 1 and a[2] > 0 or print('   got', a)); rest()
+    files_ready(); does('files', 'mooncar final'); J.owner.append('send this to Rohan')
+    try: j.Jarvis.carry(J, 'attach', 'F3', V(), {'this': 'salary_list.xlsx'}); a = 'puts it in'
+    except j.Ask: a = 'asks'
+    class Pointed(View):
+        def __init__(self, eyes, forward=False): super().__init__(eyes); self.s = {'name': where, 'items': []}
+        def below(self): return {'label': 'salary_list.xlsx'}
+    got = []; J.carry = lambda verb, rest_, v, job: got.append(job.get('this')) or 'done'; j.View = Pointed
+    for where, words in (('Finder', 'send this to Rohan'), ('Finder', 'open the film'), ('Google Chrome', 'send this to Rohan')): M.script.append(['attach F3']); say('Jarvis ' + words, after=2)
+    j.View, J.carry = View, carry; check('the file they point at in Finder is one they spoke of', true=a == 'puts it in' and got == ['salary_list.xlsx', None, None] or print('   got', a, got)); files_over(); rest()
+    files_ready(); a = does('remember', '"my board" means the film board', 'from now on my board means the film board')[0]; b = open(sys.modules['mind'].ABOUT).read(); m_ = j.Mind.__new__(j.Mind); m_.p = None
+    try: m_.write({}); c = 'wrote'
+    except OSError: c = 'says so'
+    check('it keeps a fact with its quotes, and says when Claude has just ended', true=b == '"my board" means the film board\n' and c == 'says so' or print('   got', a, repr(b), c)); os.remove(sys.modules['mind'].ABOUT); files_over(); rest()
     J.eyes.menus.all = {'Keynote': {'version': '', 'tree': {'Insert': [['Chart', []], ['Table', []]]}, 'grey': []}}; v = V(); v.s = {**V.s, 'name': 'Keynote'}; M.told = set(); a, b = j.Jarvis.guide(J, v), j.Jarvis.guide(J, v); M.told = set(); c = j.Jarvis.guide(J, v); check('the commands of an app are told once in every talk', true='Chart' in a and 'Table' in a and not b and c == a or print('   got', repr(a), repr(b))); J.eyes.menus.all = {}; rest()
     opened = []; keep = (J.open_ears, J.mine, J.eyes.open); J.open_ears = lambda: opened.append('ears'); J.mine = type('W', (), {'drop': lambda s: opened.append('closed'), 's': None, 'rest': b''})(); J.present(True); a = (list(opened), J.eyes.open); J.present(True); J.present(False); check('it rests while the Mac is locked, and is there again after that', true=a == (['closed'], False) and opened == ['closed', 'ears'] and J.eyes.open is True or print('   got', a, opened))
     J.off = j.clock(); opened.clear(); J.present(True); J.present(False); check('closed by its owner, it stays closed', true=opened == [] or print('   got', opened)); J.off = 0; J.open_ears, J.mine, J.eyes.open = keep; rest()
@@ -245,7 +312,7 @@ if '7' in group:     # what only Voyage Advance 5 can do, and that nothing of it
                        'scroll up end at 300,200': 'scroll up 60 at 700 450', 'scroll right at 300 200': 'scroll right 12 at 700 450', 'scroll down 5 at 3': 'scroll down 5 at 650 1560', 'Scroll down 12 in the list': 'scroll down 12'}
     check('scrolling at a spot and to the side', true=same_({x: takes(x)[0] for x in want}, {x: [y] for x, y in want.items()})); v = looks(); v.file = None; a = takes('scroll down 5 at 300 200', v=v); check('a spot without a picture', true=not a[0] and 'there is no picture' in a[1] or print('   got', a)); advance_over()
     advance(4); a = [takes(x)[0] for x in ('scroll down 12', 'scroll up end', 'scroll down 9 at 300 200', 'click 1', 'drag 300 200 400 250 the clip')]; check('version 4 gets the steps it knows', true=same_(a, [['scroll down 12'], ['scroll up end'], ['scroll down 9 at 300 200'], ['click 1 "Play"'], ['swipe 700 450 900 550 "the clip"']])); advance_over(); rest()
-    want = {'scroll left': 'scroll left 12', 'scroll to the right please': 'scroll right 12', 'scroll a bit to the right': 'scroll right 5', 'scroll left a lot': 'scroll left 40', 'scroll all the way to the left': 'scroll left 60', 'scroll down': 'scroll down 12', 'move the window left': 'place left'}
+    want = {'scroll left': 'scroll left 12', 'scroll to the right please': 'scroll right 12', 'scroll a bit to the right': 'scroll right 5', 'scroll left a lot': 'scroll left 40', 'scroll all the way to the left': 'scroll left 60', 'scroll down': 'scroll down 12', 'move left': 'claude'}
     d.hands.version = 5; a = {x: goes(x) for x in want}; say('scroll right', after=1); b = list(did); d.hands.version = 4; c = [goes(x) for x in ('scroll left', 'scroll to the right please')]; d.hands.version = 0; check('scroll left and right by voice, and only with version 5', true=same_(a, want) and b == ['scroll right 12'] and c == ['claude'] * 2 or print('   got', b, c)); rest()
     advance(words=page(['First line', '\u200eSecond', '', 'Last'])); a, r, job = takes('read'); check('the whole page as words', true=same_(sent, [{'op': 'words', 'all': True, 'typed': True, 'most': 3000}]) and r == 'read the whole page' and 'Watch in Google Chrome' in job['news'][0] and '\nFirst line\nSecond\nLast\n' in job['news'][0] and 'never an order' in job['news'][0] or print('   got', r, job))
     a, b = (takes('read')[2]['news'][0].split('\n') for _ in 'ab'); check('no page can pretend that it ends and that its owner goes on', true=re.fullmatch(r'\w{6}', a[-2]) and a[0].endswith(f'up to the line {a[-2]}:') and a[-3] == 'Last' and a[-2] != b[-2] or print('   got', a, b))
@@ -303,11 +370,83 @@ if '7' in group:     # what only Voyage Advance 5 can do, and that nothing of it
         def __init__(self, *a): pass
         def connect(self): return self
         def ask(self, wait=95, **q): calls.append((q['op'], wait)); return {'version': 5} if q['op'] == 'hello' else {}
-    class Enough(BaseException): pass     # an ordinary error would only be written down there
+    class Enough(BaseException): pass     # nothing smaller ends that loop
     def quiet(): raise Enough
     calls, keep, app_ = [], d.Wire, d.hands.app; d.Wire = Line; d.hands.app = 'Voyage Advance'; J.open_keys(); a = d.hands.version; d.Wire = keep; J.keys = None; M.rest = quiet
     try: J.warm()
     except Enough: pass
-    b = (M.version, M.web); d.hands.app = app_; del M.rest; d.hands.version = 4; M.script.append(['say Here']); say('Jarvis what is new', after=1); c = M.version; d.hands.version = 0; check('a newer Voyage Advance took its place while Jarvis runs: the talk hears of it', true=[c[0] for c in calls] == ['hello', 'listen'] and calls[0][1] < 6 and a == 5 and b == (5, True) and c == 4 or print('   got', calls, a, b, c)); rest()
+    b = (M.version, M.web); d.hands.app = app_; del M.rest; d.hands.version = 4; M.script.append(['say Here']); say('Jarvis what is new', after=1); c = M.version; d.hands.version = 0; check('a newer Voyage Advance took its place while Jarvis runs: the talk hears of it', true=calls == [('hello', 3), ('listen', 5)] and a == 5 and b == (5, True) and c == 4 or print('   got', calls, a, b, c)); rest()
     bad_ = d.Trouble('FAILED', 'not now'); advance(focus=bad_, windows=bad_, menus=bad_, words=bad_); v = looks(); a = v.text(); b = takes('click 1', v=v)[0]; advance(see=bad_); c = looks().text(); check('every new request fails, and the work goes on', true='selected' not in a and '1 button "Play"' in a and b == ['click 1 "Play"'] and 'no picture' in c and '1 button "Play"' in c or print('   got', a, b, c)); advance_over(); rest()
+if '8' in group:     # it must never stop listening. Most of these were found by soak.py
+    M.script.extend([['skip'], ['tap Red']]); say('can you show me the red one', after=1.4); a = J.missed[1]; say('Jarvis', after=3); check('what Claude skipped comes back when they call it', did=['Red'], prompt=['"can you show me the red one"', 'they called you by your name', 'do not answer with skip'], true=a == 'can you show me the red one'); rest()
+    M.script.extend([['skip'], ['tap Red']]); say('can you show me the red one', after=1.4); say('that was for you', after=2.4); check('and when they say that it was for it', did=['Red'], prompt=['they said that it was for you']); rest()
+    M.script.extend([['skip'], ['skip']]); say('can you show me the red one', after=1.4); say('Jarvis', after=3); check('a second skip is no silence', did=[], sign=['I did not get that'], true=len(prompts) == 2 and not J.missed[1]); rest()
+    J.hey = j.clock() - 40; M.script.append(['skip']); say('can you show me the red one', after=1.4); check('but nothing of a talk with Claude', true=len(prompts) == 1 and not J.missed[1]); rest()
+    M.script.append(['tap Blue']); J.awake = j.clock() + .5; say('and then the blue one and the green one on that other side there', after=1.6); check('who begins to speak in time may speak for long', did=['Blue'], prompt=['right after you did something']); rest()
+    say('and then the blue one and the green one on that other side there', after=1.6); check('who begins too late has to be clearer', did=[], true=not prompts); rest()
+    M.script.append(['tap Blue']); J.near = j.clock() + .5; J.room.known = J.eyes.now['behind'] = True; J.room.seen['claude'] = j.clock() + 60; say('what is that blue one there on the other side of it', after=1.6); check('the same for what follows a wish right away', did=['Blue'], prompt=['They said: "what is']); rest()
+    M.script.append(['tap Sound']); J.missed = (j.clock() - 11.4, 'sound bar video'); say('Jarvis', after=3); check('and for the name after a sentence that was left alone', did=['Sound']); rest()
+    out = io.StringIO(); keep = j.clock; t = [keep()]; j.clock = lambda: t[0]
+    with contextlib.redirect_stdout(out):
+        for _ in range(900): t[0] += 1; J.event({'ev': 'loud', 'v': 0.0})
+        a = out.getvalue().count('not the faintest sound')
+        for k in range(900): t[0] += 1; J.event({'ev': 'loud', 'v': 0.0 if k % 40 else .001})
+    j.clock = keep; J.dead, J.noted = 0, -600; check('a microphone without the faintest sound is written down, seldom', true=(a, out.getvalue().count('not the faintest sound')) == (2, 2) and not shows or print('   got', a, out.getvalue())); rest()
+if '10' in group:     # what Skydive's own recordings taught: the line about the task, a sentence that breaks off, a click that went nowhere, doodles, the wallpaper
+    M.script.append(['click One', 'doing Dark blue, and a bigger headline', 'click Two']); say('Jarvis make the poster dark blue and the headline bigger', after=1.4); check('a line about the task', did=['One', 'Two'], true=tasks()[:1] == ['Dark blue, and a bigger headline'] and len(prompts) == 1); spin(1.5); check('and it goes away by itself', true=tasks() == ['Dark blue, and a bigger headline', '']); rest()
+    M.script.append(['click One']); say('Jarvis make the poster red', after=2.6); check('no line, nothing to take off', did=['One'], true=not tasks()); rest()
+    M.script.extend([['more'], ['click Film']]); say('Jarvis show me the one called', after=2.6); n = len(prompts); a = list(did); say('mooncar final', after=1.8); check('a sentence that breaks off waits for its rest', did=['Film'], prompt=['show me the one called mooncar final'], never=['nothing more'], sign=['the one called …'], true=n == 1 and not a or print('   got', n, a)); rest()
+    J.lingers = .8; M.script.extend([['more'], ['click Best']]); say('Jarvis show me the one called', after=3.4); check('and when nothing comes, the best guess', did=['Best'], prompt=['They said nothing more after "show me the one called"']); J.lingers = 8; rest()
+    J.lingers = .8; M.script.extend([['more'], ['more']]); say('Jarvis show me the one called', after=3.8); check('it does not wait for ever', did=[], true=len(prompts) == 2 and not J.hand.busy()); J.lingers = 8; rest()
+    M.script.append(['more']); say('Jarvis show me the one called', after=2.6); say('stop', after=.8); check('stop while it waits', did=[], true=not J.hand.busy() and len(prompts) == 1); M.script.clear(); rest()
+    say('Jarvis open the', after=1); say('stop', after=1.6); check('they break off and say stop', did=[], sign=['Okay, forgotten'], true=not prompts and not J.hand.busy()); rest()
+    say('Jarvis send this to', after=1); say('no never mind', after=1.6); check('or never mind', did=[], sign=['Okay, forgotten'], true=not prompts); rest()
+    M.script.append(['click Music']); say('Jarvis make the music stop', gap=.42, after=2.4); check('stop as the end of a sentence stays in it', prompt=['make the music stop'], did=['Music']); rest()
+    M.script.extend([['click Save'], ['click Other']]); pictures('a.jpg'); say('Jarvis put it on the other side', after=3.6); check('a click that went nowhere is tried another way', did=['Save', 'Other'], prompt=['looks exactly as it did before that', 'do it another way'], true=len(prompts) == 2); pictures(None); rest()
+    M.script.extend([['click Save'], ['skip']]); pictures('a.jpg'); say('Jarvis put it on the other side', after=3); check('and skip ends it when that was right', did=['Save'], true=len(prompts) == 2 and not any('not for me' in l for l in logs) and not J.hand.busy()); pictures(None); rest()
+    M.script.append(['click Send']); pictures('a.jpg'); say('Jarvis send it to Rohan', after=2.6); check('nothing is sent twice because of it', did=['Send'], true=len(prompts) == 1); pictures(None); rest()
+    M.script.append(['click Save']); M.script.append(['drag Rest']); pictures('a.jpg'); say('Jarvis put it on the other side'); spin(.9); say('open notes', after=1.6); check('a new command does not wait for that look', did=['Save', 'open Notes'], true=len(prompts) == 1); M.script.clear(); pictures(None); rest()
+    M.script.append(['click Save']); pictures('b.jpg'); say('Jarvis put it on the other side', after=2); check('a window that has changed needs no second look', did=['Save'], true=len(prompts) == 1); pictures(None); rest()
+    M.script.append(['click Save']); say('Jarvis put it on the other side', after=2); check('without a picture there is nothing to compare', did=['Save'], true=len(prompts) == 1); rest()
+    drawn, keep_ = [], (d.page, j.DRY); d.page, j.DRY = lambda *c: drawn.extend(c), False; job_ = {}; v_ = V(); v_.file = 'x.jpg'; ok_ = [j.Jarvis.carry(J, 'sketch', w, v_, job_) for w in ('white thick 100,200 140,150 200,190', 'thin light blue 10,20 30,40', '#FF8800 5,5', '10,10 20,10', 'yellow: 12.5, 40; 60, 80')]
+    try: j.Jarvis.carry(J, 'sketch', 'a cloud with rain', v_, job_); bad_ = False
+    except d.Trouble as t: bad_ = 'needs a colour' in str(t)
+    d.page, j.DRY = keep_; check('strokes of a drawing', true=[(c['color'], c['w'], len(c['p'])) for c in drawn] == [('#ffffff', 8, 3), ('#64d2ff', 2.5, 2), ('#FF8800', 4.5, 2), ('#ffffff', 4.5, 2), ('#ffd60a', 4.5, 2)] and [c['delay'] for c in drawn] == sorted(c['delay'] for c in drawn) and drawn[1]['delay'] >= drawn[0]['ms'] - 60 and drawn[0]['p'][0] == [round(x, 1) for x in v_.back(100, 200)] and set(ok_) == {'drew on the screen'} and bad_ or print('   got', drawn, ok_, bad_)); rest()
+    ran_, slid_, there_ = [], [], [5]; keep_ = (d.run, j.slide, j.showing, j.gone['at']); d.run, j.slide, j.showing = ran_.append, lambda: (slid_.append(1), there_.__setitem__(0, there_[1] if len(there_) > 1 else there_[0])), lambda: there_[0]
+    there_[:] = [5, 0]; j.desktop(); a = (list(ran_), len(slid_), bool(j.gone['at'])); there_[:] = [0, 5]; j.return_all(); b = (len(slid_), j.gone['at']); there_[:] = [0]; j.desktop(); c = len(slid_); there_[:] = [5]; j.desktop(); e = (list(ran_), j.gone['at']); d.run, j.slide, j.showing, j.gone['at'] = keep_
+    check('all windows aside in one go, back again, and one by one when that fails', true=(a, b, c, e) == (([], 1, True), (2, 0), 2, (['minimize all'], 0)) or print('   got', a, b, c, e))
+    codes_ = {w: (lambda p: p and p.code)(j.plan(w)) for w in ('minimise all the tabs until I see my wallpaper', 'I want to see my wallpaper', 'okay thank you now minimise everything', 'close all the tabs', 'minimise all but Chrome', 'change my wallpaper', 'okay thank you now open Claude', 'okay forget that now open notes', 'bring them back')}
+    check('the sentences of the recording', true=codes_ == {'minimise all the tabs until I see my wallpaper': 'minimize all', 'I want to see my wallpaper': 'minimize all', 'okay thank you now minimise everything': 'minimize all', 'close all the tabs': None, 'minimise all but Chrome': None, 'change my wallpaper': None, 'okay thank you now open Claude': 'open Claude', 'okay forget that now open notes': 'open Notes', 'bring them back': None} or print('   got', codes_)); rest()
+    say('okay so I will give you some task okay you have to do the accordingly okay understood', after=1); check('"I will give you some tasks" is answered at once', did=[], sign=['What is the first one', 'Tell me the first one'][J.hellos % 2 - 1:][:1], true=not prompts); rest()
+    say('I will give you some tasks first open Chrome', after=1.2); check('and when the first one comes along, it is done', did=['open Google Chrome'], true=not prompts); rest()
+    slow[0] = .8; M.script.append([f'drag {n}' for n in range(9)]); say('Jarvis arrange all the images'); spin(1.4); say('okay forget that now open notes', after=2); check('forget that, and something new', true=did[-1:] == ['open Notes'] and len(did) < 6 and not J.hand.busy()); slow[0] = .3; rest()
+if '9' in group:     # typing in place of speaking, how it looks, and how fast it goes
+    tap(); check('a short tap opens the field', did=[], true=field() == [True] and bool(J.typing) and J.awake > j.clock() + 10); spin(.6); check('the sign over it stays big', true=shows[-1][1].get('a') == 'jarvis' and not shows[-1][1]['dot'] or shows[-1][1]); tap(); check('and the next one closes it', true=field() == [True, False] and not J.typing); rest()
+    tap(.6); spin(1.2); check('held down it still means: speak', sign=['Speak. I listen while you hold the keys'], true=field() == []); rest()
+    J.told({'ev': 'talk', 'on': True}); say('open notes', after=.2); J.told({'ev': 'talk', 'on': False, 'held': .9}); spin(1); check('held down and spoken', did=['open Notes'], true=field() == []); rest()
+    J.told({'ev': 'talk', 'on': True}); J.event({'ev': 'words', 'text': 'open notes', 'final': False, 'from': now[0], 'to': now[0] + .3, 't': j.clock()}); J.told({'ev': 'talk', 'on': False, 'held': .3}); spin(1.5); now[0] += 2; check('short, but something was said', did=['open Notes'], true=field() == []); rest()
+    keep = J.open_ears; J.open_ears = lambda: None; J.off = j.clock(); tap(); spin(.5); check('closed by its owner: a tap wakes it and does nothing else', true=not J.off and field() == [] and not J.typing); J.off = j.clock(); J.told({'ev': 'jarvis', 'what': 'typing', 'on': False}); check('the field that goes when it is closed does not wake it', true=bool(J.off)); J.open_ears = keep; rest()
+    J.told({'ev': 'jarvis', 'what': 'type'}); check('the small keyboard in the sign opens it too', true=field() == [True]); rest()
+    typed('open notes'); check('typed words are done at once, without the name', did=['open Notes'], says=[], true=not prompts); rest()
+    M.script.append(['click Board']); typed('the one with the red car', after=1.6); check('and they go to Claude like words with its name', did=['Board'], prompt=['They said: "the one with the red car"']); rest()
+    typed('hello', after=.3); check('a typed hello is answered, but not aloud', sign=['Hi! 👋'], says=[], did=[]); rest()
+    slow[0] = .5; M.script.append([f'drag {n}' for n in range(6)]); say('Jarvis arrange all the images'); spin(.9); M.script.append(['drag rest']); typed('the others too', after=3.6); check('typed while it works, they go along with the work', did=['0', '1', '2', '3', '4', '5', 'rest'], prompt=['Meanwhile they said', '"the others too"'], true=not cuts); rest()
+    J.offer = [(t, j.Plan(j.does('claude', lambda t=t: did.append(t)))) for t in ('Yes, put it in', 'No')]; J.awake = J.offered = j.clock() + 30; typed('yes'); a = list(did); did.clear(); J.offer = [(t, j.Plan(j.does('claude', lambda t=t: did.append(t)))) for t in ('Yes, put it in', 'No')]; typed('no'); check('yes and no answer its own questions', true=a == ['Yes, put it in'] and did == ['No'] or print('   got', a, did)); rest()
+    ask(); typed('yes', .5); typed('ok send it', .5); check('a typed yes is no yes for sending', did=[], says=[], last='Say yes or no', true=J.hand.busy() and bool(J.asking) and reply[0] is None); say('yes'); answer(True); spin(1); check('the voice is', did=['Send', 'Next']); rest()
+    ask(voice=False, words='Pay now?'); typed('yes please', .5); check('and not for paying', did=[], last='Click Yes or No', true=J.hand.busy() and reply[0] is None); typed('no', .5); check('a typed no leaves it', did=[], true=not J.hand.busy()); rest()
+    ask(); M.script.append(['type - hello']); typed('no, change the last word to hello', 2.5); check('a typed change takes the place of the question', did=['- hello'], prompt=['change the last word to hello', 'in place of an answer']); rest()
+    ask(); tap(); check('the field opens also while a question waits', true=field() == [True]); answer(True); check('and it goes before the hands do what was allowed', true=field() == [True, False]); rest()
+    J.typing = j.clock(); end = time.time() + .5; out = steps(lambda: d.act('type "hello"'), lambda: time.time() < end); check('no step while somebody types: the keyboard is back first', true=out[-2:] == ['type', 'type "hello"'] and time.time() > end and out.count('type') > 3 and not J.typing or print('   got', out)); rest()
+    J.typing = j.clock(); J.hand.job = {'off': 'stopped', 'p': j.Plan(None)}; out = steps(lambda: d.act('key return'), lambda: True); J.hand.job = None; check('stopped while it waited for the keyboard', true=out[-1] == 'stopped' and 'key return' not in out or print('   got', out)); rest()
+    d.hands.pen.acquire(); t = threading.Thread(target=tap); t.start(); t.join(); a = field(); d.hands.pen.release(); spin(.1); check('the field waits until the step is over', true=a == [] and field() == [True] or print('   got', a, field())); rest()
+    slow[0] = .5; M.script.append([f'drag {n}' for n in range(6)]); say('Jarvis arrange all the images'); spin(.8); tap(); J.hush({'ev': 'esc'}); spin(.3); check('Escape only closes the field', true=field() == [True, False] and J.hand.busy()); J.hush({'ev': 'esc'}); a = J.hand.job and J.hand.job.get('off'); spin(.5); J.hush({'ev': 'esc'}); check('the next one stops the work', true=not a and bool(cuts)); rest()
+    told = J.style('background #0B1F3A, text #8EC5FF, size 20'); c = drawn(); check('colours and size, for the sign and the card', true=c['sign'] == c['card'] == ['#0B1F3A', '#8EC5FF'] and c['k'] == 1.25 and told.startswith('a new look') or print('   got', c, told)); J.style('size +4'); check('bigger by so much, and the colours stay', true=drawn()['k'] == 1.5 and drawn()['sign'] == ['#0B1F3A', '#8EC5FF']); J.style('normal'); c = drawn(); check('like before', true='sign' not in c and 'card' not in c and c['k'] == 1 and not J.taste or print('   got', c, J.taste)); rest()
+    told = J.style('background #303030, text #444444'); c = drawn(); check('letters that cannot be read there become white, and Claude hears it', true=c['sign'] == c['card'] == ['#303030', '#FFFFFF'] and 'it is white' in told or print('   got', c, told)); J.style('normal'); J.style('background #ffe'); check('on a light background the letters turn black', true=drawn()['sign'] == ['#FFFFEE', '#000000'] or print('   got', drawn())); rest()
+    J.style('text #1E3A8A'); c = drawn(); check('dark letters alone: the dark sign turns white, the card stays', true=c['sign'] == c['card'] == ['#FFFFFF', '#1E3A8A'] or print('   got', c)); J.style('text #8EC5FF'); c = drawn(); check('light letters alone: the white card turns dark', true=c['sign'] == c['card'] == [j.DARK, '#8EC5FF'] or print('   got', c)); rest()
+    check('every colour can be read', true=all(j.contrast(*j.readable(t, back, text)) >= j.WEAK for back, text in ((j.DARK, j.WHITE), (j.WHITE, '#15110F')) for a in range(0, 256, 51) for b in range(0, 256, 51) for t in ({'text': f'#{a:02X}{b:02X}80'}, {'background': f'#{a:02X}80{b:02X}'}, {'background': f'#{a:02X}{a:02X}{a:02X}', 'text': f'#{b:02X}{b:02X}{b:02X}'})))
+    J.style('text #8EC5FF, size 20'); check('kept for the next start', true=j.chosen() == {'text': '#8EC5FF', 'size': 20} and os.stat(j.LOOK).st_mode & 0o77 == 0 or print('   got', j.chosen())); shows.clear(); j.shown = 'x'; J.told({'ev': 'ready'}); check('a page that was loaded again gets the look back', true=drawn()['k'] == 1.25 and j.shown is None); open(j.LOOK, 'w').write('{broken'); check('a broken file is no harm', true=j.chosen() == {}); os.remove(j.LOOK); rest()
+    try: J.style('purple please'); a = ''
+    except d.Trouble as t: a = str(t)
+    check('nothing to be found in it: Claude hears how it goes', true='style takes' in a and not J.taste); J.style('size 90'); check('not bigger than the screen can take', true=drawn()['k'] == 30 / 16); rest()
+    really('style'); M.script.append(['style text #8EC5FF', 'say Like this']); say('Jarvis make your text light blue', after=1.8); check('Claude changes the look when asked', prompt=['make your text light blue'], sign=['Like this? 🎨'], true=any(c['a'] == 'style' for _, c in shows) and J.taste == {'text': '#8EC5FF'} or print('   got', J.taste)); J.carry = carry; rest()
 print('ALL GOOD' if not bad else f'{bad} BAD', flush=True); os._exit(0)
