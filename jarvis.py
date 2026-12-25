@@ -946,6 +946,20 @@ class Ask(d.Stop):
 
 PRESSED = {'click', 'double', 'right', 'tap', 'drag', 'with'}     # after these something has to look different
 INKS = {'white': '#ffffff', 'black': '#1c1c1e', 'red': '#ff453a', 'orange': '#ff9f0a', 'yellow': '#ffd60a', 'green': '#30d158', 'blue': '#0a84ff', 'light blue': '#64d2ff', 'pink': '#ff6fae', 'purple': '#bf5af2', 'brown': '#ac8e68', 'grey': '#98989d', 'gray': '#98989d'}
+def corners(at):
+    """The spots of a stroke, ready for the stage, which draws round between them. Where the line turns sharply, as on a star or at the wall of a house, the spot is given twice, and that makes a corner. A smile of three spots stays round."""
+    out = at[:1]
+    for a, b, c in zip(at, at[1:], at[2:]):
+        u, v = math.atan2(b[1] - a[1], b[0] - a[0]), math.atan2(c[1] - b[1], c[0] - b[0]); turn = abs((v - u + math.pi) % (2 * math.pi) - math.pi); level = any(min(w % (math.pi / 2), -w % (math.pi / 2)) < .2 for w in (u, v))
+        out += [b] * (2 if (turn > 1.9 or turn > 1.2 and level) and not (len(at) == 3 and b[1] > max(a[1], c[1])) else 1)
+    return out + at[1:][-1:]
+
+
+def circle(x, y, a, b):
+    """A circle the way a hand draws it: a little uneven, and its end runs past its beginning."""
+    return [(x + a * r * math.cos(t), y + b * r * math.sin(t)) for t, r in ((k * .27 - 2, 1 + .03 * math.sin(k * .54 + x + y) + k * .0015) for k in range(26))]
+
+
 VERBS = set('say note click double right tap drag type key menu scroll open url search play front window media ring message remember forget files show copy attach shot wait choose look skip doing more sketch style chat'.split())
 # Voyage Advance 5 also holds a key down with the mouse, and reads a whole page. Nothing looser than this counts as such a line, because an answer may go on with "with a smile" or "read it once more".
 NEWER = re.compile(r'with (?:(?:cmd|command|shift|option|alt|ctrl|control)[ +]+)+(?:click|tap|drag|double|right|swipe) +["“\d]|read(?: (?:all|everything|(?:the |this )?(?:whole |full |entire )?(?:page|window|document|text|chat|mail|article|site|website)))?\W*$', re.I)
@@ -1096,10 +1110,9 @@ def settle(most=2.6, was=None):
         if now and now == last and (now != was or clock() > since + .9): return
         last = now; time.sleep(.16)
 settle.page = 0     # when a web page was opened
-def brings(line, s):
-    """Whether this step may bring up another page or window. A key or a command that comes right after it is meant for that one."""
-    n = re.match(r'click (\d+)\b', line); role = next((i['role'] for i in s['items'] if n and i.get('n') == int(n[1])), '')
-    return bool(re.match(r'(?:double(?! \d+[ ,x]+\d)|open|url|search|play|front)\b|menu .*(?:…|\.{3})\W*$', line) or role not in ('', 'field', 'textarea', 'checkbox', 'radio', 'slider') and s.get('name') != 'Finder')     # one click in Finder only selects
+BRINGS = re.compile(r'(?:double(?! \d+[ ,x]+\d)|open|url|search|play|front)\b|menu .*(?:(?:…|\.{3})\W*|> *(?:new|open|show|switch)\b.*)$', re.I)     # these steps may bring up another page or window, and so does a click, see carry()
+MEANT = re.compile(r'(?:key|menu|scroll|attach)\b|type -')     # and these name no thing, so right after one of those they are meant for what comes up
+DIALOG = re.compile(r'(?:click|tap) ".*\b(?:files?|documents?|photos?|pictures?|images?|videos?|media|upload|browse|choose|import)\b|menu .*(?:…|\.{3})\W*$', re.I)     # after these the Mac asks for a file
 
 
 # ---- the signs. They have a line of their own, so they never wait for something that is being done.
@@ -1737,10 +1750,10 @@ class Jarvis:
                 with self.hand.pen:     # from here on the sentence is not changed any more
                     if job.get('off'): raise d.Stop('stopped')
                     job['acted'] = True
-                if getattr(v, 'brings', False) and re.match(r'(?:key|menu|scroll|attach)\b', line): settle(2.6, outline(v.s))     # it is meant for what the step before brings up
-                v.brings = brings(line, v.s)
+                if getattr(v, 'brings', False) and MEANT.match(line): settle(2.6, outline(v.s))
+                v.brings = bool(BRINGS.match(line))
                 if verb == 'say': told.append(line[4:].strip()); self.card(told, v, True); continue
-                try: job['step'], job['verb'] = clock(), verb; done = self.carry(verb, line[len(verb):].strip(), v, job); acts += [] if done == 'drew on the screen' and acts[-1:] == [done] else [done]; job['step'] = 0; v.used = True; last = verb, line
+                try: job['step'], job['verb'] = clock(), verb; done = self.carry(verb, line[len(verb):].strip(), v, job); acts += [] if done == 'drew on the screen' and acts[-1:] == [done] else [done]; job['step'] = 0; v.used = True; last = verb, line; job['last'] = done
                 except (Ask, Gone): raise
                 except d.Stop as t:
                     if 'the owner moved the mouse' in str(t) and not job.get('off') and pauses < 5: pauses += 1; self.rests(job); acts.append(f'"{d.cut(line, 60)}" was not done, because they moved the mouse themselves for a moment. Respect what they changed'); failed = again = True; continue
@@ -1848,7 +1861,7 @@ class Jarvis:
             m = re.match(r'(\d+)[ ,x]+(\d+)\s*(.*)', rest); x, y = v.back(int(m[1]), int(m[2])); name = d.cut(m[3].strip('"') or 'that spot', 50); pill('do', f'{"Opening" if verb == "double" else "Right-clicking"} “{name}”')
             d.act(f'{verb}tap {x:.0f} {y:.0f} {d.quote(name)}', [x - 12, y - 12, 24, 24]); return f'{verb} "{name}"'
         if verb in ('click', 'double', 'right'):
-            t = self.coming(rest, v) or v.thing(rest); name = d.cut(bare(t['label']), 50) or t['role']; self.fetches(name, said, lambda: d.use(verb, d.find(t['label']), **more))
+            t = self.coming(rest, v) or v.thing(rest); name = d.cut(bare(t['label']), 50) or t['role']; v.brings = verb == 'double' or t['role'] not in ('field', 'textarea', 'checkbox', 'radio', 'slider') and v.s.get('name') != 'Finder'; self.fetches(name, said, lambda: d.use(verb, d.find(t['label']), **more))
             pill('do', f'{"Opening" if verb == "double" else "Clicking"} “{name}”')
             try: d.use(verb, t, **more)
             except d.Trouble as e:
@@ -1880,9 +1893,10 @@ class Jarvis:
             d.page({'a': 'ring', 'r': r, 'text': words.strip('"')}, {'a': 'go', 'x': r[0] + r[2] * .8, 'y': r[1] + r[3] * .8}); self.tidy = clock() + 9; return f'ring around "{words}"'
         if verb == 'sketch':     # one stroke of a drawing by hand, on top of the screen. One follows the other, as with a pen
             thin = re.search(r'\b(thick|thin)\b', rest, re.I); rest = re.sub(r'\b(?:thick|thin)\b', ' ', rest, flags=re.I).strip()     # before the colour or behind it
-            m = re.match(r'(#[0-9a-f]{3,6}|(?:light )?[a-z]+)?[ :,]*((?:-?\d+(?:\.\d+)? *, *-?\d+(?:\.\d+)?[ ;]*)+)$', rest, re.I)
+            m = re.match(r'(#[0-9a-f]{3,6}|(?:light )?(?!circle)[a-z]+)?[ :,]*(?:(circle) (-?[\d.]+) *, *(-?[\d.]+)[ ,]+([\d.]+)(?:[ ,x]+([\d.]+))?|((?:-?\d+(?:\.\d+)? *, *-?\d+(?:\.\d+)?[ ;]*)+))$', rest, re.I)
             if not (m and v.file): raise d.Trouble('FAILED', 'sketch needs a colour and then the spots in the picture, such as sketch yellow 120,80 140,60 160,80')
-            at = [v.back(float(a), float(b)) for a, b in re.findall(r'(-?\d+(?:\.\d+)?) *, *(-?\d+(?:\.\d+)?)', m[2])]; at += [(at[0][0] + 1, at[0][1] + 1)] if len(at) == 1 else []
+            if m[2]: at = circle(*v.back(float(m[3]), float(m[4])), float(m[5]) / v.k, float(m[6] or m[5]) / v.k)
+            else: at = corners([v.back(float(a), float(b)) for a, b in re.findall(r'(-?\d+(?:\.\d+)?) *, *(-?\d+(?:\.\d+)?)', m[7])]); at += [(at[0][0] + 1, at[0][1] + 1)] if len(at) == 1 else []
             ms = min(900, max(90, sum(math.dist(a, b) for a, b in zip(at, at[1:])) / 1.3)); start = max(clock(), job.get('pen', 0)); job['pen'], self.tidy = start + ms / 1000, clock() + 90
             d.page({'a': 'line', 'p': [[round(x, 1), round(y, 1)] for x, y in at], 'color': INKS.get((m[1] or 'white').lower(), m[1] if (m[1] or '').startswith('#') else '#ffffff'), 'w': {'thick': 8, 'thin': 2.5}.get(thin[1].lower() if thin else '', 4.5), 'ms': round(ms), 'delay': round((start - clock()) * 1000)}); return 'drew on the screen'
         if verb == 'note':     # a few words right beside the thing they are about
@@ -1900,7 +1914,7 @@ class Jarvis:
             pill('do', f'Looking for “{d.cut(rest, 50)}”'); rows = self.found(rest.strip('"')); job.setdefault('news', []).append(f'Files for "{d.cut(rest, 60)}":\n' + '\n'.join(rows) if rows else f'No file or folder fits "{d.cut(rest, 60)}". Try one other word, or ask them.'); return f'looked for "{d.cut(rest, 60)}"'
         if verb == 'read': return self.whole(v, job)
         if verb == 'style': return self.style(rest)
-        if verb in ('show', 'copy', 'attach') or verb == 'open' and re.match(r'F\d', rest): return self.file(verb, rest, said, job.get('this'))
+        if verb in ('show', 'copy', 'attach') or verb == 'open' and re.match(r'F\d', rest): return self.file(verb, rest, said, job)
         if verb == 'shot': return self.shot(rest, v)
         if verb == 'wait':
             return self.waits(max(1, min(30, float((re.search(r'[\d.]+', rest) or [3])[0]))), job)
@@ -1964,10 +1978,14 @@ class Jarvis:
                 if called(t['label'], m[1]): return t
                 raise d.Trouble('FAILED', f'there is only “{d.cut(bare(t["label"]), 50)}”')
             except d.Trouble as e:     # what is only called alike stood there before. The right one may still come
-                if e.kind != 'FAILED' or e.rule or clock() > end or 'more than one' in str(e): raise
+                if e.kind != 'FAILED' or e.rule or clock() > end: raise
+                if 'more than one' in str(e):     # waiting does not settle that. The one that has come up since the last look is meant, and never a title in the menu bar, because its commands go with menu
+                    was = [(i['label'], *i['rect']) for i in v.s['items']]; new = [i for i in d.scan()['items'] if called(i['label'], m[1]) and i['role'] != 'menu' and (not typing or i['role'] in ('field', 'textarea')) and (i['label'], *i['rect']) not in was]
+                    if len(new) != 1: raise
+                    return new[0]
                 wait = 300; time.sleep(.1)
 
-    def file(self, verb, rest, said, this=None):
+    def file(self, verb, rest, said, job):
         """Opens, shows, copies or puts in files that were found before."""
         fs = [self.files.get(int(n)) for n in re.findall(r'\bF(\d+)', rest)]
         if not fs or None in fs: raise d.Trouble('FAILED', 'no file has that number. Look for it with files first')
@@ -1979,16 +1997,21 @@ class Jarvis:
         if verb == 'show': pill('do', f'Here is {name}'); subprocess.run(['open'] + ([] if fs[0]['kind'] == 'folder' else ['-R']) + paths[:1], check=True, timeout=20); return f'showed {name} in Finder' + note
         if verb == 'copy': clipboard('files', *paths); pill('do', f'Copied {name}'); return f'copied {name}'
         words, kinds = set(tokens(said)), {ALSO[w] for w in re.findall(r'[a-z]+', said.lower()) if ALSO.get(w)}
-        own = all(f.get('own') or this in (f['name'], os.path.splitext(f['name'])[0]) or f['name'].startswith('Screen Recording') and re.search(r'\brecording|\bscreen', said, re.I) or f['kind'] in kinds or any(same(w, h) for w in words - NOISE if len(w) > 2 for h in tokens(f['name'].replace('_', ' ')) + [key(f['name'])[:len(w)]]) for f in fs)
-        do = lambda: self.puts(paths, name)
+        this = job.get('this'); own = all(f.get('own') or this in (f['name'], os.path.splitext(f['name'])[0]) or f['name'].startswith('Screen Recording') and re.search(r'\brecording|\bscreen', said, re.I) or f['kind'] in kinds or any(same(w, h) for w in words - NOISE if len(w) > 2 for h in tokens(f['name'].replace('_', ' ')) + [key(f['name'])[:len(w)]]) for f in fs)
+        do = lambda: self.puts(paths, name, DIALOG.match(job.get('last', '')))
         if own: return do()
         raise Ask(f'Put “{name}” in here?', [('Yes, put it in', Plan(does('attach', lambda: print(do())))), ('No', Plan(does('leave it', lambda: print('left it'))))])     # its owner has not spoken of this file, so a page may have
 
-    def puts(self, paths, name):
-        """Into the dialog that asks for a file, or else where the cursor is, by the clipboard."""
-        pill('do', f'Putting in {name}'); items = d.scan()['items']; names = {bare(i['label']).lower(): i for i in items}
-        go = next((names[k] for k in ('open', 'import', 'choose', 'upload', 'select', 'insert', 'add', 'attach') if k in names), None)
-        if go and 'cancel' in names and names.keys() & {'downloads', 'desktop', 'recents', 'documents', 'applications'}:
+    def puts(self, paths, name, asks=None):
+        """Into the dialog that asks for a file, or else where the cursor is, by the clipboard. `asks`: the last step brings up such a dialog, so that is waited for."""
+        pill('do', f'Putting in {name}'); end = clock() + 3; go = None
+        while not go:
+            s = d.scan(); names = {bare(i['label']).lower(): i for i in s['items']}
+            go = 'cancel' in names and names.keys() & {'downloads', 'desktop', 'recents', 'documents', 'applications'} and next((names[k] for k in ('open', 'import', 'choose', 'upload', 'select', 'insert', 'add', 'attach') if k in names), None)
+            if go or not asks or s.get('app') == 'Finder': break     # there a click on Documents opens that folder
+            if clock() > end: raise d.Trouble('FAILED', 'no dialog that asks for a file has come up')     # by the clipboard it would go somewhere else, and in another way than they want
+            time.sleep(.15)
+        if go:
             if len(paths) > 1: raise d.Trouble('FAILED', 'this dialog takes one file at a time here')
             d.act('key cmd shift g'); time.sleep(.6); d.act('type ' + d.quote(paths[0])); time.sleep(.35); d.act('key return'); time.sleep(.8); d.use('click', d.find(bare(go['label']), wait=1500)); return f'chose {name} in the dialog'
         clipboard('files', *paths); d.act('menu "Edit" "Paste"'); return f'put {name} in'
