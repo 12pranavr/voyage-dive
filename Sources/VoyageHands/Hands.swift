@@ -296,7 +296,7 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
         let f = try await front(), now = ProcessInfo.processInfo.systemUptime
         if !working { show(.looking(f.name), app: f.pid) }
         func part(_ key: String, _ other: Double, _ most: Double) -> Double { max(0, min(most, q[key] as? Double ?? other)) / 1000 }
-        return try await motion.rest(f, since: min(now, q["since"] as? Double ?? now), quiet: part("quiet", 150, 2000), first: part("first", 500, 5000), most: part("most", 2600, 10000)) { [screen] in Policy.isBrowser(f.bundle) ? await screen.loading(f) : false }
+        return try await motion.rest(f, since: min(now, q["since"] as? Double ?? now), quiet: part("quiet", 150, 2000), first: part("first", 500, 5000), most: part("most", 2600, 10000)) { [screen] in Policy.isBrowser($0.bundle) ? await screen.loading($0) : false }
     }
 
     /// Starts a game: Jarvis's quick rules get frames of the window in front and send keys back. The owner can play too, only Escape stops it.
@@ -344,7 +344,13 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
             guard ProcessInfo.processInfo.systemUptime - seen.at < 90 else { throw Miss("the last picture is too old, so look again") }
             guard seen.front == f.pid else { throw Miss("another app was in front in the last picture, so look again") }
             guard let thing = await Task.detached(operation: { Dots.of(seen.image) { Spots.learn($0, at: p, area: seen.area) } ?? nil }).value else { throw Miss("I cannot tell that thing from what is around it") }
-            guard let w = await screen.focused(f.pid), let window = await screen.place(w), let under = await screen.below(p), under.owner == f.pid else { throw Miss("that place does not belong to the window in front") }
+            // A browser has to say which page the thing is in. It builds its list of things only when asked, which can take a moment.
+            let web = Policy.isBrowser(f.bundle)
+            await screen.prepare(f.pid, f.bundle)
+            var below = await screen.below(p)
+            for _ in 0..<20 where below == nil || (web && below?.pages.last?.address == nil) { try await sleepMS(50); below = await screen.below(p) }
+            guard let w = await screen.focused(f.pid), let window = await screen.place(w), let under = below, under.owner == f.pid else { throw Miss("that place does not belong to the window in front") }
+            if web, under.pages.last?.address == nil { throw Miss("I cannot tell which page this is, so I only look at it", rule: "page") }
             try usable(under.pages, f)
             let place = await readers(f)
             if let why = Reflex.refuses(role: under.role, names: [what, Safety.bare(what), under.label], bundle: f.bundle, drafting: await waiting(f), place: place) { throw Miss("I do not press that by myself: \(why)", rule: "page") }
@@ -356,7 +362,8 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
             let rules = Reaction.Rules(free: { self.stopped == nil && !self.paused && self.allowed && self.ready && self.question == nil && Front.current()?.pid == f.pid },
                                        usable: { pages in do { try self.usable(pages, f); return nil } catch { return error.localizedDescription } }, drafting: { await self.waiting(f) }, place: place)
             let r = try await Reaction(peer, f, what, look: thing.look, area: area, address: under.pages.last?.address ?? "", rules: rules)
-            try same(f); show(.reacting(f.name), "", app: f.pid)
+            do { try same(f) } catch { r.close(); throw error }     // a stream that nobody uses must not stay open
+            show(.reacting(f.name), "", app: f.pid)
             let was = Input.pointer
             var end = await r.run(seconds: max(1, min(180, q["seconds"] as? Double ?? 60)), most: Int(max(0, min(9999, q["most"] as? Double ?? 0))), asked: CGPoint(x: thing.rect.midX, y: thing.rect.midY))
             // The pointer goes back to where it was, also after Escape, but never when the owner has a hand on the mouse.

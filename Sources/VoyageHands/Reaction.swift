@@ -30,7 +30,7 @@ final class Live: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendabl
         see(Dots(base, width: CVPixelBufferGetWidth(px), height: CVPixelBufferGetHeight(px), row: CVPixelBufferGetBytesPerRow(px)), b.presentationTimeStamp.seconds)
     }
     func stream(_: SCStream, didStopWithError e: Error) { lost(e.localizedDescription) }
-    func stop() { if let stream { Task { try? await stream.stopCapture() } } }
+    func stop() { guard let s = stream else { return }; stream = nil; Task { try? await s.stopCapture() } }
 }
 
 /// One run of the reflex on the real screen. `Reflex` decides, this gives it the pictures, the look before a press and the hand.
@@ -69,9 +69,11 @@ final class Reaction: Ground, @unchecked Sendable {
         let watch = [Task { await self.watchLine() }, Task { await self.watchPage() }, Task { await self.watchWords() }]
         let end = await r.run(self)
         for w in watch { w.cancel() }
-        live?.stop(); look?.cancel()
+        close(); look?.cancel()
         return ["end": end, "n": r.presses, "ms": r.ms, "seconds": ((now - start) * 10).rounded() / 10]
     }
+
+    func close() { live?.stop() }
 
     // MARK: what the engine asks for
 
@@ -127,13 +129,12 @@ final class Reaction: Ground, @unchecked Sendable {
     }
     /// The address of the page, five times a second or more.
     private func watchPage() async {
-        guard let first = await watcher.page(f)?.address else { return }
-        var lost = 0
+        var first: String?, lost = 0
         while !Task.isCancelled {
             let p = await watcher.page(f)
-            if let a = p?.address, a != first { return end("the page changed") }
-            lost = p?.address == nil ? lost + 1 : 0
-            if lost == 3 { return end("I cannot tell any more which page this is") }
+            if let a = p?.address { first = first ?? a; lost = 0; if a != first { return end("the page changed") } }
+            else if first == nil, !Policy.isBrowser(f.bundle) { return }     // an app without pages
+            else { lost += 1; if lost == 3 { return end("I cannot tell any more which page this is") } }
             if let p, let why = await rules.usable([p]) { return end(why) }
             try? await sleepMS(120)
         }

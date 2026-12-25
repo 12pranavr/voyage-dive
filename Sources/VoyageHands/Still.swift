@@ -12,7 +12,7 @@ import ScreenCaptureKit
     private var now: Double { ProcessInfo.processInfo.systemUptime }
 
     /// Waits until the window in front has changed and rests again. `seen` is false when the eyes only opened after the step, so nobody knows what happened in between.
-    func rest(_ f: Front, since: Double, quiet: Double, first: Double, most: Double, loading: () async -> Bool) async throws -> [String: Any] {
+    func rest(_ f: Front, since: Double, quiet: Double, first: Double, most: Double, loading: (Front) async -> Bool) async throws -> [String: Any] {
         until = now + most + 20
         let place = Self.window(f.pid)
         try await open(f.pid, at: place)
@@ -29,7 +29,7 @@ import ScreenCaptureKit
                 out = Calm.judge(all, window: rect, since: max(since, start), now: now, quiet: quiet, first: first, most: max(0, most - max(0, start - since)))
                 // Only asked when the window seems to rest, because it takes a moment.
                 if out?.still == true, now - since < most {
-                    if now - asked > 0.1 { loads = await loading(); asked = now }
+                    if now - asked > 0.1 { loads = await loading(Front.current() ?? f); asked = now }
                     if loads { out = Calm.judge(all, window: rect, since: max(since, start), now: now, quiet: quiet, first: first, most: max(0, most - max(0, start - since)), loading: true) }
                 }
             } else if now - began > max(most, 1) { out = Calm.Rest(changed: false, still: false) }
