@@ -2,20 +2,11 @@
 <html lang="en"><head><meta charset="utf-8"><title>Claude on screen</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
 <style>
-:root{--coral:#E8734F;--deep:#C9502C;--tint:#0D0D0F;--see:88%;--ease:cubic-bezier(.2,.8,.2,1)}
-/* --see: how much the dark tint hides of what lies behind it. The app says when it blurs that (glass), and then much less is enough */
-.glass{--see:54%}
-/* The letters are the Mac's own, at --k 1: names 11/14, second words 12/16, the sign 13/16, headings 14/18, points 14/19, the line about the work and the field 15/20. Weights 400, 500 and 600. White in three steps (--a to --c), and one warm accent for one thing at a time. */
+:root{--coral:#E8734F;--deep:#C9502C;--ink:#241C18;--cream:#FFF9F4;--line:#EBDDD1;--white:96%;--dark:95%;--firm:95%}
+/* Glass. The white cards and the dark signs are see-through, and the app blurs what lies behind them (tellGlass). Their size, letters, colours and places have nothing to do with it. Where nobody blurs they stay nearly solid. */
+:root.glass{--white:44%;--dark:46%;--firm:54%}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:100%;height:100%;overflow:hidden;background:transparent;font-family:-apple-system,system-ui,sans-serif;font-optical-sizing:auto;-webkit-font-smoothing:antialiased;-webkit-user-select:none;cursor:default}
-/* the glass of everything that Jarvis shows: a dark tint, a fine line that is lighter at the top, a wide soft shadow. .pane is the glass of what can change its size: it glides, while the words are in their place at once */
-#card,.note,.word,#say{--ink:var(--ct,#fff);--bg:var(--cb,var(--tint));--by:var(--cs,var(--see))}
-#jarvis,#task,#ask,#keys,.tag,#wipe{--ink:var(--st,#fff);--bg:var(--sb,var(--tint));--by:var(--ss,var(--see))}:is(#say,#keys,.tag,#wipe,#jarvis.dot){--by:88%}
-#card,.note,.word,#say,#jarvis,#task,#ask,#keys,.tag,#wipe{--a:color-mix(in srgb,var(--ink) 96%,transparent);--b:color-mix(in srgb,var(--ink) 72%,transparent);--c:color-mix(in srgb,var(--ink) 52%,transparent);--fill:color-mix(in srgb,var(--ink) 9%,transparent);--lit:color-mix(in srgb,var(--ink) 18%,transparent);color:var(--a)}
-.pane,.note,.word,#say,#keys kbd,.tag em,#wipe{background:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,0) 72px),color-mix(in srgb,var(--bg) var(--by),transparent);box-shadow:0 16px 48px rgba(0,0,0,.24),0 2px 8px rgba(0,0,0,.12)}
-.pane{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none}
-:is(.pane,.note,.word,#say,#keys kbd,.tag em,#wipe)::after{content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;background:linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,.12) 40px,rgba(255,255,255,.08));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
-@keyframes come{from{opacity:0}}
+html,body{width:100%;height:100%;overflow:hidden;background:transparent;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;cursor:default}
 svg.ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .ink path{fill:none;stroke-linecap:round;stroke-linejoin:round}
 #dim{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .28s}
@@ -24,92 +15,100 @@ svg.ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointe
 #me{position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .22s;will-change:transform;z-index:40}
 #me.on{opacity:1}
 #me svg{position:absolute;left:-4px;top:-3px;width:34px;height:36px;filter:drop-shadow(0 3px 5px rgba(60,20,5,.38))}
-#me b{position:absolute;left:23px;top:25px;padding:3px 8px 4px;border-radius:4px 11px 11px 11px;background:var(--coral);color:#fff;font-size:11px;font-weight:600;line-height:14px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#me b{position:absolute;left:23px;top:25px;padding:4px 10px 5px;border-radius:4px 12px 12px 12px;background:var(--coral);color:#fff;font-size:12.5px;font-weight:650;letter-spacing:.1px;white-space:nowrap;box-shadow:0 3px 9px rgba(60,20,5,.32)}
 #me.talk b{opacity:0}
 .rip{position:absolute;width:14px;height:14px;margin:-7px;border-radius:50%;border:3px solid var(--coral);animation:rip .55s cubic-bezier(.2,.7,.3,1) forwards;z-index:39}
 @keyframes rip{to{transform:scale(5);opacity:0;border-width:.6px}}
 /* what I say */
-#say{position:absolute;left:0;top:0;max-width:360px;min-width:120px;padding:14px 16px;border-radius:20px;font-size:calc(14px*var(--k,1));line-height:calc(19px*var(--k,1));font-weight:500;opacity:0;transform-origin:var(--ox,0) var(--oy,0);transform:scale(.97);transition:opacity .18s,transform .28s var(--ease);will-change:transform;z-index:41}
+#say{position:absolute;left:0;top:0;max-width:390px;min-width:120px;padding:14px 17px 15px;border-radius:18px;background:color-mix(in srgb,var(--cb,var(--cream)) var(--white),transparent);color:var(--ct,var(--ink));font-size:calc(16px*var(--k,1));line-height:1.42;font-weight:500;box-shadow:0 14px 38px rgba(40,14,4,.34),0 0 0 1px rgba(80,40,20,.10);opacity:0;transform-origin:var(--ox,0) var(--oy,0);transform:scale(.86);transition:opacity .16s,transform .3s cubic-bezier(.2,1.35,.4,1);will-change:transform;z-index:41}
 #say.on{opacity:1;transform:scale(1)}
-#say .w{opacity:0;display:inline-block;animation:w .2s ease-out forwards;white-space:pre}
+#say .w{opacity:0;display:inline-block;transform:translateY(5px);animation:w .2s ease-out forwards;white-space:pre}
 @keyframes w{to{opacity:1;transform:none}}
-#say .who{display:block;margin-bottom:4px;font-size:11px;font-weight:500;line-height:14px;color:var(--c)}
+#say .who{display:block;font-size:11.5px;font-weight:700;color:var(--deep);margin-bottom:3px;letter-spacing:.15px}
 .picks{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.pick{padding:7px 14px;border-radius:16px;background:var(--fill);font-size:14px;font-weight:500;line-height:18px;opacity:0;animation:w .22s ease-out forwards;transition:background .15s}
-.pick.hot{background:var(--lit)}
-#say input{display:block;width:320px;margin-top:12px;padding:8px 12px;border-radius:10px;border:0;outline:none;font:500 15px/20px -apple-system,system-ui;color:inherit;caret-color:var(--coral);background:var(--fill)}
-#say .x{position:absolute;right:-8px;top:-8px;width:24px;height:24px;border-radius:50%;background:#2C2C2E;color:#fff;font-size:10px;line-height:24px;text-align:center;opacity:0;transition:opacity .15s}
+.pick{padding:8px 15px 9px;border-radius:12px;background:#fff;border:1.5px solid var(--line);font-size:14.5px;font-weight:620;color:var(--ink);opacity:0;animation:w .22s ease-out forwards;transition:background .1s,color .1s,border-color .1s,scale .14s}
+.pick.hot{background:var(--coral);border-color:var(--coral);color:#fff;scale:1.05}
+#say input{display:block;width:320px;margin-top:11px;padding:10px 13px;border-radius:12px;border:2px solid var(--coral);outline:none;font:500 15px -apple-system,system-ui;color:var(--ink);background:#fff}
+#say .x{position:absolute;right:-9px;top:-9px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;line-height:23px;text-align:center;opacity:0;transition:opacity .15s}
 #say:hover .x,#say.near .x{opacity:1}
 /* numbers on things */
 .tag{position:absolute;left:0;top:0;z-index:20;will-change:transform}
-.tag i{position:absolute;left:0;top:0;border-radius:13px;border:3px solid var(--coral);background:rgba(232,115,79,.16);box-shadow:0 0 0 4px rgba(232,115,79,.2),0 8px 26px rgba(120,40,10,.3);opacity:0;transform:scale(.97);transition:opacity .1s,transform .18s var(--ease)}
-.tag span{position:absolute;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:var(--coral);color:#fff;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;line-height:22px;text-align:center;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.28);transform:translate(-50%,-50%) scale(0);animation:pop .28s var(--ease) forwards;transition:scale .15s,background .15s}
+.tag i{position:absolute;left:0;top:0;border-radius:13px;border:3px solid var(--coral);background:rgba(232,115,79,.16);box-shadow:0 0 0 4px rgba(232,115,79,.2),0 8px 26px rgba(120,40,10,.3);opacity:0;transform:scale(.94);transition:opacity .1s,transform .18s cubic-bezier(.2,1.5,.4,1)}
+.tag span{position:absolute;min-width:27px;height:27px;padding:0 7px;border-radius:14px;background:var(--coral);color:#fff;font-size:14px;font-weight:750;font-variant-numeric:tabular-nums;line-height:23.5px;text-align:center;border:2px solid #fff;box-shadow:0 3px 9px rgba(50,15,0,.42);transform:translate(-50%,-50%) scale(0);animation:pop .3s cubic-bezier(.2,1.7,.4,1) forwards;transition:scale .13s,background .13s}
 @keyframes pop{to{transform:translate(-50%,-50%) scale(1)}}
-.tag em{position:absolute;white-space:nowrap;font-style:normal;font-size:12px;font-weight:500;line-height:16px;padding:4px 10px;border-radius:12px;opacity:0;transition:opacity .15s}
-.tag.hot{z-index:30}.tag.hot i{opacity:1;transform:scale(1)}.tag.hot span{scale:1.15;background:var(--deep)}.tag.hot em{opacity:1}
-.tag.took i{opacity:1;transform:scale(1.02);background:rgba(232,115,79,.34)}
+.tag em{position:absolute;white-space:nowrap;font-style:normal;font-size:13px;font-weight:620;padding:5px 11px 6px;border-radius:10px;background:var(--ink);color:#fff;opacity:0;transition:opacity .1s;box-shadow:0 5px 16px rgba(0,0,0,.32)}
+.tag.hot{z-index:30}.tag.hot i{opacity:1;transform:scale(1)}.tag.hot span{scale:1.32;background:var(--deep)}.tag.hot em{opacity:1}
+.tag.took i{opacity:1;transform:scale(1.06);background:rgba(232,115,79,.34)}
 .tag.gone{opacity:0;transition:opacity .16s}
-/* words by a mark, small notes, keys */
-.word{position:absolute;max-width:300px;padding:6px 12px;border-radius:14px;font-size:calc(14px*var(--k,1));font-weight:500;line-height:calc(19px*var(--k,1));text-wrap:pretty;opacity:0;animation:w .24s .16s ease-out forwards;z-index:22}
-/* a small note right beside the thing it is about, written word by word */
-.note{position:absolute;max-width:310px;padding:8px 14px 8px 26px;border-radius:14px;font-size:calc(14px*var(--k,1));font-weight:500;line-height:calc(19px*var(--k,1));text-wrap:pretty;animation:slide .28s var(--ease);z-index:24}
-@keyframes slide{from{opacity:0;transform:translateX(-8px)}}
-.note::before{content:"";position:absolute;left:14px;top:calc(8px + 7.5px*var(--k,1));width:4px;height:4px;border-radius:50%;background:var(--c)}
+/* words by a mark, keys, small notes */
+.word{position:absolute;max-width:300px;padding:7px 13px 8px;border-radius:12px;background:var(--coral);color:#fff;font-size:calc(14.5px*var(--k,1));font-weight:620;line-height:1.32;box-shadow:0 6px 18px rgba(70,20,5,.34);opacity:0;animation:w .24s .16s ease-out forwards;z-index:22}
+/* a small white note right beside the thing it is about, written word by word */
+.note{position:absolute;max-width:310px;padding:7px 14px 8px 28px;border-radius:12px;background:color-mix(in srgb,var(--cb,#fff) var(--white),transparent);color:var(--ct,#15110F);font-size:calc(14.5px*var(--k,1));font-weight:580;line-height:1.34;letter-spacing:-.1px;box-shadow:0 11px 32px rgba(20,8,2,.32),0 0 0 1px rgba(60,30,15,.10);opacity:0;transform:translateX(-7px) scale(.97);animation:note .28s cubic-bezier(.2,1.35,.4,1) forwards;z-index:24}
+.note::before{content:"";position:absolute;left:12px;top:calc(.67em + 3px);width:8px;height:8px;border-radius:50%;background:var(--coral);animation:beat .5s ease-in-out infinite alternate}
+.note.done::before{animation:none}
 .note u{text-decoration:none;opacity:0;animation:w .16s ease-out forwards}
-#keys{position:absolute;left:50%;bottom:90px;translate:-50% 0;display:flex;gap:6px;z-index:42}
-#keys kbd{position:relative;min-width:36px;height:36px;padding:0 12px;border-radius:12px;font:500 15px/36px -apple-system,system-ui;text-align:center;opacity:0;animation:key .28s var(--ease) forwards}
-@keyframes key{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes note{to{opacity:1;transform:none}}
+#keys{position:absolute;left:50%;bottom:90px;translate:-50% 0;display:flex;gap:9px;z-index:42}
+#keys kbd{min-width:54px;height:54px;padding:0 15px;border-radius:13px;background:linear-gradient(#fff,#F3EAE2);color:var(--ink);font:650 22px/51px -apple-system,system-ui;text-align:center;box-shadow:0 1px 0 #fff inset,0 5px 0 #C9B8AA,0 13px 26px rgba(40,14,4,.36);opacity:0;animation:key .3s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes key{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 .hand{position:absolute;white-space:pre;font-family:"Bradley Hand","Noteworthy","Chalkboard SE",cursive;font-weight:700;line-height:1.12;text-shadow:0 2px 10px rgba(0,0,0,.35);z-index:18}
 .hand s{text-decoration:none;opacity:0;animation:w .12s ease-out forwards;display:inline-block;white-space:pre}
 /* a small ✕ at the corner of a drawing that the mouse is over */
-#wipe{position:absolute;width:24px;height:24px;margin:-12px;border-radius:50%;font-size:10px;font-weight:600;line-height:24px;text-align:center;opacity:0;visibility:hidden;transition:opacity .15s,visibility 0s .16s;z-index:37}
-#wipe.on{opacity:1;visibility:visible;transition:opacity .15s}#wipe.hot{color:var(--coral)}
-/* one short line about what is being done, at the left edge of the window in front. Clicks go through it */
-#task{position:absolute;left:0;top:0;width:max-content;max-width:calc(23.5em + 40px);padding:8px calc(12px + 1em) 8px 14px;border-radius:18px;font-size:calc(15px*var(--k,1));font-weight:500;line-height:calc(20px*var(--k,1));opacity:0;visibility:hidden;transform:translateX(-8px);transition:opacity .18s,transform 0s .18s,visibility 0s .18s;z-index:36}
-#task.on{opacity:1;visibility:visible;transform:none;transition:opacity .28s var(--ease),transform .28s var(--ease)}
+#wipe{position:absolute;width:24px;height:24px;margin:-12px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;font-weight:700;line-height:24px;text-align:center;box-shadow:0 0 0 1.5px rgba(255,255,255,.92),0 4px 12px rgba(0,0,0,.4);opacity:0;visibility:hidden;scale:.7;transition:opacity .12s,scale .16s,background .12s,visibility 0s .16s;z-index:37}
+#wipe.on{opacity:1;visibility:visible;scale:1;transition:opacity .12s,scale .16s cubic-bezier(.2,1.5,.4,1),background .12s}#wipe.hot{background:var(--deep);scale:1.12}
+/* one short line about what is being done, at the left edge of the window in front. White on black can be read on everything, and clicks go through it */
+#task{position:absolute;left:0;top:0;width:max-content;max-width:calc(23.5em + 40px);padding:9px calc(14px + 1em) 11px 15px;border-radius:12px;background:color-mix(in srgb,var(--sb,#090706) var(--firm),transparent);color:var(--st,#fff);font-size:calc(17px*var(--k,1));font-weight:590;line-height:1.32;letter-spacing:-.1px;box-shadow:0 8px 24px rgba(10,4,0,.36),0 0 0 1px rgba(255,255,255,.09) inset;opacity:0;visibility:hidden;transition:opacity .18s,visibility 0s .18s;z-index:36}
+#task.on{opacity:1;visibility:visible;transition:none}
 #task s{text-decoration:none;visibility:hidden}
-#task i{position:absolute;width:.4em;height:.4em;margin:.5em 0 0 .5em;border-radius:50%;background:var(--c)}
+#task i{position:absolute;width:.47em;height:.47em;margin:.45em 0 0 .42em;border-radius:50%;background:currentColor}
 /* a copy of the owner's own pointer, while the real one is away to press something */
 #ghost{position:absolute;left:0;top:0;display:none;z-index:60}#ghost.on{display:block}#ghost :is(svg,img){position:absolute;display:block}
-/* Jarvis: a capsule under the notch that shows what it hears and does. At rest only a small sign next to the notch stays. A round sign tells the state: orange while it listens or works, and white when it has ended. */
-#jarvis{position:absolute;left:0;right:0;top:86px;display:none;align-items:center;gap:8px;width:fit-content;max-width:560px;min-height:36px;margin:0 auto;padding:6px;border-radius:18px;font-size:calc(13px*var(--k,1));font-weight:500;line-height:calc(16px*var(--k,1));transition:opacity .28s var(--ease),transform .28s var(--ease);z-index:43}
-#jarvis.on{display:flex}#jarvis :is(.pane,.t){transition:opacity .28s var(--ease)}@starting-style{#jarvis.on{opacity:0;transform:translateY(-8px)}#jarvis.on :is(.pane,.t,.s,.k){opacity:0}}
-#jarvis :is(.bars,.e){flex:none;display:none;align-items:center;justify-content:center;gap:2px;width:24px;height:24px;border-radius:50%;background:var(--coral);color:#fff}#jarvis:is(.idle,.hear,.awake) .bars,#jarvis:is(.do,.think,.done,.no,.off) .e{display:flex}#jarvis:is(.done,.no,.off) .e{background:var(--fill);color:var(--a)}
-#jarvis .bars u{width:2px;height:12px;border-radius:1px;background:#fff;transform:scaleY(.25);transition:transform .07s linear}
-#jarvis svg{display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}#jarvis svg .f{fill:currentColor}
-#jarvis.do .e svg{animation:pulse .7s ease-in-out infinite alternate}#jarvis.think .e circle{animation:pulse .5s ease-in-out infinite alternate}#jarvis.think .e circle:nth-child(2){animation-delay:.16s}#jarvis.think .e circle:nth-child(3){animation-delay:.32s}
-@keyframes pulse{from{opacity:.45}}
-#jarvis .t{padding:4px 10px 4px 0;white-space:pre-wrap;overflow-wrap:anywhere}#jarvis:not(.hear) .t{text-wrap:pretty}#jarvis:is(.idle,.awake) .t{color:var(--b)}
-#jarvis .t small{margin-left:6px;font-size:calc(12px*var(--k,1));font-weight:400;color:var(--b)}
-#jarvis :is(.s,.k){position:relative;display:none;flex:none;align-items:center;justify-content:center;width:24px;height:24px;border-radius:12px;background:var(--fill);color:var(--b);transition:opacity .28s var(--ease),background .15s}#jarvis .k{width:32px}#jarvis .k+.s{margin-left:-4px}#jarvis .k svg{width:18px;height:14px;stroke-width:1.3}#jarvis .s::before{content:"";width:8px;height:8px;border-radius:2px;background:currentColor}
-#jarvis:is(.idle,.hear,.awake,.do,.think) .s,#jarvis:is(.idle,.awake,.typing):not(.dot,.off) .k{display:flex}#jarvis.hot .s,#jarvis .k.hot{background:var(--lit);color:var(--a)}#jarvis.typing .k{background:var(--lit);color:var(--a)}
-#jarvis.dot{left:calc(50% + 104px);right:auto;top:5.5px;min-height:0;margin:0;padding:0}#jarvis.dot :is(.t,.s,.pane){display:none}#jarvis.dot :is(.bars,.e){width:22px;height:22px}#jarvis.dot .e svg{width:14px;height:14px}
+/* Jarvis: a capsule under the notch that shows what it hears and does. At rest only a small sign next to the notch stays. */
+#jarvis{position:absolute;left:50%;top:86px;translate:-50% 0;display:none;align-items:center;gap:11px;max-width:720px;min-height:46px;padding:0 17px 0 9px;border-radius:23px;background:color-mix(in srgb,var(--sb,#18110E) var(--dark),transparent);color:var(--st,#fff);font-size:calc(16.5px*var(--k,1));font-weight:600;box-shadow:0 12px 34px rgba(30,10,0,.42),0 0 0 1px rgba(255,255,255,.11) inset;z-index:43;transition:background .18s,scale .2s cubic-bezier(.2,1.5,.4,1)}
+#jarvis.on{display:flex}#jarvis.hot{scale:1.04}
+#jarvis .bars{flex:none;display:flex;align-items:center;justify-content:center;gap:3px;width:30px;height:30px;border-radius:50%;background:var(--coral)}
+#jarvis .bars u{width:3px;height:14px;border-radius:2px;background:#fff;transform:scaleY(.22);transition:transform .07s linear}
+#jarvis .e{flex:none;display:none;width:30px;font-size:23px;line-height:30px;text-align:center}
+#jarvis:is(.do,.think,.done,.no,.off) .bars{display:none}#jarvis:is(.do,.think,.done,.no,.off,.awake) .e{display:block}
+#jarvis.think .e{animation:beat .7s ease-in-out infinite alternate}#jarvis.do .e{animation:beat .35s ease-in-out infinite alternate}
+@keyframes beat{from{transform:scale(.88)}to{transform:scale(1.12)}}
+#jarvis .t{padding:10px 0 11px;line-height:1.3;white-space:pre-wrap}
+#jarvis .t small{display:inline-block;font-size:calc(13px*var(--k,1));font-weight:560;opacity:.62;margin-left:9px}
+#jarvis .s{display:none;flex:none;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,currentColor 16%,transparent);font-size:10px;line-height:24px;text-align:center}#jarvis:is(.idle,.hear,.awake,.do,.think) .s{display:block}
+#jarvis:is(.idle,.awake){min-height:38px}#jarvis:is(.idle,.awake) .t{opacity:.86;font-size:calc(14px*var(--k,1));font-weight:560}
+#jarvis.dot{left:calc(50% + 104px);top:5px;translate:0 0;min-height:0;padding:0;gap:3px;background:none;box-shadow:none}#jarvis.dot .t,#jarvis.dot .s{display:none}
 /* asleep only a letter is left, no bigger than a sign of the menu bar */
-#jarvis.dot.off{top:6.5px;width:20px;height:20px;justify-content:center;border-radius:50%}#jarvis.dot.off .e{display:none}#jarvis.dot.off .pane{display:block;box-shadow:none}#jarvis.dot.off .t{display:block;padding:0;font-size:12px;font-weight:700;line-height:20px;color:var(--a)}
-#jarvis.dot.hot::after{content:attr(data-tip);position:absolute;left:0;top:30px;padding:4px 10px;border-radius:12px;background:color-mix(in srgb,var(--bg) 88%,transparent);box-shadow:0 0 0 1px rgba(255,255,255,.12) inset,0 4px 16px rgba(0,0,0,.2);color:var(--a);font-size:12px;font-weight:500;line-height:16px;white-space:nowrap}
-/* for who would rather type: the field that opens under the sign */
-#ask{position:absolute;left:0;right:0;top:134px;width:min(660px,calc(480px*var(--k,1)));margin:0 auto;padding:12px 16px;border-radius:20px;opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .18s,transform 0s .18s,visibility 0s .18s;z-index:43}
-#ask.on{opacity:1;visibility:visible;transform:none;transition:opacity .28s var(--ease),transform .28s var(--ease)}
-#ask textarea{display:block;width:100%;height:calc(20px*var(--k,1));max-height:calc(100px*var(--k,1));border:0;outline:0;resize:none;background:none;color:inherit;caret-color:var(--coral);font:500 calc(15px*var(--k,1))/calc(20px*var(--k,1)) -apple-system,system-ui;-webkit-user-select:text;cursor:text}#ask textarea::selection{background:color-mix(in srgb,var(--ink) 24%,transparent)}
-#ask textarea::placeholder{color:var(--c);opacity:1}
-#ask small{display:block;margin-top:8px;font-size:calc(11px*var(--k,1));font-weight:500;line-height:calc(14px*var(--k,1));color:var(--c)}#ask small b{margin-right:4px;font-weight:500;color:var(--b)}#ask small i{display:inline-block;width:14px}
-/* the one card, for answers, notes and questions, always at the left edge of the screen, just under the menu bar, and never so wide that it meets the sign. --u: one point in its size */
-#card{--u:calc(1px*var(--k,1)*var(--s,1));position:absolute;left:14px;top:46px;display:flex;flex-direction:column;width:clamp(260px,50vw - 306px,min(380px,300px*var(--k,1)));max-height:72vh;padding:calc(14*var(--u)) calc(16*var(--u)) calc(16*var(--u));border-radius:24px;font-size:calc(14*var(--u));font-weight:500;line-height:calc(19*var(--u));text-wrap:pretty;overflow-wrap:anywhere;opacity:0;visibility:hidden;transform:translateX(-8px);transition:opacity .18s,transform 0s .18s,visibility 0s .18s;z-index:38}
-#card.on{opacity:1;visibility:visible;transform:none;transition:opacity .28s var(--ease),transform .28s var(--ease)}#card.small{--s:.93}
-#card h4{margin:0 24px calc(4*var(--u)) 0;font-size:calc(11*var(--u));font-weight:500;line-height:calc(14*var(--u));color:var(--c)}#card h4:empty{display:none}#card h4:empty+.b>:first-child{margin-right:24px}
-#card .b{min-height:0;overflow:hidden}#card .cut{-webkit-mask-image:linear-gradient(#000 calc(100% - 56px),transparent)}
-#card p{margin-top:calc(6*var(--u));animation:come .15s ease-out}#card p:first-child{margin-top:0}
-#card .h{font-weight:600;line-height:calc(18*var(--u));text-wrap:balance}#card .h+p{margin-top:calc(4*var(--u))}#card .h:not(:first-child){margin-top:calc(12*var(--u))}
-/* a point hangs on its dot. Its second words stand after it, or below where both do not fit in one line */
-#card .i{position:relative;padding-left:calc(12*var(--u))}#card .i::before{content:"";position:absolute;left:0;top:calc(7.5*var(--u));width:calc(4*var(--u));height:calc(4*var(--u));border-radius:50%;background:var(--c)}
-#card :is(.h,.i){display:flex;flex-wrap:wrap;align-items:baseline;gap:calc(2*var(--u)) calc(6*var(--u))}#card small{font-size:calc(12*var(--u));font-weight:400;line-height:calc(16*var(--u));color:var(--b)}
-#card .c{display:flex;flex-wrap:wrap;gap:calc(6*var(--u))}#card .c:not(:first-child){margin-top:calc(10*var(--u))}#card .c span{padding:calc(4*var(--u)) calc(8*var(--u));border-radius:calc(8*var(--u));background:var(--fill);box-shadow:0 0 0 .5px var(--lit) inset;font-size:calc(12*var(--u));line-height:calc(16*var(--u))}
-#card .l{height:1px;margin:calc(12*var(--u)) 0;background:color-mix(in srgb,var(--ink) 12%,transparent)}#card .l:is(:first-child,:last-child){display:none}#card .l+p:not(:first-child){margin-top:0}
-/* things to press: each corner fits into the one around it */
-#card .rows{flex:none;display:grid;gap:calc(4*var(--u));margin:calc(12*var(--u)) calc(-8*var(--u)) 0}#card .rows:empty{display:none}#card:has(.row){padding-bottom:calc(8*var(--u))}
-#card .row{display:flex;align-items:center;gap:calc(8*var(--u));min-height:calc(32*var(--u));padding:calc(6*var(--u)) calc(12*var(--u)) calc(6*var(--u)) calc(6*var(--u));border-radius:calc(16*var(--u));background:var(--fill);transition:background .15s}#card .row.hot{background:var(--lit)}
-#card .row b{flex:none;width:calc(20*var(--u));height:calc(20*var(--u));border-radius:50%;background:var(--fill);color:var(--b);font-size:calc(12*var(--u));font-weight:600;font-variant-numeric:tabular-nums;line-height:calc(20*var(--u));text-align:center;transition:background .15s,color .15s}#card .row.hot b{background:var(--coral);color:#fff}
-#card .cx{position:absolute;right:12px;top:11px;width:20px;height:20px;padding:6px;border-radius:50%;background:var(--fill);color:var(--b);opacity:0;transition:opacity .15s,background .15s}#card.over .cx{opacity:1}#card .cx.hot{background:var(--lit);color:var(--a)}#card svg{display:block;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round}
+#jarvis.dot.off{top:6.5px;width:20px;height:20px;justify-content:center;border-radius:50%;background:var(--sb,rgba(24,17,14,.92));box-shadow:0 0 0 1px rgba(255,255,255,.22) inset}#jarvis.dot.off .e{display:none}#jarvis.dot.off .t{display:block;padding:0;font-size:12px;line-height:20px;font-weight:720}
+#jarvis.dot.hot::after{content:attr(data-tip);position:absolute;left:0;top:31px;padding:5px 11px 6px;border-radius:10px;background:var(--sb,var(--ink));color:var(--st,#fff);font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 5px 16px rgba(0,0,0,.32)}
+#jarvis.dot .bars{width:23px;height:23px;gap:2px}#jarvis.dot .bars u{width:2.5px;height:11px}#jarvis.dot .e{width:23px;font-size:16px;line-height:23px}
+#jarvis:is(.do,.done){color:#fff}#jarvis.do{background:rgba(201,80,44,.97)}#jarvis.done{background:rgba(24,110,72,.97)}.glass #jarvis.do{background:rgba(190,70,34,.74)}.glass #jarvis.done{background:rgba(16,104,64,.72)}
+/* for who would rather type: a small keyboard in the sign, and the field that it opens under it */
+#jarvis .k{display:none;flex:none;width:32px;height:24px;margin-right:-4px;padding:5px 7px;border-radius:12px;background:color-mix(in srgb,currentColor 16%,transparent);transition:scale .15s}#jarvis .k svg{display:block;width:18px;height:14px}
+#jarvis:is(.idle,.awake,.typing):not(.dot,.off) .k{display:block}#jarvis .k.hot{scale:1.12}#jarvis.typing .k{background:var(--coral);color:#fff}
+#ask{position:absolute;left:50%;top:134px;translate:-50% 0;width:min(660px,calc(500px*var(--k,1)));padding:12px 18px 11px 17px;border-radius:21px;background:color-mix(in srgb,var(--sb,#18110E) var(--firm),transparent);color:var(--st,#fff);box-shadow:0 14px 40px rgba(30,10,0,.46),0 0 0 2px var(--coral) inset;opacity:0;visibility:hidden;transform:translateY(-8px) scale(.97);transition:opacity .12s,transform .22s cubic-bezier(.2,1.35,.4,1),visibility 0s .14s;z-index:43}
+#ask.on{opacity:1;visibility:visible;transform:none;transition:opacity .12s,transform .22s cubic-bezier(.2,1.35,.4,1)}
+#ask textarea{display:block;width:100%;height:1.4em;max-height:7em;border:0;outline:0;resize:none;background:none;color:inherit;caret-color:var(--coral);font:560 calc(18px*var(--k,1))/1.4 -apple-system,system-ui;-webkit-user-select:text;cursor:text}
+#ask textarea::placeholder{color:currentColor;opacity:.5}
+#ask small{display:block;margin-top:6px;font-size:calc(12.5px*var(--k,1));font-weight:560;opacity:.62}#ask small b{font-weight:750}#ask small i{display:inline-block;width:3px;height:3px;margin:0 9px 3px;border-radius:50%;background:currentColor}
+/* a white card with an answer or a question, next to the window */
+#card{position:absolute;left:0;top:92px;display:flex;flex-direction:column;width:min(560px,calc(390px*var(--k,1)));max-height:76vh;overflow:hidden;padding:19px 24px 22px;border-radius:24px;background:color-mix(in srgb,var(--cb,#fff) var(--white),transparent);color:var(--ct,#15110F);box-shadow:0 22px 60px rgba(20,8,2,.36),0 0 0 1px rgba(60,30,15,.09);opacity:0;visibility:hidden;transform:translateY(-10px) scale(.96);transition:opacity .16s,transform .32s cubic-bezier(.2,1.35,.4,1),visibility 0s .2s;z-index:38}
+#card.on{opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .32s cubic-bezier(.2,1.35,.4,1)}
+#card h4{font-size:calc(13px*var(--k,1));font-weight:650;color:var(--soft,#93867D);margin:0 26px 8px 0;letter-spacing:.1px}
+#card p{font-size:calc(21px*var(--k,1));line-height:1.36;font-weight:560;letter-spacing:-.25px;margin-top:9px}#card p:first-of-type{margin-top:0}
+#card p.i{display:flex;gap:12px;margin-top:8px}#card p.i::before{content:"";flex:none;width:8px;height:8px;margin-top:.52em;border-radius:50%;background:var(--coral)}
+#card .row{display:flex;align-items:center;gap:13px;margin-top:10px;padding:11px 15px 12px;border-radius:15px;background:var(--pale,#F7F1EC);font-size:calc(18px*var(--k,1));font-weight:600;transition:background .1s,color .1s}
+#card .row b{flex:none;width:27px;height:27px;border-radius:50%;background:var(--coral);color:#fff;font-size:14.5px;line-height:27px;text-align:center}#card .row.hot{background:var(--coral);color:#fff}#card .row.hot b{background:#fff;color:var(--deep)}
+#card .cx{position:absolute;right:15px;top:13px;width:25px;height:25px;border-radius:50%;background:var(--pale,#F1E9E3);color:var(--soft,#7B6E66);font-size:12px;line-height:25px;text-align:center}
+/* The help in a call has groups, and small words behind a point. It is there as long as the call, so its letters are one step smaller, and so are those of an answer that would not fit. What is still too long fades out at the bottom. */
+#card h4{flex:none}#card .b{min-height:0;overflow:hidden}#card p.h{font-weight:700;margin-top:13px}#card p.h:first-child{margin-top:0}#card p small{margin-left:.45em;font-size:.82em;font-weight:520;opacity:.68}#card hr{border:0;height:1px;margin:14px 0 13px;background:currentColor;opacity:.16}
+#card:is(.call,.small) p{font-size:calc(18px*var(--k,1))}#card.small .row{font-size:calc(16px*var(--k,1))}#card .b.cut{-webkit-mask-image:linear-gradient(#000 calc(100% - 54px),transparent);mask-image:linear-gradient(#000 calc(100% - 54px),transparent)}
+/* on glass: an edge that catches the light, and quiet words dark enough for what may shine through */
+.glass :is(#card,.note,#say){background-image:linear-gradient(155deg,rgba(255,255,255,.30),rgba(255,255,255,0) 52%)}
+.glass #card{box-shadow:0 22px 60px rgba(20,8,2,.36),0 0 0 1px rgba(60,30,15,.09),0 0 0 1px rgba(255,255,255,.55) inset,0 1px 0 rgba(255,255,255,.6) inset}
+.glass :is(.note,#say){box-shadow:0 11px 32px rgba(20,8,2,.32),0 0 0 1px rgba(60,30,15,.10),0 0 0 1px rgba(255,255,255,.5) inset}
+.glass :is(#jarvis:not(.dot),#task){box-shadow:0 12px 34px rgba(20,8,2,.40),0 0 0 1px rgba(255,255,255,.18) inset,0 1px 0 rgba(255,255,255,.16) inset}
+.glass #card :is(h4,.cx){color:var(--soft,rgba(21,17,15,.66))}.glass #card .cx{background:var(--pale,rgba(21,17,15,.10))}.glass #card .row{background:var(--pale,rgba(255,255,255,.46))}.glass #card .row.hot{background:var(--coral)}.glass #say .who{color:#97391D}
+@media (prefers-reduced-transparency:reduce){:root.glass{--white:96%;--dark:95%;--firm:95%}}
 /* While Jarvis looks at the screen or works on it, the edge of the whole screen glows orange. Only the see-through layers change, so it costs next to nothing. */
 #glow{position:absolute;inset:0;z-index:17;pointer-events:none;opacity:0;transition:opacity .7s ease-out}
 #glow.on{opacity:1;transition:opacity .14s ease-out}
@@ -122,20 +121,18 @@ svg.ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointe
 #edge{position:absolute;inset:0;z-index:16;pointer-events:none;opacity:0;transition:opacity .5s ease-out;border-radius:12px 12px 0 0;box-shadow:inset 0 0 0 3px rgba(240,120,72,.92),inset 0 0 20px 4px rgba(238,118,70,.5)}
 #edge.on{opacity:1}
 @keyframes breathe{from{opacity:.55}to{opacity:1}}
-.out{opacity:0!important;transition:opacity .18s!important}
-/* who wants less motion gets only the fading, and who wants less glass a solid dark one */
-@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}#glow i{animation:none!important}:is(#card,#ask,#task,#jarvis){transform:none!important}:is(#card,#ask,#task,#jarvis,.note){animation-duration:.2s!important;transition-duration:.2s!important}@keyframes slide{from{opacity:0}}}
-@media (prefers-reduced-transparency:reduce){:is(.pane,.note,.word,#say){background:color-mix(in srgb,var(--bg) 90%,#444)}}
+.out{opacity:0!important;transition:opacity .2s!important}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}#glow i{animation:none!important}}
 </style></head><body>
 <svg id="dim"><defs><mask id="hole"><rect width="100%" height="100%" fill="#fff"/><g id="holes"></g></mask></defs><rect width="100%" height="100%" fill="rgba(18,10,6,.5)" mask="url(#hole)"/></svg>
 <div id="edge"></div><div id="glow"><i class="air"></i><i class="rim"></i></div>
 <svg class="ink" id="marks"></svg><svg class="ink"><defs><linearGradient id="fade" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#E8734F" stop-opacity="0"/><stop offset="1" stop-color="#E8734F" stop-opacity=".85"/></linearGradient></defs><path id="tail" style="fill:url(#fade)"/></svg><div id="things"></div><div id="keys"></div>
 <div id="me"><svg viewBox="0 0 34 36"><path d="M4 3.2 28.6 15.4c1.5.8 1.4 3-.2 3.5l-9.7 3-4.6 9.2c-.8 1.5-3 1.3-3.5-.3L2 5.4C1.500 3.900 2.700 2.600 4 3.200Z" fill="#E8734F" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg><b>Jarvis</b></div>
 <div id="say"></div>
-<div id="wipe">✕</div><div id="task"><span></span><i></i><s></s><div class="pane"></div></div><div id="ghost"></div>
-<div id="card"><div class="cx"><svg viewBox="0 0 8 8"><path d="M.8.800 7.200 7.200M7.200.800.8 7.200"/></svg></div><h4></h4><div class="b"></div><div class="rows"></div><div class="pane"></div></div>
-<div id="jarvis"><div class="bars"><u></u><u></u><u></u><u></u></div><div class="e"></div><div class="t"></div><div class="k"><svg viewBox="0 0 18 14"><rect x="1" y="1.500" width="16" height="11" rx="2.500"/><path d="M4.200 5h.01M7.400 5h.01M10.600 5h.01M13.800 5h.01M6 9.200h6"/></svg></div><div class="s"></div><div class="pane"></div></div>
-<div id="ask"><textarea rows="1" maxlength="4000" placeholder="Type what I should do" autocomplete="off" autocorrect="off" spellcheck="false"></textarea><small><b>↑</b>the last one<i></i><b>esc</b>closes</small><div class="pane"></div></div>
+<div id="wipe">✕</div><div id="task"><span></span><i></i><s></s></div><div id="ghost"></div>
+<div id="card"><div class="cx">✕</div><h4></h4><div class="b"></div></div>
+<div id="jarvis"><div class="bars"><u></u><u></u><u></u><u></u></div><div class="e"></div><div class="t"></div><div class="k"><svg viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x=".9" y=".9" width="16.2" height="12.2" rx="2.9"/><path d="M4.300 4.500h.01M7.400 4.500h.01M10.600 4.500h.01M13.700 4.500h.01M4.300 7.100h.01M7.400 7.100h.01M10.600 7.100h.01M13.700 7.100h.01" stroke-width="1.7"/><path d="M6 9.900h6"/></svg></div><div class="s">■</div></div>
+<div id="ask"><textarea rows="1" maxlength="4000" placeholder="Type what I should do" autocomplete="off" autocorrect="off" spellcheck="false"></textarea><small><b>↑</b> the last one<i></i><b>esc</b> closes</small></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),W=()=>innerWidth,H=()=>innerHeight,me=$('me'),say=$('say'),marks=$('marks'),things=$('things');
@@ -321,8 +318,8 @@ function word(q,r){
 // Notes stand in one tidy column: a new one takes the side of the one before. It never lies on another note or the words by a mark, on the sign or on the card, and rather not on other things (q.avoid).
 // One that cannot stand right beside its thing gets a thin line to it. When the card comes later and needs its place, the note moves away, with its line.
 function seatNote(el){
-  const q=el.q,[x,y,w,h]=q.r,wide=w>620,a=el.offsetWidth,b=el.offsetHeight,mid=y+h/2-Math.min(b,36)/2,notes=[...things.querySelectorAll('.note')].filter(n=>n!==el&&!n.classList.contains('out')),old=notes.map(n=>[n.offsetLeft,n.offsetTop,n.offsetWidth,n.offsetHeight]);
-  if(!notes.length)lane=null;if(jarvis.classList.contains('on')&&!jarvis.classList.contains('dot')){const [p,r,s,v]=stands(jarvis),m=Math.max(s,460);old.push([p+s/2-m/2,r,m,v])}if(card.classList.contains('on'))old.push(room());for(const e of [ask,task])if(e.classList.contains('on'))old.push(stands(e));old.push(...[...things.querySelectorAll('.word:not(.out)')].map(stands));
+  const q=el.q,[x,y,w,h]=q.r,wide=w>620,a=el.offsetWidth,b=el.offsetHeight,mid=y+h/2-Math.min(b,36)/2,notes=[...things.querySelectorAll('.note')].filter(n=>n!==el&&!n.classList.contains('out')),old=notes.map(stands);
+  if(!notes.length)lane=null;if(shows(jarvis)){const [p,r,s,v]=stands(jarvis),m=Math.max(s,460);old.push([p+s/2-m/2,r,m,v])}if(shows(card))old.push(room());for(const e of [ask,task])if(shows(e))old.push(stands(e));old.push(...[...things.querySelectorAll('.word:not(.out)')].map(stands));
   const hit=(l,o)=>old.some(([p,r,s,v])=>l<p+s+4&&l+a+4>p&&o<r+v+3&&o+b+3>r),fits=(l,o)=>l>=10&&o>=34&&l+a<=W()-10&&o+b<=H()-8,edge=Math.min(x+w-a-14,lane?.side==='in'?lane.x:1e9);
   const other=(q.avoid||[]).filter(r=>r.length===4&&!(r[0]<=x&&r[1]<=y&&r[0]+r[2]>=x+w&&r[1]+r[3]>=y+h)),on=(l,o)=>other.reduce((m,[p,r,s,v])=>m+Math.max(0,Math.min(l+a,p+s)-Math.max(l,p))*Math.max(0,Math.min(o+b,r+v)-Math.max(o,r)),0)/(a*b);
   const sides=[['right',x+w+14,wide?30:0],['left',x-a-14,wide?36:8],['in',edge,wide?0:w>a+60?24:400]],shifts=[0,4,-4,8,-8,13,-13,18,-18,24,30,36];let best=null;
@@ -339,7 +336,8 @@ const draw={
   ring:q=>{stroke(oval(q.r));word(q,q.r)},
   box:q=>{const [x,y,w,h]=q.r,p=7,r=11,a=x-p,b=y-p,W=w+2*p,H=h+2*p;stroke(`M${a+r} ${b}H${a+W-r}Q${a+W} ${b} ${a+W} ${b+r}V${b+H-r}Q${a+W} ${b+H} ${a+W-r} ${b+H}H${a+r}Q${a} ${b+H} ${a} ${b+H-r}V${b+r}Q${a} ${b} ${a+r} ${b}`);word(q,q.r)},
   underline:q=>{const [x,y,w,h]=q.r;stroke(smooth([[x-3,y+h+5],[x+w*.3,y+h+8],[x+w*.65,y+h+4],[x+w+4,y+h+7]]),{ms:260});word(q,q.r)},
-  note:q=>{const el=document.createElement('div'),t=String(q.text).split(' ');el.className='note';el.q=q;el.style.maxWidth=(q.r[2]>620?440:310)*scale+'px';el.innerHTML=t.map((s,i)=>`<u style="animation-delay:${110+i*42}ms">${esc(s)} </u>`).join('');things.append(el);seatNote(el)},
+  // Written word by word. Where it stands: seatNote.
+  note:q=>{const el=document.createElement('div'),t=String(q.text).split(' ');el.className='note';el.q=q;el.style.maxWidth=(q.r[2]>620?440:310)*scale+'px';el.innerHTML=t.map((s,i)=>`<u style="animation-delay:${110+i*42}ms">${esc(s)} </u>`).join('');things.append(el);seatNote(el);setTimeout(()=>el.classList.add('done'),200+t.length*42)},
   arrow:q=>{const [x,y,w,h]=q.r,right=x>W()*.42,sx=right?x-150:x+w+150,sy=clamp(y+h/2+(y<H()/2?92:-92),50,H()-40),ex=right?x-13:x+w+13,ey=y+h/2,mx=(sx+ex)/2,my=ey+(sy-ey)*.12;
     stroke(`M${sx} ${sy}Q${mx} ${my} ${ex} ${ey}`,{ms:330});const an=Math.atan2(ey-my,ex-mx),L=20,s=.5;stroke(`M${ex-L*Math.cos(an-s)} ${ey-L*Math.sin(an-s)}L${ex} ${ey}L${ex-L*Math.cos(an+s)} ${ey-L*Math.sin(an+s)}`,{ms:150,delay:270});
     if(q.text)word(q,[sx-6,sy-(y<H()/2?14:34),12,12])},
@@ -350,15 +348,15 @@ const draw={
     if(q.id!=null&&!q.d)return goOn(q,p,g);stroke(d,{color:q.color,w:q.w,ms:q.ms||500,delay:q.delay,into:g()})},
   write:async q=>{const el=document.createElement('div');el.className='hand';el.style.cssText=`left:${q.x}px;top:${q.y}px;font-size:${q.size||44}px;color:${plain(q.color||'#fff')};-webkit-text-stroke:.09em ${rim(plain(q.color||'#fff'))};paint-order:stroke fill;stroke-linejoin:round;rotate:${q.turn||0}deg`;const s=String(q.text),g=q.gap||24;el.innerHTML=[...s].map((ch,i)=>ch==='\n'?'<br>':`<s style="animation-delay:${i*g}ms">${esc(ch)}</s>`).join('');things.append(el);busy();if(q.wait)await wait(s.length*g)},
 };
-// ---- how the sign, the card and the notes look, as its owner wants them: two colours each, and the size. Without anything it is the dark glass.
+// ---- how the sign, the card and the notes look, as its owner wants them: two colours each, and the size. Orange and green keep their meaning. Without anything it is as before.
 let scale=1;
 function style(q){
-  const put=(k,v)=>v?document.documentElement.style.setProperty('--'+k,v):document.documentElement.style.removeProperty('--'+k),two=l=>(Array.isArray(l)?l:[]).map(c=>/^#[0-9a-f]{6}$/i.test(c)?c:''),[sb,st]=two(q.sign),[cb,ct]=two(q.card);
-  scale=clamp(+q.k||1,.7,2);put('k',scale===1?'':String(scale));put('sb',sb);put('st',st);put('ss',sb&&(blurs?'72%':'88%'));put('cb',cb);put('ct',ct);put('cs',cb&&(blurs?'72%':'88%'));
-  if(ask.classList.contains('on')){seatAsk();grow()}if(doing)seatTask();seatCard();counted=-1;zones();     // whoever tells the look has just come, and does not know yet what lies here
+  const put=(k,v)=>v?document.documentElement.style.setProperty('--'+k,v):document.documentElement.style.removeProperty('--'+k),two=l=>(Array.isArray(l)?l:[]).map(c=>/^#[0-9a-f]{6}$/i.test(c)?c:''),mix=(a,b,p)=>a&&b&&`color-mix(in srgb,${a} ${p}%,${b})`,[sb,st]=two(q.sign),[cb,ct]=two(q.card),pale=c=>rim(c)[5]==='3';     // rim: dark round a light colour
+  scale=clamp(+q.k||1,.7,2);put('k',scale===1?'':String(scale));put('sb',sb);put('st',st);put('cb',cb);put('ct',ct);put('soft',mix(ct,cb,60));put('pale',mix(ct,cb,8));light.card=!cb||pale(cb);light.sign=!!sb&&pale(sb);
+  if(ask.classList.contains('on')){seatAsk();grow()}if(doing)seatTask();counted=-1;zones();     // whoever tells the look has just come, and does not know yet what lies here
 }
 // ---- Jarvis's capsule: idle, hear, think, do, done, no, off
-const jarvis=$('jarvis'),bars=[...jarvis.querySelectorAll('u')],card=$('card'),FACE={think:'<circle class="f" cx="3.500" cy="8" r=".8"/><circle class="f" cx="8" cy="8" r=".8"/><circle class="f" cx="12.500" cy="8" r=".8"/>',do:'<path class="f" d="M4.500 2.800v9.200l2.500-2.200 1.700 3.700 1.600-.7-1.700-3.700h3.300z" stroke-width="1"/>',done:'<path d="M3.500 8.500 6.600 11.600 12.500 4.800"/>',no:'<path d="M5.700 5.900a2.300 2.300 0 1 1 3.500 2c-.8.500-1.200.9-1.200 1.800M8 12.300h.01"/>',off:'<path class="f" d="M12.600 9.700A5.200 5.200 0 0 1 6.300 3.400a5.200 5.200 0 1 0 6.300 6.300z" stroke-width="1"/>'};
+const jarvis=$('jarvis'),bars=[...jarvis.querySelectorAll('u')],card=$('card'),FACE={think:'🧠',do:'🖐️',done:'✅',no:'🤔',off:'💤',awake:'👂'};
 // The orange edge: on as soon as it looks or acts, and long enough to be seen also when a command takes only a blink.
 const glow=$('glow');let glowEnd=0,glowOff=0;
 function shine(state){
@@ -372,13 +370,13 @@ function pill(q){
   shine(q.state);
   if(q.state==='gone'||q.state==='off'){field(false);tell({});$('edge').classList.remove('on')}     // nobody watches any more, so nothing may look like it
   if(q.state==='gone'){jarvis.className='';hideCard();zones();return busy()}
-  const open=ask.classList.contains('on'),same=jarvis.classList.contains(q.state);jarvis.className='on '+q.state+(open?' typing':q.dot?' dot':'');jarvis.dataset.tip=q.state==='off'?'Click to wake Jarvis':'Jarvis';const t=jarvis.querySelector('.t');t.textContent=q.text||'';if(!same)jarvis.querySelector('.e').innerHTML=FACE[q.state]?`<svg viewBox="0 0 16 16">${FACE[q.state]}</svg>`:'';
+  const open=ask.classList.contains('on');jarvis.className='on '+q.state+(open?' typing':q.dot?' dot':'');jarvis.dataset.tip=q.state==='off'?'Click to wake Jarvis':'Jarvis';const t=jarvis.querySelector('.t');t.textContent=q.text||'';jarvis.querySelector('.e').textContent=FACE[q.state]||'';
   if(q.small){const s=document.createElement('small');s.textContent=q.small;t.append(s)}
-  if(open)seatAsk();if(same)panes.get(jarvis).was=null;seatCard();zones();busy();     // words that are just being heard are there at once, and only a new state glides
+  if(open)seatAsk();seatCard(true);zones();busy();
 }
 // ---- the field under the sign. The keyboard goes back to the app in front before the words go out, so nothing that Jarvis types can land here.
 const ask=$('ask'),box=ask.querySelector('textarea'),past=[];let back=0,draft='',keyed=0,alone=0;
-function seatAsk(){ask.style.top=(jarvis.classList.contains('on')&&!jarvis.classList.contains('dot')?jarvis.offsetTop+jarvis.offsetHeight+12:86)+'px'}
+function seatAsk(){ask.style.top=(jarvis.classList.contains('on')&&!jarvis.classList.contains('dot')?jarvis.offsetTop+jarvis.offsetHeight+10:86)+'px'}
 const row=()=>parseFloat(getComputedStyle(box).lineHeight);
 function grow(end){const at=box.scrollTop,h=row();box.style.height='0';box.style.height=clamp(box.scrollHeight,h,5*h)+'px';box.scrollTop=end?9999:at;seatCard();zones()}
 /** Opens or closes it. What was typed and not sent is still there the next time, marked, so that new words take its place. */
@@ -418,10 +416,10 @@ function tell(q){
 function seatTask(){
   const [x,y,w,h]=taskAt||[0,0,W(),H()],p=task.offsetWidth,s=task.offsetHeight,meets=m=>l<W()/2+m&&l+p>W()/2-m;
   let l=clamp(x+18,12,Math.max(12,W()-p-12)),t=y+Math.min(110,Math.max(12,h-s-12));
-  if(jarvis.classList.contains('on')&&!jarvis.classList.contains('dot')&&meets(292))t=Math.max(t,Math.max(jarvis.offsetHeight,20+32*scale)+98);
+  if(jarvis.classList.contains('on')&&!jarvis.classList.contains('dot')&&meets(372))t=Math.max(t,Math.max(jarvis.offsetHeight,21+43*scale)+96);
   if(ask.classList.contains('on')&&meets(ask.offsetWidth/2+12))t=Math.max(t,ask.offsetTop+ask.offsetHeight+12);
-  const c=stands(card);if(card.classList.contains('on')&&meet([l,t,p,s],c,12)){if(c[1]+c[3]+s+24<H()){l=c[0];t=c[1]+c[3]+12}else l=c[0]+c[2]+12}
-  task.style.left=l+'px';task.style.top=clamp(t,34,Math.max(34,H()-s-12))+'px';glaze();
+  const c=stands(card);if(shows(card)&&meet([l,t,p,s],c,12)){if(c[1]+c[3]+s+24<H()){l=c[0];t=c[1]+c[3]+12}else l=c[0]>p+24?c[0]-p-12:c[0]+c[2]+12}
+  task.style.left=clamp(l,12,Math.max(12,W()-p-12))+'px';task.style.top=clamp(t,34,Math.max(34,H()-s-12))+'px';glaze();
 }
 /** The owner's own pointer seems to stay where it is while the real one is away. The app adds its picture (img, at, size), so that a text cursor stays a text cursor. */
 function stand(q){
@@ -433,44 +431,52 @@ function stand(q){
   }else ghost.replaceChildren();
   busy();
 }
-// ---- the one card: an answer that grows while it is written, notes, or a question with rows to press. Its text has one thing per line:
-// "# heading", "- point", "- point | grey words", "+ chip | chip | chip", "---" is a thin line, and everything else is a sentence.
-let cardTimer=0,cardRows=[],cardEnds=0,grows=false,onCard=false,mouseAt=[-1,-1],lane=null;
-const fill=(e,s)=>{if(e.textContent!==s)e.textContent=s},meet=([a,b,c,d],[x,y,w,h],m)=>a<x+w+m&&a+c>x-m&&b<y+h+m&&b+d>y-m;
-/** One line as its kind and its words. */
-function piece(s){
-  if(/^-{3,}$/.test(s))return['l'];const m=s.match(/^(#{1,6}|[-*•+]|\d+[.)])\s+(.*)/);if(!m)return['p',s];
-  const t=m[2].split('|').map(a=>a.trim()).filter(Boolean),k={'#':'h','+':'c'}[m[1][0]]||'i';return k==='c'||t.length<2?[k,...t]:[k,t[0],t.slice(1).join(' · ')];
-}
-/** While it is written this comes about 12 times a second. What did not change stays as it is, a line that got longer only gets its new words, and a new one fades in. */
+// ---- the white card: an answer that grows while it is written, or a question with rows to press
+let cardTimer=0,cardRows=[],cardEnds=0,grows=false,lane=null;
+/** Where something stands in the end, without the movement that brings it there, and whether it is there at all. */
+const stands=e=>[e.offsetLeft,e.offsetTop,e.offsetWidth,e.offsetHeight],shows=e=>e.classList.contains('on')&&!e.classList.contains('dot'),meet=([a,b,c,d],[x,y,w,h],m)=>a<x+w+m&&a+c>x-m&&b<y+h+m&&b+d>y-m;
 function showCard(q){
-  const text=String(q.text||'').replace(/\*\*|__|`/g,'').replace(/(^|[\s([])"/g,'$1“').replace(/"/g,'”').replace(/(\w)'(?=\w)/g,'$1’'),all=text.split('\n').map(s=>s.trim()),b=card.querySelector('.b');
-  if(q.more){const s=all.pop().replace(/[\s*_|]+$/,'');if(!/^(?:#+|[-+•]+|\d+[.)]?)$/.test(s))all.push(s)}     // of the last line there may be no more than its mark yet
-  const list=all.filter(Boolean).map(piece).filter(l=>l[0]==='l'||l[1]);if(q.more&&!list.length)return;
-  fill(card.querySelector('h4'),q.title||'');
-  list.forEach(([k,...t],i)=>{let e=b.children[i];
-    if(!e||e.className!==k||t.length&&!t[0].startsWith(e.firstChild.textContent)){const n=document.createElement('p');n.className=k;if(e)e.replaceWith(n);else b.append(n);e=n}
-    t.forEach((s,j)=>fill(e.children[j]||e.appendChild(document.createElement(j&&k!=='c'?'small':'span')),s));while(e.children.length>t.length)e.lastChild.remove()});
-  while(b.children.length>list.length)b.lastChild.remove();
-  cardRows=q.rows||[];card.querySelector('.rows').replaceChildren(...cardRows.map((r,i)=>{const e=document.createElement('div'),n=document.createElement('b');e.className='row';e.dataset.i=i;n.textContent=i+1;e.append(n,r);return e}));
-  grows=!!q.more;card.classList.add('on');seatCard();onCard=inside(stands(card),...mouseAt);card.classList.toggle('over',onCard);
-  // Long enough to be read. A question is taken away by Jarvis itself, so it only goes by itself when that is forgotten. One that is still written gets its time anew with every word, and a minute more, in case the end of it never comes.
-  cardEnds=q.keep?Infinity:performance.now()+(q.more?60000:0)+(cardRows.length||list.filter(l=>l[0]==='i').length>1?90000:Math.max(14000,5000+90*text.length));stay();zones();busy();
+  const lines=String(q.text||'').replace(/\*\*|__|`/g,'').split('\n').map(s=>s.trim()),b=card.querySelector('.b'),side=q.side||'';cardRows=q.rows||[];card.querySelector('h4').textContent=q.title||'';b.replaceChildren();
+  if(q.more&&/^(?:#+|[-*•+]+|\d+[.)]?)$/.test(lines[lines.length-1]))lines.pop();     // of the last line there is no more than its mark yet
+  for(const s of lines){
+    if(!s)continue;if(/^-{3,}$/.test(s)){b.append(document.createElement('hr'));continue}
+    const m=s.match(/^(#{1,6}|[-*•+]|\d+[.)])\s+(.*)/),[t,...rest]=m?m[2].split(' | '):[s],p=document.createElement('p'),w=document.createElement('span');w.textContent=t;if(m)p.className=m[1][0]==='#'?'h':'i';
+    if(rest.length){const e=document.createElement('small');e.textContent=rest.join(' · ');w.append(e)}p.append(w);b.append(p)}
+  cardRows.forEach((r,i)=>{const e=document.createElement('div'),n=document.createElement('b');e.className='row';e.dataset.i=i;n.textContent=i+1;e.append(n,document.createTextNode(r));b.append(e)});
+  card.classList.toggle('call',!!q.sales);grows=!!q.more;
+  if(!card.classList.contains('on')||!q.more&&q.rows||side!==card.dataset.side){card.dataset.side=side;card.style.left=column(q.r&&q.r.length===4?q.r:null,side)+'px';card.classList.add('on');seatCard()}else seatCard(true);
+  // A question is taken away by Jarvis itself, so it only goes by itself when that is forgotten. An answer that is still written gets its time anew with every word, and a minute more, in case the end of it never comes.
+  cardEnds=q.keep?Infinity:performance.now()+(q.more?60000:0)+(cardRows.length?90000:Math.max(9000,3500+String(q.text||'').length*70));stay();zones();busy();
 }
-/** It goes when its time is over, but never under the mouse. */
-function stay(){clearTimeout(cardTimer);if(!onCard&&cardEnds<Infinity)cardTimer=setTimeout(hideCard,cardEnds-performance.now())}
-/** Always at the left edge under the menu bar, and lower only where the sign or the field would touch it, on a small screen. When it gets too long the letters become one step smaller, and what is still too much fades out at the bottom. */
-function seatCard(){
-  if(doing&&[jarvis,ask].some(e=>shows(e)&&meet(stands(task),stands(e),9)))seatTask();     // the sign or the field has grown, and the line about the work makes room
+/** Right of the window when there is room, else left of it, else over its right end. Not on a drawing, as long as the other side is free. `side` is what its owner wants, and in a call it is the left. */
+function column(r,side){
+  const w=card.offsetWidth,end=W()-w-20,x=side==='left'?20:side==='right'?end:r&&W()-(r[0]+r[2])>w+32?r[0]+r[2]+16:r&&r[0]>w+32?r[0]-w-16:end;if(side)return x;
+  const lines=new Set([...things.querySelectorAll('.note')].map(n=>n.line)),drawn=pieces().filter(e=>!e.matches('.note')&&!lines.has(e)).map(rect).filter(d=>d[2]>0),free=x=>!drawn.some(d=>meet([x,92,w,H()*.72],d,6));
+  return [x,end,20].find(free)??x;
+}
+/** It goes when its time is over. */
+function stay(){clearTimeout(cardTimer);if(cardEnds<Infinity)cardTimer=setTimeout(hideCard,cardEnds-performance.now())}
+/** Beside the sign and the field, and under them where they would lie on it. `still`: it may only go down, so that it does not jump with every word in the sign. An answer that would not fit gets smaller letters. Notes and the line about the work make room for it. */
+function seatCard(still){
   if(!card.classList.contains('on'))return;const b=card.querySelector('.b'),much=()=>b.scrollHeight>b.clientHeight+1;
   card.classList.remove('small');b.classList.remove('cut');if(much())card.classList.add('small');b.classList.toggle('cut',much());
-  const low=(e,on)=>on&&card.offsetLeft+card.offsetWidth+12>e.offsetLeft?e.offsetTop+e.offsetHeight+12:0;
-  card.style.top=Math.max(46,low(jarvis,jarvis.classList.contains('on')&&!jarvis.classList.contains('dot')),low(ask,ask.classList.contains('on')))+'px';
-  if(doing)seatTask();for(const n of things.querySelectorAll('.note:not(.out)'))if(meet([n.offsetLeft,n.offsetTop,n.offsetWidth,n.offsetHeight],room(),0))seatNote(n);
+  const x=card.offsetLeft,w=card.offsetWidth,under=(e,least)=>{const m=Math.max(e.offsetWidth,least)/2+12;return x<W()/2+m&&x+w>W()/2-m?e.offsetTop+e.offsetHeight+12:0};
+  card.style.top=Math.max(still?card.offsetTop:0,92,shows(jarvis)?under(jarvis,460):0,shows(ask)?under(ask,0):0)+'px';
+  if(doing)seatTask();for(const n of things.querySelectorAll('.note:not(.out)'))if(meet(stands(n),room(),0))seatNote(n);
 }
-/** The place that the card needs: all of its column while it still grows. */
+/** The place that the card needs: most of its column while it still grows. */
 const room=()=>{const r=stands(card);if(grows)r[3]=Math.max(r[3],H()*.72);return r};
-function hideCard(){const was=card.classList.contains('on');clearTimeout(cardTimer);card.classList.remove('on');cardRows=[];onCard=grows=false;if(was)post({ev:'jarvis_card',on:false});zones();setTimeout(busy,220)}     // Jarvis has to know that nobody can read it any more
+function hideCard(){const was=card.classList.contains('on');clearTimeout(cardTimer);card.classList.remove('on');cardRows=[];grows=false;if(was)post({ev:'jarvis_card',on:false});zones();setTimeout(busy,220)}     // Jarvis has to know that nobody can read it any more
+// ---- the glass. A page cannot blur the windows of other apps. So as long as a card or a sign moves, grows or fades, the page tells the app in every frame where it is, how round, how visible, and whether it is light or dark, and the app lays the blur under it.
+const blurs=document.documentElement.classList.contains('glass'),whites=document.documentElement.classList.contains('white'),light={card:true,sign:false},px=(e,k)=>parseFloat(getComputedStyle(e)[k])||0;let lastGlass='',moves=0;
+const glassy=()=>[card,say,jarvis,ask,task,...things.querySelectorAll('.note')],rides=e=>e.getAnimations().some(a=>a.playState==='running');
+function tellGlass(){
+  if(!blurs)return;const g=glassy().map(e=>{const o=px(e,'opacity'),[x,y,w,h]=rect(e);if(o<.01||w<2||e.classList.contains('dot'))return[];
+    const v=[x+.5,y+.5,w-1,h-1,Math.max(0,Math.min(px(e,'borderTopLeftRadius')*w/e.offsetWidth,h/2)-.5),o].map(v=>Math.round(v*100)/100);if(whites)v.push(+(e===jarvis||e===ask||e===task?light.sign&&!e.matches('.do,.done'):light.card));return v}),s=JSON.stringify(g);
+  if(s!==lastGlass){lastGlass=s;post({glass:g})}
+}
+function glaze(){tellGlass();if(blurs&&!moves)moves=requestAnimationFrame(follow)}
+function follow(){moves=0;tellGlass();if(glassy().some(rides))moves=requestAnimationFrame(follow);else zones(true)}
 function loud(v){bars.forEach((b,i)=>b.style.transform=`scaleY(${clamp(.22+v*(i===1||i===2?1.5:.95)*(.75+Math.random()*.5),.22,1.5)})`)}
 function drop(what='all'){
   const all=what==='all',out=el=>{el.classList.add('out');setTimeout(()=>el.remove(),220)};
@@ -484,31 +490,6 @@ function drop(what='all'){
   if(all||what==='keys')$('keys').replaceChildren();
   if(all||what==='me'){c.on=false;me.classList.remove('on')}
   zones();setTimeout(busy,260);
-}
-
-// ---- the glass panes. When one gets another size it glides there from where it is now, and what stands at the ends of the sign goes along with it.
-// A page cannot blur the windows of other apps. So as long as a pane moves it tells the app in every frame where it is, how round and how visible, and the app lays the blur under it.
-const blurs=document.documentElement.classList.contains('glass'),calm=matchMedia('(prefers-reduced-motion:reduce)'),panes=new Map([card,jarvis,ask,task].map(e=>[e,{p:e.querySelector('.pane'),was:null}]));let lastGlass='',moves=0;
-/** Where something stands in the end, without the movement that brings it there. */
-const stands=e=>[e.offsetLeft,e.offsetTop,e.offsetWidth,e.offsetHeight],px=(e,k)=>parseFloat(getComputedStyle(e)[k])||0;
-const shows=e=>e.classList.contains('on')&&!e.classList.contains('dot'),flat=()=>[...things.querySelectorAll('.note,.word')],rides=e=>e.getAnimations().some(a=>a.playState==='running');     // flat: glass that never changes its size
-function glaze(){
-  for(const [e,g] of panes){
-    const to=shows(e)?stands(e):null,was=g.was;if(String(g.to)===String(to)&&was)continue;g.to=to;g.was=to;for(const a of g.p.getAnimations())a.cancel();if(!to||!was||calm.matches||document.hidden)continue;
-    const [x,y,w,h]=to,[a,b,c,d]=was,ride={duration:280,easing:'cubic-bezier(.2,.8,.2,1)'};if(e!==jarvis&&(a!==x||b!==y))continue;     // what moves to another place is there at once
-    g.p.animate([{left:a-x+'px',top:b-y+'px',width:c+'px',height:d+'px'},{left:0,top:0,width:w+'px',height:h+'px'}],ride);
-    for(const m of e.children)if(m===g.p)continue;else if(e===jarvis){const from=`translateX(${m.matches('.k,.s')?a+c-x-w:a-x}px)`;m.animate([{transform:from},{transform:'none'}],ride);if(m.matches('.t'))m.animate([{opacity:0},{opacity:0,offset:.4},{opacity:1}],280)}
-    else if(w>c||h>d){const cut=(w,h)=>`inset(-24px ${m.offsetLeft+m.offsetWidth-w}px ${m.offsetTop+m.offsetHeight-h}px -24px)`;m.animate([{clipPath:cut(c,d)},{clipPath:cut(w,h)}],ride)}     // while it grows no word stands beside its glass
-  }
-  if(!moves)moves=requestAnimationFrame(follow);tellGlass();
-}
-function follow(){
-  moves=0;let on=false;for(const [e,g] of panes)if(rides(e)||rides(g.p)){on=true;if(g.was){const [x,y]=stands(e);g.was=[x+px(g.p,'left'),y+px(g.p,'top'),px(g.p,'width'),px(g.p,'height')]}}
-  tellGlass();if(on||flat().some(rides))moves=requestAnimationFrame(follow);else zones(true);
-}
-function tellGlass(){
-  if(!blurs)return;const g=[...[...panes].map(([e,{p}])=>[e,p]),...flat().map(e=>[e,e])].map(([e,p])=>{const o=px(e,'opacity')*(p===e||px(p,'opacity')),[x,y,w,h]=rect(p);return o<.01||!w||e.classList.contains('dot')?[]:[x+.5,y+.5,w-1,h-1,Math.min(px(e,'borderTopLeftRadius'),h/2)-.5,o].map(v=>Math.round(v*100)/100)}),s=JSON.stringify(g);
-  if(s!==lastGlass){lastGlass=s;post({glass:g})}
 }
 
 // ---- what can be clicked, and what the mouse is over
@@ -531,12 +512,12 @@ function zones(still){if(!still)glaze();if(works.length!==counted)post({ev:'work
 const inside=(r,x,y)=>x>=r[0]&&y>=r[1]&&x<=r[0]+r[2]&&y<=r[1]+r[3];
 function under(x,y){const h=hots().filter(z=>inside(z.r,x,y)),o={wipe:0,jarvis:0,type:0,x:0,cx:0,pick:1,row:1,ask:2,say:2,card:2,tag:3};return h.sort((a,b)=>o[a.k]-o[b.k]||a.r[2]*a.r[3]-b.r[2]*b.r[3])[0]}
 let hot=null;
-function light(z){const el=z?.k==='tag'?z.t.el:z?.k==='pick'||z?.k==='row'?z.p:null;if(el!==hot){hot?.classList.remove('hot');el?.classList.add('hot');hot=el}say.classList.toggle('near',z?.k==='say'||z?.k==='x'||z?.k==='pick');jarvis.classList.toggle('hot',z?.k==='jarvis');jarvis.querySelector('.k').classList.toggle('hot',z?.k==='type');wipe.classList.toggle('hot',z?.k==='wipe');card.querySelector('.cx').classList.toggle('hot',z?.k==='cx')}
+function lit(z){const el=z?.k==='tag'?z.t.el:z?.k==='pick'||z?.k==='row'?z.p:null;if(el!==hot){hot?.classList.remove('hot');el?.classList.add('hot');hot=el}say.classList.toggle('near',z?.k==='say'||z?.k==='x'||z?.k==='pick');jarvis.classList.toggle('hot',z?.k==='jarvis');jarvis.querySelector('.k').classList.toggle('hot',z?.k==='type');wipe.classList.toggle('hot',z?.k==='wipe')}
 let lastBusy=null,idle=0;
 function busy(){const b=!!(c.on||glow.className||$('edge').classList.contains('on')||jarvis.classList.contains('on')||[ask,card,task,ghost].some(e=>e.classList.contains('on'))||tags.length||marks.children.length||things.children.length||$('keys').children.length||say.classList.contains('on')||holes);if(b!==lastBusy){lastBusy=b;post({busy:b});if(!b)lastGlass=''}}     // the app has taken all blur away, so the next one is told in any case
 
 const stage=window.stage={
-  mouse(x,y){mouseAt=[x,y];hover(x,y);light(under(x,y));const on=card.classList.contains('on')&&inside(stands(card),x,y);if(on!==onCard){onCard=on;card.classList.toggle('over',on);if(!on)cardEnds=Math.max(cardEnds,performance.now()+4000);stay()}},
+  mouse(x,y){hover(x,y);lit(under(x,y));if(cardEnds<Infinity&&card.classList.contains('on')&&inside(rect(card),x,y)){cardEnds=Math.max(cardEnds,performance.now()+5000);stay()}},     // it does not go away under a hand that moves on it
   click(x,y){const z=under(x,y);if(!z)return;
     // The small sign only opens or wakes. Closing the ears takes the ■, so nobody does it by accident.
     if(z.k==='jarvis'){const k=jarvis.classList;return post({ev:'jarvis',what:k.contains('off')?'wake':k.contains('dot')?'open':k.contains('idle')||k.contains('awake')?'sleep':'stop'})}
