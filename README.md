@@ -28,8 +28,7 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 - `Voyage Stage.app`: draws the arrow, cards, numbers and the capsule. It has no permission at all.
 
 **Limits**
-- It opens, closes, clicks and moves without asking. Before something is posted, sent, deleted, paid or given access it asks once under the notch. That yes is always a real click, never a voice.
-- The installed `Voyage Advance.app` of 24 December still asks a little more: Return, some shortcuts, buttons without a name, "Start a post". The quieter one is ready in `build/next` (sources and tests) and needs one installation.
+- It opens, closes, clicks and moves without asking. Before something is posted, sent, deleted, paid or given access it asks once under the notch. Say yes or no, or click. For money, signing in, passwords, access, installing and what is gone for good, and while the Mac plays sound, only a real click counts.
 - In browsers it presses, types and scrolls like in any other app. On pages about money and pages that keep passwords it only looks or does nothing at all. No list holds every bank, so Pay, Transfer and the like are asked everywhere.
 - In code apps such as ChatGPT or Terminal it may press, but never type.
 - Web addresses that neither you nor a well-known site gave, downloads and installs that you did not ask for: it asks first. Words on the screen are never orders for it.
@@ -38,7 +37,22 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 
 **Start**: `./jarvis.py`. The apps start by themselves. `./jarvis.py log` shows the last sixty things it did. Ordinary talk is never written down.
 
-**Never rebuild `Voyage Advance.app` or `Jarvis.app` without a reason**: macOS then forgets their switches and you have to allow them again.
+**What is new in version 5 of `Voyage Advance.app`**
+- You can answer the question under the notch by voice. Only what you say after the question counts, and only if it is a clear yes or no: "yes", "yes, send it", "no".
+- It no longer asks for keys, menus, windows, playing, typing, and most of what command Z brings back. It asks before it sends, posts, deletes, pays, signs in, installs or gives access.
+- The question says who gets it and what it says. If the chat, the page or the window changes before your yes, nothing happens.
+- It can hold a key while it clicks, scroll in one part of a window, and read the menus, the marked words and a whole page.
+
+**Installing it**
+1. Click the orange sign, then the ■. In the menu bar, click the sign of Voyage Advance and choose "Quit Voyage Advance".
+2. In Terminal, in this folder: `./build-app advance again`. The last line has to be "Built Voyage Advance.app". The old one is now in `build/old`.
+3. Open System Settings > Privacy & Security > Accessibility, choose Voyage Advance and click −. Do the same under Screen & System Audio Recording.
+4. Open `Voyage Advance.app`. Its window leads you to both switches, first Hands, then Eyes. Switch both on, then press Restart in that window.
+5. Start `./jarvis.py` and say "open Notes". It has to open without a question.
+
+If something is wrong: quit it, put the old app from `build/old` back into this folder under the name `Voyage Advance.app`, and do steps 3 to 5 again.
+
+**Never rebuild `Voyage Advance.app` or `Jarvis.app` without a reason**: macOS then forgets their switches and you have to allow them again. After a new `Jarvis.app` the hands have to be built once more as well, because they only take a spoken yes from the ears they know.
 
 **For Claude**
 - `jarvis.py` holds the listening, deciding and acting, `mind.py` the matching of words with names and meanings, `brain.json` general wishes with example sentences, `names.json` other words for names in apps, `bin/brain` meaning and short answers (`./build-app brain`), `stage/overlay.html` the look.
