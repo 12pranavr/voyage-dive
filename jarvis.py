@@ -485,6 +485,7 @@ class Menus:
 
     def learn(self, wire, name, free):
         """Goes on where it stopped the last time. True when there is nothing more to learn about this app now."""
+        if d.hands.version > 4: return True     # it tells the menus whenever they are needed
         have = self.all.get(name)
         if have and have['version'] == self.version(name) and not (have['grey'] and clock() > self.later.get(name, 0)): return True
         if name not in self.half:
@@ -510,6 +511,26 @@ class Menus:
         del self.half[name]; self.all[name] = {'version': self.version(name), 'tree': h['tree'], 'grey': [list(g) for g in h['grey']]}; self.later[name] = clock() + 240
         with os.fdopen(os.open(self.FILE + '.new', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w') as o: json.dump(self.all, o, ensure_ascii=False)
         os.replace(self.FILE + '.new', self.FILE); return True
+
+    def live(self, name, most=12000):
+        """The menus of the app in front as they are at this moment, with their keys: File: Save [cmd s], Import{Media… [cmd i]} (grey). Voyage Advance 5 reads them in a blink, so nothing
+        of them is kept. What is private stays out on every level. '': they could not be read, and the learned ones have to do."""
+        if d.hands.version < 5: return ''
+        try: r = d.hands.ask(wait=4, op='menus')
+        except (d.Stop, OSError, ValueError):
+            if d.hands.shut: raise
+            return ''
+        def fine(i): n = bare(i['n']).lower(); return n and n not in self.PRIVATE and 'recent' not in n and not re.search('[“”„«»"@]', n)
+        def rows(items, many):
+            for i in filter(fine, items):
+                sub = list(rows(i.get('in') or [], many)); keys = f' [{i["k"]}]' if i.get('k') else ''
+                yield bare(i['n']) + keys + ('{' + ', '.join(sub[:many]) + (', …' if len(sub) > many else '') + '}' if sub and many else '{…}' if sub else '') + (' (grey)' if i.get('off') else '') + (' ✓' if i.get('on') else '')
+        if key(bare(r.get('app'))) != key(name): return ''     # another app came to the front
+        tops = [i for i in r.get('menus') or [] if fine(i) and key(i['n']) not in key(name)]
+        for many in (40, 12, 6, 3, 0):
+            out = '\n'.join(f'{bare(i["n"])}: ' + ', '.join(got) for i in tops for got in [list(rows(i.get('in') or [], many))] if got)
+            if len(out) <= most: break
+        return f'All menu commands of {name} as they are now. [cmd b] are the keys of a command, (grey) cannot be used at the moment, ✓ is switched on. Import{{Media…}} under File means: menu File > Import > Media…\n{out[:most]}' if out else ''
 
     def text(self, name, most=9000):
         """All commands of an app in one go: File: Save, Import{Media…, Timeline…}"""
@@ -1329,7 +1350,7 @@ class Jarvis:
 
     def guide(self, v):
         """What Claude gets once in every talk about the app in front: its commands, and what is good to know about it."""
-        name = v.s.get('name') or ''; host = '.'.join((urllib.parse.urlparse(v.s.get('url') or '').hostname or '').split('.')[-3:]).replace('www.', ''); menus = '' if v.behind else self.eyes.menus.text(name); told = self.mind.told; out = []
+        name = v.s.get('name') or ''; host = '.'.join((urllib.parse.urlparse(v.s.get('url') or '').hostname or '').split('.')[-3:]).replace('www.', ''); told = self.mind.told; menus = '' if v.behind or name + ' menus' in told else self.eyes.menus.live(name) or self.eyes.menus.text(name); out = []
         for k, t in ((name, TIPS.get(name)), (host, TIPS.get(host)), (name + ' menus', menus)):
             if t and k not in told: told.add(k); out.append(t)
         return ''.join('\n' + t for t in out)
@@ -1429,7 +1450,7 @@ class Jarvis:
         elif verb == 'search': web('https://www.google.com/search?q=' + urllib.parse.quote_plus(rest))
         elif verb == 'play': play(rest.strip('"'))
         elif verb == 'key': d.act('key ' + rest.replace('+', ' '))
-        elif verb == 'menu': d.act('menu ' + ' '.join(d.quote(x.strip()) for x in rest.split('>')))
+        elif verb == 'menu': d.act('menu ' + ' '.join(d.quote(re.sub(r'(?:\s*(?:\[[\w ]*\S\]|\{[^}]*\}|\(grey\)|✓))+$', '', x.strip()) if d.hands.version > 4 else x.strip()) for x in rest.split('>')))     # the live list has keys and signs behind the names
         elif verb == 'scroll': self.scrolled(rest, v)
         elif verb == 'media': d.run('media ' + rest)
         elif verb == 'front': self.fronted(rest, v)
@@ -1875,7 +1896,7 @@ class Jarvis:
         """Voyage Advance tells when Escape is pressed and when it asks something. No other key, ever."""
         self.keys = None
         if d.hands.app != 'Voyage Advance': return
-        w = d.Wire(d.hands.name, d.hands.app).connect(); w.ask(op='listen', quiet=True); self.keys = w
+        w = d.Wire(d.hands.name, d.hands.app).connect(); d.hands.version = w.ask(op='hello').get('version', 4); w.ask(op='listen', quiet=True); self.keys = w     # this line breaks when it is replaced by a newer one, so the version is asked for here
 
     def check(self):
         """Ears that are closed although nobody closed them are opened again, before anybody has to notice."""
