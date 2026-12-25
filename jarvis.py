@@ -718,7 +718,7 @@ WISH = re.compile(r"\b(?:(?:can|could|will|would) (?:you|u)|(?:i|we)(?:'d| would
 OFFER = re.compile(r"\W*(?:(?:so|and|or|ok|okay|well|then|now)\b\W*)*(?:(?:shall|should|may|can|could) i\b|(?:(?:do|would) you )?(?:want|like) me to\b|(?:is it |would it be )?ok(?:ay)? (?:if i|to)\b)", re.I)
 GRAVE = re.compile(r"\b(?:send|sent|repl[yi]|answer|messag|e-?mail|mail|text (?:to )?\w+|tell (?!me\b)|ask |let \w+ know|invit|post|publish|shar[ei]|submit|tweet|upload|delet|remov|eras|trash|bin\b|empty|discard|overwrit|replac|reset|restart|shut|pay|buy|order|purchas|book|donat|transfer|subscri|sign|log ?(?:in|out)\b|password|account|install|download|updat|allow|access|permi|accept|call|dial)", re.I)
 def tail(text): return re.split(r'(?<=[.!?…:])\s+', text.strip())[-1]     # its last sentence
-def idle(said, verb, text):
+def puts_off(said, verb, text):
     if GRAVE.search(said + ' ' + text): return False
     if verb == 'choose': return sum(not (NO.fullmatch(r) or re.match(r'(?:not|later|skip)\b', r, re.I)) for r in (x.strip() for x in text.split('|')[1:]) if r) == 1
     return not (QUESTION.match(said) or re.search(r'\b(?:what|which|who|why|how|tell me|explain|describe|summari[sz]e)\b', said, re.I)) and tail(text).rstrip(' "”)').endswith('?') and bool(OFFER.match(tail(text)))
@@ -1275,7 +1275,7 @@ class Jarvis:
                 if verb not in VERBS or told and line.startswith('- '): verb, line = 'say', 'say ' + line     # an answer that goes on
                 job.setdefault('first', clock())
                 if failed or idles or not line.strip(): continue
-                if verb in ('choose', 'say') and not (acts or told or job.get('bold')) and idle(said, verb, line[len(verb):]):
+                if verb in ('choose', 'say') and not (acts or told or job.get('bold')) and puts_off(said, verb, line[len(verb):]):
                     job['bold'] = idles = True; job.setdefault('news', []).append('They do not want to be asked. Do the most likely thing now.'); draw({'a': 'clear', 'what': 'card'}) if front.card else None; continue
                 if verb == 'skip':
                     if not (acts or told): job['skip'] = True
