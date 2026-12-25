@@ -37,7 +37,7 @@ class Wire:
     """A private line to one of the apps. The app is started when it is not running."""
     def __init__(self, name, app):
         self.name, self.app, self.s, self.rest, self.pen, self.shut = name, app, None, b'', threading.RLock(), False
-        self.version, self.extra = 0, dict     # what the app can do, and what goes along with every step
+        self.version, self.reflex, self.extra = 0, False, dict     # what the app can do, whether it has live eyes (still) and the reflex (react), and what goes along with every step
 
     def connect(self):
         self.drop()
@@ -105,7 +105,7 @@ def choose():
     except Stop: return False
     finally: w.drop()
     if not (h['hands'] and h['eyes'] and h['allowed']): return False
-    with hands.pen: hands.drop(); hands.name, hands.app, hands.version = w.name, w.app, h.get('version', 4)
+    with hands.pen: hands.drop(); hands.name, hands.app, hands.version, hands.reflex = w.name, w.app, h.get('version', 4), bool(h.get('reflex'))
     return True
 
 
