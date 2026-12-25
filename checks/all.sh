@@ -1,8 +1,14 @@
-# Every check without Claude, at the same time: understanding (exam2.py), speech (sim2.py), answers and added words (ask.py), closing apps (closing.py) and the page of the overlay (page.js). Prints what went wrong and the sums.
+# Every check without Claude. First what is about time, at the same moment as on a busy Mac: understanding (exam2.py), speech (sim2.py), answers and added words (ask.py), closing apps (closing.py) and the page of the overlay (page.js).
+# Then the rest: what sentences mean (sense.py), the live eyes (reflex.py), and hours of rough use in seconds (soak.py). Prints what went wrong and the sums.
 [ "$CHECKS_ALONE" ] || CHECKS_ALONE=1 exec /usr/bin/lockf -k "${TMPDIR:-/tmp}/voyage-checks.lock" sh "$0" "$@"     # one at a time on this Mac, because the timing counts
 cd "$(dirname "$0")"; O=$(mktemp -d "${TMPDIR:-/tmp}/jarvis-checks.XXXXXX") || exit 1; N=24; M=18; export CHECKS_WAIT="$O:$((N + M))"
 /usr/bin/python3 exam2.py -all > "$O/exam" 2>&1 & /usr/bin/python3 closing.py > "$O/closing" 2>&1 &
 /usr/bin/osascript -l JavaScript page.js > "$O/page" 2>&1 &
 for k in $(seq 1 $N); do /usr/bin/python3 sim2.py $k/$N > "$O/speech.$k" 2>&1 & done; for k in $(seq 1 $M); do /usr/bin/python3 ask.py $k/$M > "$O/ask.$k" 2>&1 & done; wait
-/usr/bin/python3 twice.py; cat "$O/exam"; echo "== closing apps: $(grep -c "^ok " "$O/closing") good"; grep "^BAD\|Error" "$O/closing"; echo "== the page: $(grep -c "^ok " "$O/page") good"; grep -v "^ok \|ALL GOOD" "$O/page"; cat "$O"/speech.* "$O"/ask.* | grep -v "^ok \|^    \|ALL GOOD"
+/usr/bin/python3 reflex.py > "$O/reflex" 2>&1 & for g in heard plain window critical after keys more; do /usr/bin/python3 sense.py $g > "$O/sense.$g" 2>&1 & done; wait
+/usr/bin/python3 soak.py -j 10 1-40 > "$O/soak" 2>&1
+/usr/bin/python3 twice.py; cat "$O/exam"
+for x in closing page reflex; do echo "== $x: $(grep -c "^ok " "$O/$x") good"; grep -v "^ok \|ALL GOOD\|^ " "$O/$x"; done
+cat "$O"/speech.* "$O"/ask.* "$O"/sense.* | grep -v "^ok \|^    \|ALL GOOD"
 for x in "speech $N" "ask $M"; do set -- $x; echo "== $1: $(cat "$O/$1".* | grep -c '^ok ') good, $(cat "$O/$1".* | grep -c '^BAD') bad, $(grep -l 'ALL GOOD\| BAD$' "$O/$1".* | wc -l | tr -d ' ') of $2 parts finished"; done
+echo "== sentences: $(cat "$O"/sense.* | sed -n 's/^\([0-9]*\) good.*/\1/p' | paste -sd+ - | bc) good, $(grep -l 'ALL GOOD' "$O"/sense.* | wc -l | tr -d ' ') of 7 parts finished"; echo "== hours of use: $(tail -1 "$O/soak")"

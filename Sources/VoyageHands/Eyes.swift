@@ -6,7 +6,7 @@ import Vision
 /// Jarvis's eyes: pictures of the screen, only when asked, and the words in them, read on this Mac. Windows of password apps are never in a picture.
 @MainActor final class Eyes {
     /// `area` is in screen points from the top left, `at` in seconds since the Mac started, so an old picture can be told from a new one.
-    struct Picture: @unchecked Sendable { let id: Int, image: CGImage, area: CGRect, at: Double }
+    struct Picture: @unchecked Sendable { let id: Int, image: CGImage, area: CGRect, at: Double, front: pid_t? }
     struct Word: Sendable { let text: String, rect: CGRect }
 
     static var open: Bool { CGPreflightScreenCaptureAccess() }
@@ -30,12 +30,12 @@ import Vision
         c.sourceRect = part.offsetBy(dx: -d.frame.minX, dy: -d.frame.minY)
         c.width = Int(part.width * scale); c.height = Int(part.height * scale)
         c.showsCursor = false; c.colorSpaceName = CGColorSpace.sRGB
-        let at = ProcessInfo.processInfo.systemUptime
+        let at = ProcessInfo.processInfo.systemUptime, front = Front.current()?.pid
         let one = only.map { pid in all.windows.filter { $0.owningApplication?.processID == pid && !Policy.unseen($0.owningApplication?.bundleIdentifier ?? "") } }
         if let one, one.isEmpty { throw Miss("that app has no window on the screen") }
         let image = try await SCScreenshotManager.captureImage(contentFilter: one.map { SCContentFilter(display: d, including: $0) } ?? SCContentFilter(display: d, excludingWindows: hidden), configuration: c)
         count += 1
-        let p = Picture(id: count, image: image, area: part, at: at)
+        let p = Picture(id: count, image: image, area: part, at: at, front: front)
         if keep { last = p }
         return p
     }
@@ -82,9 +82,8 @@ import Vision
         return await Self.words(near).first { $0.rect.insetBy(dx: -10, dy: -8).contains(p) }?.text
     }
 
-    /// Whether a spot still looks as it did in the last picture.
-    func same(_ p: CGPoint) async throws -> Bool {
-        guard let old = last else { return false }
+    /// Whether a spot still looks as it did in that picture. Never compared with a newer one: somebody may have looked again while a question was open.
+    func same(_ p: CGPoint, as old: Picture) async throws -> Bool {
         let box = CGRect(x: p.x - 22, y: p.y - 22, width: 44, height: 44).intersection(old.area).integral
         let s = Double(old.image.width) / old.area.width
         guard let was = old.image.cropping(to: CGRect(x: (box.minX - old.area.minX) * s, y: (box.minY - old.area.minY) * s, width: box.width * s, height: box.height * s)) else { return false }
@@ -106,7 +105,9 @@ import Vision
 /// Everything that is held down is let go the moment the game ends, the owner leaves it, or Jarvis's side goes away.
 final class Play: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
     private let peer: Peer, area: CGRect, lock = NSLock()
-    private var stream: SCStream?, held = Set<UInt16>(), pressed: CGPoint?, frames = 0, gone = false
+    private var stream: SCStream?, held = Set<UInt16>(), pressed: CGPoint?, frames = 0, gone = false, off: [CGRect] = []
+    /// Places in the window that a click of the game never hits, such as "Buy now".
+    var hot: [CGRect] { get { lock.withLock { off } } set { lock.withLock { off = newValue } } }
     private(set) var live = true, why = ""
     var away: Bool { get { lock.withLock { gone } } set { let left = lock.withLock { defer { gone = newValue }; return newValue && !gone }; if left { letGo() } } }
 
@@ -157,7 +158,7 @@ final class Play: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendabl
                 let p = CGPoint(x: area.minX + max(0.002, min(0.998, m[0])) * area.width, y: area.minY + max(0.002, min(0.998, m[1])) * area.height)
                 lock.withLock {
                     switch a["b"] as? String {
-                    case "down": if live, !gone, !old, pressed == nil { pressed = p; Input.button(.leftMouseDown, p) }
+                    case "down": if live, !gone, !old, pressed == nil, !off.contains(where: { $0.contains(p) }) { pressed = p; Input.button(.leftMouseDown, p) }
                     case "up": if pressed != nil { pressed = nil; Input.button(.leftMouseUp, p) }
                     default: if live, !gone { if pressed != nil { pressed = p }; Input.button(pressed == nil ? .mouseMoved : .leftMouseDragged, p) }
                     }
