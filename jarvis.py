@@ -1882,9 +1882,9 @@ class Jarvis:
                 soon = 0; yield line.strip(); continue
             if soon and clock() > soon and not self.mind.part.startswith('say'):     # nothing is done yet, and what they want may just have been written anew. Then the answer would be to the old words
                 began = clock()
-                try: now = d.hands.ask(op='words')['words']
-                except d.Trouble: now = None
-                soon = clock() + max(.15, 3 * (clock() - began))
+                try: now = d.hands.ask(wait=2, op='words').get('words')
+                except d.Stop: now = None     # only to be sure, so nothing ends because of it
+                cost = clock() - began; soon = clock() + max(.15, 3 * cost) if cost < .5 else 0     # a window that takes long to read would only keep the answer waiting
                 if words and isinstance(now, list) and anew(words, now): job['anew'] = job.get('anew', 0) + 1; self.mind.hush(); yield ANEW; return
                 words = words or now
             part = self.mind.part
@@ -1930,7 +1930,7 @@ class Jarvis:
             m = re.match(r'(\d+|-|["“][^"“”]+["”])\s+(.+)', rest, re.S)
             if not m: raise d.Trouble('FAILED', 'type needs a field number, or - for the cursor, and then the text')
             to = None if m[1] == '-' else self.coming(m[1], v, True); text = unquoted(m[2]) if to else m[2]; to = to or m[1] != '-' and v.thing(m[1]); pill('do', f'Writing “{d.cut(text, 50)}”')
-            if to and to['role'] == 'popup': d.use('click', to); d.use('click', d.find(text.strip('" '), wait=1500)); d.scan(); return f'chose "{d.cut(text, 60)}"'     # a button that opens a menu takes no words, so that line of it is meant. After it the numbers have to mean again what they meant before
+            if to and to.get('role') == 'popup': d.use('click', to); d.use('click', d.find(text.strip('" '), wait=1500)); d.scan(); return f'chose "{d.cut(text, 60)}"'     # a button that opens a menu takes no words, so that line of it is meant. After it the numbers have to mean again what they meant before
             if to and d.hands.version > 4 and selected(to): to = None     # the words selected there are replaced, and a click would let go of them
             if '\\n' in text: to and d.use('click', to); lines(text.replace('\\n', '\n'))
             else: d.use('type', to, ' ' + d.quote(text)) if to else d.act('type ' + d.quote(text))
