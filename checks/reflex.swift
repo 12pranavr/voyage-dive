@@ -157,7 +157,7 @@ final class Room: NSObject, Ground, WKNavigationDelegate, @unchecked Sendable {
             let s = await room.js("0"), n = s["n"] ?? 0, miss = s["miss"] ?? 0
             check("reflex \((late > 0 ? "slow" : mode).padding(toLength: 5, withPad: " ", startingAt: 0)): \(Int(n)) hits and \(Int(miss)) misses in \(show(long, 0)) s = \(Int(n / long * 60)) a minute, \(Int((s["ms"] ?? 0) / max(1, n))) ms from the page's own clock, \(r.ms) ms from the picture; a picture took \(show(middle(room.shots))) ms, the finder \(show(middle(room.finds), 2)) ms, \(middle(room.way.map(Double.init)).rounded()) steps on the way; \(why)\(at.isEmpty ? "" : "; missed at \(at)")\(Int(n) == r.presses ? "" : "; \(r.presses) presses")", n > long * 2 && miss == 0 && Int(n) == r.presses)
         }
-        if CommandLine.arguments.count > 2 { await arena(URL(fileURLWithPath: CommandLine.arguments[2]), Int(long)) }
+        if CommandLine.arguments.count > 2 { await arena(URL(fileURLWithPath: CommandLine.arguments[2]), CommandLine.arguments.count > 3 ? Int(CommandLine.arguments[3]) ?? 10 : Int(long)) }
         print(bad == 0 ? "reflex on a page: ALL GOOD" : "reflex on a page: \(bad) BAD"); exit(bad == 0 ? 0 : 1)
     }
     /// The click test of the arena, the page the other helpers were measured with. It keeps its own time.
