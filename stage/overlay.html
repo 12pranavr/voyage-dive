@@ -240,7 +240,7 @@ function stroke(d,o={}){
   }
   busy();return g;
 }
-/** A stroke that grows: the same `id` again brings more points, and the pen goes on from where it is, as one curve. The next point still bends the last piece, so the pen draws that piece only when nothing follows for a moment, or with `end`: then the stroke is complete, and the same id is a new one. So what was drawn never moves. */
+/** A stroke that grows: the same `id` again brings more points, and the pen goes on from where it is, as one curve. The next point still bends the last piece, so the pen draws that piece only when nothing follows for a moment, or with `end`: then the stroke is complete, and the same id is a new one. So what was drawn does not move. Only a corner where it had rested gets a little rounder when it goes on. */
 const pens=new Map(),STALE=6000;
 function goOn(q,p,into){
   const now=performance.now();let s=pens.get(q.id);
