@@ -1323,7 +1323,10 @@ GREETS = re.compile(r"\b(?:hi|hello|hallo|hullo|good (?:morning|afternoon|evenin
 HEARS = re.compile(START + r"(?:(?:hello|hi|hey|jarvis)\W+)*(?:(?:are|r) (?:you|u) (?:still )?(?:there|here|listening|awake|alive|on|up)(?: to me)?|(?:can|do|did|could) (?:you|u) (?:still |even )?hear (?:me|us|that|this)|(?:you|u) (?:still )?(?:there|listening|awake|hear me)|say something|answer me|listen(?: to me)?)\W*(?:(?:now|or not|man|bro|jarvis|at all|hello|please)\b\W*)*$", re.I)
 _NOT = r"(?:not|never|isn'?t|aren'?t|don'?t|doesn'?t|didn'?t|won'?t)"; _HEAR = r"(?:listen|hear|answer|respond|react|reply)(?:ing|s|ed|ting)?"
 DEAF = re.compile(START + rf"(?:(?:hello|hi|hey|jarvis)\W+)*(?:why (?:(?:are|r|is|does|do|did|won'?t) )?(?:(?:you|u|it|this) )?{_NOT} (?:(?:you|u|it|this) )?{_HEAR}|(?:you|it|this)(?:'s|'re| is| are)? {_NOT} {_HEAR}|(?:i am|i'm|i was) (?:talking|speaking) (?:to|with) (?:you|u)|(?:that|this|it) was for (?:you|u)|(?:i|we) meant (?:you|u))\b", re.I)
-HELLOS = {'hello': ('Hi! 👋 What shall we do?', 'Hello! 👋 Just say it', 'Hey! 👋 I am all ears'), 'morning': ('Good morning! ☀️ What is first?',), 'afternoon': ('Good afternoon! 👋 What now?',), 'evening': ('Good evening! 🌙 What now?',),
+# "I will give you some tasks, you have to do them accordingly, understood?" is no task yet, but it wants an answer. With a real wish behind it, the wish counts.
+COMING = re.compile(r"(?:(?:so|now|okay|ok|and|then|jarvis|hey|hi|hello|see|look|listen|today|first|basically|um|uh|man|bro)\b\W*)*(?:i|we)(?: ?(?:'ll|will|am going to|'m going to|'m gonna|are going to|gonna|want to|would like to|wanna|shall))? (?:give|tell|show|have) you (?:(?:some|a|an|one|a few|few|two|three|four|five|many|several|new|more|other|small|little|the|my)\W+)*(?:tasks?|works?|jobs?|commands?|instructions?|orders?|things?(?: to do)?)\b"
+                    r"(?:\W*(?:for you|okay|ok|and|so|then|you|have to|need to|has to|should|must|will|can|just|only|do|follow|listen|act|the|them|it|those|these|that|this|according(?: to (?:that|it|them))?|accordingly|properly|correctly|carefully|quickly|fast|one by one|one after the other|step by step|understood|understand|right|ready|yeah|yes|got it|get it|fine|alright|all right|clear|is|are|did|man|bro|jarvis|now|to me|be)\b)*\W*", re.I)
+HELLOS = {'coming': ('Understood! 👍 What is the first one?', 'Ready 💪 Tell me the first one'), 'hello': ('Hi! 👋 What shall we do?', 'Hello! 👋 Just say it', 'Hey! 👋 I am all ears'), 'morning': ('Good morning! ☀️ What is first?',), 'afternoon': ('Good afternoon! 👋 What now?',), 'evening': ('Good evening! 🌙 What now?',),
           'hears': ('Yes, I hear you 👂 Go on', 'Loud and clear 👂 What shall we do?'), 'deaf': ('Sorry! 🙈 I hear you now. Once more?',)}
 UNSURE = ('no wish in it', 'the window of Claude is in front', 'not understood')     # why a sentence was left alone, although it may have been a wish
 REPLY = re.compile(r"(?:(?:ok|okay|so|and|well|um|uh|oh|please|hey|jarvis|you can|you may|just|now)\W+)*(?:(?:yes|yeah|yea|yep|yup|yah?|haan|han|sure|of course|no|nope|nah|nahin?|don.?t|do not|cancel|never ?mind|leave it|not now|not yet|wait|go ahead|go for it|proceed|continue)\b.*"
@@ -1471,11 +1474,13 @@ class Jarvis:
 
     small = ('', 0)     # the last small command and when it was understood
     def think_about(self, said, called):
+        begins = COMING.match(said.strip()); task = re.sub(r'^\W*(?:(?:first|firstly|number one|to begin|to start)(?: (?:of all|with|one|task|the))*\W+(?:is )?)?', '', said.strip()[begins.end():], flags=re.I) if begins else ''
+        if len(task.split()) > 1: said = task     # "I will give you some tasks, first open Chrome"
         low, now = POLITE.sub('', said.lower().strip(' .,!?')), clock(); talk = called or self.stay or now < self.awake or self.hand.busy() or self.touches(said); free = talk or now - self.last < LATELY; self.why = ''
         if self.hand.busy() and HALT.fullmatch(said.strip()) and (now >= self.other or 'stop' in low): return Plan(does('stop', lambda: d.page({'a': 'clear'})), back=False)
         if not called: self.why = self.elsewhere(said)
         if self.why: return None
-        if (called or now >= self.other and not self.room.has('claude')) and (HELLO.fullmatch(said.strip()) and GREETS.search(said) or HEARS.match(said.strip()) or DEAF.match(said.strip()) and len(low.split()) < 12): return Plan(does('hello', lambda: self.greet(said)), closed=False)
+        if (called or now >= self.other and not self.room.has('claude')) and (HELLO.fullmatch(said.strip()) and GREETS.search(said) or HEARS.match(said.strip()) or DEAF.match(said.strip()) and len(low.split()) < 12 or COMING.fullmatch(said.strip())): return Plan(does('hello', lambda: self.greet(said)), closed=False)
         if not called and now < self.other:     # they talk with Claude. Only a short, complete command still counts
             self.why = 'they are talking with Claude'; p = plan(said); return p if p and p.sure == 1 and p.closed is not None and not p.named and 1 < len(low.split()) < 6 else None
         if self.offer:
@@ -1593,7 +1598,7 @@ class Jarvis:
         """The answer to a hello is there at once. After it everything counts without its name for a while."""
         now, low = clock(), said.lower()
         if DEAF.match(said.strip()) and now - self.missed[0] < 30: return self.again()
-        kind = 'deaf' if DEAF.match(said.strip()) else 'hears' if HEARS.match(said.strip()) else next((k for k in ('morning', 'afternoon', 'evening') if k in low), 'hello'); text = HELLOS[kind][self.hellos % len(HELLOS[kind])]; self.hellos += 1
+        kind = 'coming' if COMING.fullmatch(said.strip()) else 'deaf' if DEAF.match(said.strip()) else 'hears' if HEARS.match(said.strip()) else next((k for k in ('morning', 'afternoon', 'evening') if k in low), 'hello'); text = HELLOS[kind][self.hellos % len(HELLOS[kind])]; self.hellos += 1
         if self.hand.busy(): self.tail = True; return pill(shown[0], shown[1], '👂 I hear you') if shown else None
         self.awake = max(self.awake, now + (12 if (self.eyes.now or {}).get('behind') else 25)); pill('hear', text); self.hold = now + 2.4; log(said, 'answered: ' + text)
         if self.named: self.echo = now + 2.5; speak('here')     # aloud only when they called it, because a hello can also be for the phone
