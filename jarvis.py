@@ -1632,7 +1632,7 @@ class Jarvis:
         self.dead, self.noted = 0, -600     # since when the microphone gives nothing at all, and when that was last written down
         self.always, self.last, self.hey, self.other, self.shy, self.skips = True, -LATELY, -LATELY, 0, 0, collections.deque(maxlen=8)     # no name needed, when something was last done, when they last called Claude and until when that talk goes on, and until when only clear commands count
         self.mind, self.alone, self.owner = Mind(), 0, collections.deque(maxlen=8)     # Claude, until when to go on without it, and what the owner said lately
-        self.works = 0; self.taste = chosen()
+        self.drawn = 0; self.taste = chosen()
         self.wants = self.typing = self.esc = self.stepped = 0; self.tap = False     # when somebody asked for the field to type in, since when it is open, until when an Escape was only for it, and when the last step was given to the hands
         self.crowd, self.asks, self.worked, self.why, self.lately, self.tail, self.at_end = 0, 0, -9, '', collections.deque(maxlen=2), False, False     # until when it waits for its name, because others talk a lot, until when a question of Claude is open, when it last finished something, why the words are not for it, what was said just before a wish, whether heard words stand beside the sign, and whether the name came last
 
@@ -1727,7 +1727,7 @@ class Jarvis:
         if called and (re.fullmatch(r'(?:shut|turn|switch|power|close) (?:down|off)|shut', low) or self.at_end and low in ('close', 'quit', 'exit')): return Plan(does('close Jarvis?', lambda: self.leaves()))
         way = speed(low) if talk else None
         if way is not None: return Plan(does('pace', lambda: self.pace(way)), closed=False)
-        if free and self.works and WIPE.fullmatch(low): return Plan(does('wipe', lambda: self.wipe()), closed=bool(re.search(_DRAWN, low)))
+        if free and self.drawn and WIPE.fullmatch(low): return Plan(does('wipe', lambda: self.wipe()), closed=bool(re.search(_DRAWN, low)))
         if self.small[0] and self.small[1] <= self.last > now - 25 and not self.hand.busy() and now >= max(self.asks, self.other):     # "more", "again", "too much": the same small command once more, or some of it back
             few = TAIL.sub('', low); line = self.small[0] if AGAIN.fullmatch(few) else undone(self.small[0]) if ENOUGH.fullmatch(few) else None
             if line: self.small = (line, now); return Plan(step(line) if line != 'bigger' else does('bigger', bigger))
@@ -2901,7 +2901,7 @@ class Jarvis:
         """What the owner did with the mouse or the keys."""
         ev, now = e.get('ev'), clock()
         if ev == 'ready': self.anew(None)
-        elif ev == 'works': self.works = e.get('n') or 0     # so many drawings lie on the screen now
+        elif ev == 'works': self.drawn = e.get('n') or 0     # so many drawings lie on the screen now
         elif ev == 'jarvis' and e.get('what') in ('typed', 'typing'): self.typed(e, now)
         elif ev == 'jarvis':
             what = e.get('what', 'open')
@@ -2968,11 +2968,11 @@ class Jarvis:
     def anew(self, w):
         """That line broke. Whoever looks after it opens a new one. None: only the page of the signs was loaded again."""
         global shown
-        if not w: shown, self.typing, self.wants, self.works = None, 0, 0, 0; return self.dress()
+        if not w: shown, self.typing, self.wants, self.drawn = None, 0, 0, 0; return self.dress()
         w.drop()
         if w is self.mine: self.speaking, self.since = False, 0
         elif w is self.page:     # nobody can tell any more when the keys are let go
-            shown, self.typing, self.wants, self.works = None, 0, 0, 0
+            shown, self.typing, self.wants, self.drawn = None, 0, 0, 0
             if self.held: self.held, self.let = 0, clock()
         elif w is self.keys: self.asking = None
 
