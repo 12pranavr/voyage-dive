@@ -42,12 +42,13 @@ class Wire:
     def connect(self):
         self.drop()
         for i in range(60):
+            if i and self.shut: raise Stop('stopped')
             s = socket.socket(socket.AF_UNIX)
             try:
-                s.connect(HOME + self.name); self.s = s; return self
+                s.connect(HOME + self.name); s.settimeout(20); self.s = s; return self     # an app that hangs reads nothing, and then even sending would wait for ever
             except OSError:
                 s.close()
-                if i == 0: subprocess.run(['open', '-g', f'{HERE}/{self.app}.app'], check=False)
+                if i == 0: subprocess.Popen(['open', '-g', f'{HERE}/{self.app}.app'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)     # not waited for, because that can hang as well
                 time.sleep(.12)
         raise Stop(f'{self.app} does not start')
 
