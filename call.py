@@ -55,7 +55,7 @@ _FILLER = re.compile(r"^(?:(?:uh|um|like|so|and|but|you know|basically|actually|
 
 def short(text, most=8):
     """The first words of it, up to where a new thought begins."""
-    text = re.split(r"[.?!;]|,? (?:but|because|so that|and then|which|if|since|and (?:we|i|they|it))\b", _FILLER.sub('', text.strip()), 1, re.I)[0].strip(' ,'); w = text.split()
+    text = re.split(r"(?<!\brs)[.?!;](?!\d)|,? (?:but|because|so that|and then|which|if|since|and (?:we|i|they|it))\b", _FILLER.sub('', text.strip()), 1, re.I)[0].strip(' ,'); w = text.split()
     return ' '.join(w[:most]) + ('…' if len(w) > most else '')
 
 
@@ -122,7 +122,7 @@ class Call(threading.Thread):
             self.node, self.at, self.changed = s.st_ino, end if fresh else self.at + end, s.st_mtime
             for when, who, text, start in rows:
                 self.said.append((when, who, text)); last = self.till.get(who, 0); self.till[who] = max(last, when)
-                if not first and when > last and time.time() - when < 30: self.hears(when, who, text, start)     # what was said before it came, or while it slept, is known, but nobody needs an answer to that any more
+                if not first and (not fresh or when > last) and time.time() - when < 30: self.hears(when, who, text, start)     # what was said before it came, or while it slept, is known, but nobody needs an answer to that any more
 
     def hears(self, when, who, text, start=0):
         """One more piece of the talk. The pieces are only a few words long, so they are read together with the ones just before."""
