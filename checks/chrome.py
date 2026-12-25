@@ -14,8 +14,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 PROGRAM = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 WIDE, HIGH, BAR, FRAME = 1512, 982, 33, 87     # the screen in points, the menu bar, and the tabs and the address line above a page
 WINDOW = [0, BAR, WIDE, 900]; TOP = BAR + FRAME
-# What this browser cannot know about the real way: how long the list takes over the accessibility of macOS, and how long Vision reads the words in a whole picture and at one spot.
-SCAN, WORDS, SPOT = .05, .30, .06
+# What this browser cannot know about the real way: how long the list takes over the accessibility of macOS, and how long Vision reads the words in a whole picture and at one spot (measured on this Mac: 65 to 80 ms and 13 ms).
+SCAN, WORDS, SPOT = .05, .08, .02
 
 # Runs in a world of its own, so the page does not notice it. Gives what macOS would name: a control with its role, its name and what is visible of it. A thing without a role is not in the list.
 LOOK = r"""(q) => {
@@ -208,8 +208,9 @@ class Hands:
         """Between two parts of a step, like stillOK."""
         if self.shut: self.fail('stopped', 'STOPPED')
 
-    def ask(self, wait=95, **q):
+    def ask(self, wait=95, ms=None, **q):
         self.still(); op = q.pop('op'); began = time.time(); f = getattr(self, 'do_' + op, None)
+        if ms is not None: q['wait'] = ms
         if not f: self.fail(f'I do not know the request {op}')
         try:
             with self.pen: return {'ok': True, **f(**q)}
@@ -261,7 +262,7 @@ class Hands:
         import cv2
         t = time.time(); x, y, w, h = [float(v) for v in area] if area else WINDOW if window else [0, 0, WIDE, HIGH]; x, y = max(0, x), max(0, y); w, h = min(w, WIDE - x), min(h, HIGH - y)
         if w < 8 or h < 8: self.fail('that part is too small')
-        k = max(.25, min(2, scale or min(1.5, 1400 / w))); im = self.shot(x, y, w, h, k); self.shots += 1; file = f'{self.folder}/screen{self.shots % 40}.jpg'; cv2.imwrite(file, im, [cv2.IMWRITE_JPEG_QUALITY, 86]); self.seen = (time.time(), (x, y, w, h), k, im); found = []
+        k = max(.25, min(2, scale or min(1.5, 1400 / w))); im = self.shot(x, y, w, h, k); self.shots += 1; file = self.folder + '/advance.jpg'; cv2.imwrite(file, im, [cv2.IMWRITE_JPEG_QUALITY, 86]); self.seen = (time.time(), (x, y, w, h), k, im); found = []
         if texts: began = time.time(); found = [l for l in self.read(words=True)[0]['lines'] if re.search(r'\w', l['text']) and within((x, y, w, h), *middle(l['rect']))]; time.sleep(max(0, WORDS - (time.time() - began)))
         return {'id': self.shots, 'file': file, 'area': [x, y, w, h], 'scale': k, 't': time.time(), 'ms': round((time.time() - t) * 1000, 1), 'front': 'Google Chrome', 'pointer': list(self.at), 'texts': found}
 
@@ -402,6 +403,7 @@ class Hands:
     def step_type(self, rest, q, n):
         text = q[-1] if q else ''
         if n: self.step_click('', [], n)
+        if self.menu: self.menu['now'] = next((k for k, (t, _) in enumerate(self.menu['rows']) if t.lower().startswith(text.lower())), self.menu['now']); return f'typed {len(text)} characters, but Google Chrome does not say where they went, so look', []     # the open menu gets the keys
         for _ in range(20):
             f = self.focus()
             if f and f['role'] in TYPES: break
@@ -496,9 +498,9 @@ class Rig:
         if claude: J.mind = claude
         else: J.mind.apps = 'Google Chrome, WhatsApp, Mail, Notes, Calendar, Finder'; J.mind.signed = J.mind.web = True
 
-    def go(self, address):
+    def go(self, address, files=False):
         """The page comes up, and from then on the eyes look at it as always."""
-        self.chrome.go(address); self.J.eyes.look(); self.J.eyes.is_alive() or self.J.eyes.start()
+        self.chrome.go(address, files); self.J.eyes.look(); self.J.eyes.is_alive() or self.J.eyes.start()
 
     def spin(self, t, until=None):
         J, end = self.J, time.time() + t

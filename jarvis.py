@@ -945,6 +945,7 @@ class Ask(d.Stop):
 
 
 PRESSED = {'click', 'double', 'right', 'tap', 'drag', 'with'}     # after these something has to look different
+OPENS = PRESSED - {'drag'} | {'key', 'menu', 'open', 'url', 'search', 'play', 'front', 'chat', 'message', 'attach'}     # and after these a page, a menu or a window may come up a moment later
 INKS = {'white': '#ffffff', 'black': '#1c1c1e', 'red': '#ff453a', 'orange': '#ff9f0a', 'yellow': '#ffd60a', 'green': '#30d158', 'blue': '#0a84ff', 'light blue': '#64d2ff', 'pink': '#ff6fae', 'purple': '#bf5af2', 'brown': '#ac8e68', 'grey': '#98989d', 'gray': '#98989d'}
 VERBS = set('say note click double right tap drag type key menu scroll open url search play front window media ring message remember forget files show copy attach shot wait choose look skip doing more sketch style chat'.split())
 # Voyage Advance 5 also holds a key down with the mouse, and reads a whole page. Nothing looser than this counts as such a line, because an answer may go on with "with a smile" or "read it once more".
@@ -1014,7 +1015,7 @@ class View:
         except d.Trouble: return
         if d.hands.version > 4 and not self.address(bare(f.get('selected'))): self.chosen = bare(f.get('selected'))
 
-    texts, cursor, poor, chosen, used = [], '', False, '', False     # used: something was done since this look
+    texts, cursor, poor, chosen, used, seen, size = [], '', False, '', False, None, 1     # used: something was done since this look. seen: its picture in few dots
     def address(self, words):
         """A browser selects the address of its page by itself, with everything behind it. Nobody chose that, and Claude only gets to know the site."""
         return own(words, self.s)
@@ -1086,15 +1087,30 @@ def moved(a, b):
     return a[1:] != b[1:] or int((abs(a[0] - b[0]) > 5).sum()) > 2
 
 
-def outline(s): return s.get('app'), s.get('title'), len(s.get('items') or [])
-def settle(most=2.6, was=None):
-    """Waits until the window in front stands still: pages load, menus open. `was`: its outline before the last step. While that is still the same, something may be on its way, and so may a page that was opened a moment ago."""
-    time.sleep(max(.25, settle.page + 1.1 - clock())); last, since = None, clock()
+def calm(a, b): return a is not None and b is not None and a.shape == b.shape and int((abs(a - b) > 5).sum()) < 8     # two pictures in few dots. A cursor that blinks is a few of them
+def settle(was=None, most=2.6, opens=False):
+    """Waits until the window in front stands still: pages load, menus open. `was`: the list of the last look. Once something in the same window is different from it, two small pictures in a row that are alike are enough. A new page comes in parts, so there it takes half a second.
+    `opens`: the last step can bring up something. As long as nothing is different it gets a longer moment then, and so does a page that was opened just now."""
+    time.sleep(max(.03, settle.page + 1.1 - clock())); last, little, new, since, was = None, None, not was, clock(), was or {}
+    place, things = lambda s: (s.get('app'), s.get('title'), s.get('url')), lambda s: [(i['role'], i['label'], i['rect'], i.get('on')) for i in s.get('items') or []]
+    def look(scale):
+        try: return dots(d.hands.ask(op='see', window=True, scale=scale)['file'])
+        except (d.Stop, KeyError, OSError, ValueError): return None
     while clock() < since + most:
-        try: now = outline(d.scan())
-        except d.Trouble: now = None
-        if now and now == last and (now != was or clock() > since + .9): return
-        last = now; time.sleep(.16)
+        try: s = d.scan()
+        except d.Trouble: s = None
+        if s and was and place(s) == place(was) and things(s) != things(was):
+            new = True
+            while clock() < since + .45:
+                old, little = little, look(.25)
+                if calm(old, little): return
+                time.sleep(.05)
+        elif s and was: new = new or place(s) != place(was)
+        now = s and (s.get('app'), s.get('title'), len(s.get('items') or []))
+        if now and now == last and clock() > since + .4:
+            if new or not opens or clock() > since + 1.1: return
+            if was.get('seen') is not None and not calm(was['seen'], look(was['size'])): return     # a spot without a name was pressed, so only the picture can tell
+        last = now; time.sleep(.1)
 settle.page = 0     # when a web page was opened
 
 
@@ -1714,7 +1730,7 @@ class Jarvis:
             tries += 1; again = failed = idles = blank = False; did = len(acts); last = '', ''; self.mind.version = d.hands.version
             try: n = self.mind.ask(head + ('\n' + v.text() + self.guide(v) if v else ''), v.file if v else None, tries > 1)
             except (OSError, ValueError) as e: raise Gone(f'the line to Claude is broken ({e})')
-            v = v or old; before = None if job.get('blank') or not getattr(v, 'file', None) else dots(v.file)     # Claude has the picture by now, and the next one takes its place
+            v = v or old; v.seen = dots(v.file) if getattr(v, 'file', None) else None; before = None if job.get('blank') else v.seen     # Claude has the picture by now, and the next one takes its place
             for line in self.written(n, job, told, v):
                 verb = line.split(' ', 1)[0].lower().rstrip(':')
                 if verb not in VERBS and not (d.hands.version > 4 and NEWER.match(line)) or told and line.startswith('- '): verb, line = 'say', 'say ' + line     # an answer that goes on
@@ -1752,7 +1768,7 @@ class Jarvis:
             if fails > 2: raise d.Stop('That did not work: ' + acts[-1].split('did not work: ')[-1])
             news, job['news'] = job.get('news') or [], []; again = again or bool(news); old = v
             if news and not failed and all(a.startswith(('looked for ', 'read ', 'note ', 'ring ', 'remembered ', 'forgot ')) for a in acts[did:]) and not job.get('heard'): head, v = '\n'.join(news), None; continue     # nothing has changed on the screen
-            pill('think', said[0].upper() + said[1:], 'looking again'); settle(2.6, None if failed or blank else outline(v.s)); v = View(self.eyes, True)
+            pill('think', said[0].upper() + said[1:], 'looking again'); settle(None if failed or blank else {**v.s, 'seen': v.seen, 'size': v.size} if last[0] == 'tap' else v.s, opens=last[0] in OPENS); v = View(self.eyes, True)
             head = ''.join(x + '\n' for x in news) + f'After your last lines: {"; ".join(acts[-6:]) or "nothing was done yet"}. ' + ('But the window looks exactly as it did before that. If it did not work, do it another way. If that is how it should be, write only skip. ' if blank else '') + 'This is the screen now. ' + (f'Go on with "{said}", or end.' if again else f'"{said}" is done.') + self.more(job)
         job['acts'] = acts
         self.mind.past.append(f'they said "{d.cut(said, 160)}", you did: {d.cut("; ".join(acts + ["said " + " ".join(told)] if told else acts) or "nothing", 260)}')
