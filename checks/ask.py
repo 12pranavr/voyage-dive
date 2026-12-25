@@ -73,7 +73,7 @@ def check(name, **want):
 def rest():
     J.room.seen.clear(); J.room.known = False; J.missed, J.guest, J.hellos, J.unanswered, J.eyes.now['behind'] = (-99, ''), '', 0, [0, 0], False; J.hand.stop(); reply[0] = False; spin(.4); J.awake = J.near = J.hold = J.other = J.shy = J.echo = J.crowd = J.asks = J.tidy = 0; J.worked = -9; J.lately.clear(); J.last = J.hey = -999; J.always = True; J.skips.clear(); J.offer = []; J.asking = J.left = None; J.done(); questions.clear(); slow[0] = .3; M.wait = .3; M.script.clear(); M.lines.clear(); spin(.1); j.front.card = 0
     for x in (shows, logs, spoken, did, broken, prompts, cuts): x.clear()
-    J.typing = J.wants = J.esc = J.stepped = J.held = J.let = J.off = 0
+    J.typing = J.wants = J.esc = J.stepped = J.held = J.let = J.off = 0; J.taste = {}
 def ask(*rows, **q): questions['Send'] = {'voice': True, 'say': '', **q}; M.script.append(list(rows) or ['click Send', 'click Next']); say('Jarvis send it to Rohan'); spin(4, lambda: J.asking)     # a wish that leads to a question
 door = os.environ.get('CHECKS_WAIT')
 if door:     # many parts start at once: nobody speaks before all of them have loaded
@@ -106,6 +106,15 @@ def hears_too(*kinds):     # these programs have the microphone open as well, un
     for k in kinds: J.room.seen[k] = j.clock() + 60
 def tap(t=.12): J.told({'ev': 'talk', 'on': True}); spin(t); J.told({'ev': 'talk', 'on': False, 'held': t}); spin(.1)     # Control and Space, for t seconds
 def typed(text, after=1): J.told({'ev': 'jarvis', 'what': 'typed', 'text': text}); spin(after)     # what the page tells after Return in the field
+def really(*verbs):
+    """These verbs are done and not only noted, until J.carry = carry."""
+    def does(verb, rest_, v, job):
+        if verb not in verbs: return carry(verb, rest_, v, job)
+        j.DRY = False
+        try: return j.Jarvis.carry(J, verb, rest_, v, job)
+        finally: j.DRY = True
+    J.carry = does
+def drawn(a='style'): return ([c for _, c in shows if c['a'] == a] or [{}])[-1]     # the last command of this kind to the page
 def field(): return [c['on'] for _, c in shows if c['a'] == 'type']     # opened, closed
 def steps(run, typing=lambda: False):
     """The real way of a step from here to the hands, with a made-up screen and made-up hands: what went out, in this order. typing: whether somebody still writes in the field."""
@@ -236,4 +245,13 @@ if '9' in group:     # typing in place of speaking, how it looks, and how fast i
     J.typing = j.clock(); J.hand.job = {'off': 'stopped', 'p': j.Plan(None)}; out = steps(lambda: d.act('key return'), lambda: True); J.hand.job = None; check('stopped while it waited for the keyboard', true=out[-1] == 'stopped' and 'key return' not in out or print('   got', out)); rest()
     d.hands.pen.acquire(); t = threading.Thread(target=tap); t.start(); t.join(); a = field(); d.hands.pen.release(); spin(.1); check('the field waits until the step is over', true=a == [] and field() == [True] or print('   got', a, field())); rest()
     slow[0] = .5; M.script.append([f'drag {n}' for n in range(6)]); say('Jarvis arrange all the images'); spin(.8); tap(); J.hush({'ev': 'esc'}); spin(.3); check('Escape only closes the field', true=field() == [True, False] and J.hand.busy()); J.hush({'ev': 'esc'}); a = J.hand.job and J.hand.job.get('off'); spin(.5); J.hush({'ev': 'esc'}); check('the next one stops the work', true=not a and bool(cuts)); rest()
+    told = J.style('background #0B1F3A, text #8EC5FF, size 20'); c = drawn(); check('colours and size, for the sign and the card', true=c['sign'] == c['card'] == ['#0B1F3A', '#8EC5FF'] and c['k'] == 1.25 and told.startswith('a new look') or print('   got', c, told)); J.style('size +4'); check('bigger by so much, and the colours stay', true=drawn()['k'] == 1.5 and drawn()['sign'] == ['#0B1F3A', '#8EC5FF']); J.style('normal'); c = drawn(); check('like before', true='sign' not in c and 'card' not in c and c['k'] == 1 and not J.taste or print('   got', c, J.taste)); rest()
+    told = J.style('background #303030, text #444444'); c = drawn(); check('letters that cannot be read there become white, and Claude hears it', true=c['sign'] == c['card'] == ['#303030', '#FFFFFF'] and 'it is white' in told or print('   got', c, told)); J.style('normal'); J.style('background #ffe'); check('on a light background the letters turn black', true=drawn()['sign'] == ['#FFFFEE', '#000000'] or print('   got', drawn())); rest()
+    J.style('text #1E3A8A'); c = drawn(); check('dark letters alone: the dark sign turns white, the card stays', true=c['sign'] == c['card'] == ['#FFFFFF', '#1E3A8A'] or print('   got', c)); J.style('text #8EC5FF'); c = drawn(); check('light letters alone: the white card turns dark', true=c['sign'] == c['card'] == [j.DARK, '#8EC5FF'] or print('   got', c)); rest()
+    check('every colour can be read', true=all(j.contrast(*j.readable(t, back, text)) >= j.WEAK for back, text in ((j.DARK, j.WHITE), (j.WHITE, '#15110F')) for a in range(0, 256, 51) for b in range(0, 256, 51) for t in ({'text': f'#{a:02X}{b:02X}80'}, {'background': f'#{a:02X}80{b:02X}'}, {'background': f'#{a:02X}{a:02X}{a:02X}', 'text': f'#{b:02X}{b:02X}{b:02X}'})))
+    J.style('text #8EC5FF, size 20'); check('kept for the next start', true=j.chosen() == {'text': '#8EC5FF', 'size': 20} and os.stat(j.LOOK).st_mode & 0o77 == 0 or print('   got', j.chosen())); shows.clear(); j.shown = 'x'; J.told({'ev': 'ready'}); check('a page that was loaded again gets the look back', true=drawn()['k'] == 1.25 and j.shown is None); open(j.LOOK, 'w').write('{broken'); check('a broken file is no harm', true=j.chosen() == {}); os.remove(j.LOOK); rest()
+    try: J.style('purple please'); a = ''
+    except d.Trouble as t: a = str(t)
+    check('nothing to be found in it: Claude hears how it goes', true='style takes' in a and not J.taste); J.style('size 90'); check('not bigger than the screen can take', true=drawn()['k'] == 30 / 16); rest()
+    really('style'); M.script.append(['style text #8EC5FF', 'say Like this']); say('Jarvis make your text light blue', after=1.8); check('Claude changes the look when asked', prompt=['make your text light blue'], sign=['Like this? 🎨'], true=any(c['a'] == 'style' for _, c in shows) and J.taste == {'text': '#8EC5FF'} or print('   got', J.taste)); J.carry = carry; rest()
 print('ALL GOOD' if not bad else f'{bad} BAD', flush=True); os._exit(0)

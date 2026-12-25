@@ -701,7 +701,7 @@ class Ask(d.Stop):
     def __init__(self, question, rows): super().__init__(question); self.rows = rows
 
 
-VERBS = set('say note click double right tap drag type key menu scroll open url search play front window media ring message remember forget files show copy attach shot wait choose look skip'.split())
+VERBS = set('say note click double right tap drag type key menu scroll open url search play front window media ring message remember forget files show copy attach shot wait choose look skip style'.split())
 ROOTS = {'.'.join(h.split('.')[-2:]) for h in SITES.values()} | set('wikipedia.org spotify.com whatsapp.com apple.com microsoft.com chatgpt.com openai.com claude.ai anthropic.com reddit.com imdb.com adobe.com blender.org unrealengine.com vimeo.com'.split())
 # A sentence that begins like this is a wish. WISH may stand anywhere in it: "this headline is too small, can you fix that".
 # "Tell Rahul the sixth is fine", "ask her if she comes", "let them know": a message, or words for somebody in the room.
@@ -832,6 +832,25 @@ def draw(cmd):
 def log(heard, did, ms=0, start=0):
     lines = open(LOG).read().split('\n')[-60:] if os.path.exists(LOG) else []
     with os.fdopen(os.open(LOG, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w') as o: o.write('\n'.join([l for l in lines if l] + [f'{time.strftime("%H:%M:%S")} heard: {heard} | {did} | {start:.0f} ms from the last sound to the start, {ms:.0f} ms to done']) + '\n')
+
+
+# ---- how the signs look
+LOOK = KEPT + 'look.json'     # what its owner chose: the colours and the size of the sign, the card and the notes
+DARK, WHITE, WEAK = '#18110E', '#FFFFFF', 4.3     # one of the two is always clear enough behind any colour
+def chosen():
+    try: return {k: v for k, v in json.load(open(LOOK)).items() if isinstance(v, (str, int))}
+    except (OSError, ValueError, AttributeError): return {}
+
+
+def contrast(a, b):
+    """How well one colour can be read on the other, from 1 to 21."""
+    x, y = sorted(sum(k * (v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4) for k, v in zip((.2126, .7152, .0722), (int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)))) for c in (a, b)); return (y + .05) / (x + .05)
+
+
+def readable(t, back, text):
+    """Background and letters for the sign or the card, which are `back` and `text` when nothing was chosen. Only letters chosen, and they are too weak there: then the background changes from dark to white or the other way. Weak on a chosen background: then the letters are white or black."""
+    if 'text' in t and 'background' not in t and contrast(back, t['text']) < WEAK: back = max((DARK, WHITE), key=lambda c: contrast(c, t['text']))
+    back, text = t.get('background', back), t.get('text', text); return [back, text if contrast(back, text) >= WEAK else max((WHITE, '#000000'), key=lambda c: contrast(back, c))]
 
 
 # ---- the hand
@@ -992,6 +1011,7 @@ class Jarvis:
         self.taught = [0, 0, None]     # when the ears last learned names, from which look, and which
         self.always, self.last, self.hey, self.other, self.shy, self.skips = True, -LATELY, -LATELY, 0, 0, collections.deque(maxlen=8)     # no name needed, when something was last done, when they last called Claude and until when that talk goes on, and until when only clear commands count
         self.mind, self.alone, self.owner = Mind(), 0, collections.deque(maxlen=8)     # Claude, until when to go on without it, and what the owner said lately
+        self.taste = chosen()
         self.wants = self.typing = self.esc = self.stepped = 0; self.tap = False     # when somebody asked for the field to type in, since when it is open, until when an Escape was only for it, and when the last step was given to the hands
         self.crowd, self.asks, self.worked, self.why, self.lately, self.tail, self.at_end = 0, 0, -9, '', collections.deque(maxlen=2), False, False     # until when it waits for its name, because others talk a lot, until when a question of Claude is open, when it last finished something, why the words are not for it, what was said just before a wish, whether heard words stand beside the sign, and whether the name came last
 
@@ -1387,6 +1407,7 @@ class Jarvis:
             pill('do', f'I will remember: {d.cut(rest, 60)}'); return f'remembered "{d.cut(rest, 80)}"'
         if verb == 'files':
             pill('do', f'Looking for “{d.cut(rest, 50)}”'); rows = self.found(rest.strip('"')); job.setdefault('news', []).append(f'Files for "{d.cut(rest, 60)}":\n' + '\n'.join(rows) if rows else f'No file or folder fits "{d.cut(rest, 60)}". Try one other word, or ask them.'); return f'looked for "{d.cut(rest, 60)}"'
+        if verb == 'style': return self.style(rest)
         if verb in ('show', 'copy', 'attach') or verb == 'open' and re.match(r'F\d', rest): return self.file(verb, rest, said)
         if verb == 'shot': return self.shot(rest, v)
         if verb == 'wait':
@@ -1690,6 +1711,29 @@ class Jarvis:
         if p: self.go(said, p)
         else: self.ask_back(said); self.done()
 
+    # ---- how it looks
+    def dress(self):
+        """Tells the page how its owner wants the signs. A page that was just loaded knows nothing of it."""
+        t = self.taste; colours = {'sign': readable(t, DARK, WHITE), 'card': readable(t, WHITE, '#15110F')} if 'text' in t or 'background' in t else {}
+        draw({'a': 'style', **colours, 'k': t.get('size', 16) / 16}); return colours
+
+    def prefers(self, **new):
+        """Kept from one day to the next. None takes a part out again."""
+        self.taste = {k: v for k, v in {**self.taste, **new}.items() if v is not None}
+        with os.fdopen(os.open(LOOK, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w') as o: json.dump(self.taste, o)
+        return self.dress()
+
+    def style(self, rest):
+        """background #RRGGBB, text #RRGGBB, size 18: what is missing stays as it is. "normal" is the look of the first day."""
+        low = rest.lower(); new = dict.fromkeys(('background', 'text', 'size')) if re.match(r'\W*(?:normal|reset|default|as before|like before)\b', low) else {}
+        for part, v in re.findall(r'\b(background|text|size)\W*?(#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|[+-]?\d+|normal\b)', low):
+            if v == 'normal': new[part] = None
+            elif part == 'size' and v[0] != '#': new[part] = max(12, min(30, (self.taste.get('size', 16) if v[0] in '+-' else 0) + int(v)))
+            elif part != 'size' and v[0] == '#': new[part] = (v if len(v) == 7 else '#' + ''.join(c * 2 for c in v[1:])).upper()
+        if not new: raise d.Trouble('FAILED', 'style takes background #RRGGBB, text #RRGGBB and size 12 to 30, or normal')
+        got = self.prefers(**new); t = {k: v for k, v in self.taste.items() if k != 'pace'}; pill('do', 'Like this? 🎨' if t else 'Like before 🎨')
+        return ('a new look: ' + ', '.join(f'{k} {v}' for k, v in t.items()) if t else 'the look is as before') + (f'. That text was too hard to read there, so it is {"white" if got["sign"][1] == WHITE else "black"}' if 'text' in t and got['sign'][1] != t['text'] else '')
+
     # ---- typing in place of speaking
     def field(self):
         """A short tap on the two keys, or the small keyboard in the sign: a field to type in opens under the sign, or goes away again."""
@@ -1859,7 +1903,7 @@ class Jarvis:
         names = spoken(s.get('items', []), self.eyes.words); self.taught = [now, s['at'], self.taught[2]]
         if names != self.taught[2]: self.taught[2] = names; self.ears.ask(op='names', names=(BASE + names + [a[0] for a in APPS.values()])[:400])
 
-    def open_page(self): self.typing = self.wants = 0; self.page = d.Wire('stage.sock', 'Voyage Stage').connect(); self.page.ask(op='listen', talk=True)
+    def open_page(self): self.typing = self.wants = 0; self.page = d.Wire('stage.sock', 'Voyage Stage').connect(); self.page.ask(op='listen', talk=True); self.dress()
 
     def open_keys(self):
         """Voyage Advance tells when Escape is pressed and when it asks something. No other key, ever."""
@@ -1903,7 +1947,8 @@ class Jarvis:
     def told(self, e):
         """What the owner did with the mouse or the keys."""
         ev, now = e.get('ev'), clock()
-        if ev == 'jarvis' and e.get('what') in ('typed', 'typing'): self.typed(e, now)
+        if ev == 'ready': self.anew(None)
+        elif ev == 'jarvis' and e.get('what') in ('typed', 'typing'): self.typed(e, now)
         elif ev == 'jarvis':
             what = e.get('what', 'open')
             if self.off: self.rise()
@@ -1958,8 +2003,9 @@ class Jarvis:
         self.think()
 
     def anew(self, w):
-        """That app was started anew."""
+        """That app was started anew. None: only the page of the signs was loaded again."""
         global shown
+        if not w: shown, self.typing, self.wants = None, 0, 0; return self.dress()
         w.drop(); time.sleep(.3)
         if w is self.mine: self.open_ears()
         elif w is self.page: self.open_page(); shown = None

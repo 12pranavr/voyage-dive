@@ -14,7 +14,17 @@ function run(argv) {
   }
   const check = (name, got, want) => { const a = JSON.stringify(got), b = JSON.stringify(want); rows.push(a === b ? 'ok  ' + name : `BAD ${name} WRONG: got ${a} and not ${b}`) };
   // what the page told the app since the last time, without the places that can be clicked
+  const first = js(`return window.sent.filter(m=>m.ev)`);
   js(`window.told=()=>{const t=(window.sent||[]).filter(m=>!m.hot);window.sent=[];return t};window.press=(key,more)=>box.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true,...more}));window.write=t=>{box.value=t;box.dispatchEvent(new Event('input'))};told()`);
+
+  // ---- how it looks. Colours that change slowly stand still in a page that nobody sees, so they change at once here.
+  js(`const s=document.createElement('style');s.textContent='*{transition:none!important}';document.head.append(s)`);
+  const looks = `const c=(e,p)=>getComputedStyle(e)[p],all=()=>[c(jarvis,'color'),c(jarvis,'backgroundColor'),c(jarvis.querySelector('.t'),'fontSize'),c(card,'color'),c(card,'backgroundColor'),c(card,'width')].join(' | ').replace(/0\\.\\d+/g,n=>(+n).toFixed(2));`;
+  check('a new page says that it is there, so that it gets its look', first, [{ ev: 'ready' }]);
+  check('colours and size of its owner, and back again', js(looks + `await stage.take([{a:'jarvis',state:'think',text:'x'}]);const a=all();await stage.take([{a:'style',sign:['#0B1F3A','#8EC5FF'],card:['#FFFFFF','#1E3A8A'],k:1.5}]);const b=all();await stage.take([{a:'style'}]);return [b,a===all(),document.documentElement.style.length]`), ['rgb(142, 197, 255) | color(srgb 0.04 0.12 0.23 / 0.96) | 24.75px | rgb(30, 58, 138) | rgb(255, 255, 255) | 560px', true, 0]);
+  check('orange and green keep their meaning, with white letters', js(looks + `await stage.take([{a:'style',sign:['#FFFFFF','#1E3A8A'],k:1}]);const a=[];for(const state of ['do','done']){await stage.take([{a:'jarvis',state,text:'x'}]);a.push(c(jarvis,'color'),c(jarvis,'backgroundColor'))}await stage.take([{a:'style'}]);return a`), ['rgb(255, 255, 255)', 'rgba(201, 80, 44, 0.97)', 'rgb(255, 255, 255)', 'rgba(24, 110, 72, 0.97)']);
+  check('only real colours and a size in reach', js(looks + `await stage.take([{a:'style',sign:['red;}','url(x)'],card:7,k:99}]);const a=[document.documentElement.style.length,document.documentElement.style.getPropertyValue('--k')];await stage.take([{a:'style'}]);return a`), [1, '2']);
+  check('the card makes room for the field and the sign', js(`await stage.take([{a:'jarvis',state:'awake',text:'I am listening'},{a:'card',title:'T',text:'words',r:[200,60,760,800]}]);const top=()=>card.offsetTop,a=top()>=jarvis.offsetTop+jarvis.offsetHeight&&top()<150;await stage.take([{a:'type',on:true}]);const b=top()>=ask.offsetTop+ask.offsetHeight;await stage.take([{a:'type'},{a:'clear',what:'card'}]);told();return [a,b]`), [true, true]);
 
   // ---- typing in place of speaking
   check('it listens, and there is a keyboard to press', js(`await stage.take([{a:'jarvis',state:'awake',text:'I am listening'}]);const z=stage.hots().find(z=>z.k==='type');told();stage.click(z.r[0]+9,z.r[1]+9);return told()`), [{ ev: 'jarvis', what: 'type' }]);
