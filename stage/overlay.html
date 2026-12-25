@@ -79,7 +79,7 @@ svg.ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointe
 #jarvis svg{display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}#jarvis svg .f{fill:currentColor}
 #jarvis.do .e svg{animation:pulse .7s ease-in-out infinite alternate}#jarvis.think .e circle{animation:pulse .5s ease-in-out infinite alternate}#jarvis.think .e circle:nth-child(2){animation-delay:.16s}#jarvis.think .e circle:nth-child(3){animation-delay:.32s}
 @keyframes pulse{from{opacity:.45}}
-#jarvis .t{padding:4px 10px 4px 0;white-space:pre-wrap;overflow-wrap:anywhere}#jarvis:is(.idle,.awake) .t{color:var(--b)}
+#jarvis .t{padding:4px 10px 4px 0;white-space:pre-wrap;overflow-wrap:anywhere}#jarvis:not(.hear) .t{text-wrap:pretty}#jarvis:is(.idle,.awake) .t{color:var(--b)}
 #jarvis .t small{margin-left:6px;font-size:calc(12px*var(--k,1));font-weight:400;color:var(--b)}
 #jarvis :is(.s,.k){position:relative;display:none;flex:none;align-items:center;justify-content:center;width:24px;height:24px;border-radius:12px;background:var(--fill);color:var(--b);transition:opacity .28s var(--ease),background .15s}#jarvis .k{width:32px}#jarvis .k+.s{margin-left:-4px}#jarvis .k svg{width:18px;height:14px;stroke-width:1.3}#jarvis .s::before{content:"";width:8px;height:8px;border-radius:2px;background:currentColor}
 #jarvis:is(.idle,.hear,.awake,.do,.think) .s,#jarvis:is(.idle,.awake,.typing):not(.dot,.off) .k{display:flex}#jarvis.hot .s,#jarvis .k.hot{background:var(--lit);color:var(--a)}#jarvis.typing .k{background:var(--lit);color:var(--a)}
