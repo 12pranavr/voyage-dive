@@ -1,0 +1,187 @@
+{"at":1798177782020.2,"task":null,"kind":"open","w":1512,"h":783}
+{"at":1798177837583.6,"task":null,"kind":"mousedown","x":756,"y":424,"on":"Start"}
+{"at":1798177837619.9,"task":null,"kind":"mouseup","x":756,"y":424,"on":"Start"}
+{"at":1798177837619.9,"task":null,"kind":"click","x":756,"y":424,"on":"Start"}
+{"at":1798177837621.3,"task":"press","kind":"shown","say":"Press the button that says Mango."}
+{"at":1798177838174.1,"task":"press","kind":"first","ms":553}
+{"at":1798177838256.6,"task":"press","kind":"mousedown","x":1066,"y":367,"on":"Mango"}
+{"at":1798177838289.4,"task":"press","kind":"mouseup","x":1066,"y":367,"on":"Mango"}
+{"at":1798177838289.4,"task":"press","kind":"click","x":1066,"y":366,"on":"Mango"}
+{"at":1798177838292.3,"task":"press","kind":"done","how":"done","ms":671,"first":553,"wrong":0}
+{"at":1798177838363.4,"task":"form","kind":"shown","say":"Two tickets for Meera from Chennai, for the evening show, with snacks. Fill it in and save."}
+{"at":1798177840494.9,"task":"form","kind":"first","ms":2131}
+{"at":1798177840575.3,"task":"form","kind":"mousedown","x":753,"y":299,"on":"Name"}
+{"at":1798177840611.2,"task":"form","kind":"mouseup","x":753,"y":299,"on":"Name"}
+{"at":1798177840611.2,"task":"form","kind":"click","x":753,"y":298,"on":"Name"}
+{"at":1798177841646.1,"task":"form","kind":"mousedown","x":752,"y":361,"on":"City"}
+{"at":1798177841679.2,"task":"form","kind":"mouseup","x":752,"y":361,"on":"City"}
+{"at":1798177841679.2,"task":"form","kind":"click","x":751,"y":360,"on":"City"}
+{"at":1798177843325,"task":"form","kind":"mousedown","x":819,"y":423,"on":"Tickets"}
+{"at":1798177843325,"task":"form","kind":"mouseup","x":819,"y":423,"on":"Tickets"}
+{"at":1798177843325,"task":"form","kind":"click","x":819,"y":422,"on":"Tickets"}
+{"at":1798177845726.7,"task":"form","kind":"click","x":611,"y":401,"on":"Tickets"}
+{"at":1798177846337.5,"task":"form","kind":"mousedown","x":865,"y":475,"on":"show"}
+{"at":1798177846370.9,"task":"form","kind":"mouseup","x":865,"y":475,"on":"show"}
+{"at":1798177846370.9,"task":"form","kind":"click","x":865,"y":474,"on":"show"}
+{"at":1798177846474.2,"task":"form","kind":"mousedown","x":517,"y":516,"on":"snacks"}
+{"at":1798177846506.6,"task":"form","kind":"mouseup","x":517,"y":516,"on":"snacks"}
+{"at":1798177846506.6,"task":"form","kind":"click","x":516,"y":515,"on":"snacks"}
+{"at":1798177848033.5,"task":"form","kind":"mousedown","x":756,"y":569,"on":"Save"}
+{"at":1798177848068.8,"task":"form","kind":"mouseup","x":756,"y":569,"on":"Save"}
+{"at":1798177848068.8,"task":"form","kind":"click","x":756,"y":569,"on":"Save"}
+{"at":1798177848071.1,"task":"form","kind":"done","how":"done","ms":9708,"first":2131,"wrong":0}
+{"at":1798177848146.5,"task":"poster","kind":"shown","say":"Make this poster dark blue, its headline much bigger, and put the sun on the right side."}
+{"at":1798177849921.6,"task":"poster","kind":"first","ms":1775}
+{"at":1798177850011.9,"task":"poster","kind":"mousedown","x":1100,"y":371,"on":"Dark blue"}
+{"at":1798177850045.8,"task":"poster","kind":"mouseup","x":1100,"y":371,"on":"Dark blue"}
+{"at":1798177850045.8,"task":"poster","kind":"click","x":1100,"y":371,"on":"Dark blue"}
+{"at":1798177850096,"task":"poster","kind":"mousedown","x":1166,"y":455,"on":"Headline size"}
+{"at":1798177850129.1,"task":"poster","kind":"mouseup","x":1166,"y":455,"on":"Headline size"}
+{"at":1798177850129.1,"task":"poster","kind":"click","x":1166,"y":455,"on":"Headline size"}
+{"at":1798177850266.6,"task":"poster","kind":"mousedown","x":393,"y":330,"on":"sun"}
+{"at":1798177850387,"task":"poster","kind":"mouseup","x":797,"y":330,"on":"sun"}
+{"at":1798177850392.2,"task":"poster","kind":"done","how":"done","ms":2246,"first":1775,"wrong":0}
+{"at":1798177850387,"task":null,"kind":"click","x":797,"y":329,"on":"sun"}
+{"at":1798177850463.2,"task":"sort","kind":"shown","say":"Drag every card into the box where it belongs."}
+{"at":1798177852416.3,"task":"sort","kind":"first","ms":1953}
+{"at":1798177852507.6,"task":"sort","kind":"mousedown","x":415,"y":199,"on":"Answer the client"}
+{"at":1798177852631,"task":"sort","kind":"mouseup","x":756,"y":472,"on":"Answer the client"}
+{"at":1798177852631,"task":"sort","kind":"click","x":756,"y":471,"on":"Answer the client"}
+{"at":1798177853495.7,"task":"sort","kind":"mousedown","x":756,"y":199,"on":"Write the invoice"}
+{"at":1798177853648.1,"task":"sort","kind":"mouseup","x":756,"y":546,"on":"Write the invoice"}
+{"at":1798177853648.1,"task":"sort","kind":"click","x":756,"y":545,"on":"Write the invoice"}
+{"at":1798177853765.6,"task":"sort","kind":"mousedown","x":1096,"y":199,"on":"Book the flight"}
+{"at":1798177854178.4,"task":"sort","kind":"mouseup","x":1096,"y":472,"on":"Book the flight"}
+{"at":1798177854178.4,"task":"sort","kind":"click","x":1095,"y":471,"on":"Book the flight"}
+{"at":1798177854321.2,"task":"sort","kind":"mousedown","x":416,"y":266,"on":"Bake the bread"}
+{"at":1798177854397.5,"task":"sort","kind":"mouseup","x":416,"y":472,"on":"Bake the bread"}
+{"at":1798177854397.5,"task":"sort","kind":"click","x":416,"y":471,"on":"Bake the bread"}
+{"at":1798177854508.6,"task":"sort","kind":"mousedown","x":756,"y":266,"on":"Buy tomatoes"}
+{"at":1798177854628.2,"task":"sort","kind":"mouseup","x":416,"y":546,"on":"Buy tomatoes"}
+{"at":1798177854628.2,"task":"sort","kind":"click","x":416,"y":545,"on":"Buy tomatoes"}
+{"at":1798177854773.3,"task":"sort","kind":"mousedown","x":1096,"y":266,"on":"Pack the suitcase"}
+{"at":1798177854857.8,"task":"sort","kind":"mouseup","x":1096,"y":546,"on":"Pack the suitcase"}
+{"at":1798177854867,"task":"sort","kind":"done","how":"done","ms":4404,"first":1953,"wrong":0}
+{"at":1798177854857.8,"task":null,"kind":"click","x":1095,"y":545,"on":"Pack the suitcase"}
+{"at":1798177854937.6,"task":"loose","kind":"shown","say":"Today is Friday, 25 December. Give a heart to the dog from last weekend."}
+{"at":1798177856580.7,"task":"loose","kind":"first","ms":1643}
+{"at":1798177856691,"task":"loose","kind":"mousedown","x":484,"y":587,"on":"Like"}
+{"at":1798177856724.5,"task":"loose","kind":"mouseup","x":484,"y":587,"on":"Like"}
+{"at":1798177856724.5,"task":"loose","kind":"click","x":484,"y":586,"on":"Like"}
+{"at":1798177856725.7,"task":"loose","kind":"done","how":"done","ms":1788,"first":1643,"wrong":0}
+{"at":1798177856796.5,"task":"scroll","kind":"shown","say":"Somewhere further down is a red envelope. Open it."}
+{"at":1798177857921.1,"task":"scroll","kind":"first","ms":1125}
+{"at":1798177858029.1,"task":"scroll","kind":"wheel","dy":501}
+{"at":1798177858646.9,"task":"scroll","kind":"wheel","dy":484}
+{"at":1798177859062.7,"task":"scroll","kind":"wheel","dy":480}
+{"at":1798177859521.8,"task":"scroll","kind":"wheel","dy":480}
+{"at":1798177860138.1,"task":"scroll","kind":"wheel","dy":480}
+{"at":1798177860730.6,"task":"scroll","kind":"mousedown","x":588,"y":438,"on":"Letter 47, from Rahul"}
+{"at":1798177860764.1,"task":"scroll","kind":"mouseup","x":588,"y":438,"on":"Letter 47, from Rahul"}
+{"at":1798177860764.1,"task":"scroll","kind":"click","x":587,"y":437,"on":"Letter 47, from Rahul"}
+{"at":1798177860767,"task":"scroll","kind":"done","how":"done","ms":3971,"first":1125,"wrong":0}
+{"at":1798177860838,"task":"write","kind":"shown","say":"Write one friendly sentence about rain into the box, then press Done."}
+{"at":1798177862022.3,"task":"write","kind":"first","ms":1184}
+{"at":1798177862073.8,"task":"write","kind":"mousedown","x":738,"y":393,"on":"Your sentence"}
+{"at":1798177862106.2,"task":"write","kind":"mouseup","x":738,"y":393,"on":"Your sentence"}
+{"at":1798177862106.2,"task":"write","kind":"click","x":738,"y":393,"on":"Your sentence"}
+{"at":1798177863232.6,"task":"write","kind":"mousedown","x":1035,"y":519,"on":"Done"}
+{"at":1798177863269.7,"task":"write","kind":"mouseup","x":1035,"y":519,"on":"Done"}
+{"at":1798177863269.7,"task":"write","kind":"click","x":1035,"y":518,"on":"Done"}
+{"at":1798177863271.1,"task":"write","kind":"text","text":"Rain makes the garden feel fresh and happy."}
+{"at":1798177863271.1,"task":"write","kind":"done","how":"done","ms":2433,"first":1184,"wrong":0}
+{"at":1798177863345.9,"task":"change","kind":"shown","say":"Switch on the light in the kitchen."}
+{"at":1798177864049.6,"task":"change","kind":"first","ms":704}
+{"at":1798177864148.7,"task":"change","kind":"mousedown","x":620,"y":381,"on":"Kitchen\n💡"}
+{"at":1798177864182.8,"task":"change","kind":"mouseup","x":620,"y":381,"on":"Kitchen\n💡"}
+{"at":1798177864182.8,"task":"change","kind":"click","x":620,"y":381,"on":"Kitchen\n💡"}
+{"at":1798177864184.5,"task":"change","kind":"wrong","what":"Kitchen"}
+{"at":1798177864234.1,"task":"change","kind":"changed"}
+{"at":1798177865413.4,"task":"change","kind":"mousedown","x":620,"y":381,"on":"Kitchen\n💡"}
+{"at":1798177865446.4,"task":"change","kind":"mouseup","x":620,"y":381,"on":"Kitchen\n💡"}
+{"at":1798177865446.4,"task":"change","kind":"click","x":620,"y":381,"on":"Kitchen\n💡"}
+{"at":1798177865448.4,"task":"change","kind":"wrong","what":"Kitchen"}
+{"at":1798177865504.3,"task":"change","kind":"mousedown","x":620,"y":489,"on":"Bedroom\n💡"}
+{"at":1798177865537.4,"task":"change","kind":"mouseup","x":620,"y":489,"on":"Bedroom\n💡"}
+{"at":1798177865537.4,"task":"change","kind":"click","x":620,"y":489,"on":"Bedroom\n💡"}
+{"at":1798177865538.8,"task":"change","kind":"done","how":"done","ms":2193,"first":704,"wrong":2}
+{"at":1798177865613.2,"task":"clicks","kind":"shown","say":"Click the blue square. Each time you hit it, it jumps. As many as you can in 10 seconds."}
+{"at":1798177866430.2,"task":"clicks","kind":"first","ms":817}
+{"at":1798177866489.7,"task":"clicks","kind":"mousedown","x":537,"y":353,"on":"on"}
+{"at":1798177866522.2,"task":"clicks","kind":"mouseup","x":537,"y":353,"on":"DIV"}
+{"at":1798177866522.2,"task":"clicks","kind":"click","x":537,"y":353,"on":"DIV"}
+{"at":1798177866973,"task":"clicks","kind":"mousedown","x":667,"y":548,"on":"on"}
+{"at":1798177866973,"task":"clicks","kind":"hit","ms":481}
+{"at":1798177867005.5,"task":"clicks","kind":"mouseup","x":667,"y":548,"on":"DIV"}
+{"at":1798177867005.5,"task":"clicks","kind":"click","x":667,"y":548,"on":"DIV"}
+{"at":1798177867495.8,"task":"clicks","kind":"mousedown","x":766,"y":386,"on":"on"}
+{"at":1798177867495.8,"task":"clicks","kind":"hit","ms":517}
+{"at":1798177867529.6,"task":"clicks","kind":"mouseup","x":766,"y":386,"on":"DIV"}
+{"at":1798177867529.6,"task":"clicks","kind":"click","x":766,"y":385,"on":"DIV"}
+{"at":1798177868132.6,"task":"clicks","kind":"mousedown","x":440,"y":290,"on":"on"}
+{"at":1798177868132.6,"task":"clicks","kind":"hit","ms":628}
+{"at":1798177868165.3,"task":"clicks","kind":"mouseup","x":440,"y":290,"on":"DIV"}
+{"at":1798177868165.3,"task":"clicks","kind":"click","x":440,"y":289,"on":"DIV"}
+{"at":1798177868589.2,"task":"clicks","kind":"mousedown","x":862,"y":322,"on":"on"}
+{"at":1798177868589.2,"task":"clicks","kind":"hit","ms":451}
+{"at":1798177868623.1,"task":"clicks","kind":"mouseup","x":862,"y":322,"on":"DIV"}
+{"at":1798177868623.1,"task":"clicks","kind":"click","x":862,"y":322,"on":"DIV"}
+{"at":1798177869087.9,"task":"clicks","kind":"mousedown","x":766,"y":679,"on":"on"}
+{"at":1798177869087.9,"task":"clicks","kind":"hit","ms":491}
+{"at":1798177869121.9,"task":"clicks","kind":"mouseup","x":766,"y":679,"on":"DIV"}
+{"at":1798177869121.9,"task":"clicks","kind":"click","x":766,"y":678,"on":"DIV"}
+{"at":1798177869695.1,"task":"clicks","kind":"mousedown","x":830,"y":679,"on":"on"}
+{"at":1798177869695.1,"task":"clicks","kind":"hit","ms":599}
+{"at":1798177869729.1,"task":"clicks","kind":"mouseup","x":830,"y":679,"on":"DIV"}
+{"at":1798177869729.1,"task":"clicks","kind":"click","x":829,"y":678,"on":"DIV"}
+{"at":1798177870173.9,"task":"clicks","kind":"mousedown","x":408,"y":516,"on":"on"}
+{"at":1798177870173.9,"task":"clicks","kind":"hit","ms":469}
+{"at":1798177870211.2,"task":"clicks","kind":"mouseup","x":408,"y":516,"on":"DIV"}
+{"at":1798177870211.2,"task":"clicks","kind":"click","x":407,"y":515,"on":"DIV"}
+{"at":1798177870704.1,"task":"clicks","kind":"mousedown","x":862,"y":614,"on":"on"}
+{"at":1798177870704.1,"task":"clicks","kind":"hit","ms":525}
+{"at":1798177870737.4,"task":"clicks","kind":"mouseup","x":862,"y":614,"on":"DIV"}
+{"at":1798177870737.4,"task":"clicks","kind":"click","x":862,"y":613,"on":"DIV"}
+{"at":1798177871703.9,"task":"clicks","kind":"mousedown","x":732,"y":648,"on":"on"}
+{"at":1798177871703.9,"task":"clicks","kind":"hit","ms":991}
+{"at":1798177871737.3,"task":"clicks","kind":"mouseup","x":732,"y":648,"on":"DIV"}
+{"at":1798177871737.3,"task":"clicks","kind":"click","x":732,"y":647,"on":"DIV"}
+{"at":1798177872438,"task":"clicks","kind":"mousedown","x":473,"y":290,"on":"on"}
+{"at":1798177872438,"task":"clicks","kind":"hit","ms":725}
+{"at":1798177872471.9,"task":"clicks","kind":"mouseup","x":473,"y":290,"on":"DIV"}
+{"at":1798177872471.9,"task":"clicks","kind":"click","x":472,"y":289,"on":"DIV"}
+{"at":1798177872931.1,"task":"clicks","kind":"mousedown","x":537,"y":516,"on":"on"}
+{"at":1798177872931.1,"task":"clicks","kind":"hit","ms":484}
+{"at":1798177872964.9,"task":"clicks","kind":"mouseup","x":537,"y":516,"on":"DIV"}
+{"at":1798177872964.9,"task":"clicks","kind":"click","x":537,"y":515,"on":"DIV"}
+{"at":1798177873414.6,"task":"clicks","kind":"mousedown","x":440,"y":256,"on":"on"}
+{"at":1798177873414.6,"task":"clicks","kind":"hit","ms":476}
+{"at":1798177873447.3,"task":"clicks","kind":"mouseup","x":440,"y":256,"on":"DIV"}
+{"at":1798177873447.3,"task":"clicks","kind":"click","x":440,"y":255,"on":"DIV"}
+{"at":1798177874029.7,"task":"clicks","kind":"mousedown","x":862,"y":418,"on":"on"}
+{"at":1798177874029.7,"task":"clicks","kind":"hit","ms":608}
+{"at":1798177874063.1,"task":"clicks","kind":"mouseup","x":862,"y":418,"on":"DIV"}
+{"at":1798177874063.1,"task":"clicks","kind":"click","x":862,"y":418,"on":"DIV"}
+{"at":1798177874515.9,"task":"clicks","kind":"mousedown","x":830,"y":451,"on":"on"}
+{"at":1798177874515.9,"task":"clicks","kind":"hit","ms":478}
+{"at":1798177874552.7,"task":"clicks","kind":"mouseup","x":830,"y":451,"on":"DIV"}
+{"at":1798177874552.7,"task":"clicks","kind":"click","x":829,"y":450,"on":"DIV"}
+{"at":1798177875162.7,"task":"clicks","kind":"mousedown","x":537,"y":582,"on":"on"}
+{"at":1798177875162.7,"task":"clicks","kind":"hit","ms":633}
+{"at":1798177875197.1,"task":"clicks","kind":"mouseup","x":537,"y":582,"on":"DIV"}
+{"at":1798177875197.1,"task":"clicks","kind":"click","x":537,"y":582,"on":"DIV"}
+{"at":1798177875720.1,"task":"clicks","kind":"mousedown","x":440,"y":679,"on":"on"}
+{"at":1798177875720.1,"task":"clicks","kind":"hit","ms":549}
+{"at":1798177875754.2,"task":"clicks","kind":"mouseup","x":440,"y":679,"on":"DIV"}
+{"at":1798177875754.2,"task":"clicks","kind":"click","x":440,"y":678,"on":"DIV"}
+{"at":1798177876354.2,"task":"clicks","kind":"mousedown","x":732,"y":418,"on":"on"}
+{"at":1798177876354.2,"task":"clicks","kind":"hit","ms":624}
+{"at":1798177876388.2,"task":"clicks","kind":"mouseup","x":732,"y":418,"on":"DIV"}
+{"at":1798177876388.2,"task":"clicks","kind":"click","x":732,"y":418,"on":"DIV"}
+{"at":1798177876496.8,"task":"clicks","kind":"score","hits":17,"perMinute":102,"reaction":572.2941176457869,"miss":0}
+{"at":1798177876778.7,"task":"clicks","kind":"mousedown","x":862,"y":256,"on":"on"}
+{"at":1798177876812.8,"task":"clicks","kind":"mouseup","x":862,"y":256,"on":"on"}
+{"at":1798177876812.8,"task":"clicks","kind":"click","x":862,"y":255,"on":"on"}
+{"at":1798177878997.9,"task":"clicks","kind":"done","how":"done","ms":13385,"first":817,"wrong":0}
+{"at":1798177879059,"task":null,"kind":"finished"}
+{"at":1798177879290.3,"task":null,"kind":"wheel","dy":371}

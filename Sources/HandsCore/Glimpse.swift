@@ -3,8 +3,11 @@ import Foundation
 
 /// Open windows with their places, front to back. This needs no picture and no extra permission.
 public struct Place: Equatable, Sendable {
-    public let app: String, rect: CGRect, pid: Int32, id: Int
-    public init(app: String, rect: CGRect, pid: Int32, id: Int = 0) { self.app = app; self.rect = rect; self.pid = pid; self.id = id }
+    public let app: String, rect: CGRect, pid: Int32, id: Int, title: String
+    public init(app: String, rect: CGRect, pid: Int32, id: Int = 0, title: String = "") { self.app = app; self.rect = rect; self.pid = pid; self.id = id; self.title = title }
+
+    /// What may be told about a window that is not in front. Nothing about a private one.
+    public static func told(_ title: String) -> String { title.range(of: #"(?i)\b(incognito|inprivate|private brows\w*|private window|private)\b"#, options: .regularExpression) == nil ? String(title.prefix(120)) : "" }
 
     /// The window that shows at a point. `all` is front to back.
     public static func top(_ point: CGPoint, _ all: [Place]) -> Place? { all.first { $0.rect.contains(point) } }

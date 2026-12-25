@@ -90,7 +90,7 @@ final class FirstClick<V: View>: NSHostingView<V> { override func acceptsFirstMo
         if let islandView { islandView.rootView = view } else { islandView = FirstClick(rootView: view); island.contentView = islandView }
         island.setFrame(CGRect(x: f.midX - 330, y: f.maxY - 240, width: 660, height: 240), display: true)
         island.orderFrontRegardless()
-        let on = if case .acting = hands.sign { true } else if case .playing = hands.sign { true } else { false }
+        let on = if case .acting = hands.sign { true } else if case .playing = hands.sign { true } else if case .reacting = hands.sign { true } else { false }
         if let glowView { glowView.rootView = Glow(on: on) } else { glowView = NSHostingView(rootView: Glow(on: on)); glow.contentView = glowView }
         glow.setFrame(f, display: true)
         if on { glow.orderFrontRegardless() }
@@ -144,7 +144,7 @@ func serve(_ peer: Peer, _ hands: Hands) {
             guard let play = box.play else { peer.send(box.out); return }
             return play.listen()
         default:
-            wait { box.out = await hands.handle(q) }
+            wait { box.out = await hands.handle(q, peer) }
             guard peer.send(box.out) else { return }
         }
     }

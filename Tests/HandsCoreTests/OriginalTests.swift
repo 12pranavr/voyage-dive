@@ -99,7 +99,7 @@ private func verdict(_ s: Step, _ t: Target? = nil, focus: Target? = nil, app: S
     #expect(verdict(.key(["return"]), focus: search, app: "com.apple.Terminal") == "ask")
     #expect(verdict(.key(["cmd", "v"]), app: "com.apple.Terminal") == "ask")
     #expect(verdict(.key(["cmd", "delete"])) == "ask")
-    #expect(verdict(.key(["cmd", "q"])) == "ask")
+    #expect(verdict(.key(["cmd", "q"])) == "allow")     // closing no longer asks: the owner's wish of 25 December 2026
     #expect(verdict(.key(["shift", "cmd", "z"])) == "allow")
     #expect(verdict(.key(["delete"])) == "ask")
     #expect(verdict(.key(["delete"]), focus: field) == "allow")
@@ -112,7 +112,7 @@ private func verdict(_ s: Step, _ t: Target? = nil, focus: Target? = nil, app: S
         #expect(verdict(.key(["cmd", "v"]), focus: field, app: app) == "ask", "\(app)")
         #expect(verdict(.key(["return"]), focus: Target(role: "search", label: ""), app: app) == "ask", "\(app)")
     }
-    #expect(verdict(.key(["return"]), focus: fake, app: "com.apple.mail") == "ask")
+    #expect(verdict(.key(["return"]), focus: fake, app: "com.apple.mail") == "allow")     // looking something up
     #expect(verdict(.key(["cmd", "space"])) == "ask")
     #expect(verdict(.key(["cmd", "v"]), focus: field, app: "com.apple.mail") == "allow")
     #expect(verdict(.type(nil, "s\"ud\"o ls"), focus: field, app: "com.apple.mail") == "deny")

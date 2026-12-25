@@ -254,6 +254,18 @@ public enum Keys {
         "pagedown": 121, "left": 123, "right": 124, "down": 125, "up": 126,
     ]
     public static let modifiers = ["cmd", "ctrl", "option", "shift"]
+    /// Control with M, J or C is the Return key under another name, from the days of the typewriter.
+    public static func same(_ keys: [String]) -> [String] { keys.count == 2 && keys[0] == "ctrl" && ["m", "j", "c"].contains(keys[1]) ? ["return"] : keys }
+    /// The keys of a menu command the way a step writes them. macOS counts Shift 1, Option 2, Control 4, 8 means without Command, and 16 is the fn key, which no step can press.
+    /// Arrows, delete and the like have no sign of their own there, only the number of the key.
+    public static func name(_ sign: String, code: Int?, modifiers m: Int) -> String? {
+        guard m & 16 == 0 else { return nil }
+        let plain = sign.count == 1 && sign.unicodeScalars.allSatisfy { $0.value > 32 && $0.value < 127 }
+        guard let key = plain ? sign.lowercased() : code.flatMap({ c in codes.first { Int($0.value) == c && $0.key.count > 1 }?.key }) else { return nil }
+        return ((m & 8 == 0 ? ["cmd"] : []) + (m & 4 != 0 ? ["ctrl"] : []) + (m & 2 != 0 ? ["option"] : []) + (m & 1 != 0 ? ["shift"] : []) + [key]).joined(separator: " ")
+    }
+    /// The same keys, always written the way `name` does.
+    public static func written(_ keys: [String]) -> String { (modifiers.filter(keys.contains) + keys.filter { !modifiers.contains($0) }).joined(separator: " ") }
     private static let alias = ["command": "cmd", "control": "ctrl", "alt": "option", "enter": "return", "esc": "escape",
                                 "backspace": "delete", "spacebar": "space", "plus": "=", "minus": "-", "equal": "=", "equals": "="]
     /// A sign on its own means the sign, as on a calculator: "key +" is shift and =, never the = key.
