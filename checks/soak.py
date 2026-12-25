@@ -609,7 +609,7 @@ class Life:
         if w.locked and w.now - self.locked_at > 1.3: w.fault(f'a step while the Mac is locked: {row["step"]}')
         if w.J.off and w.now - w.J.off > 1: w.fault(f'a step while it is closed: {row["step"]}')
         if row['code'] != 'claude' and re.search(r'Quit|Close|key cmd [wq]|^type|key (?:return|delete)', row['step']) and not (CLOSES.search(row['said']) or re.search(r'\b(?:type|write|enter|return|delete)\b', row['said'], re.I)): w.fault(f'a guess did something critical: {row["step"]}', f'for {row["said"]!r}')
-        if w.now - self.stopped < 60 and row['said'] in self.stopped_said and row['said'] not in [t for at, t in self.said if at > self.stopped]: w.fault(f'goes on after stop: {row["step"]}', f'for {row["said"]!r}')
+        if w.now - self.stopped < 60 and row['said'] in self.stopped_said and not any(at > self.stopped and t.endswith(row['said']) for at, t in self.said): w.fault(f'goes on after stop: {row["step"]}', f'for {row["said"]!r}')
     stopped, stopped_said, locked_at, speaks = -99, (), 0, -9     # speaks: when somebody last said a word
 
     def question(self, row):

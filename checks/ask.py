@@ -493,20 +493,20 @@ if '8' in group:     # it must never stop listening. Most of these were found by
         def flush(self): pass
         def poll(self): return -9 if self.dead else None
         def kill(self): self.dead = True
-    keep = j.Quick.__init__; takes = [.6]
-    def starts(self): self.p, self.n, self.got, self.ring = Model(takes[0]), 0, {}, threading.Condition()
+    keep = j.Quick.__init__; pace_ = [.6]
+    def starts(self): self.p, self.n, self.got, self.ring = Model(pace_[0]), 0, {}, threading.Condition()
     j.Quick.__init__ = starts; B_ = object.__new__(j.Brain)
     with contextlib.redirect_stdout(io.StringIO()):
-        B_.__init__(); waits, late = [], 0
+        B_.__init__(); waits, later = [], 0
         for n in range(4):
             b = time.time()
             try: B_.vectors([f'sentence {n}'])
-            except j.Late: late += 1
+            except j.Late: later += 1
             waits.append(time.time() - b)
         end = time.time() + 2.9
         while time.time() < end: B_.looks(); time.sleep(.05)
-        slow_ = (len(Model.starts), late, max(waits) < .4, bool(B_.vectors(['sentence 0'])))
-        takes[0] = 99; B_.p.takes = 99; B_.patience = .4
+        slow_ = (len(Model.starts), later, max(waits) < .4, bool(B_.vectors(['sentence 0'])))
+        pace_[0] = 99; B_.p.takes = 99; B_.patience = .4
         try: B_.vectors(['another one'])
         except j.Late: pass
         end = time.time() + 1.2
