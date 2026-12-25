@@ -205,7 +205,7 @@ def play(q):
 
 
 # What somebody wants to hear or watch. The words that only say "a song" are not a name.
-VAGUE = set('a an the some any my your this that it one ones song songs music video videos something anything another other next previous first second third last latest new good nice again reel reels clip film movie audio recording file playlist here there now please on in youtube game games'.split())
+VAGUE = set('a an the some any my your this that it one ones song songs music video videos something anything another other next previous first second third last latest new good nice again reel reels clip film movie audio recording file playlist here there now please on in youtube game games tab tabs window windows page link channel'.split())
 TUBE = r'(?:the )?(?:youtube|you tube)(?: app| website| page)?'
 def tune(low):
     """(the words to look for, whether to play it at once), when somebody asks for a song or a video. ('', True) when it is not clear which one."""
@@ -295,7 +295,7 @@ ASKED = re.compile(r"^(?:(?:two|three|four|five|six|ten|some|few|\d+) )|\b(?:abo
 WRITES = re.compile(r"^(?:about|something|anything|some|regarding|out)\b|^(?:a|an|the|my|one|another) (?:\w+ ){0,2}(?:post|message|mail|e-?mail|caption|reply|comment|note|text|paragraph|line|title|headline|description|script|poem|story|list|letter|summary|intro|bio)\b|\b(?:and|then) (?:then )?(?:post|send|share|publish|submit|upload)(?:ed)?(?: (?:it|this|that))?$", re.I)
 
 
-AROUND = re.compile(r"^(?:(?:no|nope|nah|man|bro|bhai|yaar|arre|chal|actually|wait|then|also|alright|well|again|kindly|let'?s|let us)[ ,.]+)+(?=\w)|(?:[ ,]+(?:no|na|ra|da|ji|uh|um|only|bhai|buddy|dude|once|okay|ok|understood|fast|yaar|bro|man|please|for a (?:sec|second|minute|moment)))+$|(?<=\w) (?:on|in) (?:the |my |a )?(?:google chrome|chrome|crome|krome|safari|browser|new tab)$", re.I)     # "uh open YouTube once", "no scroll up", "open YouTube in a new tab"
+AROUND = re.compile(r"^(?:(?:no|nope|nah|man|bro|bhai|yaar|arre|chal|actually|wait|then|also|alright|well|again|kindly|let'?s|let us)[ ,.]+)+(?=\w)|(?:[ ,]+(?:no|na|ra|da|ji|uh|um|bhai|buddy|dude|once|okay|ok|understood|fast|yaar|bro|man|please|for a (?:sec|second|minute|moment)))+$|(?:(?<=here)|(?<=now)|(?<= it)|(?<=that)|(?<=down)|(?<=back)) only$|(?<=\w) (?:on|in) (?:the |my |a )?(?:google chrome|chrome|crome|krome|safari|browser|new tab)$", re.I)     # "uh open YouTube once", "no scroll up", "open YouTube in a new tab"
 
 
 # What is said about the thing before, in front of the next wish: "okay thank you, now …", "that's it, …", "leave it man, …"
@@ -512,6 +512,7 @@ def nearer(p, scan, said):
     if p.code.startswith('play ') and p.code[5:].strip():
         hit = seen(p.code[5:], [i for i in (scan or {}).get('items', []) if i['label'].strip() and i['role'] not in ('text', 'menu', 'field', 'textarea', 'window button')])
         if hit and hit[0][0] >= .9: return hit[0][1]
+    if p.code in ('key cmd =', 'key cmd -'): return next((i for i in (scan or {}).get('items', []) if key(bare(i['label'])) in ('zoomin', 'zoomout') and key(bare(i['label'])) in key(said) and i['role'] not in ('text', 'menu')), None)     # a board that has its own button for it
     m = re.match(r'(?:open|show|play) (.+)', p.code); want = re.sub(r'^(?:.* )?(?:open|launch|start|go to|switch to|show(?: me)?|bring (?:back|up)|run|reopen|play)(?: up)?(?: the| my| me)* ', '', said.lower().strip(' .,!?')) if said else ''
     full = m and key(m[1]) == key(want) and not p.code.startswith('play')
     if not m or not want or full and not (key(want) in ORDINARY and re.search(r'\bgo (?:back )?to\b|\b(?:my|the) \w+\W*$', said.lower())): return None     # "open messages" is the app, "go to my messages" the button that is there
@@ -524,6 +525,7 @@ HARMLESS = re.compile(r"(?:media|scroll|place) |key cmd (?:[=\[\]-]|z|c|shift z)
 TURNS = re.compile(r"\b(?:(?:no|nope|nah|oh|wait|sorry|actually|i mean|not that|or better|or rather)[ ,.]+)+", re.I)     # what stood before these words does not count any more
 LEADS = set('the a an my your his her our their of in on at to for with from by as is are was were be been being very too more less and or then when while if till until about not than scene shot'.split())     # after them the words belong to a phrase: "in the next one", "it is too dark to scroll down"
 REASON = re.compile(r"(?:(?:man|bro|yaar|na|please|quickly|fast)[ ,]+)*(?:(?:i|we|he|she|they|there|somebody|someone|everybody|my \w+|the \w+|(?:this|that) (?!not\b)\w+)(?:'s|'m|'re)?(?: \w+){0,3} (?:is|are|am|was|were|can|can't|cannot|could|couldn't|don't|do not|have|has|had|want|need|keeps?|just|looks?|sounds?|will|went|goes|got|getting|coming|calling|sleeping|not)\b|(?:it|this|that)(?:'s| is| was| has| looks?| sounds?| keeps?| goes| will| can't| doesn't| isn't| feels?| hurts?)\b|(?:i'm|he's|she's|they're|somebody's|someone's|there's|because|cause|coz|cuz|before|since|so that|otherwise|chala|bahut)\b)", re.I)
+DENIED = re.compile(r"(?:\b(?:not|never|without)|n'?t)\b(?: (?:you|just|even|please|ever|always))?(?: (?:say|said|play|go|do|want|need|mean|press|click|open|close|show|touch|use|make|put|scroll|skip|stop|take|have|start|call|tell|ask|like(?! (?:it|this|that)\W*$)|be|get|turn|move|change)\b)?(?: (?:to|me|it|the|that|this|a|any|for|you)\b)*\W*$|\b(?:say|said|says|saying|called|like|if|when|how|why|word|button)\W*$", re.I)     # right before a command: then it is none
 DROPS = re.compile(r"^(?:(?:okay|ok|just|no|please|man)[ ,]+)*(?:forget|leave|skip|drop|never ?mind) (?:about )?(?:(?:the|this|that|my|all) )?\w+[ ,]*", re.I)     # "forget this reel", "never mind the invoice"
 def wished(x, near=False): x = DROPS.sub('', x); return bool(x) and bool(REQUEST.match(x) or order(x) or HINDI.search(x) or re.search(r'\b(?:other|second|first|that|this) one\b', x, re.I) or not near and sum(n for a, n in HINTS if a.search(x)) >= 1)     # another wish, or signs that somebody else is spoken to
 def ends(said, near):
@@ -531,7 +533,7 @@ def ends(said, near):
     w = said.split()
     for i in range(max(1, len(w) - 8), len(w)):
         head, few = ' '.join(w[:i]), ' '.join(w[i:])
-        if re.match(rf'{BEGINS.pattern}|(?:tap|choose)\b', few, re.I) and w[i - 1].lower().strip(',.!?') not in LEADS and not governed(head) and not wished(head, True): yield few, near or not wished(head)
+        if re.match(rf'{BEGINS.pattern}|(?:tap|choose)\b', few, re.I) and w[i - 1].lower().strip(',.!?') not in LEADS and not governed(head) and not DENIED.search(head) and not wished(head, True): yield few, near or not wished(head)
 # "Make one of those, uh, what is it, new folder": the name comes after they looked for it
 SEEKS = re.compile(r".*\b(?:what(?:'s| is|s| was) (?:it|that|this)(?: called)?|what do (?:you|we|they|i) call (?:it|that|this)|called|named|uh+|um+)[ ,]+(?=\w)", re.I)
 
@@ -545,7 +547,7 @@ def buried(said, near=False):
         for i in range(len(w) - size, -1, -1):
             head, few, rest = ' '.join(w[:i]), ' '.join(w[i:i + size]), ' '.join(w[i + size:])
             if i and rest and i > 4 or not SMALL.search(few) or size < 2 and few.lower() not in ALONE and mend(few.lower()) not in ALONE and not (late != said and not head and not rest): continue
-            if head and (w[i - 1].lower() in LEADS or governed(head) or wished(head, near)) or rest and (not REASON.match(rest) or wished(rest, True)): continue
+            if head and (w[i - 1].lower() in LEADS or governed(head) or DENIED.search(head) or wished(head, near)) or rest and (not REASON.match(rest) or wished(rest, True)): continue
             p = one(few)
             if p and HARMLESS.match(p.code) and (size > 1 or not p.named): p.closed = False; return p
     return None
@@ -598,6 +600,8 @@ def critical(what): return bool(what) and what.get('role') not in ('row', 'icon'
 def suits(p, said, s):
     """The plan as it fits the window in front. None when only somebody who sees the screen can tell what is meant."""
     low, c, s = said.lower(), p.code, s or {}; name = s.get('name') or ''; site = urllib.parse.urlparse(s.get('url') or '').netloc; front = f'{name} {site}'; browser = BROWSERS.search(f"{s.get('bundle') or ''} {name}"); has = lambda words: re.search(rf'\b(?:{words})\b', low)
+    m = re.match(r'\w+ “(.+)”$', c); own = tokens(m[1]) if m else []
+    if own and not set(own) & set(tokens(low)) and any(same(w, o) and abs(len(w) - len(o)) > 3 for w in tokens(low) for o in own): return None     # "in the background" is not the button Back
     if ' + ' in c: return p if all(suits(Plan(None, code=x), said, s) for x in c.split(' + ')) else None
     works, cuts = WORKS.search(front), CUTS.search(front)
     if c in ('media brighter', 'media darker'): return None if works and not has('screen|display|monitor|mac|laptop') else p
@@ -606,8 +610,9 @@ def suits(p, said, s):
     if c == 'media play': return p if has('music|songs?') or not (cuts or works) else Plan(step('key space'), closed=p.closed) if cuts else None
     if c in ('media next', 'media previous') and not has('songs?|tracks?|music|videos?|skip') and not re.search(rf'{VIDEOS.pattern}|spotify|music|podcast|soundcloud|gaana|saavn', front, re.I): return None     # "the next one" among mails is the next mail
     if c in ('media next', 'media previous'): return None if (works or cuts or re.search(r'finder|photos|preview', front, re.I)) and not has('songs?|music') or has('skip') and 'youtube' in site and not has('songs?|track|music|video') else p
+    if c.startswith(('place ', 'corner ')) and works and not has('window|screen|app|everything|maxi\\w*|half|side'): return None     # in a window where things are arranged, "left" and "centre" are about what is there
     if c.startswith(('place ', 'corner ')) or c in ('bigger', 'key cmd =', 'key cmd -'): return None if works and has('make|put|move|place|get') and not has('window|screen|app|everything') else p
-    if c.startswith('scroll '): return None if works and has('move|come') else p
+    if c.startswith('scroll '): return None if works and (has('move|come') or not has('scroll\\w*|go|page|top|bottom|end|start|beginning|kindiki|paiki|neeche|upar')) else p
     if c in ('key cmd [', 'key cmd ]', 'key cmd t'): return p if browser or re.search(r'finder|settings|terminal|app store' if c != 'key cmd t' else r'finder|terminal', front, re.I) or not name else None     # in Photoshop these keys move a layer and turn it
     if c == 'key cmd s': return None if browser else p
     if c.startswith('folder '): return p if has('folder|open|go') or 'finder' in name.lower() or c.split()[1] not in ('pictures', 'movies', 'music', 'documents') else None     # "show me the pictures"
@@ -1098,7 +1103,7 @@ SIDE = re.compile(r'(?:scroll|media) |key cmd [=-]$|bigger$')     # small comman
 LEAVE = 'Close me? Then I see and hear nothing until you click me.'
 SHUT = re.compile(r"(?:close|shut|quit|turn|switch|exit|power)(?: (?:off|down))? (?:yourself|jarvis|your (?:eyes|ears|eyes and ears))(?: (?:off|down|now|completely))*|stop (?:watching|looking|seeing)(?: (?:me|my screen|the screen|at (?:me|my screen)))?")
 KEEPS = re.compile(r"\b(?:remember|from now on|always|never|every time|whenever|next time|don'?t forget|forget|call (?:me|him|her|it|them)|name is|i (?:like|love|prefer|hate|don'?t like|am|live|work)|i'?m|is my|are my|we are|means?)\b", re.I)     # only then something is remembered for good
-REQUEST = re.compile(START + r"(?:and |then |also )*(?:i (?:want|need|would like|wanna)|let me (?:see|hear|have)|open|go|take|show|launch|start|bring|switch|put|run|check|edit|play|give|pull|move|click|press|tap|close|scroll|find|search|look|type|write|make|create|draw|select|choose|pick|delete|remove|copy|paste|mute|read|tell me|explain|describe|summari[sz]e|translate|turn|set|add|change|zoom|pause|save|send|mark|what|who|which|where|how|why|when|is there|are there|is this|is that|can you|could you|organi[sz]e|arrange|sort|group|tidy|clean|minimi[sz]e|maximi[sz]e|hide|drag|post|upload|download|reply|answer|compare|count|rename|fix|help me|do (?:a |one |some )?(?:search|thing)|go on|continue|next|previous|stop|start|remember|forget|from now on|share|record|mail|e-?mail|text|message|call|fill|crop|cut|trim|resize|import|export|render|highlight|mark|circle|reload|refresh|undo|redo|overlay|attach|merge|combine|blur|rotate|flip|center|align|insert|schedule|book|order|buy|remind|note|calculate|convert|google|block|empty|compress|zip|unzip|extract|restart|reboot|shut (?:it |the |this )?|volume|brightness|louder|quieter|softer|brighter|darker|(?:full|half) ?screen|back to (?:the|how|where|my|that|normal|before)|(?:left|right) side|screen ?shot|minus|eject|print|scan|lock|log (?:me )?out|sign (?:me )?out|repeat|do (?:it|this|that|the same|both)|new (?:board|note|slide|folder|project|page|file|tab|chat|post|mail|timeline|layer|document)|improve|rewrite|shorten|expand|correct|proofread|colou?r|paint|shift|swap|replace|split|connect|follow|like|unlike|subscribe|invite|forward|star|pin|archive|unmute|skip|rewind|collapse|duplicate|enlarge|shrink|reduce|increase|lower|raise|finish|complete|prepare|plan|build|design|generate|imagine|try|use|keep|get|let'?s|please|help)\b", re.I)
+REQUEST = re.compile(START + r"(?:and |then |also )*(?:i (?:want|need|would like|wanna)|let me (?:see|hear|have)|open|go|take|show|launch|start|bring|switch|put|run|check|edit|play|give|pull|move|click|press|tap|close|scroll|find|search|look|type|write|make|create|draw|select|choose|pick|delete|remove|copy|paste|mute|read|tell me|explain|describe|summari[sz]e|translate|turn|set|add|change|zoom|pause|save|send|mark|what|who|which|where|how|why|when|is there|are there|is this|is that|can you|could you|organi[sz]e|arrange|sort|group|tidy|clean|minimi[sz]e|maximi[sz]e|hide|drag|post|upload|download|reply|answer|compare|count|rename|fix|help me|do (?:a |one |some )?(?:search|thing)|go on|continue|next|previous|stop|start|remember|forget|from now on|share|record|mail|e-?mail|text|message|call|fill|crop|cut|trim|resize|import|export|render|highlight|mark|circle|reload|refresh|undo|redo|overlay|attach|merge|combine|blur|rotate|flip|center|align|insert|schedule|book|order|buy|remind|note|calculate|convert|google|block|empty|compress|zip|unzip|extract|restart|reboot|shut (?:it |the |this )?|volume|brightness|louder|quieter|softer|brighter|darker|(?:full|half) ?screen|back to (?:the|how|where|my|that|normal|before)|back (?:one|two|a) (?:step|page)|(?:left|right) side|screen ?shot|quit|exit|reopen|relaunch|install|uninstall|update|(?:(?:the|my) )?(?:bluetooth|wi-?fi|dark mode|light mode|night shift|do not disturb|focus(?: mode)?|air ?drop|(?:screen )?recording|screen|battery saver|low power mode|notifications|subtitles|captions|autoplay|shuffle|grid|snapping) (?:on|off)|eject|print|scan|lock|log (?:me )?out|sign (?:me )?out|repeat|do (?:it|this|that|the same|both)|new (?:board|note|slide|folder|project|page|file|tab|chat|post|mail|timeline|layer|document)|improve|rewrite|shorten|expand|correct|proofread|colou?r|paint|shift|swap|replace|split|connect|follow|like|unlike|subscribe|invite|forward|star|pin|archive|unmute|skip|rewind|collapse|duplicate|enlarge|shrink|reduce|increase|lower|raise|finish|complete|prepare|plan|build|design|generate|imagine|try|use|keep|get|let'?s|please|help)\b", re.I)
 
 
 
@@ -1816,6 +1821,9 @@ class Jarvis:
         if talk: return 'it sounds like talk with somebody'
         if (self.eyes.now or {}).get('behind') and (not self.room.known or self.room.has('claude', after=3)) and (QUESTION.match(said) or not REQUEST.match(said)): return 'the window of Claude is in front'     # a question there is most likely for Claude, as long as Claude can hear it
         if REQUEST.match(said) or self.tells(said) == '' or re.match(START + 'say ', said, re.I) and CHATS.search(front): return ''
+        if lead(said.lower()) != said.lower() and REQUEST.match(lead(said.lower())) and re.search(rf'\b{THINGS}\b', lead(said.lower())): return ''     # "yeah yeah got it, go to the next video"
+        if WORKS.search(front) and re.match(START + r'(?:just )?(?:a )?(?:little bit|little|bit|lot|slightly|more|much|way) (?:louder|quieter|brighter|darker|softer|bigger|smaller|faster|slower|longer|shorter)\b', said, re.I): return ''
+        if re.match(r'(?:is|are|do i have|do we have|does|did|has|can)\b', said, re.I) and any((leads(x) or (0, True))[1] is False for x in said.lower().split()[1:5]): return ''     # "is Resolve open"
         if re.search(r'\b(?:left|right|full|half|side|open|close|quit|mini\w+|bigger|smaller|top|bottom)\b', said, re.I) and any((leads(' '.join(said.lower().split()[:n])) or (0, True))[1] is False for n in (2, 1)): return ''     # "Chrome left side, Notes right side"
         if now < self.shy: return 'a lot of talk around, so only clear wishes count'
         return '' if WISH.search(said) or HINDI.search(said) or order(said) or TOPIC.match(said) or FIXES.fullmatch(said.strip(' .,!?')) or CHANGES.match(said) or REPLIES.match(said) and CHATS.search(front) or CAMERA.search(said) and DRAWN.search(front) else 'no wish in it'
