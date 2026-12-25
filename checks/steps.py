@@ -21,7 +21,7 @@ class Claude:
         self.n += 1; n = self.n; rows = self.script.popleft() if self.script else ['skip']; self.asks.append((time.time(), words, picture))
         def play():
             time.sleep(self.wait)
-            for r in rows:
+            for r in rows(words) if callable(rows) else rows:
                 if self.off >= n: break
                 self.lines.append((n, self.fill(r, words))); time.sleep(self.gap)
             self.lines.append((n, None))
@@ -92,6 +92,21 @@ def what_is_not_there(s):
     try: s.j.d.find('Zebra crossing', wait=600); got = 'found it'
     except s.j.d.Trouble as e: got = str(e)
     took = next(b - a for a, b, o, _ in reversed(s.h.times) if o == 'find'); check('something that is not there is looked for as long as was asked, and no longer', 'nothing named' in got and .5 < took < 1.5, (got, round(took, 2)))
+
+
+def rows(n, high=440, extra=''): return f'<h2>Open the red letter</h2><div id=box style="height:{high}px;width:600px;overflow:auto;border:1px solid">' + ''.join(f'<button style="display:block;width:560px;height:48px;margin:4px" onclick="said({k})"{extra}>Letter {k}</button>' for k in range(1, n + 1)) + '</div>'
+def found(name, how):     # what Claude writes when it has seen the thing in one of the pictures
+    def answer(words):
+        k = next((k for k in range(8, 0, -1) if f'New in picture {k}:' in words and re.search(rf'"{name}"', words.split(f'New in picture {k}:')[1].split('New in picture')[0])), 0); m = re.search(rf'^(\d+) button "{name}"(?: on| off)? (\d+),(\d+)', words.split(f'New in picture {k}:')[-1], re.M); return [f'page {k}', f'click {m[1]}' if how == 'click' else f'tap {m[2]} {m[3]} red letter'] if m else ['say not there']
+    return answer
+@scene
+def several_pages(s):
+    m = s.m; s.play(rows(64), [['scroll down 11 at {@Letter 5} x7'], found('Letter 47', 'click')], said='Jarvis, open the red letter further down'); pictures = m.asks[1][2]
+    check('several stops of a long list go to Claude in one question, and one of them comes back', s.noted() == [47] and len(m.asks) == 2 and isinstance(pictures, list) and len(pictures) > 4 and all(p[:2] == b'\xff\xd8' for p in pictures), (s.noted(), len(m.asks), type(pictures), [x[-1] if isinstance(x, tuple) else x for x in s.rig.logs], m.asks[-1][1][:700]))
+    took = m.asks[1][0] - next(a for a, _, o, step in s.h.times if o == 'do'); check('a stop takes no longer than 0.6 s', took / len(pictures) < .6, round(took / len(pictures), 2))
+    for how in ('tap', 'click'): s.play(rows(64), [['scroll down 11 at {@Letter 5} x3'], found('Letter 20', how)]); check(f'the way back with a {how}', s.noted() == [20], (s.noted(), s.js('box.scrollTop'), [x[1] for x in s.rig.logs]))
+    for name in (40, 35, 31): s.play(rows(44), [['scroll down 11 at {@Letter 5} x7'], found(f'Letter {name}', 'tap')]); check(f'also when the last scroll was shorter, because the list ends there ({name})', s.noted() == [name], (s.noted(), s.js('box.scrollTop'), [x[1] for x in s.rig.logs], len(m.asks[1][2])))
+    s.play(rows(5), [['scroll down 11 at {@Letter 3} x6'], ['click {Letter 2}']]); check('a list that does not move at all is said to end there', s.noted() == [2] and 'there it ends' in m.asks[1][1] and len(m.asks[1][2]) < 4, (s.noted(), len(m.asks[1][2]), m.asks[1][1][:200]))
 
 
 def main(args):

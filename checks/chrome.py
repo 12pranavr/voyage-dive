@@ -91,6 +91,8 @@ class Chrome:
             threading.Thread(target=self.read, daemon=True).start()
             t = self.call('Target.createTarget', url='about:blank', whole=True)['targetId']; self.session = self.call('Target.attachToTarget', targetId=t, flatten=True, whole=True)['sessionId']
             for what in ('Page.enable', 'Runtime.enable'): self.call(what)
+            # A page swings back at its end only under the fingers on a trackpad. The wheel that Voyage Advance turns does not do that, and here it would even stand still half way until the next picture.
+            self.call('Page.addScriptToEvaluateOnNewDocument', worldName='look', source="const s = new CSSStyleSheet(); s.replaceSync('html { overscroll-behavior: none }'); document.adoptedStyleSheets = [s]")
             self.call('Emulation.setDeviceMetricsOverride', width=WIDE, height=900 - FRAME, deviceScaleFactor=2, mobile=False); self.call('Emulation.setFocusEmulationEnabled', enabled=True)
         except BaseException: self.close(); raise
 

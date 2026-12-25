@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 load = importlib.machinery.SourceFileLoader('dive', HERE + '/dive')
 d = importlib.util.module_from_spec(importlib.util.spec_from_loader('dive', load)); load.exec_module(d)
 sys.path.insert(0, HERE)
-from mind import SOFT, STOPPED, TIPS, Mind, Quick, forget, named, remember, same, seen, stem, tokens
+from mind import SOFT, STOPPED, TIPS, Mind, Quick, forget, light, named, remember, same, seen, stem, tokens
 KEPT = os.environ.get('JARVIS_KEPT') or d.HOME     # the tests keep their notes somewhere else
 LOG, IGNORED = KEPT + 'jarvis.log', KEPT + 'ignored.log'     # what it did, and what it heard but left alone. Both are short and stay on this Mac
 CLOSED = KEPT + 'jarvis.closed'     # what its owner closed stays closed, also when the program is started again
@@ -949,7 +949,8 @@ OPENS = PRESSED - {'drag'} | {'key', 'menu', 'open', 'url', 'search', 'play', 'f
 INKS = {'white': '#ffffff', 'black': '#1c1c1e', 'red': '#ff453a', 'orange': '#ff9f0a', 'yellow': '#ffd60a', 'green': '#30d158', 'blue': '#0a84ff', 'light blue': '#64d2ff', 'pink': '#ff6fae', 'purple': '#bf5af2', 'brown': '#ac8e68', 'grey': '#98989d', 'gray': '#98989d'}
 VERBS = set('say note click double right tap drag type key menu scroll open url search play front window media ring message remember forget files show copy attach shot wait choose look skip doing more sketch style chat'.split())
 # Voyage Advance 5 also holds a key down with the mouse, and reads a whole page. Nothing looser than this counts as such a line, because an answer may go on with "with a smile" or "read it once more".
-NEWER = re.compile(r'with (?:(?:cmd|command|shift|option|alt|ctrl|control)[ +]+)+(?:click|tap|drag|double|right|swipe) +["“\d]|read(?: (?:all|everything|(?:the |this )?(?:whole |full |entire )?(?:page|window|document|text|chat|mail|article|site|website)))?\W*$', re.I)
+NEWER = re.compile(r'with (?:(?:cmd|command|shift|option|alt|ctrl|control)[ +]+)+(?:click|tap|drag|double|right|swipe) +["“\d]|read(?: (?:all|everything|(?:the |this )?(?:whole |full |entire )?(?:page|window|document|text|chat|mail|article|site|website)))?\W*$|page \d\W*$', re.I)
+TIMES = re.compile(r'\s*(?:\bx\s*|[×*]\s*)(\d+)\W*$|\s+(\d+)\s*(?:x|times)\W*$', re.I)     # scroll down 12 x6: so many times, with a picture of every stop
 HOLDS = {'cmd': 'cmd', 'command': 'cmd', 'shift': 'shift', 'option': 'option', 'alt': 'option'}
 # While words are selected so little is a whole wish: "shorter", "a bit more polite", "and now in German", "translate". Nothing else may be in the sentence, or it is talk.
 MEND = (r"(?:(?:short|long|nic|bett|simpl|clear|warm|strong|bold|bigg|larg|small|friendli|funni|sharp|smooth|cool|light|plain|catchi|punchi|easi)er|(?:more|less) (?:\w+(?:al|ive|ful|ous|ic|ish|ed|ing|ly|[^aeiou]y|ant|ent|ble|ite|cise)|simple|clear|direct|human|modern)"
@@ -1064,6 +1065,37 @@ class View:
     def under(self): i = self.below(); return f', on {i["n"]} "{d.cut(bare(i["label"]), 40)}"' if i else ''
 
 
+def slid(a, b, fixed=()):
+    """How far the most things have moved from one list to the next, in points. None: the two have nothing in common that is whole in both."""
+    def at(s):
+        out = {}
+        for i in s['items']: out.setdefault((i['role'], i['label']), []).append(i['rect'])
+        return {k: r[0] for k, r in out.items() if k[1] and len(r) == 1 and len(r[0]) == 4 and k not in fixed}
+    a, b = at(a), at(b); moves = collections.Counter((b[k][0] - r[0], b[k][1] - r[1]) for k, r in a.items() if k in b and b[k][2:] == r[2:]); return moves.most_common(1)[0][0] if moves else None
+
+
+def stays(a, b):
+    """Whether the same things are there, and none of them has moved further than a page swings at its end."""
+    a, b = ({(i['role'], i['label']): i['rect'] for i in s['items']} for s in (a, b)); return a.keys() == b.keys() and all(abs(x - y) < 100 for k in a for x, y in zip(a[k], b[k]))
+
+
+class Stops(View):
+    """The stops of one long scroll, a picture of each. The window stands at the last one, and `page 2` takes it back to another."""
+    def __init__(self, all, way, first): self.__dict__.update(all[-1].__dict__); self.all, self.way, self.first, self.stand, self.file, self.same = all, way, first, len(all), [v.kept for v in all], None
+
+    def text(self, most=240):
+        out, had = [View.text(self, 0).split('\n')[0], f'{len(self.all)} pictures, one after every scroll. The window stands at the last one now. For what is in another one write its page first, such as page 1, and then the lines that count there, all in one answer.'], set()
+        for k, v in enumerate(self.all, 1):
+            rows = [r for r in v.text(most).split('\n')[1:] if re.match(r'\d+ [\w ]+ "|Words in the picture', r)]; new = [r for r in rows if r.split(' ', 1)[1] not in had]; had |= {r.split(' ', 1)[1] for r in rows}; out += [f'New in picture {k}:'] + (new or ['nothing that has a name'])
+        return '\n'.join(out)
+
+    def thing(self, n):
+        t = View.thing(self, n)
+        if self.same is None: return t
+        if t['n'] not in self.same: raise d.Trouble('FAILED', f'"{d.cut(bare(t["label"]), 40)}" is not in sight now')
+        return self.same[t['n']]
+
+
 def glance():
     """The window in front in very few dots, and its words. Only to see whether something still moves. None: nothing can be seen."""
     try:
@@ -1085,6 +1117,11 @@ def dots(file):
 def moved(a, b):
     """A cursor that blinks is no movement: that is one dot or two."""
     return a[1:] != b[1:] or int((abs(a[0] - b[0]) > 5).sum()) > 2
+
+
+def unlike(a, b):
+    """Two pictures as they were kept, and whether more than a corner of them is different."""
+    a, b = dots(io.BytesIO(a)), dots(io.BytesIO(b)); return a is None or b is None or a.shape != b.shape or int((abs(a - b) > 12).sum()) > 800
 
 
 ANEW = '(the window says something else now)'     # stands in place of a line of Claude
@@ -1757,7 +1794,7 @@ class Jarvis:
                     if job.get('off'): raise d.Stop('stopped')
                     job['acted'] = True
                 if verb == 'say': told.append(line[4:].strip()); self.card(told, v, True); continue
-                try: job['step'], job['verb'] = clock(), verb; done = self.carry(verb, line[len(verb):].strip(), v, job); acts += [] if done == 'drew on the screen' and acts[-1:] == [done] else [done]; job['step'] = 0; v.used = True; last = verb, line
+                try: job['step'], job['verb'] = clock(), verb; done = self.carry(verb, line[len(verb):].strip(), v, job); acts += [] if done == 'drew on the screen' and acts[-1:] == [done] else [done]; job['step'] = 0; v.used = True; last = verb, line; again = again or 'stops' in job
                 except (Ask, Gone): raise
                 except d.Stop as t:
                     if 'the owner moved the mouse' in str(t) and not job.get('off') and pauses < 5: pauses += 1; self.rests(job); acts.append(f'"{d.cut(line, 60)}" was not done, because they moved the mouse themselves for a moment. Respect what they changed'); failed = again = True; continue
@@ -1775,7 +1812,7 @@ class Jarvis:
             if fails > 2: raise d.Stop('That did not work: ' + acts[-1].split('did not work: ')[-1])
             news, job['news'] = job.get('news') or [], []; again = again or bool(news); old = v
             if news and not failed and all(a.startswith(('looked for ', 'read ', 'note ', 'ring ', 'remembered ', 'forgot ')) for a in acts[did:]) and not job.get('heard'): head, v = '\n'.join(news), None; continue     # nothing has changed on the screen
-            pill('think', said[0].upper() + said[1:], 'looking again'); settle(None if failed or blank else {**v.s, 'seen': v.seen, 'size': v.size} if last[0] == 'tap' else {**v.s, 'items': []} if turned else v.s, opens=last[0] in OPENS); v = View(self.eyes, True)
+            pill('think', said[0].upper() + said[1:], 'looking again'); v = job.pop('stops', None) or settle(None if failed or blank else {**v.s, 'seen': v.seen, 'size': v.size} if last[0] == 'tap' else {**v.s, 'items': []} if turned else v.s, opens=last[0] in OPENS) or View(self.eyes, True)
             head = 'While you were reading, the words in the window changed, so nothing of that answer was done. ' * turned + ''.join(x + '\n' for x in news) + f'After your last lines: {"; ".join(acts[-6:]) or "nothing was done yet"}. ' + ('But the window looks exactly as it did before that. If it did not work, do it another way. If that is how it should be, write only skip. ' if blank else '') + 'This is the screen now. ' + (f'Go on with "{said}", or end.' if again else f'"{said}" is done.') + self.more(job)
         job['acts'] = acts
         self.mind.past.append(f'they said "{d.cut(said, 160)}", you did: {d.cut("; ".join(acts + ["said " + " ".join(told)] if told else acts) or "nothing", 260)}')
@@ -1944,6 +1981,8 @@ class Jarvis:
         elif verb == 'play': play(rest.strip('"'))
         elif verb == 'key': d.act('key ' + rest.replace('+', ' '))
         elif verb == 'menu': d.act('menu ' + ' '.join(d.quote(re.sub(r'(?:\s*(?:\[[\w ]*\S\]|\{[^}]*\}|\(grey\)|✓))+$', '', x.strip()) if d.hands.version > 4 else x.strip()) for x in rest.split('>')))     # the live list has keys and signs behind the names
+        elif verb == 'page': return self.leaf(v, int(re.search(r'\d', rest)[0]))
+        elif verb == 'scroll' and TIMES.search(rest): return self.further(rest, v, job)
         elif verb == 'scroll': self.scrolled(rest, v)
         elif verb == 'media': d.run('media ' + rest)
         elif verb == 'front': self.fronted(rest, v)
@@ -1958,6 +1997,46 @@ class Jarvis:
         n = 60 if m[2] == 'end' else max(1, min(60, int(m[2] or 12))); pill('do', f'Scrolling {m[1]}')     # `end` only goes with the whole window
         if not m[3]: return d.act(f'scroll {m[1]} {n}')
         x, y = v.back(int(m[3]), int(m[4])) if m[4] else d.middle(v.thing(m[3])['rect']).values(); d.act(f'scroll {m[1]} {n} at {x:.0f} {y:.0f}', [x - 12, y - 12, 24, 24])
+
+    def further(self, rest, v, job):
+        """The same scroll several times and a picture of every stop, so that Claude sees them all at once and is asked only once. It ends where nothing moves any more."""
+        m = TIMES.search(rest); way, most, all, was, went = rest[:m.start()], max(1, min(8, int(m[1] or m[2]))), [], v, False; things = lambda v: [(i['role'], i['label'], i['rect']) for i in v.s['items']]
+        def look():
+            if job.get('off'): raise d.Stop('stopped')
+            now = View(self.eyes, True)
+            if not now.file: raise d.Trouble('FAILED', 'there is no picture')
+            now.kept = light(now.file); return now
+        def rests(now):     # at its end a page swings back a little, and that can take a second
+            for _ in range(8):
+                time.sleep(.1); old, now = now, look()
+                if things(now) == things(old) and calm(dots(io.BytesIO(now.kept)), dots(io.BytesIO(old.kept))): break
+            return now
+        for _ in range(most):
+            self.scrolled(way, v); now = look(); end = went and things(now) == things(was)
+            if not end and stays(was.s, now.s): now = rests(now); end = things(now) == things(was) and (went or all and not unlike(now.kept, all[-1].kept))     # where nothing has a name only the pictures can tell
+            if end: break
+            went = went or things(now) != things(was); all.append(now); was = now
+        else: all[-1] = rests(all[-1])     # the window stays there, so this one has to be right
+        job['stops'] = Stops(all, way, v)
+        return f'scrolled {way} {len(all)} times' + (', and there it ends' if len(all) < most else '')
+
+    def leaf(self, v, k):
+        """The window goes back to one of the stops, and numbers and places mean what they mean in that picture. At the end of a page the last scroll was shorter, so it may take a second try."""
+        if not 0 < k <= len(getattr(v, 'all', [])): raise d.Trouble('FAILED', 'there is no such picture')
+        goal, m = v.all[k - 1], re.match(r'(up|down|left|right)\b\s*(\d+)?(.*)', v.way, re.I); way, axis = m[1].lower(), int(m[1].lower() in ('up', 'down')); n, unit = (k - v.stand) * int(m[2] or 12), 40; ends = [{(i['role'], i['label'], *i['rect']) for i in x.s['items']} for x in (v.all[0], v.all[-1])]
+        fixed, off, ahead = {x[:2] for x in ends[0] & ends[1]}, None, 1 if way in ('down', 'right') else -1
+        for _ in range(3):
+            for some in [60 if n > 0 else -60] * (abs(n) // 60) + [n % 60 if n > 0 else -(-n % 60)]:
+                if some: self.scrolled(f'{way if some > 0 else {"down": "up", "up": "down", "left": "right", "right": "left"}[way]} {abs(some)}{m[3]}', v.first)
+            now = View(self.eyes, True); had, off = off, slid(goal.s, now.s, fixed)
+            if off is None and (any(i['label'] and (i['role'], i['label']) not in fixed for i in goal.s['items']) or unlike(goal.kept, light(now.file))): raise d.Trouble('FAILED', f'the window looks different from picture {k} now')
+            if not off or abs(off[axis]) < 20: break
+            if had and n and had[axis] != off[axis]: unit = max(4, abs((had[axis] - off[axis]) / n))
+            n = round(off[axis] / unit) * ahead     # what stands too low has to go up, so the page goes on
+            if not n: break
+        dx, dy = off or (0, 0); near = lambda i: [x for x in now.s['items'] if (x['role'], x['label']) == (i['role'], i['label']) and abs(x['rect'][0] - i['rect'][0] - dx) + abs(x['rect'][1] - i['rect'][1] - dy) < 24]
+        keep = {k: v.__dict__[k] for k in ('all', 'way', 'first', 'file')}; same = {i['n']: x[0] for i in goal.s['items'] for x in [near(i)] if x}
+        v.__dict__.update({**now.__dict__, **keep, 'stand': k, 's': {**now.s, 'items': goal.s['items']}, 'same': same, 'k': goal.k, 'area': [goal.area[0] + dx, goal.area[1] + dy, *goal.area[2:]]}); return f'went back to picture {k}'
 
     def whole(self, v, job):
         """Everything that can be read in the window, also what is further down, goes to Claude as words. Reading changes nothing, so nothing ends when it does not work."""
