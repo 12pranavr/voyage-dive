@@ -102,7 +102,7 @@ if '4' in group:     # nobody says its name, and nothing was done for a long tim
     check('said to a person, or to it', say('tell Akash that we come tomorrow'), 'asked: Shall I tell Akash?'); rest()
     say('open notes', after=1.6); logs.clear(); check('said to a person, but it wrote for them before', say('send Rohan a message saying I come at nine'), 'message Rohan'); rest()
     check('Hey Claude', say('Hey Claude open the settings file', after=.9)); check('and what they say next', say('make sure that you fix all of the things')); check('a short command in between', say('open notes'), 'open Notes'); rest()
-    say('Jarvis go to sleep', after=1.2); J.always = False; logs.clear(); J.awake = 0; check('asleep, no name', say('open notes')); check('asleep, with the name', say('Jarvis open notes'), 'open Notes'); rest()
+    say('Jarvis wait for your name', after=1.2); J.always = False; logs.clear(); J.awake = 0; check('asleep, no name', say('open notes')); check('asleep, with the name', say('Jarvis open notes'), 'open Notes'); rest()
     p = J.think_about('turn yourself off', True); print('ok ' if p and p.code == 'close Jarvis' else 'BAD', 'turn yourself off ->', p and p.code); bad += not (p and p.code == 'close Jarvis'); rest()
     check('bigger letters', say('make it bigger I cannot see'), 'cmd ='); rest()
     say('open notes', after=7); w = [x for x in signs() if x[0] == 'awake']; print('ok ' if w and w[-1][2] else 'BAD', 'the ear stays, small', w[-1:]); bad += not (w and w[-1][2]); rest()
