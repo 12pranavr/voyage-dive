@@ -214,7 +214,7 @@ public enum Safety {
         runsCode(bundle) || Policy.alwaysAsks(bundle) || hit(#"(?i)\b((?:slide|swipe|drag) to|power off|erase|format)\b"#, from + " " + to) || hit(#"(?i)^\W*applications\W*$"#, to) || (!hit(#"(?i)\b(bin|trash|airdrop)\b"#, from + " " + to) && lasting(to, bundle, place))
     }
     /// A box that says so itself: nobody can take this back.
-    private static func final(_ said: String) -> Bool { hit(#"(?i)\b(permanent(?:ly)?|forever|(?:can ?not|can['’]?t|no) (?:be )?(?:undone|undo|recover(?:ed)?|restored?)|(?:will|may) be lost)\b"#, said) }
+    public static func final(_ said: String) -> Bool { hit(#"(?i)\b(permanent(?:ly)?|forever|(?:can ?not|can['’]?t|no) (?:be )?(?:undone|undo|recover(?:ed)?|restored?)|(?:will|may) be lost)\b"#, said) }
     /// Money, access, and everything that nobody can take back. Finder, Mail, Photos, notes and boards keep for a while what is deleted.
     private static func lasting(_ label: String, _ bundle: String, _ place: Readers) -> Bool {
         if sends(Target(role: "button", label: label)) { return false }

@@ -36,18 +36,17 @@ final class Live: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendabl
 /// One run of the reflex on the real screen. `Reflex` decides, this gives it the pictures, the look before a press and the hand.
 /// What the owner does ends it through `Hands`, like any other step.
 final class Reaction: Ground, @unchecked Sendable {
-    /// What only `Hands` can tell. `free`: nothing speaks against a press right now. `usable`: why a page is only looked at. `drafting`: words are waiting to be sent.
-    struct Rules { let free: @MainActor () -> Bool, usable: @MainActor ([Screen.Page]) -> String?, drafting: () async -> Bool, place: Safety.Readers }
-    private let peer: Peer, f: Front, what: String, rules: Rules, address: String, lock = NSLock(), pictures = Newest<(found: [CGRect], at: Double)>()
+    /// What only `Hands` can tell. `free`: nothing speaks against a press right now. `barred`: why nothing is pressed by itself on these pages. `drafting`: words are waiting to be sent.
+    struct Rules { let free: @MainActor () -> Bool, barred: @MainActor ([Screen.Page]) -> String?, drafting: () async -> Bool, place: Safety.Readers }
+    private let peer: Peer, f: Front, what: String, rules: Rules, first: Screen.Under, window: Win, lock = NSLock(), pictures = Newest<(found: [CGRect], at: Double)>()
     // Eyes of their own, so that a long look for somebody else never holds up the one before a press.
     private let screen = Screen(), watcher = Screen()
-    private var live: Live?, why: String?, words: Bool, look: Task<String?, Never>?, sent = 0.0
+    private var live: Live?, why: String?, words: Bool, fine: Set<[String]> = [], look: Task<String?, Never>?, sent = 0.0
     let area: CGRect
 
-    /// `address` is the page the thing stands in, empty when it is in none.
-    init(_ peer: Peer, _ f: Front, _ what: String, look: Spots.Look, area: CGRect, address: String, rules: Rules) async throws {
-        (self.peer, self.f, self.what, self.rules, self.address) = (peer, f, what, rules, address)
-        words = await rules.drafting()
+    /// `first` is the place that was judged before the start, `window` the one in front then. `words`: some were waiting.
+    init(_ peer: Peer, _ f: Front, _ what: String, look: Spots.Look, area: CGRect, first: Screen.Under, window: Win, words: Bool, rules: Rules) async throws {
+        (self.peer, self.f, self.what, self.rules, self.first, self.window, self.words) = (peer, f, what, rules, first, window, words)
         let all = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
         guard let app = all.applications.first(where: { $0.processID == f.pid }), !Policy.unseen(app.bundleIdentifier),
               let d = all.displays.first(where: { $0.frame.contains(CGPoint(x: area.midX, y: area.midY)) }) ?? all.displays.first(where: { $0.frame.intersects(area) }) else { throw Miss("I cannot see that window") }
@@ -87,15 +86,25 @@ final class Reaction: Ground, @unchecked Sendable {
     func check(_ p: CGPoint) { look = Task { await self.judge(p) } }
     func verdict() async -> String? { await look?.value }
 
-    /// The look before every press: whose the place is, which page it is in, and what macOS says is there.
+    /// The look before every press: it still is the app, the window and the page that were judged, and what macOS says is there passes the check of all other presses.
     private func judge(_ p: CGPoint) async -> String? {
         var under: Screen.Under?
         for _ in 0..<3 where under == nil { under = await screen.below(p) }
         guard let u = under else { return "I cannot tell what is at that place" }
         guard u.owner == f.pid else { return "that place belongs to another app, not \(f.name)" }
-        guard u.pages.last?.address ?? "" == address else { return "another page is there now" }
-        if let why = await rules.usable(u.pages) { return why }
-        return Reflex.refuses(role: u.role, names: [what, Safety.bare(what), u.label], bundle: f.bundle, drafting: lock.withLock { words }, place: rules.place).map { "I did not press there: \($0)" }
+        guard area.contains(p), u.box == first.box else { return "another window is there now" }
+        guard u.pages.last?.address == first.pages.last?.address else { return "another page is there now" }
+        if let why = await barred(u.pages) { return why }
+        let names = Safety.names(what, own: u.role.isEmpty ? nil : Target(role: u.role, label: u.label), browser: Policy.isBrowser(f.bundle), around: u.names)
+        return await Reflex.refuses(names, bundle: f.bundle, drafting: lock.withLock { words }, place: rules.place, said: { [screen] in await screen.around(at: p, $0) }).map { "I did not press there: \($0)" }
+    }
+    /// Each page is judged once, as long as its address and its title stay the same.
+    private func barred(_ pages: [Screen.Page]) async -> String? {
+        let key = pages.flatMap { [$0.address ?? "", $0.title] }
+        if lock.withLock({ fine.contains(key) }) { return nil }
+        if let why = await rules.barred(pages) { return why }
+        lock.withLock { _ = fine.insert(key) }
+        return nil
     }
 
     /// The last word is on the main thread, where also every key and click of the owner arrives, so nothing can come in between.
@@ -127,20 +136,29 @@ final class Reaction: Ground, @unchecked Sendable {
             try? await sleepMS(60)
         }
     }
-    /// The address of the page, five times a second or more.
+    /// The window in front and the address of its page, five times a second or more. A box that opens over the page is another window.
     private func watchPage() async {
-        var first: String?, lost = 0
+        var was: String?, lost = 0, web = true
         while !Task.isCancelled {
-            let p = await watcher.page(f)
-            if let a = p?.address { first = first ?? a; lost = 0; if a != first { return end("the page changed") } }
-            else if first == nil, !Policy.isBrowser(f.bundle) { return }     // an app without pages
-            else { lost += 1; if lost == 3 { return end("I cannot tell any more which page this is") } }
-            if let p, let why = await rules.usable([p]) { return end(why) }
+            if let w = await watcher.focused(f.pid), w != window { return end("another window came to the front") }
+            if web {
+                let p = await watcher.page(f)
+                if let a = p?.address { was = was ?? a; lost = 0; if a != was { return end("the page changed") } }
+                else if was == nil, !Policy.isBrowser(f.bundle) { web = false }     // an app without pages
+                else { lost += 1; if lost == 3 { return end("I cannot tell any more which page this is") } }
+                if let p, let why = await barred([p]) { return end(why) }
+            }
             try? await sleepMS(120)
         }
     }
-    /// Whether words are waiting to be sent. That takes a look through the whole window, and only a page itself can change it, because a key of the owner ends the reflex.
+    /// Whether words are waiting to be sent. That takes a look through the whole window, up to 0.7 s of it, and only a page itself can change it, because a key of the owner ends the reflex. So it gets a tenth of the time.
     private func watchWords() async {
-        while !Task.isCancelled { try? await sleepMS(1200); if !Task.isCancelled { let w = await rules.drafting(); lock.withLock { words = w } } }
+        var pause = 1200
+        while !Task.isCancelled {
+            try? await sleepMS(pause)
+            guard !Task.isCancelled else { return }
+            let start = now, w = await rules.drafting()
+            lock.withLock { words = w }; pause = max(1200, min(4000, Int((now - start) * 10_000)))
+        }
     }
 }

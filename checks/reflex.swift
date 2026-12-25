@@ -35,12 +35,16 @@ private let size = CGSize(width: 1512, height: 982), area = CGRect(origin: .zero
 private var up: Double { ProcessInfo.processInfo.systemUptime }
 private func middle(_ v: [Double]) -> Double { v.isEmpty ? 0 : v.sorted()[v.count / 2] }
 private func show(_ v: Double, _ n: Int = 1) -> String { String(format: "%.\(n)f", v) }
+/// Seconds of a processor core this program has used so far.
+private var used: Double { var u = rusage(); getrusage(RUSAGE_SELF, &u); return Double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + Double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6 }
+/// The check of the app before each press, for a thing macOS has no name for.
+private func rules(_ own: Target? = nil) async -> String? { await Reflex.refuses(Safety.names("the blue square", own: own, browser: true, around: []), bundle: "com.google.Chrome", drafting: false, place: .other) }
 
 /// The page as the ground of the reflex.
 final class Room: NSObject, Ground, WKNavigationDelegate, @unchecked Sendable {
     let web: WKWebView, win: NSWindow
     private let pictures = Newest<(found: [CGRect], at: Double)>()
-    private var hand = CGPoint(x: 700, y: 900), loaded: CheckedContinuation<Void, Never>?, filming = false, asked = 0.0, count = 0
+    private var hand = CGPoint(x: 700, y: 900), loaded: CheckedContinuation<Void, Never>?, filming = false, asked = 0.0, count = 0, judged: Task<String?, Never>?
     var shots: [Double] = [], finds: [Double] = [], way: [Int] = [], steps = 0
     /// How long the look before a press takes here, and how late a picture comes. The real ones need the permission, so these are only stand-ins for their time.
     var look = 0.012, late = 0.0
@@ -87,8 +91,8 @@ final class Room: NSObject, Ground, WKNavigationDelegate, @unchecked Sendable {
     var pointer: CGPoint { hand }
     var over: String? { nil }
     func picture(_ wait: Double) async -> (found: [CGRect], at: Double)? { await pictures.take(wait) }
-    func check(_: CGPoint) { asked = up }
-    func verdict() async -> String? { let left = asked + look - up; if left > 0 { try? await Task.sleep(nanoseconds: UInt64(left * 1e9)) }; return nil }
+    func check(_: CGPoint) { asked = up; judged = Task { await rules() } }
+    func verdict() async -> String? { let why = await judged?.value, left = asked + look - up; if left > 0 { try? await Task.sleep(nanoseconds: UInt64(left * 1e9)) }; return why }
     func told(_: Reflex) {}
     func move(_ p: CGPoint) { hand = p; steps += 1; Task { @MainActor in self.event(.mouseMoved, p) } }
     func press(_ p: CGPoint) async -> Bool {
@@ -104,6 +108,36 @@ final class Room: NSObject, Ground, WKNavigationDelegate, @unchecked Sendable {
         guard let e = NSEvent.mouseEvent(with: t, location: CGPoint(x: p.x, y: size.height - p.y), modifierFlags: [], timestamp: up, windowNumber: win.windowNumber, context: nil, eventNumber: count, clickCount: t == .mouseMoved ? 0 : 1, pressure: t == .leftMouseDown ? 1 : 0) else { return }
         switch t { case .leftMouseDown: web.mouseDown(with: e); case .leftMouseUp: web.mouseUp(with: e); default: web.mouseMoved(with: e) }
     }
+}
+
+/// A made-up screen in memory with as many pictures a second as the stream gives at most, to see what our own part costs: the finder, the engine, the rules and the steps of the hand. macOS's part is not in it.
+final class Feed: Ground, @unchecked Sendable {
+    private let w = 756, h = 491, dots: UnsafeMutablePointer<UInt32>, pictures = Newest<(found: [CGRect], at: Double)>(), queue = DispatchQueue(label: "feed", qos: .userInteractive), timer: DispatchSourceTimer
+    private var hand = CGPoint(x: 700, y: 900), asked = 0.0, cell = 0, look: Task<String?, Never>?, l: Spots.Look!
+    var frames = 0, hits = 0
+    init() {
+        dots = .allocate(capacity: w * h); dots.initialize(repeating: 0xFF10_131A, count: w * h); timer = DispatchSource.makeTimerSource(flags: .strict, queue: queue)
+        for k in 0..<256 { paint(k, 0xFF1F_2533) }; paint(cell, 0xFF3D_7BFF)
+        l = Spots.learn(all, at: middle, area: area)?.look
+        timer.schedule(deadline: .now(), repeating: 1 / 120.0, leeway: .nanoseconds(0)); timer.setEventHandler { [self] in frames += 1; pictures.put((Spots.find(l, in: all, area: area), up)) }
+    }
+    private var all: Dots { Dots(dots, width: w, height: h, row: w * 4) }
+    var middle: CGPoint { CGPoint(x: Double(20 + cell % 16 * 15 + 7) * 2, y: Double(20 + cell / 16 * 15 + 7) * 2) }
+    private func paint(_ k: Int, _ c: UInt32) { for y in 0..<14 { for x in 0..<14 { dots[(20 + k / 16 * 15 + y) * w + 20 + k % 16 * 15 + x] = c } } }
+    func go() { timer.resume() }
+    func stop() { queue.sync { timer.cancel() } }
+    var now: Double { up }
+    var pointer: CGPoint { hand }
+    var over: String? { nil }
+    func picture(_ wait: Double) async -> (found: [CGRect], at: Double)? { await pictures.take(wait) }
+    func check(_: CGPoint) { asked = up; look = Task { await rules() } }
+    func verdict() async -> String? { let why = await look?.value, left = asked + 0.012 - up; if left > 0 { try? await Task.sleep(nanoseconds: UInt64(left * 1e9)) }; return why }
+    func move(_ p: CGPoint) { hand = p }
+    func press(_ p: CGPoint) async -> Bool {
+        queue.asyncAfter(deadline: .now() + 0.016) { [self] in if hypot(p.x - middle.x, p.y - middle.y) < 14 { hits += 1 }; paint(cell, 0xFF1F_2533); cell = (cell * 97 + 31) % 256; paint(cell, 0xFF3D_7BFF) }
+        try? await Task.sleep(nanoseconds: 16_000_000); return true
+    }
+    func told(_: Reflex) {}
 }
 
 @main enum Proof {
@@ -139,10 +173,16 @@ final class Room: NSObject, Ground, WKNavigationDelegate, @unchecked Sendable {
         }
         // 2. The rules before a press. How long macOS takes to tell what is at a place can only be measured with the permission.
         for (name, label) in [("the same name", { _ in "cell" }), ("a new name each time", { "cell \($0)" })] as [(String, (Int) -> String)] {
-            var rules: [Double] = []
-            for k in 0..<100 { let t = up; _ = Reflex.refuses(role: "text", names: ["the blue square", "blue square", label(k)], bundle: "com.google.Chrome", drafting: false, place: .other); rules.append((up - t) * 1000) }
-            print("     the rules before a press, \(name): \(show(middle(rules), 3)) ms in the middle, \(show(rules.max()!, 1)) ms at worst")
+            var times: [Double] = []
+            for k in 0..<100 { let t = up; _ = await rules(Target(role: "text", label: label(k))); times.append((up - t) * 1000) }
+            print("     the rules before a press, \(name): \(show(middle(times), 3)) ms in the middle, \(show(times.max()!, 1)) ms at worst")
         }
+        // The load: our own part at 120 pictures a second, against the same time with nothing to do.
+        let feed = Feed(), idle = used, rest = up; try? await Task.sleep(nanoseconds: 1_000_000_000)
+        let still = (used - idle) / (up - rest), t = up, u = used; feed.go()
+        var load = Reflex(start: up, seconds: min(long, 10), asked: feed.middle); _ = await load.run(feed); feed.stop()
+        let share = (used - u) / (up - t) - still
+        check("load: \(show(Double(feed.frames) / (up - t), 0)) pictures of 756x491 a second, \(Int(Double(load.presses) / (up - t) * 60)) presses a minute, \(load.ms) ms from the picture, \(load.presses - feed.hits) beside it: \(show(share * 100)) % of one core for the finder, the engine, the rules and the hand", share < 0.2 && load.presses - feed.hits <= 1)
         // 3. The whole reflex on the live page. The last time as on a slow day: each picture comes 40 ms late, and the look before a press takes 45 ms.
         for (mode, late, look) in [("grid", 0, 0.012), ("busy", 0, 0.012), ("two", 0, 0.012), ("balls", 0, 0.012), ("grid", 0.04, 0.045)] as [(String, Double, Double)] {
             _ = await room.js("start('\(mode)')"); room.late = late; room.look = look; try? await Task.sleep(nanoseconds: 200_000_000)
@@ -151,11 +191,11 @@ final class Room: NSObject, Ground, WKNavigationDelegate, @unchecked Sendable {
             room.shots = []; room.finds = []; room.way = []; room.steps = 0; _ = await room.picture(0)     // nothing from the page before
             room.film(l.look, scale: max(0.5, min(2, 10 / min(l.look.size.width, l.look.size.height))))
             var r = Reflex(start: up, seconds: long, asked: CGPoint(x: spot[0], y: spot[1]))
-            let why = await r.run(room); room.cut()
+            let u = used, why = await r.run(room), all = (used - u) / long; room.cut()
             try? await Task.sleep(nanoseconds: 150_000_000)     // the last click may still be on its way into the page
             let at = (try? await room.web.evaluateJavaScript("S.at||''")) as? String ?? ""
             let s = await room.js("0"), n = s["n"] ?? 0, miss = s["miss"] ?? 0
-            check("reflex \((late > 0 ? "slow" : mode).padding(toLength: 5, withPad: " ", startingAt: 0)): \(Int(n)) hits and \(Int(miss)) misses in \(show(long, 0)) s = \(Int(n / long * 60)) a minute, \(Int((s["ms"] ?? 0) / max(1, n))) ms from the page's own clock, \(r.ms) ms from the picture; a picture took \(show(middle(room.shots))) ms, the finder \(show(middle(room.finds), 2)) ms, \(middle(room.way.map(Double.init)).rounded()) steps on the way; \(why)\(at.isEmpty ? "" : "; missed at \(at)")\(Int(n) == r.presses ? "" : "; \(r.presses) presses")", n > long * 2 && miss == 0 && Int(n) == r.presses)
+            check("reflex \((late > 0 ? "slow" : mode).padding(toLength: 5, withPad: " ", startingAt: 0)): \(Int(n)) hits and \(Int(miss)) misses in \(show(long, 0)) s = \(Int(n / long * 60)) a minute, \(Int((s["ms"] ?? 0) / max(1, n))) ms from the page's own clock, \(r.ms) ms from the picture; a picture took \(show(middle(room.shots))) ms, the finder \(show(middle(room.finds), 2)) ms, \(middle(room.way.map(Double.init)).rounded()) steps on the way, \(show(all * 100, 0)) % of one core with WebKit's pictures; \(why)\(at.isEmpty ? "" : "; missed at \(at)")\(Int(n) == r.presses ? "" : "; \(r.presses) presses")", n > long * 2 && miss == 0 && Int(n) == r.presses)
         }
         if CommandLine.arguments.count > 2 { await arena(URL(fileURLWithPath: CommandLine.arguments[2]), CommandLine.arguments.count > 3 ? Int(CommandLine.arguments[3]) ?? 10 : Int(long)) }
         print(bad == 0 ? "reflex on a page: ALL GOOD" : "reflex on a page: \(bad) BAD"); exit(bad == 0 ? 0 : 1)
