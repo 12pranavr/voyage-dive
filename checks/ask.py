@@ -1,7 +1,7 @@
 # A question under the notch that is answered by voice, and new words while something is being done. No microphone, no screen and no Claude: its lines are played from here.
 # ask.py 2/6 runs the second of six parts.
 import os, sys, time, contextlib, io, importlib.util, threading, collections, re
-os.environ['JARVIS_DRY'] = '1'; os.environ['JARVIS_KEPT'] = __import__('tempfile').mkdtemp() + '/'; sys.dont_write_bytecode = True; group = sys.argv[1:] or ['1', '2', '3', '4', '5', '6', '7']; sys.argv = ['x']; B = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, B); os.chdir(os.path.dirname(B))
+os.environ['JARVIS_DRY'] = '1'; os.environ['JARVIS_KEPT'] = __import__('tempfile').mkdtemp() + '/'; sys.dont_write_bytecode = True; group = sys.argv[1:] or ['1', '2', '3', '4', '5', '6', '7', '8']; sys.argv = ['x']; B = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, B); os.chdir(os.path.dirname(B))
 spec = importlib.util.spec_from_file_location('jarvis', 'jarvis.py'); j = importlib.util.module_from_spec(spec); spec.loader.exec_module(j); d = j.d; bad = 0
 def forbidden(*a, **k): raise RuntimeError('THE TEST TOUCHED THE REAL SCREEN')
 d.hands.ask = d.stage.ask = d.hands.connect = forbidden; d.page = lambda *c: None; j.settle = lambda *a: time.sleep(.1); lines = j.lines
@@ -296,4 +296,19 @@ if '7' in group:     # what only Voyage Advance 5 can do, and that nothing of it
     except KeyError: pass
     b = (M.version, M.web); d.hands.app = app_; del M.rest; d.hands.version = 4; M.script.append(['say Here']); say('Jarvis what is new', after=1); c = M.version; d.hands.version = 0; check('a newer Voyage Advance took its place while Jarvis runs: the talk hears of it', true=calls == ['hello', 'listen'] and a == 5 and b == (5, True) and c == 4 or print('   got', calls, a, b, c)); rest()
     bad_ = d.Trouble('FAILED', 'not now'); advance(focus=bad_, windows=bad_, menus=bad_, words=bad_); v = looks(); a = v.text(); b = takes('click 1', v=v)[0]; advance(see=bad_); c = looks().text(); check('every new request fails, and the work goes on', true='selected' not in a and '1 button "Play"' in a and b == ['click 1 "Play"'] and 'no picture' in c and '1 button "Play"' in c or print('   got', a, b, c)); advance_over(); rest()
+if '8' in group:     # it must never stop listening. Most of these were found by soak.py
+    M.script.extend([['skip'], ['tap Red']]); say('can you show me the red one', after=1.4); a = J.missed[1]; say('Jarvis', after=3); check('what Claude skipped comes back when they call it', did=['Red'], prompt=['"can you show me the red one"', 'they called you by your name', 'do not answer with skip'], true=a == 'can you show me the red one'); rest()
+    M.script.extend([['skip'], ['tap Red']]); say('can you show me the red one', after=1.4); say('that was for you', after=2.4); check('and when they say that it was for it', did=['Red'], prompt=['they said that it was for you']); rest()
+    M.script.extend([['skip'], ['skip']]); say('can you show me the red one', after=1.4); say('Jarvis', after=3); check('a second skip is no silence', did=[], sign=['I did not get that'], true=len(prompts) == 2 and not J.missed[1]); rest()
+    J.hey = j.clock() - 40; M.script.append(['skip']); say('can you show me the red one', after=1.4); check('but nothing of a talk with Claude', true=len(prompts) == 1 and not J.missed[1]); rest()
+    M.script.append(['tap Blue']); J.awake = j.clock() + .5; say('and then the blue one and the green one on that other side there', after=1.6); check('who begins to speak in time may speak for long', did=['Blue'], prompt=['right after you did something']); rest()
+    say('and then the blue one and the green one on that other side there', after=1.6); check('who begins too late has to be clearer', did=[], true=not prompts); rest()
+    M.script.append(['tap Blue']); J.near = j.clock() + .5; J.room.known = J.eyes.now['behind'] = True; J.room.seen['claude'] = j.clock() + 60; say('what is that blue one there on the other side of it', after=1.6); check('the same for what follows a wish right away', did=['Blue'], prompt=['They said: "what is']); rest()
+    M.script.append(['tap Sound']); J.missed = (j.clock() - 11.4, 'sound bar video'); say('Jarvis', after=3); check('and for the name after a sentence that was left alone', did=['Sound']); rest()
+    out = io.StringIO(); keep = j.clock; t = [keep()]; j.clock = lambda: t[0]
+    with contextlib.redirect_stdout(out):
+        for _ in range(900): t[0] += 1; J.event({'ev': 'loud', 'v': 0.0})
+        a = out.getvalue().count('not the faintest sound')
+        for k in range(900): t[0] += 1; J.event({'ev': 'loud', 'v': 0.0 if k % 40 else .001})
+    j.clock = keep; J.dead, J.noted = 0, -600; check('a microphone without the faintest sound is written down, seldom', true=(a, out.getvalue().count('not the faintest sound')) == (2, 2) and not shows or print('   got', a, out.getvalue())); rest()
 print('ALL GOOD' if not bad else f'{bad} BAD', flush=True); os._exit(0)

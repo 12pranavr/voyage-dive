@@ -1071,6 +1071,7 @@ class Jarvis:
         self.readings = collections.deque(maxlen=8)     # the last pages that Claude got as a whole. An address in them may be there to talk it into something
         self.eyes.free = lambda: idle() > 1.5 and not self.hand.busy() and not self.full and not self.speaking and not self.asking
         self.taught = [0, 0, None]     # when the ears last learned names, from which look, and which
+        self.dead, self.noted = 0, -600     # since when the microphone gives nothing at all, and when that was last written down
         self.always, self.last, self.hey, self.other, self.shy, self.skips = True, -LATELY, -LATELY, 0, 0, collections.deque(maxlen=8)     # no name needed, when something was last done, when they last called Claude and until when that talk goes on, and until when only clear commands count
         self.mind, self.alone, self.owner = Mind(), 0, collections.deque(maxlen=8)     # Claude, until when to go on without it, and what the owner said lately
         self.crowd, self.asks, self.worked, self.why, self.lately, self.tail, self.at_end = 0, 0, -9, '', collections.deque(maxlen=2), False, False     # until when it waits for its name, because others talk a lot, until when a question of Claude is open, when it last finished something, why the words are not for it, what was said just before a wish, whether heard words stand beside the sign, and whether the name came last
@@ -1108,7 +1109,8 @@ class Jarvis:
             if e['on']: self.eyes.deep = True; self.eyes.wake.set()     # so that the look is fresh when the words are there
             else: self.ended = e['t']
         elif kind == 'loud':     # the bars move with every voice, so that everybody sees that it hears
-            v = round(e['v'], 2)
+            v, now = round(e['v'], 2), clock(); self.dead = (self.dead or now) if e['v'] < 1e-9 else 0
+            if self.dead and now - self.dead > 60 and now - self.noted > 600: self.noted = now; print(f'{time.strftime("%H:%M:%S")} not the faintest sound from the microphone for {now - self.dead:.0f} s', flush=True)     # nobody knows yet whether a quiet room gives that as well, so nothing is done about it
             if shown and shown[0] in ('hear', 'idle') and abs(v - self.loud) > .03: self.loud = v; draw({'a': 'loud', 'v': v})
         elif kind == 'ears' and e['on']:     # the sound counts from zero again, so nothing of it has been heard before
             self.finals = [w for w, *_ in self.heard]; self.place, self.done_to, self.old, self.seen, self.speaking, self.since = -1, -1, [], None, False, 0
@@ -1224,8 +1226,10 @@ class Jarvis:
 
     def again(self):
         """What it had left alone was for it after all: they called it by its name right after it, or complained."""
-        said, self.missed = self.missed[1], (-99, ''); self.done(); self.unanswered = [0, 0]; p = self.think_about(said, True)
-        if p and p.code != 'hello': self.go(said, p, 0)
+        said, self.missed = self.missed[1], (-99, ''); how = f', and when you left it alone they {"called you by your name" if self.named else "said that it was for you"}. So do not answer with skip. Maybe some of it was heard wrong or is missing. If you can guess what they want, do it, otherwise ask with choose'
+        self.done(); self.unanswered = [0, 0]; self.skips.clear(); p = self.think_about(said, True)
+        if p and p.code == 'claude': p.do = lambda: self.with_claude(said, how)
+        if p and p.code != 'hello': self.named = self.named or not self.hand.busy(); self.go(said, p, 0)     # while it works it goes along with that
         else: self.ask_back(said)
 
     def greet(self, said):
@@ -1682,6 +1686,8 @@ class Jarvis:
     # ---- deciding when
     def think(self):
         now, name = clock(), None
+        for k in ('awake', 'near', 'other', 'offered') if self.heard else ():     # who began to speak in time is not too late at the end of a long sentence
+            if self.heard[0][2] < getattr(self, k) < now + .3: setattr(self, k, now + .3)
         if self.tidy and now > self.tidy: self.tidy = 0; draw({'a': 'clear', 'what': 'marks'})
         if self.held or self.let: return self.key_held(now)
         for name in NAME.finditer(self.full): pass
@@ -1724,7 +1730,7 @@ class Jarvis:
         else: self.hears(now)
         if not said:
             self.awake = max(self.awake, now + 8)
-            if name and now - self.missed[0] < 12 and now - self.changed > 1.2 and not self.speaking and not self.hand.busy(): return self.again()     # they said something, nothing happened, and so they call it
+            if name and self.heard[0][2] - self.missed[0] < 12 and now - self.changed > 1.2 and not self.speaking and not self.hand.busy(): return self.again()     # they said something, nothing happened, and so they call it
             if now - self.changed > 12: self.done()
             return
         still, quiet = now - self.changed, 0 if self.speaking else now - self.ended
@@ -1891,9 +1897,13 @@ class Jarvis:
             self.skips.append(now); k = self.skips; self.unheard(job['said'], 'Claude says it was not for me')
             if len(k) > 3 and now - k[-4] < 100: self.shy = now + 90
             if len(k) == k.maxlen and now - k[0] < 240: self.crowd = now + 120; k.clear()
+            if now >= self.other and now - self.hey > 90 and not self.room.has('claude', after=30): self.missed = (now, job['said'])     # so that "Jarvis" or "that was for you" brings it back
         if ok and not job.get('skip'): self.last = now; self.shy = self.crowd = 0; self.skips.clear()
         if getattr(self, 'shut', False): self.shut = False; log(job['said'], 'closed, as its owner wished'); return self.sleep()
-        if job.get('skip'): self.near = 0; self.hold = now; return log(job['said'] if job.get('called') else '(talk)', 'not for me, says Claude')
+        if job.get('skip'):
+            self.near = 0; self.hold = now
+            if job.get('called'): pill('no', 'I did not get that', job['said'][:60]); self.hold = now + 1.6     # who called it by its name never gets silence
+            return log(job['said'] if job.get('called') else '(talk)', 'not for me, says Claude')
         if job.get('rows') is not None:     # a question of Claude, with answers to press
             self.offer = job['rows']; self.awake = max(self.awake, now + 40); self.hold = now + 1.6; self.near = 0; pill('no', 'Your turn', 'say it, or click'); log(job['said'], f'asked: {did} {[r[0] for r in job["rows"]]}')
             return draw({'a': 'card', 'title': (self.eyes.now or {}).get('name', ''), 'text': did, 'rows': [r[0] for r in self.offer], 'r': (self.eyes.now or {}).get('window')})
