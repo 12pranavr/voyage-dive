@@ -1792,7 +1792,7 @@ class Jarvis:
     def __init__(self):
         if not isinstance(sys.stdout, Out): sys.stdout = Out(sys.stdout)
         self.heard, self.finals, self.full, self.free = [], [], '', {}     # the words since the last command, each with the time since when it stands like that and the time it first came
-        self.changed = self.awake = self.ended = self.spoken = self.hold = self.tidy = self.ink = self.near = self.let = self.held = self.hint = self.lined = 0
+        self.changed = self.awake = self.ended = self.spoken = self.hold = self.tidy = self.ink = self.near = self.let = self.held = self.hint = self.lined = self.pressed = 0
         self.speaking, self.seen, self.done_to, self.closed, self.old, self.starts, self.upto, self.sealed, self.cut = False, None, -1, None, [], [], (-9, 0), 0, 0     # what was acted on is never heard twice
         self.quick, self.eyes = Brain(), Eyes(); self.hand = Hand(self.eyes); self.hand.start(); self.named = False; self.thought, self.best, self.offer, self.stay = (None, None), [], [], False
         self.answer = {'id': 0, 'said': None, 'text': '', 'end': False, 'on': False, 'drawn': 0}
@@ -2112,11 +2112,14 @@ class Jarvis:
 
     def ways(self): return [('Close Jarvis', Plan(does('close Jarvis', lambda: setattr(self, 'shut', True)), back=False)), ('No, stay', Plan(does('stay', lambda: print('I am still here'))))]
 
-    def close_me(self, now):
-        """The ■ ends what is being done. A moment later the same place must not close the ears, because the hand was still on its way."""
-        if self.hand.busy() or self.hand.done or now - self.worked < 3: return self.halt('a click on stop')
-        self.offer = self.ways(); self.awake = max(self.awake, now + 40); self.hold = now + 1.6; pill('no', 'Close me?', 'say it, or click'); log('a click on ■', 'asked whether to close')
-        draw({'a': 'card', 'title': 'Jarvis', 'text': LEAVE, 'rows': [r[0] for r in self.offer]})
+    def close_me(self, now, what='sleep'):
+        """The ■ ends what is being done, or what is there. With nothing to end it closes Jarvis at once, without a question: one click on the small sign opens it again. A moment after something was done it only ends that, because the hand was still on its way. But who presses it once more wants it closed."""
+        since = now - self.pressed
+        if since < .5: return     # the second half of a double click
+        there = now - self.worked < 3 or what == 'stop' and (self.heard or self.offer or self.asking or self.answer['on'] or self.ink or front.card or self.tidy or d.mem.tags)
+        self.pressed = now
+        if self.hand.busy() or self.hand.done or there and since > 6: return self.halt('a click on stop')
+        log('a click on ■', 'closed, as its owner wished'); self.sleep()
 
     def to_claude(self, said, called):
         """Everything that needs thinking. It needs no name for that."""
@@ -3160,9 +3163,10 @@ class Jarvis:
             self.near = 0; self.hold = now
             if job.get('called'): pill('no', 'I did not get that', job['said'][:60]); self.hold = now + 1.6     # who called it by its name never gets silence
             return log(job['said'] if job.get('called') else '(talk)', 'not for me, says Claude')
+        if not ok and p.code == 'close' and 'do not touch Claude' in did: did, job['rows'] = LEAVE, self.ways()     # that window is never closed, so "close" can only mean Jarvis itself
         if job.get('rows') is not None:     # a question of Claude, with answers to press
             self.offer = job['rows']; self.awake = max(self.awake, now + 40); self.hold = now + 1.6; self.near = 0; pill('no', 'Your turn', 'say it, or click'); log(job['said'], f'asked: {did} {[r[0] for r in job["rows"]]}')
-            return draw({'a': 'card', 'title': (self.eyes.now or {}).get('name', ''), 'text': did, 'rows': [r[0] for r in self.offer], 'r': (self.eyes.now or {}).get('window')})
+            return draw({'a': 'card', 'title': 'Jarvis' if did == LEAVE else (self.eyes.now or {}).get('name', ''), 'text': did, 'rows': [r[0] for r in self.offer], 'r': (self.eyes.now or {}).get('window')})
         if not ok and 'the owner said no' in did: log(job['said'], 'they said no, so it was left'); self.awake = now + 20; pill('done', 'Okay, I leave it'); self.hold = now + 1.1; return
         if not ok and re.search('the owner (?:moved the mouse|clicked|pressed a key)|you have the mouse', did):     # they took over
             log(job['said'], 'they took over: ' + did); self.awake = max(self.awake, now + AWAKE); pill('done', 'You have it', 'say go on, and I finish it'); self.hold = now + 2; return
@@ -3287,8 +3291,7 @@ class Jarvis:
             what = e.get('what', 'open')
             if self.off: self.rise()
             elif self.away: pass
-            elif what == 'sleep': self.close_me(now)
-            elif what == 'stop': self.halt('a click on stop')
+            elif what in ('sleep', 'stop'): self.close_me(now, what)
             elif what == 'type': self.field()
             else: self.done(); self.other = 0; self.near, self.awake = now + 15, max(self.awake, now + 15); pill('hear', 'Yes?'); self.hold = now + 1
         elif ev == 'talk' and e['on']:

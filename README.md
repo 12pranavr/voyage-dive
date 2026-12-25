@@ -28,7 +28,7 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 - To switch it off: delete `~/Library/Application Support/VoyageDive/claude-allowed` and start Jarvis again. It then goes on with what this Mac can do alone, but without eyes for pictures.
 
 **What you see**
-- A small orange sign right of the notch: it is listening and watching. To close it, click the sign and then the ■, or tell it by name to turn itself off. Then only a small J is left there, and nothing is heard or seen until you click it.
+- A small orange sign right of the notch: it is listening and watching. To close it, click the sign and then the ■, or tell it by name to turn itself off. It does not ask again. Then only a small J is left there, and nothing is heard or seen until you click it.
 - An orange edge around the whole screen for as long as it watches, so all the time until you close its eyes.
 - The capsule under the notch: 🧠 thinks, 🖐️ acts, ✅ done, 🤔 asks, 💤 going to sleep. The ■ in it also switches everything off.
 
