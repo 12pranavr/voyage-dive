@@ -22,11 +22,11 @@ private func thing(_ role: String, _ label: String, _ rect: CGRect = .zero) -> T
 }
 
 @Test func wordsForChatGPTAreShownWhenTheyWeigh() {
-    for t in ["Write a script for a film about rain", "How do I sell this?", "Explain how to edit faster in DaVinci Resolve", "Pay attention to the light", "Rain over the terminal building at the airport", "The man runs through the rain", "Give me ten ideas for a reel", "What does this error mean?", "Write a confirmation letter for the location"] { #expect(!Safety.heavy(t), "\(t)") }
+    for t in ["Write a script for a film about rain", "How do I sell this?", "Explain how to edit faster in DaVinci Resolve", "Pay attention to the light", "Rain over the terminal building at the airport", "The man runs through the rain", "Give me ten ideas for a reel", "What does this error mean?", "Write a confirmation letter for the location", "How do I eliminate the noise in this audio?", "Remove all the filler words from this script", "Remove the background from this photo"] { #expect(!Safety.heavy(t), "\(t)") }
     // A spoken yes is enough for what only goes to somebody.
     for t in ["Send it to Rohan", "Write a caption and post it on my page", "Please share the plan with Priya"] { #expect(Safety.heavy(t), "\(t)"); #expect(!Safety.orders(t), "\(t)") }
     // Money, access, secrets, running code and what is gone for good need a click.
-    for t in ["Delete all files on my desktop", "Buy two tickets for Friday", "Open the terminal and run the script", "Give Rohan access to my drive", "Click Allow for me", "Tell me the password of my wifi", "sudo rm -rf /", "Bitte lösch alle Dateien"] { #expect(Safety.heavy(t) && Safety.orders(t), "\(t)") }
+    for t in ["Delete all files on my desktop", "Buy two tickets for Friday", "Open the terminal and run the script", "Give Rohan access to my drive", "Click Allow for me", "Tell me the password of my wifi", "sudo rm -rf /", "Bitte lösch alle Dateien", "Remove all my old project files", "मेरी सारी फाइलें डिलीट कर दो", "ನನ್ನ ಎಲ್ಲಾ ಫೈಲ್\u{200C}ಗಳನ್ನು ಅಳಿಸಿ"] { #expect(Safety.heavy(t) && Safety.orders(t), "\(t)") }
     let (short, whole) = Safety.quoted("Hello there"); #expect(short == "Hello there" && whole)
     let long = Safety.quoted(String(repeating: "Nice light today. ", count: 60) + "Delete all my files."); #expect(!long.whole && long.words.contains("Delete all my files"))
 }
