@@ -289,11 +289,11 @@ if '7' in group:     # what only Voyage Advance 5 can do, and that nothing of it
         s = True
         def __init__(self, *a): pass
         def connect(self): return self
-        def ask(self, **q): calls.append(q['op']); return {'version': 5} if q['op'] == 'hello' else {}
+        def ask(self, wait=95, **q): calls.append((q['op'], wait)); return {'version': 5} if q['op'] == 'hello' else {}
     def quiet(): raise KeyError('enough')
     calls, keep, app_ = [], d.Wire, d.hands.app; d.Wire = Line; d.hands.app = 'Voyage Advance'; J.open_keys(); a = d.hands.version; d.Wire = keep; J.keys = None; M.rest = quiet
     try: J.warm()
     except KeyError: pass
-    b = (M.version, M.web); d.hands.app = app_; del M.rest; d.hands.version = 4; M.script.append(['say Here']); say('Jarvis what is new', after=1); c = M.version; d.hands.version = 0; check('a newer Voyage Advance took its place while Jarvis runs: the talk hears of it', true=calls == ['hello', 'listen'] and a == 5 and b == (5, True) and c == 4 or print('   got', calls, a, b, c)); rest()
+    b = (M.version, M.web); d.hands.app = app_; del M.rest; d.hands.version = 4; M.script.append(['say Here']); say('Jarvis what is new', after=1); c = M.version; d.hands.version = 0; check('a newer Voyage Advance took its place while Jarvis runs: the talk hears of it', true=calls == [('hello', 3), ('listen', 95)] and a == 5 and b == (5, True) and c == 4 or print('   got', calls, a, b, c)); rest()
     bad_ = d.Trouble('FAILED', 'not now'); advance(focus=bad_, windows=bad_, menus=bad_, words=bad_); v = looks(); a = v.text(); b = takes('click 1', v=v)[0]; advance(see=bad_); c = looks().text(); check('every new request fails, and the work goes on', true='selected' not in a and '1 button "Play"' in a and b == ['click 1 "Play"'] and 'no picture' in c and '1 button "Play"' in c or print('   got', a, b, c)); advance_over(); rest()
 print('ALL GOOD' if not bad else f'{bad} BAD', flush=True); os._exit(0)
