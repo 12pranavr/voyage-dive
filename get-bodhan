@@ -1,0 +1,42 @@
+#!/usr/bin/python3 -I
+"""Fetches the better second ears, a speech model for 27 languages of India and mixed sentences, 1229 MB: Indic-Transcribe-Flex by Bodhan AI / AI4Bharat (IIT Madras), Indic Open Model License 1.0, in the Core ML form by Muesli, the small version.
+Only these files, only this version, and each one only when it is exactly the one that is written down here. They are data and hold no program. Nothing is ever sent."""
+import hashlib, os, shutil, sys, tempfile, urllib.request
+FROM = 'https://huggingface.co/Muesli-HQ/indic-transcribe-flex-coreml/resolve/226cf58626c3718fd9c2849e7ad6f522ecc432d6/'
+HOME = os.path.expanduser('~/Library/Application Support/VoyageDive/'); M = '.mlpackage/Data/com.apple.CoreML/'
+FILES = {     # a long number is the SHA-256 of the file, a short one its number in git
+    'tokenizer.json': (89425, '5d958b89c5ac11d95e56e990204e5e6075482059'),
+    'frontend.bin': (133184, '7924b52d77263ed4836106c75fcd81e9880eb3295438499c53034ead78d1da6a'),
+    'cross.mlpackage/Manifest.json': (617, '2532d8d95af16267d3368e568003a861b9eeedf9'),
+    'cross' + M + 'model.mlmodel': (71650, '09d3213f7a6d9c674b658e5a4b1eb1238586f078dae58289a08d1d8046987e6d'),
+    'cross' + M + 'weights/weight.bin': (50537536, '3a1f9c480f3f3266f624c03dba05a28fa7a7b44fa21658b68fdf36234736ced9'),
+    'decoder.mlpackage/Manifest.json': (617, '76974b3f1ba2ae0e97b40860892b7fdfa0094544'),
+    'decoder' + M + 'model.mlmodel': (544340, '686f856525787b5ca188407f22e4d518a6e461c0c206e7677be995c1ad46adae'),
+    'decoder' + M + 'weights/weight.bin': (362155616, 'e0903ce637cd096379ecee0d5c36644b650a8ca335353d169c6e153f7360f7f1'),
+    'encoder.mlpackage/Manifest.json': (617, '0df45a5f151db4d5d9b7838cf25e5dc692168411'),
+    'encoder' + M + 'model.mlmodel': (1098113, '59d36515fbf8ef0aaabf6b2d3306dd4b0e00c6163ce3e96f9bb783233f5e5a66'),
+    'encoder' + M + 'weights/weight.bin': (814022720, 'cfafd9584499cca8ba1f6518d263e1400f0d0aed5a20ea4a05533fc722def2a9'),
+}
+
+def main():
+    if os.path.exists(HOME + 'bodhan'): sys.exit('The better second ears are here already.')
+    need = sum(n for n, _ in FILES.values())
+    if shutil.disk_usage(HOME).free < 3 * need: sys.exit('There is too little room on this Mac.')
+    print(f'{need / 1e6:.0f} MB in {len(FILES)} files. Made ready for this Mac they take the same again.', flush=True)
+    new = tempfile.mkdtemp(prefix='bodhan.new.', dir=HOME); got = 0
+    try:
+        for name, (size, sha) in FILES.items():
+            path = os.path.join(new, name); os.makedirs(os.path.dirname(path), exist_ok=True); n = 0
+            h = hashlib.sha256() if len(sha) == 64 else hashlib.sha1(b'blob %d\0' % size)
+            with urllib.request.urlopen(urllib.request.Request(FROM + ('variants/int8/' if '/' in name else 'native-assets/') + name, headers={'User-Agent': 'curl/8'}), timeout=60) as r, open(path, 'xb') as o:
+                while True:
+                    b = r.read(1 << 20)
+                    if not b: break
+                    n += len(b); h.update(b); o.write(b)
+                    if n > size: break
+            if n != size or h.hexdigest() != sha: raise SystemExit(f'{name} is not the file that was expected, so nothing was kept.')
+            got += n; print(f'{name}: right, {got * 100 // need} % of everything', flush=True)
+        os.rename(new, HOME + 'bodhan'); print('The better second ears are here.')
+    finally: shutil.rmtree(new, ignore_errors=True)
+
+if __name__ == '__main__': main()
