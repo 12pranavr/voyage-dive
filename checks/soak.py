@@ -745,10 +745,9 @@ class Life:
         """A click on the sign, as soon as there is one again."""
         w = self.w
         while w.locked: w.sleep(1)
-        for _ in range(60):
-            if w.stage.up and w.stage.frozen <= w.now and w.stage.listeners: break
-            w.sleep(1)
-        else: w.fault('closed, and no click can open it any more', self.state())
+        there = 0
+        while there < 20 and not (w.stage.up and w.stage.frozen <= w.now and w.stage.listeners): there += w.stage.up and w.stage.frozen <= w.now; w.sleep(1)     # while the screen part itself hangs or is gone nobody can click, and that is not the fault of Jarvis
+        if there >= 20: w.fault('closed, and no click can open it any more', self.state())
         self.click(); w.sleep(3)
         if w.J.off and not w.stage.broken(): w.fault('a click does not open it', self.state())
         self.closed = bool(w.J.off); self.unlocked = max(self.unlocked, w.now - 2)

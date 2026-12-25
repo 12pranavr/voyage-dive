@@ -1,6 +1,6 @@
 # A question under the notch that is answered by voice, and new words while something is being done. No microphone, no screen and no Claude: its lines are played from here.
 # ask.py 2/6 runs the second of six parts.
-import os, sys, time, contextlib, io, importlib.util, threading, collections, re
+import os, sys, time, contextlib, io, importlib.util, threading, collections, re, json, socket
 os.environ['JARVIS_DRY'] = '1'; os.environ['JARVIS_KEPT'] = __import__('tempfile').mkdtemp() + '/'; sys.dont_write_bytecode = True; group = sys.argv[1:] or ['1', '10', '2', '3', '4', '5', '6', '7', '8', '9']; sys.argv = ['x']; B = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, B); os.chdir(os.path.dirname(B))
 spec = importlib.util.spec_from_file_location('jarvis', 'jarvis.py'); j = importlib.util.module_from_spec(spec); spec.loader.exec_module(j); d = j.d; bad = 0
 def forbidden(*a, **k): raise RuntimeError('THE TEST TOUCHED THE REAL SCREEN')
@@ -416,6 +416,89 @@ if '8' in group:     # it must never stop listening. Most of these were found by
         a = out.getvalue().count('not the faintest sound')
         for k in range(900): t[0] += 1; J.event({'ev': 'loud', 'v': 0.0 if k % 40 else .001})
     j.clock = keep; J.dead, J.noted = 0, -600; check('a microphone without the faintest sound is written down, seldom', true=(a, out.getvalue().count('not the faintest sound')) == (2, 2) and not shows or print('   got', a, out.getvalue())); rest()
+    def piece(text, a, b, final=False): J.event({'ev': 'words', 'text': text, 'final': final, 'from': now[0] + a, 'to': now[0] + b, 't': j.clock()})     # one report of the ears, in seconds from now on
+    class Fresh: fresh = j.Jarvis.fresh
+    def news(old, new, frm=None, to=None):
+        """What is new in `new` after `old` was done, which ended at second 100. `frm`: another piece, that begins so long before that."""
+        o, w, f = old.split(), new.split(), Fresh(); f.old, f.done_to, f.upto = [j.key(a) for a in o][-40:], 100, (100 - len(o) / 3, len(o)); a = 100 - (len(o) / 3 if frm is None else frm); return ' '.join(f.fresh({'from': a, 'to': to or a + len(w) / 3}, w))
+    told = (('Jarvis open notes', 'Jarvis open notes Jarvis open notes', 'Jarvis open notes'), ('Jarvis open notes hey Jarvis', 'Jarvis open notes.', ''), ('Jarvis open the note book', 'Jarvis open the notebook louder', 'louder'), ('mute', 'moot', ''), ('mute', 'mute mute', 'mute'), ('okay scroll down', 'oh k scroll down then go up', 'then go up'),
+            ('Jarvis open notes', 'notes and then scroll', 'and then scroll', .35), ('Jarvis open it', 'Jarvis close it', 'Jarvis close it', .2), ('so I said yes', 'it is hot today', 'it is hot today', .3), ('hello there', 'this page is about the new camera', 'this page is about the new camera', .3), ('put this on the left so I told him we will do it tomorrow', 'put this on the left.', '', 4.3),
+            ('scroll up', 'go to the top how much did you pay for it Jarvis scroll up Jarvis open Evernote', 'Jarvis open Evernote', 4.3))
+    got = [news(x[0], x[1], *x[3:]) for x in told]; check('nothing that was done comes back, and nothing new is lost', true=got == [x[2] for x in told] or print('   got', got))
+    long = 'so I told him we will do it tomorrow did you have lunch today he said he will come at five ' * 14; b = time.time(); got = news(long, long + 'Jarvis open notes'); b = time.time() - b; check('also not in an hour of talk, and at once', true=(got, b < .3) == ('Jarvis open notes', True) or print('   got', got, b)); rest()
+    piece('Jarvis open notes', 0, 1); spin(.7); piece('Jarvis open notes hey Jarvis', 0, 1.7); spin(1.6); piece('Jarvis open notes', 0, 1, True); spin(1.2); now[0] += 3; check('ears that close only the first part bring nothing back', did=['open Notes']); rest()
+    piece('we will do it tomorrow Jarvis open notes', 0, 2.4); piece('we will do it tomorrow', 0, 1.2, True); a = J.full; spin(.05); piece('Jarvis open notes', 1.2, 2.4); spin(.7); now[0] += 4; check('and the rest stays where it is until it comes again', did=['open Notes'], true=a == 'we will do it tomorrow Jarvis open notes' or print('   got', a)); rest()
+    piece('Jarvis open notes', 0, 1); spin(.1); piece('', 0, 0, True); spin(.7); piece('Jarvis open notes', 0, 1, True); spin(.5); piece('Jarvis open notes', 0, 1, True); spin(.9); now[0] += 3; check('an end without words takes nothing back, and the same end twice does nothing twice', did=['open Notes']); rest()
+    now[0] += 500; piece('they have paid', 0, 1, True); spin(1.3); now[0] -= 500; piece('Jarvis open notes', 0, 1); spin(.8); now[0] += 3; check('ears that began anew, and nobody told', did=['open Notes']); rest()
+    J.event({'ev': 'voice', 'on': True, 't': j.clock()}); piece('Jarvis open notes', 0, 1); spin(1.3); J.event({'ev': 'voice', 'on': False, 't': j.clock()}); now[0] += 3; check('a voice that never ends, and words that are never closed', did=['open Notes']); rest()
+    piece('Jarvis open', 0, .5); spin(.45); a = list(did); piece('Jarvis open notes', 0, 1); spin(.8); now[0] += 3; check('"open" alone waits for what it is', did=['open Notes'], true=not a); rest()
+    M.script.append(['skip']); say('they have not paid yet Jarvis open notes', after=1); check('its name right after another sentence', did=['open Notes']); M.script.clear(); rest()
+    M.script.append(['click On']); say('turn it on Jarvis', after=1.9); check('its name after the wish', did=['On'], prompt=['turn it on']); rest()
+    say('go on Jarvis are you there', after=1.4); check('who asks whether it is there gets a sign', true=bool(prompts or J.hellos)); M.script.clear(); rest()
+    M.script.append(['tap Red']); piece('this one is on the', 0, 1); spin(1.05); piece('this one is on the Jarvis', 0, 2.4); spin(.1); piece('this one is on the Jarvis show me the red one', 0, 3.4); spin(2.2); now[0] += 5; check('its name after a pause begins something new', did=['Red'], never=['this one is on']); rest()
+    ask(); say('hello Jarvis', after=.3); check('a hello while a question is open is seen', sign=['hello Jarvis']); answer(False); spin(.6); rest()
+    ask(); say('no Jarvis open notes'); answer(False); spin(1.6); check('no, and then something new', did=['open Notes'], says=['okay']); rest()
+    ask(); piece('Jarvis open notes', 0, 1); reply[0] = False; J.hush({'ev': 'answered', 'yes': False, 'by': 'click'}); spin(1.6); now[0] += 3; check('a click on No loses no command', did=['open Notes']); rest()
+    for said, steps in (('Jarvis what is written in the second mail', []), ('the second one', ['close'])):
+        M.script.append(['skip']); j.front.card = j.clock() - 2; J.offer = [('Minimize', j.Plan(j.step('minimize'))), ('Close window', j.Plan(j.step('close')))]; say(said, after=1.4); check(f'a "second" with two rows on the screen: {said}', did=steps); M.script.clear(); rest()
+    h = j.Hand(J.eyes); talk, plain = (type('P', (), {'code': c, 'sure': s})() for c, s in (('claude', .6), ('open Notes', 1)))
+    for job in ({'said': 'they talk', 'p': talk, 'called': False}, {'said': 'a wish', 'p': talk, 'called': True}, {'said': 'more talk', 'p': talk, 'called': False}, {'said': 'open notes', 'p': plain, 'called': True}): h.give(job)
+    check('a command with its name does not wait behind talk', true=[x['said'] for x in h.waiting] == ['they talk', 'a wish', 'open notes', 'more talk']); rest()
+    gate, keep = threading.Event(), J.hand.act
+    def hangs(p):
+        if not p.code.startswith('scroll'): return keep(p)
+        gate.wait(9); J.beside(); did.append('late')
+    J.hand.act = hangs; say('Jarvis scroll down', after=.5); b = j.clock(); say('Jarvis open notes'); spin(4, lambda: J.watch() or 'open Notes' in did); b = j.clock() - b; gate.set(); spin(.6); J.hand.act = keep; check('a step that hangs is left behind, and never happens later', did=['open Notes'], true=b < 3.2 or print('   got', b)); d.hands.cut = lambda: (setattr(d.hands, 'shut', True), cuts.append(j.clock())); rest()
+    J.asking, J.asked, J.always, J.till, j.front.card = 'Send it?', j.clock() - 67, False, j.clock() - 1, j.clock() - 26; J.watch(); check('no state holds for ever', true=(J.asking, J.always, j.front.card) == (None, True, 0)); rest()
+    J.held = j.clock(); piece('Jarvis open notes', 0, 1); spin(1.6); now[0] += 3; check('keys whose end nobody told', did=['open Notes'], true=not J.held); rest()
+    J.held = j.clock(); w = 'Jarvis open notes how much did you pay for it the client wants it by Friday we are at the office now'.split()
+    for n in range(1, len(w) + 1): piece(' '.join(w[:n]), 0, n * .3); spin(.16)
+    now[0] += 8; check('and others go on talking', did=['open Notes']); J.held = 0; rest()
+    def turns(t):
+        end, out = time.time() + t, io.StringIO()
+        with contextlib.redirect_stdout(out):
+            while time.time() < end: J.turn()
+        return out.getvalue()
+    a, b = socket.socketpair(); w = d.Wire('x.sock', 'X'); w.s, J.mine = a, w; t = j.clock(); keep, J.watch = J.watch, lambda: None
+    b.sendall(b'{"ev": \n[1, 2]\n"x"\nnull\n{"ev": "voice"}\n{"ev": "words"}\n' + (json.dumps({'ev': 'words', 'text': 'Jarvis open notes', 'final': False, 'from': now[0], 'to': now[0] + 1, 't': t}) + '\n').encode()); turns(1); now[0] += 3; check('lines that make no sense cost nothing', did=['open Notes']); rest()
+    b.close(); turns(.2); gone = w.s; J.mine = None; check('a line that breaks is given back', true=gone is None and not J.speaking); rest()
+    real_, J.think_about = J.think_about, lambda said, called: 1 / 0 if 'purple' in said else real_(said, called); piece('Jarvis purple', 0, .6); a = turns(1); left = J.full; now[0] += 3; piece('Jarvis open notes', 0, 1); turns(1); now[0] += 3; J.think_about, J.watch = real_, keep; check('words that break it do not stay', did=['open Notes'], true='trouble: ZeroDivisionError' in a and not left or print('   got', a[-200:], left)); rest()
+    class Gone_:     # a screen part that hangs, and then is gone
+        s = None
+        def ask(self, **q): time.sleep(1.5); raise OSError('gone')
+    p = j.Painter(Gone_()); p.start(); b = time.time()
+    for n in range(6): p.draw({'a': 'ring', 'n': n}, wait=.05)
+    p.draw({'a': 'ring', 'n': 9}); check('a screen part that hangs keeps nobody waiting', true=time.time() - b < .6); rest()
+    keep, d.Wire.connect = d.Wire.connect, lambda self: time.sleep(2); b = time.time(); j.Jarvis.open_ears(J); check('nor do ears that hang', true=time.time() - b < .1); d.Wire.connect = keep; J.want = False; rest()
+    class Model:     # the small model of a Mac that renders: `takes` seconds for every sentence, and more than 99 is never
+        starts = []
+        def __init__(self, takes): self.takes, self.ready, self.stdin, self.dead = takes, 0, self, False; Model.starts.append(self)
+        def write(self, text): q = json.loads(text); self.ready = max(time.time(), self.ready) + self.takes; self.takes < 99 and threading.Timer(self.ready - time.time(), self.tells, [q]).start()
+        def tells(self, q):
+            with B_.ring: B_.got[q['id']] = [[[1.0], [1.0]]] * len(q['near']); B_.ring.notify_all()
+        def flush(self): pass
+        def poll(self): return -9 if self.dead else None
+        def kill(self): self.dead = True
+    keep = j.Quick.__init__; takes = [.6]
+    def starts(self): self.p, self.n, self.got, self.ring = Model(takes[0]), 0, {}, threading.Condition()
+    j.Quick.__init__ = starts; B_ = object.__new__(j.Brain)
+    with contextlib.redirect_stdout(io.StringIO()):
+        B_.__init__(); waits, late = [], 0
+        for n in range(4):
+            b = time.time()
+            try: B_.vectors([f'sentence {n}'])
+            except j.Late: late += 1
+            waits.append(time.time() - b)
+        end = time.time() + 2.9
+        while time.time() < end: B_.looks(); time.sleep(.05)
+        slow_ = (len(Model.starts), late, max(waits) < .4, bool(B_.vectors(['sentence 0'])))
+        takes[0] = 99; B_.p.takes = 99; B_.patience = .4
+        try: B_.vectors(['another one'])
+        except j.Late: pass
+        end = time.time() + 1.2
+        while time.time() < end: B_.looks(); time.sleep(.05)
+        n = len(Model.starts); hung_ = (n, B_.patience, B_.well)
+    j.Quick.__init__ = keep; check('a small model that is only slow is waited for and not ended, one that hangs is, and then has more time', true=(slow_, hung_) == ((1, 4, True, True), (2, .8, True)) or print('   got', slow_, hung_, [round(x, 2) for x in waits])); rest()
 if '10' in group:     # what Skydive's own recordings taught: the line about the task, a sentence that breaks off, a click that went nowhere, doodles, the wallpaper
     M.script.append(['click One', 'doing Dark blue, and a bigger headline', 'click Two']); say('Jarvis make the poster dark blue and the headline bigger', after=1.4); check('a line about the task', did=['One', 'Two'], true=tasks()[:1] == ['Dark blue, and a bigger headline'] and len(prompts) == 1); spin(1.5); check('and it goes away by itself', true=tasks() == ['Dark blue, and a bigger headline', '']); rest()
     M.script.append(['click One']); say('Jarvis make the poster red', after=2.6); check('no line, nothing to take off', did=['One'], true=not tasks()); rest()
