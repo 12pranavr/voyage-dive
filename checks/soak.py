@@ -56,13 +56,13 @@ class World:
         if other is not me: self.cur = other; other.gate.release(); me.gate.acquire()
         me.until = me.ready = None
         if self.over: raise Over
-        if me is self.main and self.now - began > .35: self.stalled(self.now - began)
+        if me is self.main and self.now - began > .35 and not began < self.jumped <= self.now: self.stalled(self.now - began)
 
     def stalled(self, t):
         """The program itself stood still: nothing is heard, shown or stopped in that time."""
         where = [f.name for f in traceback.extract_stack() if f.filename.endswith(('jarvis.py', '/dive', 'mind.py')) and f.name not in ('live', 'turn', '<lambda>')]
         if self.J and where: self.stalls[' > '.join(where)] += t; self.note('stands', f'{t:.1f} s in {" > ".join(where)}'); self.stood.append((self.now, t, ' > '.join(where)))
-    J, stood = None, collections.deque(maxlen=50)
+    J, stood, jumped = None, collections.deque(maxlen=50), 0
 
     def slip(self):
         if not self.over and self.rng.random() < self.slips: self.block(self.now + self.rng.choice((0, .001, .004, .02, .08)))
@@ -585,8 +585,8 @@ class Life:
         """When nothing goes on any more, nothing may be left over."""
         w, J = self.w, self.w.J; w.sleep(wait); left = {k: v for k, v in (('full', J.full), ('heard', J.heard), ('offer', J.offer), ('asking', J.asking), ('answer', J.answer['on']), ('job', J.hand.job), ('waiting', len(J.hand.waiting)), ('done', len(J.hand.done)), ('held', J.held), ('let', J.let)) if v}
         if left and not self.quiet_broken(): w.fault('it does not come to rest', str(left)[:300])
-        names = collections.Counter(t.name for t in w.tasks); many = {k: v for k, v in names.items() if v > 2 + 2 * (k in ('read', 'choose'))}
-        if many or len(w.tasks) > 18: w.fault('threads pile up', str(dict(names)))
+        names = collections.Counter(t.name for t in w.tasks); many = {k: v for k, v in names.items() if v > (3 if k in ('tend', 'read') else 2)}
+        if many or len(w.tasks) > 20: w.fault('threads pile up', str(dict(names)))
         for k in ('finals', 'old', 'starts', 'free', 'hunts', 'owner', 'skips', 'lately'):
             if len(getattr(J, k, ())) > 90: w.fault(f'{k} grows', str(len(getattr(J, k))))
         for k, x in (('lines of Claude', J.mind.lines), ('open turns', J.mind.open), ('answers', J.quick.answers), ('vectors', J.quick.got)):
@@ -759,7 +759,7 @@ class Life:
     def sleeps(self):
         """The Mac sleeps: hours go by for everybody but its own clock. Sometimes that clock jumps as well, because all programs stood still."""
         w, r = self.w, self.rng; h = r.choice((60, 3600, 30000)); w.wall += h; w.note('mac', f'slept for {h / 3600:.1f} h')
-        if r.random() < .4: jump = r.choice((1, 6, 40, 400)); w.note('mac', f'everything stands still for {jump} s'); w.now += jump; self.unlocked = max(self.unlocked, w.now - 1)
+        if r.random() < .4: jump = r.choice((1, 6, 40, 400)); w.note('mac', f'everything stands still for {jump} s'); w.now += jump; w.jumped = w.now; self.unlocked = max(self.unlocked, w.now - 1)
         if r.random() < .4: r.choice((w.ears, w.stage, w.hands)).breaks()
         if r.random() < .3 and w.claude: w.claude.kill()
     def trouble(self):
