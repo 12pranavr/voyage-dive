@@ -1,4 +1,5 @@
 import AppKit
+@testable import HandsCore
 import WebKit
 // The reflex against a real page in a window far outside the screen: checks/reflex.sh [seconds]. No permission is needed, nothing is shown, and the Mac's own mouse stays where it is.
 // The pictures come from WebKit instead of the screen, and the hand's events go only into that window. Everything between them is the code of the app.
@@ -41,8 +42,8 @@ final class Room: NSObject, Ground, WKNavigationDelegate, @unchecked Sendable {
     private let pictures = Newest<(found: [CGRect], at: Double)>()
     private var hand = CGPoint(x: 700, y: 900), loaded: CheckedContinuation<Void, Never>?, filming = false, asked = 0.0, count = 0
     var shots: [Double] = [], finds: [Double] = [], way: [Int] = [], steps = 0
-    /// How long the look before a press takes here. The real one needs the permission, so this is only a stand-in for its time.
-    let look = 0.012
+    /// How long the look before a press takes here, and how late a picture comes. The real ones need the permission, so these are only stand-ins for their time.
+    var look = 0.012, late = 0.0
     @MainActor override init() {
         let c = WKWebViewConfiguration(); c.preferences.inactiveSchedulingPolicy = .none
         web = WKWebView(frame: CGRect(origin: .zero, size: size), configuration: c)
@@ -69,7 +70,8 @@ final class Room: NSObject, Ground, WKNavigationDelegate, @unchecked Sendable {
                 let at = up
                 guard let i = await picture() else { continue }
                 let took = up - at, (found, find) = await Task.detached { () -> ([CGRect], Double) in Self.dots(i, scale) { let t = up; let f = Spots.find(l, in: $0, area: area); return (f, up - t) } }.value
-                shots.append(took * 1000); finds.append(find * 1000); pictures.put((found, at))
+                shots.append(took * 1000); finds.append(find * 1000)
+                if late > 0 { DispatchQueue.global(qos: .userInteractive).asyncAfter(deadline: .now() + late) { [pictures] in pictures.put((found, at)) } } else { pictures.put((found, at)) }
             }
         }
     }
@@ -135,9 +137,15 @@ final class Room: NSObject, Ground, WKNavigationDelegate, @unchecked Sendable {
                 print("     finder on \(name) 1512x982: \(show(middle(times), 3)) ms in the middle")
             }
         }
-        // 2. The whole reflex on the live page.
-        for mode in ["grid", "busy", "two", "balls"] {
-            _ = await room.js("start('\(mode)')"); try? await Task.sleep(nanoseconds: 200_000_000)
+        // 2. The rules before a press. How long macOS takes to tell what is at a place can only be measured with the permission.
+        for (name, label) in [("the same name", { _ in "cell" }), ("a new name each time", { "cell \($0)" })] as [(String, (Int) -> String)] {
+            var rules: [Double] = []
+            for k in 0..<100 { let t = up; _ = Reflex.refuses(role: "text", names: ["the blue square", "blue square", label(k)], bundle: "com.google.Chrome", drafting: false, place: .other); rules.append((up - t) * 1000) }
+            print("     the rules before a press, \(name): \(show(middle(rules), 3)) ms in the middle, \(show(rules.max()!, 1)) ms at worst")
+        }
+        // 3. The whole reflex on the live page. The last time as on a slow day: each picture comes 40 ms late, and the look before a press takes 45 ms.
+        for (mode, late, look) in [("grid", 0, 0.012), ("busy", 0, 0.012), ("two", 0, 0.012), ("balls", 0, 0.012), ("grid", 0.04, 0.045)] as [(String, Double, Double)] {
+            _ = await room.js("start('\(mode)')"); room.late = late; room.look = look; try? await Task.sleep(nanoseconds: 200_000_000)
             guard let i = await room.picture(), let spot = (try? await room.web.evaluateJavaScript("(()=>{const b=document.querySelector('.on,.ball').getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]})()")) as? [Double],
                   let l = Room.dots(i, 1, { Spots.learn($0, at: CGPoint(x: spot[0], y: spot[1]), area: area) }) else { check("\(mode): it cannot be learned", false); continue }
             room.shots = []; room.finds = []; room.way = []; room.steps = 0; _ = await room.picture(0)     // nothing from the page before
@@ -147,7 +155,7 @@ final class Room: NSObject, Ground, WKNavigationDelegate, @unchecked Sendable {
             try? await Task.sleep(nanoseconds: 150_000_000)     // the last click may still be on its way into the page
             let at = (try? await room.web.evaluateJavaScript("S.at||''")) as? String ?? ""
             let s = await room.js("0"), n = s["n"] ?? 0, miss = s["miss"] ?? 0
-            check("reflex \(mode.padding(toLength: 5, withPad: " ", startingAt: 0)): \(Int(n)) hits and \(Int(miss)) misses in \(show(long, 0)) s = \(Int(n / long * 60)) a minute, \(Int((s["ms"] ?? 0) / max(1, n))) ms from the page's own clock, \(r.ms) ms from the picture; a picture took \(show(middle(room.shots))) ms, the finder \(show(middle(room.finds), 2)) ms, \(middle(room.way.map(Double.init)).rounded()) steps on the way; \(why)\(at.isEmpty ? "" : "; missed at \(at)")\(Int(n) == r.presses ? "" : "; \(r.presses) presses")", n > long * 2 && miss == 0 && Int(n) == r.presses)
+            check("reflex \((late > 0 ? "slow" : mode).padding(toLength: 5, withPad: " ", startingAt: 0)): \(Int(n)) hits and \(Int(miss)) misses in \(show(long, 0)) s = \(Int(n / long * 60)) a minute, \(Int((s["ms"] ?? 0) / max(1, n))) ms from the page's own clock, \(r.ms) ms from the picture; a picture took \(show(middle(room.shots))) ms, the finder \(show(middle(room.finds), 2)) ms, \(middle(room.way.map(Double.init)).rounded()) steps on the way; \(why)\(at.isEmpty ? "" : "; missed at \(at)")\(Int(n) == r.presses ? "" : "; \(r.presses) presses")", n > long * 2 && miss == 0 && Int(n) == r.presses)
         }
         if CommandLine.arguments.count > 2 { await arena(URL(fileURLWithPath: CommandLine.arguments[2]), Int(long)) }
         print(bad == 0 ? "reflex on a page: ALL GOOD" : "reflex on a page: \(bad) BAD"); exit(bad == 0 ? 0 : 1)

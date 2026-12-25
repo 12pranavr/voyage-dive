@@ -159,10 +159,23 @@ extension Reflex {
         for (i, name) in (names.contains { !$0.isEmpty } ? names.filter { !$0.isEmpty } : [""]).enumerated() {
             let t = Target(role: i == 0 && !role.isEmpty ? role : "button", label: name)
             func passes(_ drafting: Bool, _ place: Safety.Readers) -> Bool { Safety.check(.click(1), target: t, focus: nil, bundle: bundle, drafting: drafting, place: place) == .allow }
-            if passes(true, .other) || passes(true, place) || (!drafting && passes(false, place)) { continue }
+            if known.answer("\(t.role)\n\(bundle)\n\(drafting)\n\(place)\n\(name)", { passes(true, .other) || passes(true, place) || (!drafting && passes(false, place)) }) { continue }
             return name.isEmpty ? "words are waiting there, and nothing says whether a click would send them" : "“\(String(name.prefix(40)))” needs the owner's own yes"
         }
         return nil
+    }
+}
+
+/// The rules read their long lists of words anew for each name, which takes about 7 ms, and the reflex asks before every press. The same question gets the same answer, so it is asked once.
+private let known = Known()
+private final class Known: @unchecked Sendable {
+    private let lock = NSLock()
+    private var all: [String: Bool] = [:]
+    func answer(_ question: String, _ ask: () -> Bool) -> Bool {
+        if let old = lock.withLock({ all[question] }) { return old }
+        let new = ask()
+        lock.withLock { if all.count > 400 { all = [:] }; all[question] = new }
+        return new
     }
 }
 

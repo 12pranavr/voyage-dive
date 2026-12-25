@@ -233,3 +233,14 @@ private func run(_ w: World, most: Int = 0, seconds: Double = 60) async -> Strin
     // Words are waiting and nothing has a name: it could be the arrow that sends them. The same in a chat app.
     #expect(no("AXGroup", ["", ""], drafting: true) && !no("AXGroup", ["", ""]) && no("AXGroup", [""], "net.whatsapp.WhatsApp"))
 }
+
+@Test func theRulesDoNotHoldUpAPress() {
+    // Reading the rules for one name takes about 7 ms. For names that were asked about before it must take next to nothing, and the answer stays the same.
+    let start = ProcessInfo.processInfo.systemUptime
+    for _ in 0..<400 { #expect(Reflex.refuses(role: "text", names: ["the green dot", "green dot", "cell"], bundle: "com.google.Chrome", drafting: false, place: .other) == nil) }
+    for _ in 0..<400 { #expect(Reflex.refuses(role: "text", names: ["the green dot", "green dot", "Delete"], bundle: "com.google.Chrome", drafting: false, place: .other) != nil) }
+    let took = ProcessInfo.processInfo.systemUptime - start
+    #expect(took < 2, "\(took)")
+    // What else the answer hangs on is part of the question.
+    #expect(Reflex.refuses(role: "AXGroup", names: [""], bundle: "com.google.Chrome", drafting: false, place: .other) == nil && Reflex.refuses(role: "AXGroup", names: [""], bundle: "com.google.Chrome", drafting: true, place: .other) != nil)
+}
