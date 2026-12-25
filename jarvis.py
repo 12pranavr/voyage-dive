@@ -1440,7 +1440,7 @@ def woken():
     except (OSError, TypeError, subprocess.SubprocessError): return False     # when in doubt it stays asleep
 
 
-TONGUES = {'kn': 'Kannada', 'te': 'Telugu', 'hi': 'Hindi', 'ta': 'Tamil'}
+TONGUES = {'kn': 'Kannada', 'te': 'Telugu', 'hi': 'Hindi', 'ta': 'Tamil', 'en': 'English'}
 
 
 def log(heard, did, ms=0, start=0):
