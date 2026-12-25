@@ -6,7 +6,7 @@ import Vision
 /// Jarvis's eyes: pictures of the screen, only when asked, and the words in them, read on this Mac. Windows of password apps are never in a picture.
 @MainActor final class Eyes {
     /// `area` is in screen points from the top left, `at` in seconds since the Mac started, so an old picture can be told from a new one.
-    struct Picture: @unchecked Sendable { let id: Int, image: CGImage, area: CGRect, at: Double }
+    struct Picture: @unchecked Sendable { let id: Int, image: CGImage, area: CGRect, at: Double, front: pid_t? }
     struct Word: Sendable { let text: String, rect: CGRect }
 
     static var open: Bool { CGPreflightScreenCaptureAccess() }
@@ -30,12 +30,12 @@ import Vision
         c.sourceRect = part.offsetBy(dx: -d.frame.minX, dy: -d.frame.minY)
         c.width = Int(part.width * scale); c.height = Int(part.height * scale)
         c.showsCursor = false; c.colorSpaceName = CGColorSpace.sRGB
-        let at = ProcessInfo.processInfo.systemUptime
+        let at = ProcessInfo.processInfo.systemUptime, front = Front.current()?.pid
         let one = only.map { pid in all.windows.filter { $0.owningApplication?.processID == pid && !Policy.unseen($0.owningApplication?.bundleIdentifier ?? "") } }
         if let one, one.isEmpty { throw Miss("that app has no window on the screen") }
         let image = try await SCScreenshotManager.captureImage(contentFilter: one.map { SCContentFilter(display: d, including: $0) } ?? SCContentFilter(display: d, excludingWindows: hidden), configuration: c)
         count += 1
-        let p = Picture(id: count, image: image, area: part, at: at)
+        let p = Picture(id: count, image: image, area: part, at: at, front: front)
         if keep { last = p }
         return p
     }

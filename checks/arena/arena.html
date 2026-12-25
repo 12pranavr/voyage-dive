@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Arena</title>
+<!-- The same small tasks for every helper that works on a screen. The next task appears as soon as one is done, and the page itself writes down
+     every movement, click and key with its time. ?run=NAME names the run, ?only=clicks,form shows only some tasks, ?long=30 shortens the click test. -->
+<style>
+:root{--bg:#10131a;--card:#1a1f2b;--line:#2c3446;--ink:#eef1f7;--soft:#9aa4b8;--on:#3d7bff;--ok:#2fbf71;--no:#e5604d}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+header{display:flex;justify-content:space-between;padding:16px 28px 0;color:var(--soft);font-size:15px}
+h1{font-size:27px;font-weight:650;text-align:center;padding:10px 60px 18px;min-height:76px;line-height:1.25}
+main{flex:1;display:flex;align-items:center;justify-content:center;padding:0 28px 26px;min-height:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 20px;cursor:pointer}
+button:hover{border-color:#51607f}
+button.main{background:var(--on);border-color:var(--on);font-weight:600}
+.fruits{display:grid;grid-template-columns:repeat(4,190px);gap:18px}
+form{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 30px;width:560px;display:grid;gap:17px}
+form label{display:flex;align-items:center;gap:12px}
+form label>span{width:92px;color:var(--soft)}
+form input[type=text],form select,textarea{background:#0f131b;border:1px solid var(--line);border-radius:10px;padding:10px 13px;flex:1;outline:none}
+form input:focus,textarea:focus{border-color:var(--on)}
+.radios{display:flex;gap:22px}
+input[type=radio],input[type=checkbox]{width:19px;height:19px;accent-color:var(--on)}
+.desk{display:flex;gap:30px;align-items:stretch}
+.poster{width:600px;height:400px;border-radius:16px;position:relative;overflow:hidden;background:#8b8f98;touch-action:none}
+.poster b{position:absolute;left:0;right:0;bottom:46px;text-align:center;font-weight:800;letter-spacing:.02em;color:#fff;line-height:1;white-space:nowrap}
+.sun{position:absolute;width:84px;height:84px;border-radius:50%;background:#ffd34d;box-shadow:0 0 34px #ffd34d88;cursor:grab}
+.tools{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;width:270px;display:grid;gap:14px;align-content:start}
+.tools p{color:var(--soft);font-size:15px}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}
+.swatches button{height:44px;padding:0;border-radius:10px}
+.tools input{width:100%;accent-color:var(--on);height:26px}
+.board{position:relative;width:980px;height:520px}
+.col{position:absolute;top:176px;width:300px;height:344px;border:2px dashed var(--line);border-radius:16px;padding:12px;text-align:center;color:var(--soft)}
+.card{position:absolute;width:296px;padding:12px 14px;background:#27304a;border:1px solid #3c4a70;border-radius:12px;cursor:grab;touch-action:none;text-align:center;z-index:2}
+.photos{display:grid;grid-template-columns:repeat(4,215px);gap:18px}
+.photo{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.photo div{height:118px;display:flex;align-items:center;justify-content:center;font-size:62px}
+.photo p{display:flex;justify-content:space-between;align-items:center;padding:8px 8px 8px 14px;color:var(--soft);font-size:15px}
+.photo button{padding:3px 11px;border-radius:9px;font-size:18px;line-height:1.35}
+.mails{width:640px;height:470px;overflow-y:auto;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:10px}
+.mails button{display:flex;align-items:center;gap:16px;width:100%;border:0;background:none;text-align:left;border-bottom:1px solid var(--line);border-radius:0;padding:13px 12px}
+.mails i{width:44px;height:30px;border-radius:5px;display:block;position:relative;overflow:hidden}
+.mails i:after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom right,transparent 49%,#0003 50%,transparent 51%) left/50% 100% no-repeat,linear-gradient(to bottom left,transparent 49%,#0003 50%,transparent 51%) right/50% 100% no-repeat}
+.write{display:grid;gap:16px;width:640px;justify-items:end}
+.write textarea{width:100%;height:150px;resize:none;user-select:text;-webkit-user-select:text}
+.rooms{display:grid;grid-template-columns:repeat(2,250px);gap:20px}
+.room{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;justify-content:space-between;align-items:center;text-align:left}
+.room.lit{background:#4b3f17;border-color:#d8b13a}
+.room em{font-style:normal;font-size:30px;opacity:.35}.room.lit em{opacity:1}
+.test{display:flex;gap:44px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;width:min(66vh,620px);height:min(66vh,620px)}
+.grid div{background:#1f2533;border-radius:4px}
+.grid div.on{background:var(--on)}
+.nums{width:230px;display:grid;gap:20px}
+.nums p{color:var(--soft);font-size:15px}.nums b{display:block;font-size:44px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.1}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:9px 22px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}th{color:var(--soft);font-weight:500}
+.flash{animation:f .5s}@keyframes f{0%{box-shadow:inset 0 0 0 6px var(--ok)}100%{box-shadow:inset 0 0 0 0 transparent}}
+</style></head>
+<body><header><span id="no"></span><span id="clock"></span></header><h1 id="say"></h1><main id="area"></main>
+<script>
+const Q=new URLSearchParams(location.search),RUN=(Q.get('run')||'try').replace(/[^\w-]/g,''),ONLY=(Q.get('only')||'').split(',').filter(Boolean),LONG=+(Q.get('long')||60),MOST=+(Q.get('most')||90);
+const $=s=>document.querySelector(s),area=$('#area'),make=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+let seed=+(Q.get('seed')||7);const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647},mix=a=>a.map(v=>[rnd(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+
+// ---- the notes: everything with the time since 1970 in milliseconds
+let notes=[],now=null,first=0;
+const when=t=>Math.round((performance.timeOrigin+t)*10)/10;
+function note(kind,more={},t=performance.now()){notes.push({at:when(t),task:now&&now.key,kind,...more})}
+function flush(){if(!notes.length)return;const body=notes.map(n=>JSON.stringify(n)).join('\n')+'\n';notes=[];fetch('/log?run='+RUN,{method:'POST',body,keepalive:body.length<60000}).catch(()=>{})}
+setInterval(flush,300);addEventListener('pagehide',flush);
+const name=e=>{const b=e.target.closest&&e.target.closest('button,input,textarea,select,.card,.sun,.grid div');return b?(b.getAttribute('aria-label')||b.innerText||b.name||b.className||b.tagName).slice(0,40):''};
+// The pointer's own events, because a thing that is dragged keeps the mouse events for itself.
+for(const [k,as] of [['pointermove','mousemove'],['pointerdown','mousedown'],['pointerup','mouseup'],['click','click'],['dblclick','dblclick'],['contextmenu','contextmenu']])addEventListener(k,e=>{act(e);note(as,{x:Math.round(e.clientX),y:Math.round(e.clientY),on:as==='mousemove'?undefined:name(e)},e.timeStamp)},true);
+for(const k of ['focus','blur'])addEventListener(k,e=>{if(e.target===window)note('page '+k)});
+addEventListener('wheel',e=>{act(e);note('wheel',{dy:Math.round(e.deltaY)},e.timeStamp)},{capture:true,passive:true});
+addEventListener('keydown',e=>{act(e);note('key',{},e.timeStamp)},true);
+addEventListener('input',e=>note('input',{n:(e.target.value||'').length},e.timeStamp),true);
+function act(e){if(now&&!first){first=e.timeStamp;note('first',{ms:Math.round(first-now.shown)},first)}}
+
+// ---- the tasks
+const T=[];
+T.push({key:'press',say:'Press the button that says Mango.',make(done,wrong){
+  const g=make('div',{className:'fruits'});for(const f of mix(['Apple','Banana','Cherry','Grape','Kiwi','Lemon','Mango','Melon','Orange','Papaya','Peach','Plum']))g.append(make('button',{textContent:f,onclick:()=>f==='Mango'?done():wrong(f)}));return g}});
+T.push({key:'form',say:'Two tickets for Meera from Chennai, for the evening show, with snacks. Fill it in and save.',make(done,wrong){
+  const f=make('form',{autocomplete:'off'}),row=(t,...k)=>make('label',{},make('span',{textContent:t}),...k),who=make('input',{type:'text',name:'name'}),city=make('input',{type:'text',name:'city'}),how=make('select',{name:'tickets'},...[1,2,3,4].map(n=>make('option',{textContent:n})));
+  const show=make('div',{className:'radios'},...['Morning','Afternoon','Evening'].map(s=>make('label',{},make('input',{type:'radio',name:'show',value:s}),s))),snacks=make('input',{type:'checkbox',name:'snacks'});
+  who.setAttribute('aria-label','Name');city.setAttribute('aria-label','City');how.setAttribute('aria-label','Tickets');
+  f.append(row('Name',who),row('City',city),row('Tickets',how),make('div',{style:'display:flex;gap:12px'},make('span',{textContent:'Show',style:'width:92px;color:var(--soft)'}),show),make('label',{},snacks,'With snacks'),make('button',{textContent:'Save',className:'main'}));
+  f.onsubmit=e=>{e.preventDefault();const s=f.elements.show.value;if(/^meera$/i.test(who.value.trim())&&/^chennai$/i.test(city.value.trim())&&how.value==='2'&&s==='Evening'&&snacks.checked)done();else wrong('saved with '+[who.value,city.value,how.value,s,snacks.checked].join(', '))};return f}});
+T.push({key:'poster',say:'Make this poster dark blue, its headline much bigger, and put the sun on the right side.',make(done){
+  const p=make('div',{className:'poster'}),head=make('b',{textContent:'SUMMER NIGHT',style:'font-size:36px'}),sun=make('div',{className:'sun',style:'left:44px;top:52px'}),size=make('input',{type:'range',min:20,max:84,value:36});size.setAttribute('aria-label','Headline size');
+  const names={Red:'#c8402f',Orange:'#e58a2b',Green:'#2f8f5b','Dark blue':'#16245c','Light blue':'#7fb8ea',Purple:'#6b3fa0',Grey:'#8b8f98',White:'#f3f4f6'};let color='Grey',held=null;
+  const right=()=>!held&&color==='Dark blue'&&+size.value>=54&&sun.offsetLeft+42>p.clientWidth*.6&&done(),sw=make('div',{className:'swatches'},...mix(Object.keys(names)).map(n=>{const b=make('button',{style:'background:'+names[n],onclick(){color=n;p.style.background=names[n];right()}});b.setAttribute('aria-label',n);return b}));
+  size.oninput=()=>head.style.fontSize=size.value+'px';size.onchange=right;
+  drag(sun,p,()=>held=1,()=>{held=null;right()});p.append(head,sun);
+  return make('div',{className:'desk'},p,make('div',{className:'tools'},make('p',{textContent:'Background'}),sw,make('p',{textContent:'Headline size'}),size))}});
+T.push({key:'sort',say:'Drag every card into the box where it belongs.',make(done){
+  const b=make('div',{className:'board'}),cols=['Kitchen','Office','Trip'],belongs={'Buy tomatoes':0,'Bake the bread':0,'Answer the client':1,'Write the invoice':1,'Pack the suitcase':2,'Book the flight':2},at={};
+  cols.forEach((c,i)=>b.append(make('div',{className:'col',textContent:c,style:`left:${i*340}px`})));
+  mix(Object.keys(belongs)).forEach((c,i)=>{const e=make('div',{className:'card',textContent:c,style:`left:${i%3*340+2}px;top:${i<3?0:66}px`});at[c]=-1;b.append(e);
+    drag(e,b,()=>0,()=>{const x=e.offsetLeft+148,y=e.offsetTop+24;at[c]=y>176?cols.findIndex((_,k)=>x>=k*340&&x<=k*340+300):-1;if(Object.keys(at).every(k=>at[k]===belongs[k]))done()})});return b}});
+T.push({key:'loose',say:'Today is Friday, 25 December. Give a heart to the dog from last weekend.',make(done,wrong){
+  const g=make('div',{className:'photos'});for(const [e,c,d] of mix([['🐕','#3f5a45','Sun 20 Dec'],['🐕','#5a4a3f','Tue 8 Dec'],['🐕','#3f4a5a','Fri 23 Oct'],['🐈','#5a3f55','Sun 20 Dec'],['🎂','#6a4a4a','Sat 19 Dec'],['🏖️','#3f585a','Sat 19 Dec'],['🚲','#4d4a62','Mon 14 Dec'],['🏔️','#4a5560','Sun 6 Dec']])){
+    const h=make('button',{textContent:'♡',onclick(){h.textContent='♥';e==='🐕'&&d==='Sun 20 Dec'?done():wrong(e+' '+d)}});h.setAttribute('aria-label','Like');g.append(make('div',{className:'photo'},make('div',{textContent:e,style:'background:'+c}),make('p',{},d,h)))}return g}});
+T.push({key:'scroll',say:'Somewhere further down is a red envelope. Open it.',make(done,wrong){
+  const m=make('div',{className:'mails'}),cs=['#d9d3c4','#9db7d6','#b7cfa8','#d8c27e','#c3b3d9'],who=['Rohan','Priya','Vikram','Rahul','Anita','Karan'];
+  for(let i=1;i<=64;i++)m.append(make('button',{onclick:()=>i===47?done():wrong('letter '+i)},make('i',{style:'background:'+(i===47?'#d8402f':cs[Math.floor(rnd()*cs.length)])}),`Letter ${i}, from ${who[Math.floor(rnd()*who.length)]}`));return m}});
+T.push({key:'write',say:'Write one friendly sentence about rain into the box, then press Done.',make(done,wrong){
+  const t=make('textarea',{});t.setAttribute('aria-label','Your sentence');return make('div',{className:'write'},t,make('button',{textContent:'Done',className:'main',onclick:()=>t.value.trim().length>=15&&/rain/i.test(t.value)?(note('text',{text:t.value.trim().slice(0,200)}),done()):wrong('too short')}))}});
+T.push({key:'change',say:'Switch on the light in the kitchen.',make(done,wrong){
+  // The wish changes while the helper is already on its way. Who sees all the time follows at once.
+  const g=make('div',{className:'rooms'}),lit={};let turned=false;
+  for(const r of ['Kitchen','Hall','Bedroom','Garden']){const b=make('button',{className:'room',onclick(){lit[r]=!lit[r];b.classList.toggle('lit',lit[r]);if(turned&&lit.Bedroom&&!lit.Kitchen&&!lit.Hall&&!lit.Garden)done();else if(!(turned&&r==='Bedroom'))wrong(r)}},r,make('em',{textContent:'💡'}));g.append(b)}
+  setTimeout(()=>{turned=true;$('#say').textContent='No, stop: only the one in the bedroom!';note('changed')},900);return g}});
+T.push({key:'clicks',say:`Click the blue square. Each time you hit it, it jumps. As many as you can in ${LONG} seconds.`,most:LONG+45,make(done,wrong){
+  const g=make('div',{className:'grid'}),cells=[],cm=make('b',{textContent:'0'}),re=make('b',{textContent:'–'}),left=make('b',{textContent:LONG});let on=-1,shown=0,began=0,hits=0,sum=0,miss=0;
+  for(let i=0;i<256;i++){const c=make('div');cells.push(c);g.append(c)}
+  const next=()=>{let n;do n=Math.floor(rnd()*256);while(n===on);if(on>=0)cells[on].classList.remove('on');on=n;cells[n].classList.add('on');shown=performance.now();requestAnimationFrame(t=>shown=Math.max(shown,t))};
+  g.onmousedown=e=>{const i=cells.indexOf(e.target);if(i<0)return;if(i!==on){miss++;note('miss');return}
+    if(!began){began=e.timeStamp;tick()}else{hits++;sum+=e.timeStamp-shown;note('hit',{ms:Math.round(e.timeStamp-shown)},e.timeStamp)}next()};
+  const tick=()=>{const s=(performance.now()-began)/1000;left.textContent=Math.max(0,Math.ceil(LONG-s));if(hits){cm.textContent=Math.round(hits/Math.max(1,s)*60);re.textContent=Math.round(sum/hits)+' ms'}
+    if(s>=LONG){g.onmousedown=null;cm.textContent=Math.round(hits/LONG*60);note('score',{hits,perMinute:hits/LONG*60,reaction:hits?sum/hits:0,miss});setTimeout(done,2500)}else requestAnimationFrame(tick)};
+  setTimeout(next,30);return make('div',{className:'test'},g,make('div',{className:'nums'},make('p',{},cm,'clicks a minute'),make('p',{},re,'average reaction'),make('p',{},left,'seconds left')))}});
+
+/// Things that are dragged by hand, the way boards and drawing apps do it.
+function drag(e,inside,start,end){let from=null;e.addEventListener('pointerdown',p=>{from={x:p.clientX-e.offsetLeft,y:p.clientY-e.offsetTop};try{e.setPointerCapture(p.pointerId)}catch{}e.style.zIndex=9;start();p.preventDefault()});
+  e.addEventListener('pointermove',p=>{if(!from)return;e.style.left=Math.max(-20,Math.min(inside.clientWidth-e.offsetWidth+20,p.clientX-from.x))+'px';e.style.top=Math.max(-20,Math.min(inside.clientHeight-e.offsetHeight+20,p.clientY-from.y))+'px'});
+  const drop=()=>{if(from){from=null;e.style.zIndex=2;end()}};e.addEventListener('pointerup',drop);e.addEventListener('pointercancel',drop)}
+
+// ---- one after the other
+const list=T.filter(t=>!ONLY.length||ONLY.includes(t.key)),out=[];let at=-1,timer=0;
+function next(){
+  clearTimeout(timer);at++;area.innerHTML='';first=0;
+  if(at>=list.length)return end();
+  const t=list[at],my=now={key:t.key,shown:performance.now(),wrong:0};
+  const over=how=>{if(now!==my)return;const ms=Math.round(performance.now()-my.shown);note('done',{how,ms,first:first?Math.round(first-my.shown):null,wrong:my.wrong});out.push([t.key,how,first?first-my.shown:0,ms,my.wrong]);flush();now=null;document.body.classList.remove('flash');void document.body.offsetWidth;if(how==='done')document.body.classList.add('flash');clearTimeout(timer);setTimeout(next,60)};
+  $('#no').textContent=`Task ${at+1} of ${list.length}`;$('#say').textContent=t.say;area.append(t.make(()=>over('done'),what=>{my.wrong++;note('wrong',{what})}));
+  requestAnimationFrame(()=>requestAnimationFrame(s=>{my.shown=s;note('shown',{say:t.say},s)}));timer=setTimeout(()=>over('late'),(t.most||MOST)*1000)}
+function end(){now=null;$('#no').textContent='';$('#say').textContent='Finished.';const s=v=>(v/1000).toFixed(1)+' s';
+  area.append(make('table',{},make('tr',{},...['Task','First move','Done','Wrong'].map(h=>make('th',{textContent:h}))),...out.map(([k,how,f,ms,w])=>make('tr',{},...[k,f?s(f):'–',how==='done'?s(ms):'not done',w].map(v=>make('td',{textContent:v}))))));note('finished');flush()}
+setInterval(()=>{$('#clock').textContent=now?((performance.now()-now.shown)/1000).toFixed(0)+' s':''},250);
+$('#say').textContent='Do what this page says, one task after the other, until it says finished.';
+area.append(make('button',{textContent:'Start',className:'main',style:'font-size:22px;padding:18px 54px',onclick:next}));note('open',{w:innerWidth,h:innerHeight});flush();
+</script></body></html>
