@@ -69,3 +69,37 @@ What follows for Jarvis:
 - A small wish right after "thank you" or "forget it" has to work without the name.
 - A drawing on the screen is one of the first things people try.
 - Its slowest part was finding WhatsApp and the chat. Both have a direct way.
+
+## Jarvis on the same page: not on the real screen
+
+These runs are not a fair race yet. Skydive's times come from the real screen of this Mac. Jarvis ran in an invisible Chrome (`checks/chrome.py`), with made-up hands and eyes in place of Voyage Advance, and its sentence was handed to it as text, not spoken.
+
+| real | made up |
+|---|---|
+| the whole program: `jarvis.py`, `mind.py`, `dive` | the hands: mouse and keys go into the invisible Chrome, with the pauses of the Swift code of that time (still the slow drag) |
+| Claude Opus 5.6 and the time it needs | the eyes: list and picture come out of Chrome, a look takes 0.2 s there. How long macOS needs for the same window is not measured |
+| the page and its notes | the ears and the sign under the notch: nothing was heard, nothing was drawn |
+
+Seconds until done, wrong presses in brackets:
+
+| task | Skydive 1 | Skydive 2 | Jarvis 1 (11:26) | Jarvis 2 (12:01) |
+|---|---|---|---|---|
+| press a button | 13.6 | 0.7 | 1.8 | 1.3 |
+| fill in a form | 6.2 | 9.7 | 6.2 | 1.9 |
+| change a poster | 1.4 | 2.2 | 3.5 | 3.3 |
+| sort six cards | 4.5 | 4.4 | 7.8 | 6.4 |
+| "the dog from last weekend" | 0.8 | 1.8 | 1.7 | 1.4 |
+| find the red envelope further down | 3.2 | 4.0 | 20.5 | 8.0 |
+| write a sentence | 1.7 | 2.4 | 2.6 | 2.3 |
+| the wish changes halfway | 1.7 (2) | 2.2 (2) | 3.6 (2) | 2.7 (0) |
+| all eight | 33.0 | 27.4 | 47.7 | 27.3 |
+| blue square, clicks a minute | 120 | 102 | 24 | 23 |
+
+What the second run says:
+- The sum is level with Skydive's second run (27.4 s), but that run lost 9.7 s in the form. Against the better of its two times Skydive is quicker in seven of the eight tasks, only the form goes to Jarvis. Its better times add up to 20.1 s: that is the number to beat.
+- In the changed wish Skydive pressed the old button twice in both runs, Jarvis not once in the second.
+- Of the 27.3 s about 14.6 s are waiting for Claude (11 questions), 9.9 s the steps, 2.9 s waiting for the page to rest and 2.9 s looking. Some of it happens at the same time.
+- From pressing to letting go a drag took 0.69 s, Skydive's in the middle 0.12 s. In poster and sort the steps cost more time than Claude does. The envelope took 15 looks and 3 questions.
+- Clicking blue squares one by one is four to five times slower than Skydive as long as Claude is asked about each.
+
+The notes are in `runs/jarvis-1.jsonl` and `runs/jarvis-2.jsonl`, every step in the files beside them. `run.py show NAME` prints where the time went. `run.py keep=NAME steps` does it again and counts toward the owner's weekly limit.
