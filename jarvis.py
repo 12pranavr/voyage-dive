@@ -144,7 +144,7 @@ def seat(a, to):
     start(a); end = clock() + 5
     while clock() < end:
         time.sleep(.3); w = d.hands.ask(op='windows')
-        if any(bare(v['app']) == bare(w['front']) for v in w['windows']): break
+        if (a[2] or key(bare(w['front'])) == key(a[0])) and any(bare(v['app']) == bare(w['front']) for v in w['windows']): break     # those that macOS opens by their path come to the front only later
     d.run('place ' + to)
 
 
@@ -930,7 +930,10 @@ class Eyes(threading.Thread):
             if NO_WINDOW in str(t): self.now, self.words, self.why = bareless(t), [], ''; return     # all its windows were closed
             if 'I do not touch' not in str(t): raise
             behind = next((v['app'] for v in self.wire.ask(op='windows', wait=12)['windows'] if bare(v['app']) not in MINE), None)
-            if not behind: self.now = {**(self.now or bareless('Claude')), 'behind': True}; raise     # it stands alone on its desktop. The words go there all the same
+            if not behind:     # it stands alone on its desktop. The words go there all the same. What was seen just before may be on the next desktop, but after five minutes nobody knows whether it is still there
+                last = self.now     # read once, because forget() may empty it at the same moment
+                if not last or clock() - last.get('at', 0) > 300: last, self.words = bareless('Claude'), []
+                self.now = {**last, 'behind': True}; raise
             app = {'app': behind}; s = self.wire.ask(op='scan', wait=12, **app); s['behind'] = True
         s['name'], s['at'], s['cost'] = bare(s['app']), clock(), clock() - began; self.note(s)
         if self.deep and d.hands.version > 4: self.chosen = not app and self.marked(s)     # somebody begins to speak, and maybe about these words
@@ -2016,8 +2019,8 @@ class Jarvis:
         """A short sentence without a clear wish in it. Once in a while it asks, instead of saying nothing."""
         now = clock()
         if 'dictate' in why:     # silence would look as if it did not listen
-            s = self.eyes.now or {}
-            if s.get('behind') or self.hand.busy() or self.offer or not 2 < len(said.split()) < 15 or CHATS.search(f"{s.get('name') or ''} {s.get('title') or ''} {urllib.parse.urlparse(s.get('url') or '').netloc}") or not (REQUEST.match(said) or order(said)): return False
+            s = self.eyes.now or {}; where = f"{s.get('name') or ''} {s.get('title') or ''} {urllib.parse.urlparse(s.get('url') or '').netloc}"
+            if s.get('behind') or self.hand.busy() or self.offer or not 2 < len(said.split()) < 15 or CHATS.search(where) or WRITTEN.search(where) or not (REQUEST.match(said) or order(said)): return False
             self.missed = (now, said)     # so that its name alone is enough, right after it (again)
             if now - self.flowed < 25 or now < self.hold: return False
             self.flowed = now; pill('awake', 'For me? Just say “Jarvis”', 'Wispr Flow is writing this down'); self.hold = now + 2.6; return True
