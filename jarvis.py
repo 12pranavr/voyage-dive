@@ -2883,7 +2883,7 @@ class Jarvis:
             if (front.what or {}).get('sales'): draw({'a': 'clear', 'what': 'card'})
             pill('done', 'No sales help now', 'say “sales help” to have it back'); self.hold = clock() + 2.4; return
         self.due = True; pill('done', 'I am with you in the call 🤝'); self.hold = clock() + 2.4
-        if not self.call.on: draw({'a': 'card', 'title': 'Sales call', 'text': '# Ready when you are\n- Start the notetaker of Wispr Flow | then I can follow the call\n- What to say comes up here by itself\n- Their points stay below it\n---\n- Or ask me now | “what do I say when it is too expensive?”'})
+        if not self.call.on: draw({'a': 'card', 'title': 'Sales call', 'text': '# Ready when you are\n- Start the notetaker of Wispr Flow | then I can follow the call\n- What to say comes up here by itself\n- Their points stay below it\n- Share only a tab | in your whole screen they would see this too\n---\n- Or ask me now | “what do I say when it is too expensive?”'})
 
     def stands(self): pill('done', 'Always here on the left 👈'); self.hold = clock() + 1.6
 
@@ -2910,7 +2910,7 @@ class Jarvis:
         s = self.eyes.now or {}
         if MEET.search(s.get('url') or '') or MEET.search(s.get('title') or ''): self.met = c.file
         if self.sales is None and self.met != c.file: return
-        if self.joined != c.file: self.joined = c.file; pill('awake', 'I follow this call', 'what to say comes up on the left'); self.hold = now + 3.4
+        if self.joined != c.file: self.joined = c.file; pill('awake', 'I follow this call', 'tips come up on the left. Share only a tab, or they see them too'); self.hold = now + 5     # whoever shares the whole screen shares this card as well
         with c.pen: news, points = list(c.news), list(c.notes); c.news.clear()
         new = next((k for what, k in reversed(news) if what == 'advice'), '')
         if new: self.tip = (new, now); log('(call)', 'showed: ' + TACTICS[new][1])     # never their words
