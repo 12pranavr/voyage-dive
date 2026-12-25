@@ -105,12 +105,15 @@ svg.ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointe
 #glow .air{box-shadow:inset 0 0 60px 16px rgba(234,112,64,.60),inset 0 0 170px 44px rgba(232,108,60,.34);animation:breathe 1.5s ease-in-out infinite alternate}
 #glow.do .air{animation-duration:.62s}
 #glow:not(.on) i{animation-play-state:paused}
+/* As long as it watches the screen, a calm orange line runs around it. Nothing in it moves, so it costs nothing. */
+#edge{position:absolute;inset:0;z-index:16;pointer-events:none;opacity:0;transition:opacity .5s ease-out;border-radius:12px 12px 0 0;box-shadow:inset 0 0 0 3px rgba(240,120,72,.92),inset 0 0 20px 4px rgba(238,118,70,.5)}
+#edge.on{opacity:1}
 @keyframes breathe{from{opacity:.55}to{opacity:1}}
 .out{opacity:0!important;transition:opacity .2s!important}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}#glow i{animation:none!important}}
 </style></head><body>
 <svg id="dim"><defs><mask id="hole"><rect width="100%" height="100%" fill="#fff"/><g id="holes"></g></mask></defs><rect width="100%" height="100%" fill="rgba(18,10,6,.5)" mask="url(#hole)"/></svg>
-<div id="glow"><i class="air"></i><i class="rim"></i></div>
+<div id="edge"></div><div id="glow"><i class="air"></i><i class="rim"></i></div>
 <svg class="ink" id="marks"></svg><svg class="ink"><defs><linearGradient id="fade" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#E8734F" stop-opacity="0"/><stop offset="1" stop-color="#E8734F" stop-opacity=".85"/></linearGradient></defs><path id="tail" style="fill:url(#fade)"/></svg><div id="things"></div><div id="keys"></div>
 <div id="me"><svg viewBox="0 0 34 36"><path d="M4 3.2 28.6 15.4c1.5.8 1.4 3-.2 3.5l-9.7 3-4.6 9.2c-.8 1.5-3 1.3-3.5-.3L2 5.4C1.500 3.900 2.700 2.600 4 3.200Z" fill="#E8734F" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg><b>Jarvis</b></div>
 <div id="say"></div>
@@ -269,7 +272,7 @@ function draws(s){
 let works=[],over=null,leaves=0;const wipe=$('wipe'),pieces=()=>[...marks.children,...things.querySelectorAll('.word,.hand,.note'),...$('holes').children].filter(e=>!e.classList.contains('out'));
 const joins=()=>{const w=works[works.length-1];return w&&w.doodle&&performance.now()<w.until?w:null};
 function own(els,q){
-  const doodle=q.a==='line'||q.a==='write';let w=doodle&&(works.find(w=>w.els.some(e=>e.contains(pens.get(q.id)?.two[0]??null)))||joins());
+  const doodle=q.a==='line'||q.a==='write'||!!q.keep;let w=doodle&&(works.find(w=>w.els.some(e=>e.contains(pens.get(q.id)?.two[0]??null)))||joins());
   if(!w){if(!els.length)return;works.push(w={els:[],doodle})}
   w.els.push(...els);if(doodle)w.last=performance.now(),w.until=Math.max(w.until||0,performance.now()+(+q.delay||0)+(+q.ms||500)+6000);
   let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const e of w.els){const [x,y,p,q]=rect(e);a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x+p);d=Math.max(d,y+q)}w.r=[a,b,c-a,d-b];if(w===over)cross(w);zones();
@@ -285,6 +288,11 @@ function hover(x,y){
 // Taken away while Claude still draws it, the rest of a doodle stays away too: every stroke that comes before a pause, because a new drawing needs new words first.
 let gone=0;const PAUSE=2500,rest=w=>{const t=performance.now();if(w?.doodle&&t-w.last<PAUSE)gone=t+PAUSE};
 function away(w){rest(w);works=works.filter(x=>x!==w);if(over===w)cross(null);for(const e of w.els){if(e.parentNode===$('holes')){e.remove();holes--}else{e.classList.add('out');setTimeout(()=>e.remove(),220)}}if(!holes)$('dim').classList.remove('on');zones();setTimeout(busy,260)}
+/** The pen stops where it is: a stroke that is half done stays so, and what was to come after it does not come any more. */
+function lift(){
+  rest(works.find(w=>w.doodle&&performance.now()-w.last<PAUSE));
+  for(const e of marks.querySelectorAll('g[data-kind=doodle] path')){const a=e.getAnimations()[0];if(a){if((a.currentTime??0)<a.effect.getTiming().delay)e.remove();else a.pause()}else if(e.style.visibility==='hidden')e.remove()}
+}
 const j=n=>(Math.random()-.5)*n;
 function oval([x,y,w,h]){const p=11,a=x-p,b=y-p,W=w+2*p,H=h+2*p,cx=a+W/2,cy=b+H/2,pts=[];for(let i=0;i<=27;i++){const t=-2+i/25*Math.PI*2.13,r=1+(i/27)*.035;pts.push([cx+Math.cos(t)*W/2*1.07*r+j(1.6),cy+Math.sin(t)*H/2*1.14*r+j(1.6)])}return smooth(pts)}
 function smooth(p){let d=`M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;for(let i=1;i<p.length-1;i++){const a=p[i],b=p[i+1];d+=`Q${a[0].toFixed(1)} ${a[1].toFixed(1)} ${((a[0]+b[0])/2).toFixed(1)} ${((a[1]+b[1])/2).toFixed(1)}`}const e=p[p.length-1];return d+`L${e[0].toFixed(1)} ${e[1].toFixed(1)}`}
@@ -342,7 +350,7 @@ function shine(state){
 }
 function pill(q){
   shine(q.state);
-  if(q.state==='gone'||q.state==='off'){field(false);tell({})}
+  if(q.state==='gone'||q.state==='off'){field(false);tell({});$('edge').classList.remove('on')}     // nobody watches any more, so nothing may look like it
   if(q.state==='gone'){jarvis.className='';hideCard();zones();return busy()}
   const open=ask.classList.contains('on');jarvis.className='on '+q.state+(open?' typing':q.dot?' dot':'');jarvis.dataset.tip=q.state==='off'?'Click to wake Jarvis':'Jarvis';const t=jarvis.querySelector('.t');t.textContent=q.text||'';jarvis.querySelector('.e').textContent=FACE[q.state]||'';
   if(q.small){const s=document.createElement('small');s.textContent=q.small;t.append(s)}
@@ -422,6 +430,7 @@ function hideCard(){clearTimeout(cardTimer);card.classList.remove('on');cardRows
 function loud(v){bars.forEach((b,i)=>b.style.transform=`scaleY(${clamp(.22+v*(i===1||i===2?1.5:.95)*(.75+Math.random()*.5),.22,1.5)})`)}
 function drop(what='all'){
   const all=what==='all',out=el=>{el.classList.add('out');setTimeout(()=>el.remove(),220)};
+  if(what==='rings')for(const w of works.filter(w=>!w.doodle))away(w);     // everything but what was drawn by hand
   if(all||what==='tags'){for(const t of tags)out(t.el);tags=[]}
   if(all||what==='marks'){for(const g of [...marks.children])out(g);for(const e of things.querySelectorAll('.word,.hand,.note'))out(e);$('holes').replaceChildren();holes=0;$('dim').classList.remove('on');works=[];pens.clear();cross(null)}
   if(all||what==='say')hush();
@@ -455,7 +464,7 @@ function under(x,y){const h=hots().filter(z=>inside(z.r,x,y)),o={wipe:0,jarvis:0
 let hot=null;
 function light(z){const el=z?.k==='tag'?z.t.el:z?.k==='pick'||z?.k==='row'?z.p:null;if(el!==hot){hot?.classList.remove('hot');el?.classList.add('hot');hot=el}say.classList.toggle('near',z?.k==='say'||z?.k==='x'||z?.k==='pick');jarvis.classList.toggle('hot',z?.k==='jarvis');jarvis.querySelector('.k').classList.toggle('hot',z?.k==='type');wipe.classList.toggle('hot',z?.k==='wipe')}
 let lastBusy=null,idle=0;
-function busy(){const b=!!(c.on||glow.className||jarvis.classList.contains('on')||[ask,card,task,ghost].some(e=>e.classList.contains('on'))||tags.length||marks.children.length||things.children.length||$('keys').children.length||say.classList.contains('on')||holes);if(b!==lastBusy){lastBusy=b;post({busy:b})}}
+function busy(){const b=!!(c.on||glow.className||$('edge').classList.contains('on')||jarvis.classList.contains('on')||[ask,card,task,ghost].some(e=>e.classList.contains('on'))||tags.length||marks.children.length||things.children.length||$('keys').children.length||say.classList.contains('on')||holes);if(b!==lastBusy){lastBusy=b;post({busy:b})}}
 
 const stage=window.stage={
   mouse(x,y){hover(x,y);light(under(x,y))},
@@ -470,7 +479,7 @@ const stage=window.stage={
     if(z.k==='pick'){const i=+z.p.dataset.i;z.p.classList.add('hot');post({ev:'choice',i,text:choices[i]});return}
     if(z.k==='tag'){z.t.el.classList.add('took');ripple(x,y);post({ev:'pick',n:z.t.n,label:z.t.label})}},
   hots:()=>hots().map(z=>({k:z.k,r:z.r,n:z.t?.n})),
-  async take(list){let out=null;
+  async take(list){let out=null;heard=performance.now();
     if(list.length===1&&list[0].a==='loud'){loud(list[0].v);return null}
     for(const [i,q] of list.entries()){switch(q.a){
       // Before a step the arrow has to be there. What only shows afterwards where it was (go and then ripple) goes on by itself, so that the next step need not wait.
@@ -482,6 +491,8 @@ const stage=window.stage={
       case'move':move(q);break;
       case'took':{const t=tags.find(t=>t.n===q.n);if(t){t.el.classList.add('took');const [x,y,w,h]=t.r;await go(x+w/2,y+h/2,true);ripple(x+w/2,y+h/2)}break}
       case'jarvis':pill(q);break;
+      case'edge':$('edge').classList.toggle('on',!!q.on);busy();break;
+      case'lift':lift();break;
       case'style':style(q);break;
       case'task':tell(q);break;
       case'ghost':stand(q);break;
@@ -500,6 +511,8 @@ const stage=window.stage={
     return out},
 };
 addEventListener('resize',zones);
+// Whoever watches says so every few seconds. When that stops, the program has ended, and nothing may look as if it still watched.
+let heard=performance.now();setInterval(()=>{if(performance.now()-heard>40000&&$('edge').classList.contains('on')){$('edge').classList.remove('on');busy()}},8000);
 post({ev:'ready'});     // a new page knows nothing of the look and the signs of the one before
 // In a normal browser, for testing: the same mouse and clicks the app would send.
 if(!window.webkit?.messageHandlers?.stage){addEventListener('mousemove',e=>stage.mouse(e.clientX,e.clientY));addEventListener('mousedown',e=>stage.click(e.clientX,e.clientY))}

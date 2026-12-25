@@ -237,7 +237,7 @@ def tag(kind, most=60):
 GRACE = 0     # how long a hand that is still moving does not count as taking over, in milliseconds
 def act(line, rect=None, grace=0):
     """One step with Claude's own hand on the screen: the cursor glides there, the step happens, a ripple shows where."""
-    began = time.monotonic(); first = [{'a': 'clear', 'what': 'tags'}, {'a': 'clear', 'what': 'marks'}, {'a': 'hush'}]
+    began = time.monotonic(); first = [{'a': 'clear', 'what': 'tags'}, {'a': 'clear', 'what': 'rings'}, {'a': 'hush'}]     # a drawing stays where it is
     if rect: first.append({'a': 'go', 'fast': True, **middle(rect)})
     k = re.match(r'key\s+(.+)|with\s+(\w+) ', line)     # keys are shown on the screen, also one that is held down with the mouse
     if k: first.append({'a': 'keys', 'keys': (k[1] or k[2]).replace('+', ' ').split()})

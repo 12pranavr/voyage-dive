@@ -18,6 +18,7 @@ from mind import SOFT, STOPPED, TIPS, Mind, Quick, forget, light, named, remembe
 KEPT = os.environ.get('JARVIS_KEPT') or d.HOME     # the tests keep their notes somewhere else
 LOG, IGNORED = KEPT + 'jarvis.log', KEPT + 'ignored.log'     # what it did, and what it heard but left alone. Both are short and stay on this Mac
 CLOSED = KEPT + 'jarvis.closed'     # what its owner closed stays closed, also when the program is started again
+UNSEEN = KEPT + 'eyes.closed'     # "do not look at my screen" holds until they say otherwise, also when the program is started again
 
 NAME = re.compile(r"(?:\b(?:hey|hi|ok|okay|yo|hello|and|now)\b[ ,]*)*\b(?:jarvis|jarvis's|jarvish|jarves|jarvus|jarviss|jarvys|jervis|jarwis|jarbis|javis|jarvi|jar vis|charvis|garvis|travis|jarvice)\b[ ,.!?']*", re.I)
 # After the name: "Jarvis is slow" talks about it, "Jarvis is this right" talks to it. The words of BESIDE only count when others stand before the name: "I gave it to Jarvis in the morning".
@@ -98,7 +99,7 @@ def meant(do, words, said):
 
 # Commands that are often written down as two words, or as others that sound the same. The command itself has to stand right there, so that talk stays as it is.
 MENDS = [(re.compile(a, re.I), b) for a, b in ((r'\b(?:mini|minnie|minny|many|meeny)[ -]?(?:mi[sz]e|mice|my[sz]e|mies|ma[iy]s|mines?|might)\b(?=$| (?:it|this|that|all|every\w*|the|window))', 'minimise'), (r'\bmaxi[ -]?(?:mi[sz]e|mice|mum)\b', 'maximise'), (r'\bscreen[ -]?(?:shorts?|shirt|shut|short cut|shoot|sort|shots)\b', 'screenshot'),
-        (r'\bfull (?:scream|skin|green)\b', 'full screen'), (r'\b(?:you|u|your)[ -]?tube\b', 'youtube'), (r'^(?:school|scrawl|stroll|skull|scroll|scrub) (?:(up|down)|(?:town|dawn|done))\b', lambda m: 'scroll ' + (m[1] or 'down')), (r'^(?:clothes|cloths|cloth) (?=(?:it|this|that|the (?:window|tab|app))\b)', 'close '), (r'^(?:undue|un do|on do) ?(?=$|it|this|that)', 'undo '), (r'^paws\b', 'pause'), (r'^moot\b(?=$| (?:it|this|that))', 'mute'), (r'^(?:paced|pasted|taste) (?=(?:it|this|that|here)\b)', 'paste '), (r'^re[ -]do\b', 'redo'), (r'\bnew tap\b', 'new tab'), (r'\bblue tooth\b', 'bluetooth'), (r'\bcalender\b', 'calendar'), (r'\b(?:chad|chat|chart|chatty) ?g ?p ?t\b', 'chatgpt'), (r'^(?:pull|bring) (?:the |my )?(.+) up$', r'open \1'))]
+        (r'\bfull (?:scream|skin|green)\b', 'full screen'), (r'\b(?:you|u|your)[ -]?tube\b', 'youtube'), (r'^(?:school|scrawl|stroll|skull|scroll|scrub) (?:(up|down)|(?:town|dawn|done))\b', lambda m: 'scroll ' + (m[1] or 'down')), (r'^(?:clothes|cloths|cloth) (?=(?:it|this|that|the (?:window|tab|app))\b)', 'close '), (r'^(?:undue|un do|on do) ?(?=$|it|this|that)', 'undo '), (r'^paws\b', 'pause'), (r'^moot\b(?=$| (?:it|this|that))', 'mute'), (r'^paced (?=(?:it|this|that|here)\b)', 'paste '), (r'^re[ -]do\b', 'redo'), (r'\bnew tap\b', 'new tab'), (r'\bblue tooth\b', 'bluetooth'), (r'\bcalender\b', 'calendar'), (r'\b(?:chad|chat|chart|chatty) ?g ?p ?t\b', 'chatgpt'), (r'^(?:pull|bring) (?:the |my )?(.+) up$', r'open \1'))]
 # The verb stands at the end in Hindi and Telugu: "blender kholo", "volume thoda badhao", "undo karo". Only for names and small commands. "Isko band karo" is for Claude, which sees what "isko" is.
 _DO = r'(?:karo|kar do|kardo|kar dena|karna|kijiye|chey|cheyyi|cheyi|cheyandi)'
 MENDS += [(re.compile(a, re.I), b) for a, b in ((rf'^(.+?) (?:kholo|khol do|khol dena|(?:open|start|launch) {_DO})$', r'open \1'), (rf'^(.+?) (?:(?:band|close|quit) {_DO})$', r'close \1'), (rf'^(volume|sound|brightness)(?: ko| ni)?(?: thoda| zyada| aur| konchem| inka)* (?:badhao|badha do|penchu|(?:zyada|up|tez|high|increase) {_DO})$', r'\1 up'), (rf'^(volume|sound|brightness)(?: ko| ni)?(?: thoda| zyada| aur| konchem| inka)* (?:ghatao|ghata do|tagginchu|(?:kam|down|low|less|reduce|decrease) {_DO})$', r'\1 down'),
@@ -261,6 +262,7 @@ def quit_app(found):
     for _ in range(8):
         try: return d.act(f'menu {d.quote(top)} {d.quote(item)}')
         except d.Trouble as t:
+            if t.rule: raise d.Stop(f'in {want} I may only press things. Command Q closes it')
             there = re.findall(r'"([^"]+)"', str(t).split('There is:')[-1]) if t.kind == 'FAILED' and 'There is:' in str(t) else []
         if there[:1] == ['Apple']:     # the menu bar: Google Chrome is only called Chrome there. Another name means that the app is not in front yet
             name = there[1] if len(there) > 1 else ''
@@ -298,7 +300,7 @@ ASKED = re.compile(r"^(?:(?:two|three|four|five|six|ten|some|few|\d+) )|\b(?:abo
 WRITES = re.compile(r"^(?:about|something|anything|some|regarding|out)\b|^(?:a|an|the|my|one|another) (?:\w+ ){0,2}(?:post|message|mail|e-?mail|caption|reply|comment|note|text|paragraph|line|title|headline|description|script|poem|story|list|letter|summary|intro|bio)\b|\b(?:and|then) (?:then )?(?:post|send|share|publish|submit|upload)(?:ed)?(?: (?:it|this|that))?$", re.I)
 
 
-AROUND = re.compile(r"^(?:(?:no|nope|nah|man|bro|bhai|yaar|arre|chal|actually|wait|then|also|alright|well|again|kindly|let'?s|let us)[ ,.]+)+(?=\w)|(?:[ ,]+(?:no|na|ra|da|ji|bhai|buddy|dude|once|okay|ok|understood|fast|yaar|bro|man|please|for a (?:sec|second|minute|moment)))+$|(?<=\w) (?:on|in) (?:the |my |a )?(?:google chrome|chrome|crome|krome|safari|browser|new tab)$", re.I)     # "uh open YouTube once", "no scroll up", "open YouTube in a new tab"
+AROUND = re.compile(r"^(?:(?:no|nope|nah|man|bro|bhai|yaar|arre|chal|actually|wait|then|also|alright|well|again|kindly|let'?s|let us)[ ,.]+)+(?=\w)(?!thank)|(?:[ ,]+(?:no|na|ra|da|ji|bhai|buddy|dude|once|okay|ok|understood|fast|yaar|bro|man|please|for a (?:sec|second|minute|moment)))+$|(?<=\w) (?:on|in) (?:the |my |a )?(?:google chrome|chrome|crome|krome|safari|browser|new tab)$", re.I)     # "uh open YouTube once", "no scroll up", "open YouTube in a new tab"
 
 
 THERE = re.compile(r'(?<=\w) (?:on|in) (?:the |my )?(google chrome|chrome|crome|krome|safari|browser)$')
@@ -453,17 +455,19 @@ def nearer(p, scan, said):
 SMALL = re.compile(r"\b(?:volume|sound|brightness|scroll|down|up|zoom|mute|moot|unmute|pause|paws|play|resume|undo|redo|re do|next|previous|louder|quieter|softer|brighter|darker|dim|screen|screen ?sh\w+|desktop|time|date|battery|copy|paste|minimi[sz]e|mini mise|kindiki|paiki|forward|back)\b", re.I)
 HARMLESS = re.compile(r"(?:media|scroll|place) |key cmd (?:[=\[\]-]|z|shift z)$|(?:minimize|minimize all|screenshot|time|date|battery)$")
 TURNS = re.compile(r"\b(?:(?:no|nope|nah|oh|wait|sorry|actually|i mean|not that)[ ,.]+)+", re.I)     # what stood before these words does not count any more
-LEADS = set('the a an my your his her our their of in on at to for with from by as is are was were be been being very too more less and or then when while if till until about not than scene shot'.split())     # after them the words belong to a phrase: "in the next one", "it is too dark to scroll down"
+LEADS = set('the a an my your his her our their of in on at to for with from by as is are was were be been being very too more less and or then when while if till until about not than scene shot go goes going went gone say says said saying get gets got make makes made want wants like likes love hate need needs exit leave left quit cancel disable stop end without no never it into out'.split())     # after them the words belong to a phrase: "in the next one", "it is too dark to scroll down"
 REASON = re.compile(r"(?:(?:man|bro|yaar|na|please|quickly|fast)[ ,]+)*(?:(?:i|we|he|she|it|they|this|that|there|somebody|someone|everybody|my \w+|the \w+)(?:'s|'m|'re)?(?: \w+)? (?:is|are|am|was|were|can|can't|cannot|could|couldn't|don't|do not|have|has|had|want|need|keeps?|just|looks?|sounds?|will|went|goes|got|getting|coming|calling|sleeping|not)\b|(?:i'm|it's|he's|she's|they're|somebody's|someone's|there's|that's|because|cause|coz|cuz|before|since|so that|otherwise|chala|bahut)\b)", re.I)
+FILLS = re.compile(r"(?:(?:nah|no|nope|man|bro|yaar|ok|okay|so|uh|um|hey|yo|please|now|just|boring|enough|right|alright|and|then|well|actually|wait|oh|jarvis)\b\W*)+", re.I)     # before the command only a reason, one of these, or a pause. "Awkward pause" and "exit full screen" are something else
 def buried(said):
-    turn = [m for m in TURNS.finditer(said) if m.end() < len(said)]; late = said[turn[-1].end():] if turn and turn[-1].start() > 2 else said; w = re.findall(r"[^\s,.;!?]+", late)
+    turn = [m for m in TURNS.finditer(said) if m.end() < len(said)]; late = said[turn[-1].end():] if turn and turn[-1].start() > 2 else said; at = list(re.finditer(r"[^\s,.;!?]+", late)); w = [m[0] for m in at]
     if not SMALL.search(late) or len(w) > 16: return None
     other = lambda x: bool(x) and bool(REQUEST.match(x) or order(x) or HINDI.search(x) or re.search(r'\b(?:other|second|first|that|this) one\b', x, re.I) or sum(n for a, n in HINTS if a.search(x)) >= 1)
     for size in range(min(8, len(w)), 0, -1):
         for i in range(len(w) - size, -1, -1):
             head, few, rest = ' '.join(w[:i]), ' '.join(w[i:i + size]), ' '.join(w[i + size:])
             if i and rest and i > 4 or not SMALL.search(few) or size < 2 and few.lower() not in ALONE and mend(few.lower()) not in ALONE and not (late != said and not head and not rest): continue
-            if head and (w[i - 1].lower() in LEADS or governed(head) or other(head)) or rest and (not REASON.match(rest) or other(rest)): continue
+            cut = i and re.search(r'[,.;!?]', late[at[i - 1].end():at[i].start()])
+            if head and (w[i - 1].lower() in LEADS and not cut or governed(head) or other(head) or not (cut or REASON.match(head) or FILLS.fullmatch(head))) or rest and (not REASON.match(rest) or other(rest) or w[i].lower() == 'come' or w[i + size].lower() == 'before' and 'shot' not in few.lower()): continue
             p = one(few)
             if p and HARMLESS.match(p.code) and (size > 1 or not p.named): p.closed = False; return p
     return None
@@ -614,7 +618,7 @@ def showing():
 
 def slide():
     """The same as the Mac's own key for the desktop: all windows slide aside at once, and the next time back again."""
-    if DRY or os.environ.get('JARVIS_KEPT'): raise d.Stop('only a test')     # no test ever moves the owner's windows
+    if DRY or os.environ.get('JARVIS_KEPT') or __name__ != '__main__': raise d.Stop('only a test')     # only the program itself moves the owner's windows. The made-up days take the first two away, and on 25 December they slid the real windows up and back
     CG.CoreDockSendNotification(ASIDE, 0)
 
 
@@ -854,11 +858,31 @@ def clipboard(kind, *paths):
     if subprocess.run(['osascript', '-l', 'JavaScript', '-e', PASTE, kind, *paths], capture_output=True, text=True, timeout=10).stdout.strip() != 'yes': raise d.Trouble('FAILED', 'the clipboard did not take it')
 
 
+# "Do not look at my screen" and "see my screen again". The ears stay open, and everything that needs no look goes on.
+_POLITE = r"(?:(?:hey|ok|okay|please|now|and|so|just|jarvis|man|bro|you|should|must|i (?:want|need) you to|make sure (?:that )?(?:you )?(?:can |are )?)\b\W*)*"
+_SCREEN = r"(?:(?:at|into|on) )?(?:me|(?:my|the|this) (?:whole |full |entire |mac |laptop )?(?:screen|display|mac|laptop|desktop)|what i(?:'m| am) doing)"
+_WHILE = r"(?: (?:any ?more|now|please|again|for now|for (?:a|one|some) (?:minute|moment|while|second|time)|jarvis|man|bro|okay|ok|until i (?:say|tell you)(?: so)?))*"
+UNWATCH = re.compile(rf"(?:can you |could you )?{_POLITE}(?:(?:do not|don'?t|do ?nt|never|no more|not) (?:look(?:ing)?|see(?:ing)?|watch(?:ing)?|view(?:ing)?|read(?:ing)?) {_SCREEN}|(?:stop|quit|pause|end) (?:look|see|watch|view|read)ing {_SCREEN}|(?:stop|quit) (?:look|see|watch)ing|(?:close|shut|cover) your eyes|look away|(?:turn|switch) (?:off your eyes|your eyes off)|(?:close|stop|end|turn off|switch off) (?:the |my |your )?screen (?:watching|seeing|viewing|vision)){_WHILE}\W*", re.I)
+REWATCH = re.compile(rf"{_POLITE}(?:(?:start |keep |go on )?(?:look(?:ing)?|see(?:ing)?|watch(?:ing)?|view(?:ing)?) {_SCREEN}|(?:be )?able to (?:see|watch|look at) {_SCREEN}|open your eyes|(?:turn|switch) (?:on your eyes|your eyes on)|(?:start|turn on|switch on) (?:the |my |your )?screen (?:watching|seeing|viewing|vision)|(?:look|watch|see) again){_WHILE}(?: (?:all the time|always|every ?time|24 hours|the whole time|all day|continuously))*{_WHILE}\W*", re.I)
+ALWAYS = re.compile(r"\b(?:all the time|always|every ?time|24 hours|the whole time|all day|continuously|keep (?:looking|seeing|watching))\b", re.I)
+MONEY = re.compile(r"\b(?:bank\w*|net ?banking|pay\w*|wallet|upi|invoice|statement|salary|tax\w*|password\w*|passwd|login|log ?in|sign ?in|otp|aadhaar|passport|medical|health)\b", re.I)     # of such windows only the name is noted, never a word that stands in them
+SHUTEYES = 'they told you not to look at their screen, and so you do not. Everything that needs no look goes on. If this wish does need one, say in one short line that "see my screen" opens your eyes again'
+class Sight:
+    """Whether its owner lets it look. One place for all, so that nothing looks behind their back."""
+    off = os.path.exists(UNSEEN)
+
+
+NO_WINDOW = 'has no window I can read'
+def bareless(t):
+    """An app in front whose windows are all closed. There is nothing to see in it, and everything that needs no window goes on."""
+    name = bare(str(t).split(': ', 1)[-1].split(' ' + NO_WINDOW)[0]); return {'app': name, 'name': name, 'bundle': '', 'title': '', 'url': '', 'items': [], 'window': None, 'at': clock(), 'cost': .05}
+
+
 class Eyes(threading.Thread):
-    """Watches the screen all the time, until the owner closes it: the window in front and everything in it that has a name.
-    About once a second, more slowly where a look costs more, and at once when somebody starts to speak. Nothing of it is kept or sent."""
+    """Watches the screen all the time, until the owner closes it or says "do not look at my screen": the window in front and everything in it that has a name.
+    About once a second, more slowly where a look costs more, and at once when somebody starts to speak. What was in front, and since when, stays in memory for an hour and goes to Claude with the next words (story). It is never written to a file."""
     def __init__(self):
-        super().__init__(daemon=True); self.now, self.words, self.why, self.open, self.deep, self.pause = None, [], '', True, False, .1
+        super().__init__(daemon=True); self.trail, self.told = collections.deque(maxlen=60), 0; self.now, self.words, self.why, self.open, self.deep, self.pause = None, [], '', True, False, .1
         self.still, self.wake, self.wire = threading.Lock(), threading.Event(), d.Wire(d.hands.name, d.hands.app); self.menus, self.free = Menus(), lambda: False
 
     def look(self):
@@ -867,21 +891,46 @@ class Eyes(threading.Thread):
         if self.wire.name != d.hands.name: self.wire.drop(); self.wire.name, self.wire.app = d.hands.name, d.hands.app     # Voyage Advance took over
         try: s = self.wire.ask(op='scan', wait=12)
         except d.Trouble as t:
+            if NO_WINDOW in str(t): self.now, self.words, self.why = bareless(t), [], ''; return     # all its windows were closed
             if 'I do not touch' not in str(t): raise
             behind = next((v['app'] for v in self.wire.ask(op='windows', wait=12)['windows'] if bare(v['app']) not in MINE), None)
             if not behind: raise
             app = {'app': behind}; s = self.wire.ask(op='scan', wait=12, **app); s['behind'] = True
-        s['name'], s['at'], s['cost'] = bare(s['app']), clock(), clock() - began
+        s['name'], s['at'], s['cost'] = bare(s['app']), clock(), clock() - began; self.note(s)
         if self.deep and d.hands.version > 4: self.chosen = not app and self.marked(s)     # somebody begins to speak, and maybe about these words
         fresh = not self.now or (self.now['name'], self.now['title']) != (s['name'], s['title']); self.now, self.why = s, ''
         if self.deep or fresh: self.deep = False; w = self.wire.ask(op='words', wait=12, most=260, **app); self.words = w['words'] if isinstance(w['words'], list) else [str(w['words'])]
+        elif self.trail and not app and self.trail[-1]['words'] is None and clock() - self.trail[-1]['at'] > 3:     # by now the page is there
+            stop = self.trail[-1]; stop['words'] = ''     # also when there is nothing to read: once is enough
+            w = self.wire.ask(op='words', wait=12, most=60)['words']; stop['words'] = d.cut(' / '.join(x for x in map(bare, w if isinstance(w, list) else [str(w)]) if len(x) > 3), 220)
+
+    def note(self, s):
+        """One stop after the other: which window, and from when to when."""
+        if s.get('behind'): return     # their talk with Claude lies in front, and that is not for us
+        now, host = clock(), (urllib.parse.urlparse(s.get('url') or '').hostname or '').replace('www.', ''); k = s['name'], d.cut(re.sub(r'^\(\d+\+?\) ', '', bare(s.get('title'))), 90), host; last = self.trail[-1] if self.trail else None
+        if last and last['k'] == k and now - last['till'] < 30: last['till'] = now
+        else: self.trail.append({'k': k, 'at': now, 'till': now, 'words': '' if MONEY.search(' '.join(k)) else None})
+
+    def story(self, new=False):
+        """What was on the screen since they last spoke, for Claude: it has not seen that. `new`: in a new talk it knows nothing of the last quarter of an hour."""
+        now = clock(); since, self.told = max(self.told, now - 3600) if not new else now - 900, now
+        rows = [t for t in list(self.trail)[:-1] if t['till'] > since and t['till'] - t['at'] > 2][-8:]; out = []
+        span = lambda v: f'{v:.0f} s' if v < 90 else f'{v / 60:.0f} min'
+        for n, t in enumerate(rows):
+            name, title, host = t['k']; ago = now - t['till']
+            out.append(('just now' if ago < 20 else span(ago) + ' ago') + ' ' + name + (f' "{title}"' if title and title != name else '') + (' ' + host if host else '') + f', for {span(t["till"] - t["at"])}' + (f' (there it said: {t["words"]})' if t['words'] and n >= len(rows) - 3 else ''))
+        return '\nWhat you saw on their screen before this, oldest first: ' + ' | '.join(out) if out else ''
+
+    def forget(self): self.trail.clear(); self.now, self.words, self.chosen = None, [], False
 
     def run(self):
         while True:
             self.wake.wait(self.pause); self.wake.clear()
-            if not self.open or not self.still.acquire(timeout=.5): continue
+            if not self.open or Sight.off or not self.still.acquire(timeout=.5): continue
             try:
-                self.look(); self.pause = max(1, min(5, self.now['cost'] * 12))
+                self.look()
+                if Sight.off: self.forget(); continue     # they closed the eyes in the middle of this look
+                self.pause = max(1, min(5, self.now['cost'] * 12))
                 if not self.now.get('behind') and self.free(): self.menus.learn(self.wire, self.now['name'], self.free)
             except d.Stop as e: self.why, self.pause = str(e).split(': ', 1)[-1], 2; 'hung up' in self.why and self.anew()
             except Exception: self.anew(); self.pause = 2     # whatever it was, the eyes stay open
@@ -959,7 +1008,7 @@ def selected(t):
 def point(t, s):
     """Shows where something is, instead of pressing it."""
     if bring(s): t = d.find(t['label'], wait=1200)
-    x, y, w, h = t['rect']; d.page({'a': 'clear', 'what': 'marks'}, {'a': 'ring', 'r': t['rect'], 'text': 'Here'}, {'a': 'go', 'x': x + w * .8, 'y': y + h * .8}); print('it is here')
+    x, y, w, h = t['rect']; d.page({'a': 'clear', 'what': 'rings'}, {'a': 'ring', 'r': t['rect'], 'text': 'Here'}, {'a': 'go', 'x': x + w * .8, 'y': y + h * .8}); print('it is here')
 
 
 GENERAL = {'close': close, 'screenshot': screenshot, 'numbers': lambda: tagged('all'), 'apps': lambda: folder('Applications'), 'stop': lambda: d.page({'a': 'clear'})}
@@ -996,7 +1045,7 @@ def circle(x, y, a, b):
     return [(x + a * r * math.cos(t), y + b * r * math.sin(t)) for t, r in ((k * .27 - 2, 1 + .03 * math.sin(k * .54 + x + y) + k * .0015) for k in range(26))]
 
 
-VERBS = set('say note click double right tap drag type key menu scroll open url search play front window media ring message remember forget files show copy attach shot wait choose look skip doing more sketch style chat pace'.split())
+VERBS = set('say note click double right tap drag type key menu scroll open url search play front window media ring message remember forget files show copy attach shot wait choose look skip doing more sketch style chat pace eyes'.split())
 # Voyage Advance 5 also holds a key down with the mouse, and reads a whole page. Nothing looser than this counts as such a line, because an answer may go on with "with a smile" or "read it once more".
 NEWER = re.compile(r'with (?:(?:cmd|command|shift|option|alt|ctrl|control)[ +]+)+(?:click|tap|drag|double|right|swipe) +["“\d]|read(?: (?:all|everything|(?:the |this )?(?:whole |full |entire )?(?:page|window|document|text|chat|mail|article|site|website)))?\W*$|page \d\W*$', re.I)
 TIMES = re.compile(r'\s*(?:\bx\s*|[×*]\s*)(\d+)\W*$|\s+(\d+)\s*(?:x|times)\W*$', re.I)     # scroll down 12 x6: so many times, with a picture of every stop
@@ -1026,6 +1075,7 @@ def puts_off(said, verb, text):
     if verb == 'choose': return sum(not (NO.fullmatch(r) or re.match(r'(?:not|later|skip)\b', r, re.I)) for r in (x.strip() for x in text.split('|')[1:]) if r) == 1
     return not (QUESTION.match(said) or re.search(r'\b(?:what|which|who|why|how|tell me|explain|describe|summari[sz]e)\b', said, re.I)) and tail(text).rstrip(' "”)').endswith('?') and bool(OFFER.match(tail(text)))
 # Nothing to do about these, when nothing was asked.
+THANKS = re.compile(r"\b(?:thank ?(?:you|u)|thanks|that(?:'s| is) all)\b", re.I)
 REMARK = re.compile(r"(?:(?:ok|okay|nice|good|great|wow|cool|h?mm+|ah+|oh+|uh|um|thanks?|thank you|super|perfect|yes|yeah|yep|right|alright|ha+|haha+|very|so|that's|it's|that is|this is|it is|is|man|bro|yaar|jarvis|and|done|fine|exactly|correct|hello|hi|hey|bye|see|look|one|second|minute|moment|just|like|amazing|awesome|really|well|you know)\b\W*)+", re.I)
 HALT = re.compile(r"(?:(?:no|hey|please|it|that|this|man|bro|ok|okay|now|there|right|just|jarvis|wait|stop|hold on|enough)\b\W*)*?\b(?:wait|stop|hold on|enough)\b\W*(?:(?:it|that|this|man|bro|please|now|there|right|jarvis|wait|stop|no|here|hold on)\b\W*)*", re.I)     # only while something is being done
 CANCELS = re.compile(r"(?:(?:no|hey|man|bro|ok|okay|oh|wait|jarvis)\b\W*)*(?:stop|never ?mind|cancel|forget|leave)\b\W*(?:(?:it|that|this|about|man|bro|please|now|stop)\b\W*)*", re.I)     # after a pause: what they had begun to say does not count
@@ -1034,7 +1084,7 @@ EDIT = re.compile(START + r"(?:no|nope|not|instead|change|make it|add|remove|wri
 QUESTION = re.compile(START + r"(?:what|who|which|whose|why|when|where|how|is|are|do|does|did|has|have)\b", re.I)
 SIDE = re.compile(r'(?:scroll|media) |key cmd [=-]$|bigger$')     # small commands that need not end what is being done
 LEAVE = 'Close me? Then I see and hear nothing until you click me.'
-SHUT = re.compile(r"(?:close|shut|quit|turn|switch|exit|power)(?: (?:off|down))? (?:yourself|jarvis|your (?:eyes|ears|eyes and ears))(?: (?:off|down|now|completely))*|stop (?:watching|looking|seeing)(?: (?:me|my screen|the screen|at (?:me|my screen)))?")
+SHUT = re.compile(r"(?:close|shut|quit|turn|switch|exit|power)(?: (?:off|down))? (?:yourself|jarvis|your (?:ears|eyes and ears|ears and eyes))(?: (?:off|down|now|completely))*")
 KEEPS = re.compile(r"\b(?:remember|from now on|always|never|every time|whenever|next time|don'?t forget|forget|call (?:me|him|her|it|them)|name is|i (?:like|love|prefer|hate|don'?t like|am|live|work)|i'?m|is my|are my|we are|means?)\b", re.I)     # only then something is remembered for good
 REQUEST = re.compile(START + r"(?:and |then |also )*(?:i (?:want|need|would like|wanna)|let me (?:see|hear|have)|open|go|take|show|launch|start|bring|switch|put|run|check|edit|play|give|pull|move|click|press|tap|close|scroll|find|search|look|type|write|make|create|draw|select|choose|pick|delete|remove|copy|paste|mute|read|tell me|explain|describe|summari[sz]e|translate|turn|set|add|change|zoom|pause|save|send|mark|what|who|which|where|how|why|when|is there|are there|is this|is that|can you|could you|organi[sz]e|arrange|sort|group|tidy|clean|minimi[sz]e|maximi[sz]e|hide|drag|post|upload|download|reply|answer|compare|count|rename|fix|help me|do (?:a |one |some )?(?:search|thing)|go on|continue|next|previous|stop|start|remember|forget|from now on|share|record|mail|e-?mail|text|message|call|fill|crop|cut|trim|resize|import|export|render|highlight|mark|circle|reload|refresh|undo|redo|overlay|attach|merge|combine|blur|rotate|flip|center|align|insert|schedule|book|order|buy|remind|note|calculate|convert|google|block|empty|compress|zip|unzip|extract|restart|reboot|shut (?:it |the |this )?|eject|print|scan|lock|log (?:me )?out|sign (?:me )?out|repeat|do (?:it|this|that|the same|both)|new (?:board|note|slide|folder|project|page|file|tab|chat|post|mail|timeline|layer|document)|improve|rewrite|shorten|expand|correct|proofread|colou?r|paint|shift|swap|replace|split|connect|follow|like|unlike|subscribe|invite|forward|star|pin|archive|unmute|skip|rewind|collapse|duplicate|enlarge|shrink|reduce|increase|lower|raise|finish|complete|prepare|plan|build|design|generate|imagine|try|use|keep|get|let'?s|please|help)\b", re.I)
 
@@ -1075,8 +1125,8 @@ _FOOD = r"(?:biryani|chai|coffee|lunch|dinner|breakfast|dosas?|idl[iy]s?|curd ri
 _ROOM = rf"(?:doors?|gate|fan|a ?c|air ?con\w*|charger|tripod|gimbal|reflector|c[- ]stands?|sandbags?|generator|walkies?|purse|wallet|umbrella|bike|scoot\w+|petrol|diesel|cab|lift|fridge|kitchen|bathroom|washroom|tube ?lights?|lights?|shoes|chappals?|bottles?|blanket|curtains?|sofa|chairs?|dishes|cylinder|lid|{_FOOD})"
 HANDS = re.compile(rf"\b(?:close|open|shut|lock|turn (?:on|off)|switch (?:on|off)|order|eat|ate|drink|wash|park|plug in) (?:(?:the|a|an|my|your|that|this|some|one|two|more|his|our|little) )*{_ROOM}\b|\b(?:pass|hand) me\b|\b(?:give|get|bring) me (?:the |that |a |one |some )?(?:\w+ )?(?:mm|charger|water|bottle|keys?|{_FOOD})\b|\bwhere(?:'s| is| are| did i (?:keep|put|leave)) (?:my|the) (?:\w+ )?(?:keys?|phone|wallet|purse|bag|charger|glasses|specs|bottle|earphones|airpods|shoes)\b", re.I)
 LIFTS = re.compile(rf"\b(?:move|shift|bring|get|take|put|keep|lift|carry|clean) (?:(?:me|us|him|her|the|a|an|my|your|that|this|some|one|two|more|his|our|little|both|in|it) )*{_ROOM}\b|(?:,| that| still) hold it\b|\bhold (?:it|that) (?:still|there|steady|like)", re.I)     # these can also be words on a slide or things in a list, so they count only out of nowhere
-PHONES = r"""\b(?:bolo|boliye|bye[ -]?bye|yes yes tell me)\b|\btalk to you (?:later|soon|tomorrow)\b|\b(?:i'?ll|i will|we'?ll) (?:call|ring|text|ping) (?:you|him|her|them)\b|\bcall me (?:back|later|when|after|tomorrow)\b|\byour (?:voice|signal|network) (?:is|was) (?:breaking|cutting|cracking|going)\b|\bhow(?:'s| is| are) (?:you(?! (?:going|doing (?:it|this|that)|able))(?= \w+ \w+)|your|everyone|everybody|everything at|the family)\b
-    |\bgive me (?:a|an|one|two|three|five|ten|some|few|half|\d+) (?:more )?(?:minutes?|mins?|seconds?|secs?|hours?|days?)\b|\b(?:i'?m|i am|we'?re|we are) (?:just )?(?:coming|leaving|on (?:my|the) way|almost there|outside|downstairs|hungry|starving|sleepy|driving|sitting with|in a meeting)\b
+PHONES = r"""\b(?:bolo|boliye|bye[ -]?bye|yes yes tell me)\b|\btalk to you (?:later|soon|tomorrow)\b|\b(?:i'?ll|i will|we'?ll) (?:call|ring|text|ping) (?:you|him|her|them)\b|\bcall me (?:back|later|when(?! (?:it|this|that|the \w+)(?:['’]s| is| has)? (?:done|finished|ready|over|complete))|after|tomorrow)\b|\byour (?:voice|signal|network) (?:is|was) (?:breaking|cutting|cracking|going)\b|\bhow(?:'s| is| are) (?:you(?! (?:going|doing (?:it|this|that)|able))(?= \w+ \w+)|your|everyone|everybody|everything at|the family)\b
+    |\bgive me (?:a|an|one|two|three|five|ten|some|few|half|\d+) (?:more )?(?:minutes?|mins?|seconds?|secs?|hours?|days?)\b(?! on (?:the|my) (?:timer|clock|alarm))|\b(?:i'?m|i am|we'?re|we are) (?:just )?(?:coming|leaving|on (?:my|the) way|almost there|outside|downstairs|hungry|starving|sleepy|driving|sitting with|in a meeting)\b
     |^(?:(?:so|and|but|hey|okay|ok|hello|hi|haan|arre|oye|aye|no|yeah|listen|see) )*(?:guys|folks)\b|\b(?:someone|somebody|who)(?:'s| is) (?:at the|calling|knocking|outside)\b|\b(?:did|have) (?:you|u) (?:eat|eaten|reach(?:ed)?|sleep|slept|(?:have|had) (?:your )?(?:lunch|dinner|breakfast|food|tea|coffee))\b|\bare (?:you|they) (?:coming|free|hungry|home|at home)\b"""
 VIEWERS = r"""\bwelcome back\b|\bin (?:today'?s|this) video (?:we|i|you)\b|\bsubscribe to (?:my|our|the) channel\b|\bif you(?:'re| are)? (?:enjoyed|liked|learned|learnt|new here|new to)\b|\bdon'?t forget to (?:like|subscribe|follow)\b|\bmake sure (?:to|you) (?:like|subscribe|follow|watch|hit)\b|\bwatch (?:till|until) the end\b|\bbreaking news\b|\b(?:prime|chief|home|finance) minister\b|\bstock market\b|\bpoints (?:higher|lower)\b|\b(?:cups?|(?:table|tea)?spoons?) of (?!coffee|tea|chai)|\bla la\b|\b(?:from|off) \d+ balls\b|\b(?:wickets?|bowler|batsman)\b|\bwhat'?s ?up (?:guys|everyone|everybody)\b"""
 ALOUD = r"""\b(?:camera|sound|we'?re|and) rolling\b|\b(?:camera|sound|we) (?:is|are) rolling\b|\broll (?:camera|sound)\b|\band action\b|^(?:and )?cut cut\b|\bone more (?:take )?for safety\b|\bone more take(?: (?:guys|please|everyone))*$|\bquiet on set\b|^(?:(?:so|hmm+|okay|ok|wait|uh|um) )*let me (?:think|see|check)$|\bwhat was i (?:going|about|gonna|doing|saying|thinking)\b|\bi (?:should|have to|need to|gotta) (?:sleep|eat|leave|drink|go home|go now|pick up|drop)\b|\bshould we (?:order|eat|go|leave|meet)\b"""
@@ -1085,7 +1135,7 @@ DEEP = set('kal aaj subah shaam raat jaldi maine tum tumhara hum aap tha thi hoo
 LIGHTER = set('hai haan nahi nahin kya kyun kaise abhi mera meri bhi raha rahi rahe accha theek pata ledu emi enti konchem vaddu avunu kadu bagundi ela inka andar ke ka ki se na'.split())     # these are in every sentence
 WHICH = set('zyada jyada kam bada badi chota chhota upar neeche niche aage peeche wala wali wale dusra doosra dusri pehla pehle galat sahi ulta ye yeh wo woh wahi isko usko idi adi ee aa ekkuva takkuva pedda chinna paina kinda pakkana left right'.split())     # and those that tell which one, where, and what is wrong with it
 NAMES = 'aarav|aditi|aditya|ajay|akash|akhil|alok|amit|amrita|ananya|aniket|anil|anita|anjali|ankit|anuj|anushka|arjun|arun|ashish|ashok|ashwin|bharat|bhavna|chetan|deepak|deepika|dhruv|dinesh|divya|farhan|gaurav|gautam|geeta|girish|harish|harsha?|hemant|imran|irfan|ishaan|jyoti|kabir|karan|karthik|kartik|kavita|kavya|keerthi|kishore|krishna|kumar|lakshmi|mahesh|manish|manoj|mayank|meena|meera|megha|mohit|mukesh|nandini|naresh|naveen|neha|nikhil|nisha|nitin|pallavi|pankaj|pavan|pawan|pooja|prakash|pranav|prasad|prashanth?|prateek|praveen|preethi|preeti|priya|priyanka|rahul|rajesh|raju|rakesh|ramesh|ravi|rekha|rishi|ritu|rohan|rohit|sachin|sahil|sameer|sandeep|sanjay|santosh|satish|shankar|shilpa|shreya|shruti|shweta|siddharth|sneha|srinivas|sudha|sunil|suraj|suresh|swathi|swati|tanvi|tarun|tejas|uday|umesh|vamsi|varun|vidya|vijay|vikas|vikram|vinay|vinod|vishal|vivek|yash'
-SPEAKS = re.compile(rf"^(?:(?:so|and|but|hey|hi|hello|okay|ok|haan|arre|oye|aye|yo|no|yeah|listen|see|man|bro)[ ,]+)*(?:(?:amma|naa?nna|akka|anna|bhaiyy?a|aunty|uncle|mummy|papa|daddy|macha|machi|didi)\b|(?:{NAMES})[ ,]+(?:(?:(?:what|where|why|when|how|did|do|are|have|can|could|will|were|is)(?: (?:are|did|do|is|were|have|will|can))? )?(?:you|your|you're)|come|give|take|hold|bring|pass|look|listen|wait|sit|stand|tell|please|don'?t|let'?s)\b)", re.I)     # somebody is spoken to, by name or as they are called at home
+SPEAKS = re.compile(rf"^(?:(?:so|and|but|hey|hi|hello|okay|ok|haan|arre|oye|aye|yo|no|yeah|listen|see|man|bro)[ ,]+)*(?:(?:amma|naa?nna|akka|anna|bhaiyy?a|aunty|uncle|mummy|papa|daddy|macha|machi|didi)\b(?!['’]s)|(?:{NAMES})[ ,]+(?:(?:(?:what|where|why|when|how|did|do|are|have|can|could|will|were|is)(?: (?:are|did|do|is|were|have|will|can))? )?(?:you|your|you're)|come|give|take|hold|bring|pass|look|listen|wait|sit|stand|tell|please|don'?t|let'?s)\b)", re.I)     # somebody is spoken to, by name or as they are called at home
 _SOMEBODY = r"(?:he|she|they|the client|clients|my (?:nephew|niece|brother|sister|cousin|friend|wife|mother|father|mom|dad|uncle|neighbou?r)|(?:the|this|that) (?:\w+ )?(?:guy|fellow|lady|man|people|boy|girl)|the operator|the driver|people|nobody|everybody|everyone|somebody|someone)"
 HINTS = [(re.compile(a, re.I), n) for a, n in ((rf"\b{_SOMEBODY}(?:'s|'ll|'re)? (?:\w+ )?(?:will|would|won't|sa(?:id|ys|ying)|told|asked|asks|wants?|wanted|came|comes|coming|went|going|called|gave|gives|left|sent|took|had|has|have|got|gets|deleted|paid|pays?|thinks?|thought|likes?|loves?|hates?|explains?|is|are|was|were|still|also|never|always|cried|forgot|don't|doesn't|didn't|watch)\b", 1.5), (r"\b(?:told|asked|promised|warned) (?:him|her|them|me|us)\b|\b(?:he|she|they|we)(?:'ll| will| would)\b", 1),
          (r"\b(?:tomorrow|yesterday|tonight|(?:next|last) (?:night|week|month|year|time)|(?:on|by) (?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:in the|by|tomorrow|this) (?:morning|evening|afternoon)|at (?:five|six|seven|eight|nine|ten|eleven|twelve|\d+)|these days|every (?:day|year)|since \w+|(?:years?|months?|weeks?|days?) ago|later|today)\b", 1), (r"(?<!can )(?<!could )(?<!will )(?<!would )(?<!did )(?<!do )(?<!if )(?<!thank )(?<!told )(?<!for )(?<!want )\b(?:you(?:'ll|'re| will| get| guys| play)|your)\b", 1),
@@ -1097,7 +1147,7 @@ def chatter(said, s, near):
     """Whether this is talk with somebody, to oneself, or from a video, and no wish. Right after something was done it has to be quite certain, because then most words are for it."""
     front = f"{(s or {}).get('name') or ''} {urllib.parse.urlparse((s or {}).get('url') or '').netloc}"; words = re.findall(r"[a-z']+", said.lower()); drawn = DRAWN.search(front)
     if TEXTS.match(said): return False     # "tell him I'm on my way", "write welcome back": that is what is to be written
-    plain = re.sub(r' +', ' ', re.sub(r'[,.;!?]+', ' ', said)); media = re.search(r"\b(?:videos?|photos?|pictures?|images?|clips?|songs?|movie|scene|slide|online|website|amazon|flipkart|swiggy|zomato|blinkit|google|search|layer|file|folder)\b", said, re.I)
+    plain = re.sub(r' +', ' ', re.sub(r'[,.;!?]+', ' ', said)); media = re.search(r"\b(?:videos?|photos?|pictures?|images?|clips?|songs?|movie|scene|slide|online|website|amazon|flipkart|swiggy|zomato|blinkit|google|search|layer|file|folder|shots?|scenes?|reels?|takes?|footage|timeline|edits?|renders?|projects?|timers?)\b", said, re.I)
     m = not media and (HANDS.search(said) or not near and LIFTS.search(said))
     if m and not (drawn and re.search(rf'\b{_ROOM}$', m[0], re.I) and not re.match(r'pass|hand|give', m[0], re.I)) or SPEAKS.match(said): return True
     if order(said) or HINDI.search(said): return False     # "I'm leaving, close everything"
@@ -1115,12 +1165,15 @@ class View:
     """What Claude gets to see: a picture of the window in front, and everything in it that has a name, with a number and its place in the picture."""
     def __init__(self, eyes, forward=False):
         s = eyes.now; self.file, self.area, self.k, self.hand, self.open, self.texts, self.cursor, self.poor = None, (0, 0, 0, 0), 1, None, [], [], '', False
+        if Sight.off: self.behind, self.s, self.words, self.why = True, {'name': '', 'items': [], 'title': '', 'window': None}, None, SHUTEYES; return
         self.behind = bool(s and s.get('behind')) and not forward
         if self.behind: self.s, self.words = s, eyes.text(); return
         try: bring(s); s = d.scan()
-        except d.Trouble as t:     # a window that is for its owner alone. Many wishes have nothing to do with it
-            if not re.search('I do not (?:touch|look)', str(t)): raise
-            self.behind, self.s, self.words = True, {'name': '', 'items': [], 'title': '', 'window': None}, None; self.why = str(t).split(': ', 1)[-1]; return
+        except d.Trouble as t:     # a window that is for its owner alone, or none at all. Many wishes have nothing to do with it
+            if not re.search('I do not (?:touch|look)|' + NO_WINDOW, str(t)): raise
+            self.behind, self.s, self.words = True, {'name': '', 'items': [], 'title': '', 'window': None}, None; self.why = str(t).split(': ', 1)[-1]
+            if NO_WINDOW in self.why: self.s = eyes.now = bareless(t); self.why = f'{self.s["name"]} is in front, and all its windows are closed'
+            return
         self.s = s; s['name'], s['at'], s['cost'] = bare(s['app']), clock(), .05; eyes.now, eyes.why = s, ''
         # An app that draws its window by itself, such as DaVinci Resolve, names hardly anything in it. Then the picture is sharper, and the words in it are read out with their places.
         self.poor = sum(bool(bare(i['label'])) and i['role'] not in ('menu', 'window button') for i in s['items']) < 14; wide = max(*(s['window'] or [0, 0, 1400, 900])[2:], 1)
@@ -1254,7 +1307,9 @@ def calm(a, b): return a is not None and b is not None and a.shape == b.shape an
 def settle(was=None, most=2.6, opens=False):
     """Waits until the window in front stands still: pages load, menus open. `was`: the list of the last look. Once something in the same window is different from it, two small pictures in a row that are alike are enough. A new page comes in parts, so there it takes half a second.
     `opens`: the last step can bring up something. As long as nothing is different it gets a longer moment then, and so does a page that was opened just now."""
-    time.sleep(max(.03, settle.page + 1.1 - clock())); last, little, new, since, was = None, None, not was, clock(), was or {}
+    time.sleep(max(.03, settle.page + 1.1 - clock()))
+    if Sight.off: return time.sleep(.6)     # nothing to compare then
+    last, little, new, since, was = None, None, not was, clock(), was or {}
     place, things = lambda s: (s.get('app'), s.get('title'), s.get('url')), lambda s: [(i.get('role'), i.get('label'), i.get('rect'), i.get('on')) for i in s.get('items') or []]
     def look(scale):
         try: return dots(d.hands.ask(op='see', window=True, scale=scale)['file'])
@@ -1289,7 +1344,7 @@ DIALOG = re.compile(r'(?:click|tap) ".*\b(?:files?|documents?|photos?|pictures?|
 class Painter(threading.Thread):
     """Draws what the others want to show, in their order. Nobody waits for it for long, because the screen part can hang or be gone, and what is drawn must never stop what is done.
     When that app was started anew, or its page died, `last` is drawn once more, so that nobody believes that Jarvis is gone."""
-    def __init__(self, wire, last=lambda: []): super().__init__(daemon=True); self.wire, self.last, self.todo, self.bell, self.lost = wire, last, collections.deque(maxlen=60), threading.Event(), False
+    def __init__(self, wire, last=lambda: []): super().__init__(daemon=True); self.wire, self.last, self.todo, self.bell, self.lost = wire, last, collections.deque(maxlen=60), threading.Event(), False; self.beat = lambda: []     # what it says again each time it looks after the page
 
     def draw(self, *cmds, wait=0):
         """What the page answers. None: it was not waited for, or there was no answer in time."""
@@ -1302,7 +1357,7 @@ class Painter(threading.Thread):
             self.bell.wait(.5 if self.lost else 9); self.bell.clear(); some = []     # now and then it looks whether the page is still alive
             while self.todo: some.append(self.todo.popleft())
             cmds = [c for at, cs, _ in some for c in cs if clock() - at < 5]; line = self.wire.s
-            try: cmds = self.last() + cmds if self.lost or not line else cmds
+            try: cmds = self.beat() + self.last() + cmds if self.lost or not line else cmds or self.beat()
             except Exception: pass     # the sign was taken away at that moment
             cmds = [c for n, c in enumerate(cmds) if c['a'] not in ('jarvis', 'loud') or c['a'] not in [x['a'] for x in cmds[n + 1:]]]     # of these only the newest counts
             out = None
@@ -1386,12 +1441,15 @@ WIPE = re.compile(rf"(?:(?:clear|clean|remove|hide|wipe|erase|get rid of)(?: (?:
 
 # ---- the hand
 DRY = bool(os.environ.get('JARVIS_DRY'))
+STAYS, FIRMLY = 600, 60     # seconds: how long a drawing stays when nobody wants it away, and how long nothing else can take it away
+ADDS = re.compile(r"\b(?:add|also|too|as well|more|another|next to|beside|behind|inside|above|below|under|on top|colou?r|fill|finish|complete|continue|go on|keep going|bigger|give (?:it|him|her|them)|rest of)\b", re.I)     # with these words the drawing that is there goes on, without them a new one takes its place
 
 
 class Line(d.Wire):
     """The line of the hand. It knows since when it waits for an answer, and to what."""
     asked = None
     def ask(self, wait=95, **q):
+        if Sight.off and q.get('op') in ('scan', 'see', 'words', 'find', 'rects', 'focus'): raise d.Trouble('FAILED', 'my eyes are closed. Say “see my screen” and I look again')
         self.asked = clock(), str(q.get('step') or q.get('op'))
         try: return super().ask(wait, **q)
         finally: self.asked = None
@@ -1636,7 +1694,7 @@ class Jarvis:
     def __init__(self):
         if not isinstance(sys.stdout, Out): sys.stdout = Out(sys.stdout)
         self.heard, self.finals, self.full, self.free = [], [], '', {}     # the words since the last command, each with the time since when it stands like that and the time it first came
-        self.changed = self.awake = self.ended = self.spoken = self.hold = self.tidy = self.near = self.let = self.held = self.hint = self.lined = 0
+        self.changed = self.awake = self.ended = self.spoken = self.hold = self.tidy = self.ink = self.near = self.let = self.held = self.hint = self.lined = 0
         self.speaking, self.seen, self.done_to, self.closed, self.old, self.starts, self.upto, self.sealed, self.cut = False, None, -1, None, [], [], (-9, 0), 0, 0     # what was acted on is never heard twice
         self.quick, self.eyes = Brain(), Eyes(); self.hand = Hand(self.eyes); self.hand.start(); self.named = False; self.thought, self.best, self.offer, self.stay = (None, None), [], [], False
         self.answer = {'id': 0, 'said': None, 'text': '', 'end': False, 'on': False, 'drawn': 0}
@@ -1656,7 +1714,7 @@ class Jarvis:
         self.dead, self.noted = 0, -600     # since when the microphone gives nothing at all, and when that was last written down
         self.always, self.last, self.hey, self.other, self.shy, self.skips = True, -LATELY, -LATELY, 0, 0, collections.deque(maxlen=8)     # no name needed, when something was last done, when they last called Claude and until when that talk goes on, and until when only clear commands count
         self.mind, self.alone, self.owner = Mind(), 0, collections.deque(maxlen=8)     # Claude, until when to go on without it, and what the owner said lately
-        self.drawn = 0; self.taste = chosen()
+        self.drawn, self.inked = 0, -999; self.taste = chosen(); SIGNS.beat = lambda: [self.rim()]
         self.wants = self.typing = self.esc = self.stepped = 0; self.tap = False     # when somebody asked for the field to type in, since when it is open, until when an Escape was only for it, and when the last step was given to the hands
         self.crowd, self.asks, self.worked, self.why, self.lately, self.tail, self.at_end = 0, 0, -9, '', collections.deque(maxlen=2), False, False     # until when it waits for its name, because others talk a lot, until when a question of Claude is open, when it last finished something, why the words are not for it, what was said just before a wish, whether heard words stand beside the sign, and whether the name came last
 
@@ -1737,6 +1795,7 @@ class Jarvis:
         if len(task.split()) > 1: said = task     # "I will give you some tasks, first open Chrome"
         low, now = POLITE.sub('', said.lower().strip(' .,!?')), clock(); talk = called or self.stay or now < self.awake or self.hand.busy() or self.touches(said); free = talk or now - self.last < LATELY; self.why = ''
         if self.hand.busy() and HALT.fullmatch(said.strip()) and (now >= self.other or 'stop' in low): return Plan(does('stop', lambda: d.page({'a': 'clear'})), back=False)
+        if UNWATCH.fullmatch(low) and not Sight.off and (talk or re.search(r'\b(?:screen|display|eyes)\b', low)): return Plan(does('eyes closed', lambda: self.watches(False)), back=False)     # that one counts whoever else is listening
         if not called: self.why = self.elsewhere(said)
         if self.why: return None
         if (called or now >= self.other and not self.room.has('claude')) and (HELLO.fullmatch(said.strip()) and GREETS.search(said) or HEARS.match(said.strip()) or DEAF.match(said.strip()) and len(low.split()) < 12 or COMING.fullmatch(said.strip())): return Plan(does('hello', lambda: self.greet(said)), closed=False)
@@ -1751,11 +1810,12 @@ class Jarvis:
             if n and n <= len(self.offer): return Plan(self.offer[n - 1][1].do if self.offer[n - 1][1].code == 'claude' else does('choice', self.offer[n - 1][1].do))
         if re.fullmatch(r'(?:stay awake|wake up|keep (?:on )?listening|always listen|do not sleep|don.t sleep|listen all the time|listen (?:to me )?(?:always|without (?:your|the) name))', low): return Plan(does('stay awake', lambda: self.keep(True)))
         if free and re.fullmatch(r'(?:go to sleep|sleep(?: now)?|stop listening(?: to everything)?|(?:only )?(?:listen )?(?:only )?when i (?:call|say) (?:you|your name)|wait for your name)', low): return Plan(does('sleep', lambda: self.keep(False)), back=False)
+        if REWATCH.fullmatch(low) and (Sight.off and (talk or re.search(r'\b(?:screen|display|eyes)\b', low)) or talk and ALWAYS.search(low)): return Plan(does('eyes open', lambda: self.watches(True)), back=False)
         if talk and SHUT.fullmatch(low): return Plan(does('close Jarvis', lambda: setattr(self, 'shut', True)), back=False)
         if called and (re.fullmatch(r'(?:shut|turn|switch|power|close) (?:down|off)|shut', low) or self.at_end and low in ('close', 'quit', 'exit')): return Plan(does('close Jarvis?', lambda: self.leaves()))
         way = speed(low) if talk else None
         if way is not None: return Plan(does('pace', lambda: self.pace(way)), closed=False)
-        if free and self.drawn and WIPE.fullmatch(low): return Plan(does('wipe', lambda: self.wipe()), closed=bool(re.search(_DRAWN, low)))
+        if free and self.drawn and WIPE.fullmatch(low) and (self.tidy or now - self.inked < FIRMLY or re.search(_DRAWN, low)): return Plan(does('wipe', lambda: self.wipe()), closed=bool(re.search(_DRAWN, low)))
         if self.small[0] and self.small[1] <= self.last > now - 25 and not self.hand.busy() and now >= max(self.asks, self.other):     # "more", "again", "too much": the same small command once more, or some of it back
             few = TAIL.sub('', low); line = self.small[0] if AGAIN.fullmatch(few) else undone(self.small[0]) if ENOUGH.fullmatch(few) else None
             if line: self.small = (line, now); return Plan(step(line) if line != 'bigger' else does('bigger', bigger))
@@ -1974,7 +2034,7 @@ class Jarvis:
         tries = fails = pauses = 0; filey = FILEY.search(said) and self.hunt(said)     # a file they may mean is there with the first look
         v = View(self.eyes, sight(said, self.eyes.now)); rows = self.found(said, 8, .7) if filey else []
         if v.s.get('name') == 'Finder' and re.search(r'\b(?:this|that|it)\b', said, re.I): job['this'] = bare((v.below() or {}).get('label')); rows = self.pointed(job['this'], v.s.get('title')) or rows     # the file they point at
-        head = (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"') + self.before(job) + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '')
+        head = (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"') + self.before(job) + ('' if Sight.off else self.eyes.story(not self.mind.turns)) + ('\nYour last drawing still lies on their screen, though it is not in the picture. sketch more goes on with it, sketch clear takes it away.' if self.ink else '') + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '')
         while tries < (9 if len(acts) < 6 else 30):     # a big task, such as tidying a whole board, may take longer as long as it gets on
             tries += 1; again = failed = idles = blank = turned = False; did = len(acts); last = '', ''; self.mind.version = d.hands.version
             try: n = self.mind.ask(head + ('\n' + v.text() + self.guide(v) if v else ''), v.file if v else None, tries > 1)
@@ -2083,7 +2143,7 @@ class Jarvis:
 
     def written(self, n, job, told, v):
         """The lines of Claude as they come. An answer is shown while it is still being written."""
-        last, drawn, words, soon = clock(), 0, None, clock() if v and v.file and not v.behind and job.get('anew', 0) < 6 else 0     # soon: when it looks again whether the window still says the same
+        last, drawn, words, soon = clock(), 0, None, clock() if v and v.file and not v.behind and job.get('anew', 0) < 1 else 0     # soon: when it looks again whether the window still says the same
         while True:
             if job.get('off'): self.mind.hush(); raise d.Stop('stopped')
             if job.get('side'): self.aside(job)
@@ -2154,24 +2214,31 @@ class Jarvis:
         if verb == 'ring':
             m = re.match(r'(\d+),(\d+)\s*(.*)', rest); x, y = v.back(int(m[1]), int(m[2])) if m else (0, 0)
             r, words = ([x - 45, y - 45, 90, 90], m[3]) if m else (v.thing(rest)['rect'], re.sub(r'^\d+\s*', '', rest))
-            if not job.get('ringed'): job['ringed'] = True; d.page({'a': 'clear', 'what': 'marks'})
-            d.page({'a': 'ring', 'r': r, 'text': words.strip('"')}, {'a': 'go', 'x': r[0] + r[2] * .8, 'y': r[1] + r[3] * .8}); self.tidy = clock() + 9; return f'ring around "{words}"'
+            if not job.get('ringed'): job['ringed'] = True; d.page({'a': 'clear', 'what': 'rings'})
+            d.page({'a': 'ring', 'r': r, 'text': words.strip('"')}, {'a': 'go', 'x': r[0] + r[2] * .8, 'y': r[1] + r[3] * .8}); self.tidy = clock() + 15; return f'ring around "{words}"'
+        if verb == 'sketch' and re.fullmatch(r'\W*(?:more|on|clear|off|away)\W*', rest, re.I):     # goes on with the drawing that is there, or takes it away
+            if re.search('more|on', rest, re.I): job['inks'] = True; return 'went on with the drawing'
+            self.tidy = self.ink = 0; job.pop('pen', None); d.page({'a': 'clear', 'what': 'marks'}); return 'took the drawing away'
         if verb == 'sketch':     # one stroke of a drawing by hand, on top of the screen. One follows the other, as with a pen
             thin = re.search(r'\b(thick|thin)\b', rest, re.I); rest = re.sub(r'\b(?:thick|thin)\b', ' ', rest, flags=re.I).strip()     # before the colour or behind it
             m = re.match(r'(#[0-9a-f]{3,6}|(?:light )?(?!circle)[a-z]+)?[ :,]*(?:(circle) (-?[\d.]+) *, *(-?[\d.]+)[ ,]+([\d.]+)(?:[ ,x]+([\d.]+))?|((?:-?\d+(?:\.\d+)? *, *-?\d+(?:\.\d+)?(?:[ ;,]+|$))+))$', rest.rstrip(' .;,'), re.I)
             if not (m and v.file): raise d.Trouble('FAILED', 'sketch needs a colour and then the spots in the picture, such as sketch yellow 120,80 140,60 160,80')
             if m[2]: at = circle(*v.back(float(m[3]), float(m[4])), float(m[5]) / v.k, float(m[6] or m[5]) / v.k)
             else: at = corners([v.back(float(a), float(b)) for a, b in re.findall(r'(-?\d+(?:\.\d+)?) *, *(-?\d+(?:\.\d+)?)', m[7])]); at += [(at[0][0] + 1, at[0][1] + 1)] if len(at) == 1 else []
-            ms = min(900, max(90, sum(math.dist(a, b) for a, b in zip(at, at[1:])) / 1.3)); start = max(clock(), job.get('pen', 0)); job['pen'], self.tidy = start + ms / 1000, clock() + 90
+            ms = min(900, max(90, sum(math.dist(a, b) for a, b in zip(at, at[1:])) / 1.3)); start = max(clock(), job.get('pen', 0))
+            if not job.get('pen') and not job.get('inks') and self.ink and not ADDS.search(job.get('said') or ''): d.page({'a': 'clear', 'what': 'marks'})     # another drawing takes the place of the one before
+            job['pen'] = start + ms / 1000; self.inked = job['pen']; self.ink = self.inked + STAYS
             d.page({'a': 'line', 'p': [[round(x, 1), round(y, 1)] for x, y in at], 'color': INKS.get((m[1] or 'white').lower(), m[1] if (m[1] or '').startswith('#') else '#ffffff'), 'w': {'thick': 8, 'thin': 2.5}.get(thin[1].lower() if thin else '', 4.5), 'ms': round(ms), 'delay': round((start - clock()) * 1000)}); return 'drew on the screen'
         if verb == 'note':     # a few words right beside the thing they are about
             m = re.match(r'(\d+)[ ,]+(\d+)\s+(?=\D)(.+)', rest) if v.file and re.match(r'\d+\s*,', rest) else None; n = re.match(r'(\d+)[: ]+(.+)', rest)
             if not (m or n): raise d.Trouble('FAILED', 'note needs a number and then the words')
             (x, y), words = (v.back(int(m[1]), int(m[2])), m[3]) if m else ((0, 0), n[2]); r = [x - 4, y - 4, 8, 8] if m else v.thing(n[1])['rect']; words = words.strip('"')
-            if not job.get('noted'): job['noted'] = clock() + 9; d.page({'a': 'clear', 'what': 'marks'})
+            if job.get('pen') or job.get('inks'): d.page({'a': 'note', 'r': r, 'text': words, 'avoid': v.around(r), 'keep': True}); self.ink = max(self.ink, clock() + STAYS); return f'note "{d.cut(words, 60)}"'     # words in a drawing stay as long as the drawing
+            if not job.get('noted'): job['noted'] = clock() + 30; d.page({'a': 'clear', 'what': 'rings'})
             d.page({'a': 'note', 'r': r, 'text': words, 'avoid': v.around(r)}); job['noted'] += .06 * len(words); self.tidy = job['noted']; return f'note "{d.cut(words, 60)}"'
         if verb in ('remember', 'forget'):
             if not KEEPS.search(said): raise d.Trouble('FAILED', 'they did not ask for that')
+            if verb == 'forget' and not rest.strip('"\' .'): raise d.Trouble('FAILED', 'forget needs the words that stand in what is to be forgotten')
             if verb == 'forget': gone = forget(rest.strip('"')); pill('do', f'Forgotten: {gone}' if gone else 'I had nothing like that'); return f'forgot "{gone}"'
             if not remember(unquoted(rest)): raise d.Trouble('FAILED', 'passwords and long numbers are not kept')
             pill('do', f'I will remember: {d.cut(rest, 60)}'); return f'remembered "{d.cut(rest, 80)}"'
@@ -2179,6 +2246,7 @@ class Jarvis:
             pill('do', f'Looking for “{d.cut(rest, 50)}”'); rows = self.found(rest.strip('"'), old=3); job.setdefault('news', []).append(f'Files for "{d.cut(rest, 60)}":\n' + '\n'.join(rows) if rows else f'No file or folder fits "{d.cut(rest, 60)}". Try one other word, or ask them.'); return f'looked for "{d.cut(rest, 60)}"'
         if verb == 'read': return self.whole(v, job)
         if verb == 'style': return self.style(rest)
+        if verb == 'eyes': on = not re.search(r'clos|shut|off', rest, re.I); self.watches(on); return 'my eyes are open' if on else 'my eyes are closed'
         if verb == 'pace':
             way = next((w for w in SPEEDS if w in rest.lower()), None)
             if not way: raise d.Trouble('FAILED', 'pace takes slow, normal or fast')
@@ -2196,6 +2264,7 @@ class Jarvis:
             if not who or not text: raise d.Trouble('FAILED', 'message needs NAME | TEXT')
             pill('do', f'Writing to {who}'); message(who, text); return f'message to {who}: {text}'
         pill('do', {'open': 'Opening ', 'front': 'Bringing up window ', 'url': 'Opening ', 'play': 'Playing ', 'search': 'Searching '}.get(verb, verb[0].upper() + verb[1:] + ' ') + d.cut(rest, 60))
+        if verb in ('open', 'url', 'search', 'play', 'front', 'chat') and not job.get('pen'): self.drift()
         if verb == 'open': self.opened(rest.strip('"'))
         elif verb == 'url': self.visit(rest.strip('"<>'), said, v)
         elif verb == 'search': web('https://www.google.com/search?q=' + urllib.parse.quote_plus(rest))
@@ -2358,7 +2427,7 @@ class Jarvis:
         elif n: area, words = v.thing(n[1])['rect'], n[2]
         else: words = v.s.get('title') or v.s.get('name') or 'window'
         if area and min(area[2:]) < 8: raise d.Trouble('FAILED', 'that part is too small')
-        draw({'a': 'clear', 'what': 'marks'}); r = d.hands.ask(op='see', scale=2, **({'area': [float(a) for a in area]} if area else {'window': True}))
+        draw({'a': 'clear', 'what': 'rings'}); r = d.hands.ask(op='see', scale=2, **({'area': [float(a) for a in area]} if area else {'window': True}))
         path = os.path.join(PICTURES, time.strftime('Screenshot %Y-%m-%d at %H.%M.%S') + '.png'); import cv2; cv2.imwrite(path, cv2.imread(r['file'])); clipboard('picture', path)
         k = len(self.files) + 1; name = d.cut(re.sub(r'\s+', ' ', words.strip(' "')) or 'this', 40); self.files[k] = {'path': path, 'name': os.path.basename(path), 'kind': 'photo', 'size': os.path.getsize(path), 'age': 0, 'own': True}; job['shot'] = clock(), k
         if area: d.page({'a': 'ring', 'r': area, 'text': 'got it'}); self.tidy = clock() + 2.5
@@ -2487,7 +2556,8 @@ class Jarvis:
         for k in ('awake', 'near', 'other', 'offered') if self.heard else ():     # who began to speak in time is not too late at the end of a long sentence
             if self.heard[0][2] < getattr(self, k) < now + .3: setattr(self, k, now + .3)
         if self.wants: self.opens()
-        if self.tidy and now > self.tidy: self.tidy = 0; draw({'a': 'clear', 'what': 'marks'})
+        if self.tidy and now > self.tidy: self.tidy = 0; draw({'a': 'clear', 'what': 'rings'})
+        if self.ink and now > self.ink: self.ink = 0; draw({'a': 'clear', 'what': 'marks'})
         if self.lined and now > self.lined: self.lined = 0; draw({'a': 'task', 'text': ''})
         if self.held or self.let: return self.key_held(now)
         for name in NAME.finditer(self.full): pass
@@ -2636,7 +2706,22 @@ class Jarvis:
     def dress(self):
         """Tells the page how its owner wants the signs, and how fast. A page that was just loaded knows nothing of it."""
         t = self.taste; colours = {'sign': readable(t, DARK, WHITE), 'card': readable(t, WHITE, '#15110F')} if 'text' in t or 'background' in t else {}
-        draw({'a': 'style', **colours, 'k': t.get('size', 16) / 16}); draw({'a': 'pace', 'v': t.get('pace', 'normal')}); page.most = 1.2 if t.get('pace') == 'slow' else .2; return colours
+        self.edge(); draw({'a': 'style', **colours, 'k': t.get('size', 16) / 16}); draw({'a': 'pace', 'v': t.get('pace', 'normal')}); page.most = 1.2 if t.get('pace') == 'slow' else .2; return colours
+
+    def edge(self):
+        """The orange line around the whole screen: it stands there as long as Jarvis watches."""
+        draw(self.rim())
+
+    def rim(self): return {'a': 'edge', 'on': not (self.off or self.away or Sight.off or self.taste.get('edge') == 'off')}
+
+    def watches(self, on):
+        """"Do not look at my screen" closes only the eyes, and what they saw is forgotten. The ears stay open. It holds until they say otherwise, also when the program is started again."""
+        was, Sight.off = Sight.off, not on
+        try: os.path.exists(UNSEEN) and os.remove(UNSEEN) if on else open(UNSEEN, 'w').close()
+        except OSError: pass
+        if not on: self.eyes.forget()
+        self.eyes.deep = True; self.eyes.wake.set(); self.edge(); pill('done', *(('I am watching 👀', 'until you say “do not look at my screen”') if on else ('Eyes closed 🙈', 'say “see my screen” to open them'))); self.hold = clock() + 2.6
+        print(('my eyes are open' if was else 'my eyes are open all the time') if on else 'my eyes are closed, my ears are not')
 
     def prefers(self, **new):
         """Kept from one day to the next. None takes a part out again."""
@@ -2646,12 +2731,13 @@ class Jarvis:
 
     def style(self, rest):
         """background #RRGGBB, text #RRGGBB, size 18: what is missing stays as it is. "normal" is the look of the first day."""
-        low = rest.lower(); new = dict.fromkeys(('background', 'text', 'size')) if re.match(r'\W*(?:normal|reset|default|as before|like before)\b', low) else {}
+        low = rest.lower(); new = dict.fromkeys(('background', 'text', 'size', 'edge')) if re.match(r'\W*(?:normal|reset|default|as before|like before)\b', low) else {}
         for part, v in re.findall(r'\b(background|text|size)\W*?(#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|[+-]?\d+|normal\b)', low):
             if v == 'normal': new[part] = None
             elif part == 'size' and v[0] != '#': new[part] = max(12, min(30, (self.taste.get('size', 16) if v[0] in '+-' else 0) + int(v)))
             elif part != 'size' and v[0] == '#': new[part] = (v if len(v) == 7 else '#' + ''.join(c * 2 for c in v[1:])).upper()
-        if not new: raise d.Trouble('FAILED', 'style takes background #RRGGBB, text #RRGGBB and size 12 to 30, or normal')
+        m = re.search(r'\bedge\W*(on|off)\b', low); new.update({'edge': 'off' if m[1] == 'off' else None} if m else {})
+        if not new: raise d.Trouble('FAILED', 'style takes background #RRGGBB, text #RRGGBB, size 12 to 30, edge on or off, or normal')
         got = self.prefers(**new); t = {k: v for k, v in self.taste.items() if k != 'pace'}; pill('do', 'Like this? 🎨' if t else 'Like before 🎨')
         return ('a new look: ' + ', '.join(f'{k} {v}' for k, v in t.items()) if t else 'the look is as before') + (f'. That text was too hard to read there, so it is {"white" if got["sign"][1] == WHITE else "black"}' if 'text' in t and got['sign'][1] != t['text'] else '')
 
@@ -2663,8 +2749,12 @@ class Jarvis:
         else: pill('done', text); self.hold = clock() + 1.6
         return f'the speed is {new} now'
 
+    def drift(self):
+        """They go on somewhere else. A drawing may stay on top of that for a moment, but not for ever."""
+        if self.ink: self.ink = min(self.ink, max(clock() + .7, self.inked + FIRMLY))
+
     def wipe(self):
-        self.tidy = 0; draw({'a': 'clear', 'what': 'marks', 'rest': True})     # and the strokes that Claude is still writing
+        self.tidy = self.ink = 0; draw({'a': 'clear', 'what': 'marks', 'rest': True})     # and the strokes that Claude is still writing
         if not self.hand.busy(): pill('done', 'All gone ✨'); self.hold = clock() + 1
 
     def easy(self):
@@ -2766,13 +2856,13 @@ class Jarvis:
         if guest != self.guest: self.guest = guest; self.hint = max(self.hint, now + 5) if guest else self.hint
         if self.always and now >= self.crowd and not guest or self.stay or now < self.awake:
             if shown and shown[0] != 'awake': self.moved = now
-            return pill('awake', IDLE if now < self.hint else 'I am listening', dot=now >= self.hint and now - self.moved > 5)
+            return pill('awake', IDLE if now < self.hint else 'I am listening', 'my eyes are closed 🙈' if Sight.off else '', dot=now >= self.hint and now - self.moved > 5)
         pill('idle', f'{Room.SAYS[guest]}. Say “Jarvis” first' if guest else CALL) if now < self.hint else pill('idle', dot=True)
 
     # ---- doing
     def go(self, said, p, used=None, cut=False, typed=False):
         ended = self.spoken or self.ended or self.changed; self.spoken = 0; self.done(used); self.thought = (None, None); near, self.near = self.near, 0
-        if p.code in ('hello', 'pace', 'wipe'): p.do(); p.code != 'hello' and log(said, p.code); return     # at once, and what is being done goes on
+        if p.code in ('hello', 'pace', 'wipe', 'eyes closed', 'eyes open'): p.do(); p.code != 'hello' and log(said, p.code); return     # at once, and what is being done goes on
         if p.code == 'stop': return self.halt(said)
         longer = 0; loose = getattr(p, 'loose', False); turn = False
         with self.hand.pen:
@@ -2788,6 +2878,7 @@ class Jarvis:
         if p.code == 'ask': return p.do()
         if front.card and not loose: draw({'a': 'clear', 'what': 'card'})     # what is being read there stays, until it is clear that something was wanted
         if self.tidy and not loose: self.tidy = min(self.tidy, clock() + .7)
+        if re.match(r'open |url |search|play |chat |place |close|minimi|windows back|bigger', p.code) and not loose: self.drift()
         if self.hand.busy() and (self.asking or self.hand.since() > 3 or turn): cut = not self.asking; self.hand.stop('new' if cut else 'instead')     # the owner has moved on, or adds something
         if p.code == 'claude': self.near = near if clock() < near and not self.named else clock() + 2.5     # what follows right away belongs to it. But not for ever: what only counted because of that does not make the next words count
         if len(self.hand.waiting) >= 3: pill('no', 'One moment, I am still busy'); self.hold = clock() + 1.2; return
@@ -2813,8 +2904,13 @@ class Jarvis:
 
     def halt(self, said='stop'):
         """Stop, by voice or with Escape: ends what is being done and takes everything off the screen."""
-        had = self.hand.stop() or self.answer['on']; self.answer['on'] = False; self.offer, self.asking, self.near = [], None, 0; self.awake = min(self.awake, clock() + 8)
-        draw({'a': 'clear'}); pill('done', 'Stopped' if had else 'Okay'); self.hold = clock() + 1; log(said, 'stopped' if had else 'cleared the screen')
+        inking = self.ink and (clock() < self.inked + .3 or (self.hand.job or {}).get('pen')); more = self.hand.busy() or self.offer or self.answer['on'] or self.asking or front.card
+        keeps = self.ink and (inking or more or THANKS.search(said))     # the first "stop" lifts the pen or ends something else. Only when nothing else is there to end it takes the drawing away. "thank you" never does
+        had = self.hand.stop() or self.answer['on'] or bool(inking); self.answer['on'] = False; self.offer, self.asking, self.near = [], None, 0; self.awake = min(self.awake, clock() + 8)
+        if inking: draw({'a': 'lift'}); self.inked = clock()
+        for what in ('tags', 'rings', 'say', 'task', 'card', 'keys', 'me') if keeps else (None,): draw({'a': 'clear', **({'what': what} if what else {})})
+        if not keeps: self.ink = 0
+        self.tidy = 0; pill('done', 'Stopped' if had else 'Okay'); self.hold = clock() + 1; log(said, 'stopped' if had else 'cleared the screen')
 
     def finished(self, job):
         self.worked = clock(); self.result(job); left = ' '.join(job.get('heard') or [])
@@ -2930,7 +3026,7 @@ class Jarvis:
         self.calls += 1; self.mute, self.since = 0, now if self.speaking else 0; print(f'{time.strftime("%H:%M:%S")} a voice for {mute:.0f} s and no word, so the ears start over', flush=True); self.ears.ask(op='tune', wait=5)
 
     def sleep(self):
-        self.off = clock(); self.lay_down(); pill('off', 'Eyes and ears closed', 'click here to open me again')
+        self.off = clock(); self.lay_down(); self.edge(); pill('off', 'Eyes and ears closed', 'click here to open me again')
         try: open(CLOSED, 'w').close()
         except OSError: pass
 
@@ -2941,13 +3037,14 @@ class Jarvis:
     def rise(self):
         try: os.path.exists(CLOSED) and os.remove(CLOSED)
         except OSError: pass
-        self.off, self.eyes.open, self.room.open, self.always, self.other = 0, True, True, True, 0; self.crowd = self.shy = 0; self.open_ears(); self.done(); self.eyes.wake.set(); self.hint = clock() + 6; pill('awake', IDLE)
+        self.off, self.eyes.open, self.room.open, self.always, self.other = 0, True, True, True, 0; self.crowd = self.shy = 0; self.open_ears(); self.done(); self.eyes.wake.set(); self.edge(); self.hint = clock() + 6; pill('awake', IDLE)
 
     def present(self, gone):
         """While the Mac is locked nobody sits in front of it: then nothing is heard, seen or done. It is all there again the moment it is unlocked, without a click."""
         if gone == self.away or self.tape: return
         self.away = gone
         if self.off: return     # closed by its owner, and so it stays
+        self.edge()
         if gone: self.lay_down(); print(f'{time.strftime("%H:%M:%S")} the Mac is locked, so I rest', flush=True)
         else: self.eyes.open = self.room.open = True; self.open_ears(); self.done(); self.eyes.wake.set(); self.hint = clock() + 5; pill('awake', IDLE); print(f'{time.strftime("%H:%M:%S")} unlocked, I listen and watch again', flush=True)
 
