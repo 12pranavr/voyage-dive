@@ -30,8 +30,16 @@ struct Shot: @unchecked Sendable {
     var hasPage: Bool { items.contains { $0.target.role != "menu" && $0.target.role != "window button" } }
 }
 
+/// What was in front when a question came up. All of it from one look, so that the question and what must still be there after the yes are about the same thing.
+struct Moment: Sendable {
+    let win: Win, scene: Scene, fields: [(Target, String)], partner: String?, address: String?
+    /// The window was read to its end.
+    let whole: Bool
+    func same(_ o: Moment) -> Bool { win == o.win && scene == o.scene }
+}
+
 /// One window of an app, so two requests can work in two windows of the same browser.
-struct Win: @unchecked Sendable {
+struct Win: Equatable, @unchecked Sendable {
     let element: AXUIElement
     static func == (a: Win, b: Win) -> Bool { CFEqual(a.element, b.element) }
 }
@@ -114,13 +122,16 @@ actor Screen {
     }
 
     /// Notification Center has windows but never a main one.
-    /// The window of an app at a place the window list gave. Nil when two windows share that place.
-    func window(_ pid: pid_t, at place: CGRect) -> Win? {
+    /// The window of an app at a place the window list gave. Of windows that lie exactly on top of each other, the one with this title, or else the one that is as far down in the pile.
+    func window(_ pid: pid_t, at place: CGRect, title: String = "", nth: Int = 0) -> Win? {
         let found = (copy(AXUIElementCreateApplication(pid), kAXWindowsAttribute) as? [AXUIElement] ?? []).filter { w in
             guard let r = rect(read(w, [kAXPositionAttribute, kAXSizeAttribute]), 0) else { return false }
             return abs(r.minX - place.minX) < 4 && abs(r.minY - place.minY) < 4 && abs(r.width - place.width) < 4 && abs(r.height - place.height) < 4
         }
-        return found.count == 1 ? Win(element: found[0]) : nil
+        if found.count < 2 { return found.first.map(Win.init) }
+        let named = title.isEmpty ? [] : found.filter { (copy($0, kAXTitleAttribute) as? String ?? "").hasPrefix(title) }
+        if named.count == 1 { return Win(element: named[0]) }
+        return found.indices.contains(nth) ? Win(element: found[nth]) : nil
     }
 
     func place(_ w: Win) -> CGRect? { rect(read(w.element, [kAXPositionAttribute, kAXSizeAttribute]), 0) }
@@ -169,6 +180,18 @@ actor Screen {
             queue += (v[1] as? [AXUIElement] ?? []).prefix(200)
         }
         return nil
+    }
+
+    /// Whether the browser says that the page in front is still being built. Safari and Chrome both have this on the page itself. False when nobody says anything.
+    func loading(_ front: Front) -> Bool {
+        var at = cursor(front.pid), area: AXUIElement?
+        for _ in 0..<400 {
+            guard let node = at else { break }
+            let v = read(node, [kAXRoleAttribute, kAXParentAttribute])
+            if v[0] as? String == "AXWebArea" { area = node }
+            at = v[1].flatMap { CFGetTypeID($0) == AXUIElementGetTypeID() ? ($0 as! AXUIElement) : nil }
+        }
+        return area.flatMap { copy($0, "AXLoaded") as? NSNumber }?.boolValue == false
     }
 
     /// The program that would get a click here.
@@ -230,7 +253,7 @@ actor Screen {
     }
 
     /// `texts` adds the words and pictures on the screen after the controls, so Jarvis can point at them. `also` names more roles to list as controls.
-    func scan(_ front: Front, budget: Duration = .milliseconds(300), texts: Bool = false, also: [String: String] = [:]) -> Shot? {
+    func scan(_ front: Front, budget: Duration = .milliseconds(300), texts: Bool = false, also: [String: String] = [:], most: Int = 260) -> Shot? {
         let began = ContinuousClock.now, deadline = began + budget
         let app = AXUIElementCreateApplication(front.pid)
         guard let window = window(front) else { return nil }
@@ -248,7 +271,7 @@ actor Screen {
         if let extras = element(app, "AXExtrasMenuBar") { queue += children(extras).map { ($0, false, nil) } }
         let finder = front.bundle == "com.apple.finder"
         var items: [Item] = [], plain: [Item] = [], index = 0, page: Page?, web = false
-        while index < queue.count, index < (texts ? 6000 : 3000), items.count < 260, .now < deadline {
+        while index < queue.count, index < (most > 1000 ? 9000 : texts ? 6000 : 3000), items.count < most, .now < deadline {
             // Everything that came in since the last turn hangs under the thing read last.
             while webs.count < queue.count { webs.append(web) }
             let (node, inWindow, outer) = queue[index]
@@ -265,7 +288,7 @@ actor Screen {
                 items.append(Item(target: target(node, role: role, kind: kind, values: v, box: box, files: finder), element: node, row: row, inPage: web))
                 if kind == "row" { row = items.count - 1 }
             } else if texts || finder, plain.count < 400, let box, box.width > 2, box.height > 2, let found = said(node, role: role, values: v, files: finder), texts || found.icon {
-                plain.append(Item(target: Target(role: found.icon ? "icon" : "text", label: String(found.text.prefix(200)), rect: box), element: node, row: row, inPage: web))
+                plain.append(Item(target: Target(role: found.icon ? "icon" : "text", label: Safety.brief(found.text, 200), rect: box), element: node, row: row, inPage: web))
             }
             if role == kAXMenuBarItemRole || role == kAXStaticTextRole || role == kAXTextFieldRole || role == kAXTextAreaRole { continue }
             if role == kAXTableRole || role == kAXOutlineRole, let rows = copy(node, kAXVisibleRowsAttribute) as? [AXUIElement], !rows.isEmpty {
@@ -291,6 +314,55 @@ actor Screen {
         return current(node)
     }
 
+    /// The words the owner has selected, for "make this nicer" and "what does this mean". Never from a password field.
+    func selected(_ pid: pid_t) -> String? { element(AXUIElementCreateApplication(pid), kAXFocusedUIElementAttribute).flatMap { selected(in: $0) } }
+    func selected(in node: AXUIElement, most: Int = 6000) -> String? {
+        guard let field = current(node), copy(node, kAXSubroleAttribute) as? String != kAXSecureTextFieldSubrole else { return nil }
+        if let s = (copy(node, kAXSelectedTextAttribute) as? String)?.trimmed, !s.isEmpty { return Safety.guarded(field, s) ? nil : String(s.prefix(most)) }
+        // In a web page the page knows it, not the thing with the cursor.
+        var at: AXUIElement? = node
+        for _ in 0..<60 {
+            guard let n = at else { return nil }
+            if copy(n, kAXRoleAttribute) as? String == "AXWebArea" {
+                var out: CFTypeRef?
+                guard let range = copy(n, "AXSelectedTextMarkerRange"), AXUIElementCopyParameterizedAttributeValue(n, "AXStringForTextMarkerRange" as CFString, range, &out) == .success,
+                      let s = (out as? String)?.trimmed, !s.isEmpty, !Safety.guarded(field, s) else { return nil }
+                return String(s.prefix(most))
+            }
+            at = element(n, kAXParentAttribute)
+        }
+        return nil
+    }
+
+    /// Every command of an app: its name, whether it can be used now, its keys, whether it is ticked, and what is inside it. Nothing opens for this. Without the Apple menu, which belongs to the Mac.
+    /// Of a browser only its own commands, not the pages somebody opened. Without `lists` the menus that hold such pages are left out altogether.
+    func menus(_ pid: pid_t, browser: Bool = false, lists: Bool = true, most: Int = 2500) -> [[String: Any]] {
+        guard let bar = element(AXUIElementCreateApplication(pid), kAXMenuBarAttribute) else { return [] }
+        var left = most
+        let end = ContinuousClock.now + .milliseconds(2500)
+        func inside(_ node: AXUIElement, _ depth: Int, _ top: String) -> [[String: Any]] {
+            var out: [[String: Any]] = []
+            for kid in children(node) {
+                guard left > 0, ContinuousClock.now < end else { break }
+                let v = read(kid, [kAXRoleAttribute, kAXTitleAttribute, kAXEnabledAttribute, kAXMenuItemCmdCharAttribute, kAXMenuItemCmdModifiersAttribute, kAXMenuItemMarkCharAttribute, kAXChildrenAttribute, kAXMenuItemCmdVirtualKeyAttribute])
+                if v[0] as? String == kAXMenuRole { out += inside(kid, depth, top); continue }
+                guard let name = (v[1] as? String)?.trimmed, !name.isEmpty else { continue }
+                left -= 1
+                var row: [String: Any] = ["n": name]
+                if v[2] as? Bool == false { row["off"] = true }
+                if let k = Keys.name(v[3] as? String ?? "", code: v[7] as? Int, modifiers: v[4] as? Int ?? 0) { row["k"] = k }
+                if browser, !Policy.isCommand(name, in: top, key: row["k"] != nil) { continue }
+                if let m = (v[5] as? String)?.trimmed, !m.isEmpty { row["on"] = true }
+                if depth < 3, !(v[6] as? [AXUIElement] ?? []).isEmpty { let more = inside(kid, depth + 1, top); if !more.isEmpty { row["in"] = more } }
+                out.append(row)
+            }
+            return out
+        }
+        return children(bar).dropFirst().compactMap { top in
+            guard let name = (copy(top, kAXTitleAttribute) as? String)?.trimmed, !name.isEmpty, lists || !browser || Policy.isCommand("", in: name, key: false) else { return nil }
+            return ["n": name, "in": inside(top, 1, name)]
+        }
+    }
     /// The same control read again, so a stale or renamed control never gets a click.
     func current(_ node: AXUIElement) -> Target? {
         let v = read(node, Self.keys)
@@ -304,7 +376,7 @@ actor Screen {
         guard let role = v[0] as? String else { return nil }
         if it.target.role == "icon" || it.target.role == "text" {
             guard let found = said(it.element, role: role, values: v, files: files) else { return nil }
-            return Target(role: found.icon ? "icon" : "text", label: String(found.text.prefix(200)), rect: rect(v, 5) ?? .zero)
+            return Target(role: found.icon ? "icon" : "text", label: Safety.brief(found.text, 200), rect: rect(v, 5) ?? .zero)
         }
         return target(it.element, role: role, kind: Self.kinds[role] ?? it.target.role, values: v, box: rect(v, 5) ?? .zero, files: files)
     }
@@ -364,30 +436,195 @@ actor Screen {
         return (copy(node, kAXValueAttribute) as? String)?.isEmpty == false
     }
 
-    /// The text fields of the front window with what they hold, for the question before a send.
-    func fields(_ pid: pid_t) -> [(Target, String)] {
-        guard let shot = scan(Front(pid: pid, name: "", bundle: "")) else { return [] }
-        return shot.items.filter { $0.target.isField && (shot.page == nil || $0.inPage) }.map { ($0.target, copy($0.element, kAXValueAttribute) as? String ?? "") }
+    /// Whether words stand in a box that a button or Return could send. When the window cannot be read, it says yes.
+    func drafting(_ pid: pid_t) -> Bool {
+        guard let shot = scan(Front(pid: pid, name: "", bundle: ""), budget: .milliseconds(700), most: 1500) else { return true }
+        return !shot.complete || shot.items.contains { it in
+            guard it.target.isField, shot.page == nil || it.inPage, Safety.box(it.target), !Safety.looksUp(it.target) else { return false }
+            let words = (copy(it.element, kAXValueAttribute) as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            // "100 %" in a zoom field is no message.
+            return it.target.role == "textarea" ? !words.isEmpty : words.contains { $0.isLetter || !$0.isASCII }
+        }
+    }
+
+    /// True when the window in front asks whether to save. There "Delete" and command D throw the work away.
+    func asksToSave(_ pid: pid_t) -> Bool {
+        guard let shot = scan(Front(pid: pid, name: "", bundle: "")) else { return false }
+        return Safety.losesWork(shot.items.filter { $0.target.role == "button" }.map(\.target.label))
+    }
+
+    /// Everything a question has to tell and to compare: the window, the page, the text fields with what they hold, and who the open chat is with.
+    /// WhatsApp and others say that on the button for a call.
+    func moment(_ front: Front, browser: Bool, budget: Int = 700) -> Moment? {
+        guard let shot = scan(Front(pid: front.pid, name: "", bundle: ""), budget: .milliseconds(budget), most: 1500), let win = shot.win else { return nil }
+        let fields = shot.items.filter { $0.target.isField && (shot.page == nil || $0.inPage) }.map { ($0.target, copy($0.element, kAXValueAttribute) as? String ?? "") }
+        let names = Set(shot.items.compactMap { Safety.partner($0.target.label) }), who = names.count == 1 ? names.first : nil, address = page(front)?.address ?? shot.page?.address
+        return Moment(win: win, scene: Scene(address: address, title: copy(win.element, kAXTitleAttribute) as? String ?? "", partner: who, fields: fields, browser: browser), fields: fields, partner: who, address: address, whole: shot.complete)
+    }
+
+    /// The box in front that wants an answer: a sheet, a dialog, an alert inside a page, or a window with a button that Return presses. Nil when there is none.
+    func choice(_ front: Front) -> Choice? {
+        guard let window = window(front) else { return nil }
+        var at = cursor(front.pid)
+        for _ in 0..<40 {
+            guard let n = at else { break }
+            let v = read(n, [kAXRoleAttribute, kAXSubroleAttribute, kAXParentAttribute])
+            if v[0] as? String == kAXSheetRole || v[0] as? String == kAXWindowRole { break }
+            if ["AXApplicationDialog", "AXApplicationAlertDialog"].contains(v[1] as? String ?? "") { return inside(n, web: true).choice }
+            at = v[2].flatMap { CFGetTypeID($0) == AXUIElementGetTypeID() ? ($0 as! AXUIElement) : nil }
+        }
+        var box = window
+        while let sheet = children(box).first(where: { copy($0, kAXRoleAttribute) as? String == kAXSheetRole }) { box = sheet }
+        let main = element(box, kAXDefaultButtonAttribute) ?? element(window, kAXDefaultButtonAttribute)
+        guard !CFEqual(box, window) || main != nil || copy(window, kAXModalAttribute) as? Bool == true || [kAXDialogSubrole, kAXSystemDialogSubrole].contains(copy(window, kAXSubroleAttribute) as? String ?? "") else { return nil }
+        return inside(box, main: main.flatMap { current($0)?.label }).choice
+    }
+    /// The other names that a press here goes by: a word or picture inside a button presses the button, and a button can call itself something else than what is written on it.
+    func names(_ node: AXUIElement) -> [Target] {
+        let kinds: Set<String> = [kAXButtonRole, kAXCheckBoxRole, kAXRadioButtonRole, "AXLink", kAXPopUpButtonRole, kAXMenuButtonRole, kAXMenuItemRole]
+        var at = node
+        for _ in 0..<6 {
+            let v = read(at, Self.keys)
+            guard let role = v[0] as? String, ![kAXWindowRole, kAXSheetRole, "AXWebArea", kAXRowRole].contains(role) else { return [] }
+            if kinds.contains(role) {
+                let t = target(at, role: role, kind: Self.kinds[role] ?? role, values: v, box: rect(v, 5) ?? .zero)
+                var left = 8, all: [String] = []
+                for s in [t.label, v[2] as? String, v[3] as? String, text(inside: v[7] as? [AXUIElement] ?? [], left: &left)] { if let s = s?.trimmed, !s.isEmpty, !all.contains(s) { all.append(s) } }
+                return all.map { Target(role: t.role, label: Safety.brief($0), rect: t.rect) }
+            }
+            guard let up = element(at, kAXParentAttribute) else { return [] }
+            at = up
+        }
+        return []
+    }
+    func names(at point: CGPoint) -> [Target] { thing(at: point).map(names) ?? [] }
+    private func thing(at point: CGPoint) -> AXUIElement? {
+        var found: AXUIElement?
+        return AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &found) == .success ? found : nil
+    }
+
+    /// The menu command behind some keys, such as "Mailbox > Erase Junk Mail": its name tells what they do. The menus are read once for each app, and again after ten minutes.
+    func command(_ pid: pid_t, browser: Bool, _ keys: [String]) -> String? {
+        if behind[pid].map({ $0.at.duration(to: .now) > .seconds(600) }) ?? true {
+            var all: [String: String] = [:]
+            func add(_ rows: [[String: Any]], _ path: String) {
+                for r in rows {
+                    let name = path + (path.isEmpty ? "" : " > ") + (r["n"] as? String ?? "")
+                    if let k = r["k"] as? String, all[k] == nil || Safety.risky(name) { all[k] = name }
+                    add(r["in"] as? [[String: Any]] ?? [], name)
+                }
+            }
+            add(menus(pid, browser: browser, lists: false), "")
+            behind = behind.filter { $0.value.at.duration(to: .now) < .seconds(600) }; behind[pid] = (.now, all)
+        }
+        return behind[pid]?.all[Keys.written(keys)]
+    }
+    private var behind: [pid_t: (at: ContinuousClock.Instant, all: [String: String])] = [:]
+
+    /// The words around a button that only says OK or Continue: of the box it sits in, or of the card on a page. So the question can tell what it agrees to.
+    func around(_ node: AXUIElement, _ label: String) -> String {
+        var at = node, best = Choice(buttons: [], main: nil, says: [])
+        for _ in 0..<12 {
+            guard let up = element(at, kAXParentAttribute), let role = copy(up, kAXRoleAttribute) as? String, role != kAXApplicationRole else { break }
+            at = up
+            let (now, texts) = inside(at)
+            if texts > 30 { break }     // that is no card any more, it is the whole page
+            best = now
+            if [kAXWindowRole, kAXSheetRole, "AXWebArea"].contains(role) || ["AXApplicationDialog", "AXApplicationAlertDialog"].contains(copy(at, kAXSubroleAttribute) as? String ?? "") { break }
+        }
+        return best.said(to: label)
+    }
+    func around(at point: CGPoint, _ label: String) -> String { thing(at: point).map { around($0, label) } ?? "" }
+    /// What the box says that a button stands in, when that box wants an answer. Empty for a button of the app or page itself. "Delete" there is no small thing, or nobody would ask.
+    func boxed(_ node: AXUIElement) -> String {
+        var at = node
+        for _ in 0..<40 {
+            guard let up = element(at, kAXParentAttribute) else { break }
+            at = up
+            let v = read(at, [kAXRoleAttribute, kAXSubroleAttribute]), role = v[0] as? String ?? "", sub = v[1] as? String ?? ""
+            if [kAXSheetRole, kAXPopoverRole].contains(role) || ["AXApplicationDialog", "AXApplicationAlertDialog"].contains(sub) { return inside(at).choice.told }
+            if role == kAXWindowRole {
+                let c = inside(at).choice
+                if element(at, kAXDefaultButtonAttribute) != nil || copy(at, kAXModalAttribute) as? Bool == true || [kAXDialogSubrole, kAXSystemDialogSubrole].contains(sub) || c.buttons.contains(where: { ["cancel", "no"].contains(Router.key($0)) }) { return c.told }
+            }
+            if [kAXWindowRole, "AXWebArea"].contains(role) { break }
+        }
+        // Some draw their box into the page and tell nobody. What it says gives it away.
+        let near = around(node, "")
+        return Safety.final(near) ? near : ""
+    }
+    func boxed(at point: CGPoint) -> String { thing(at: point).map(boxed) ?? "" }
+    private func inside(_ box: AXUIElement, main: String? = nil, web: Bool = false) -> (choice: Choice, texts: Int) {
+        let deadline = ContinuousClock.now + .milliseconds(150)
+        var queue = [box], i = 0, buttons: [String] = [], says: [String] = []
+        while i < queue.count, i < 400, says.count < 40, .now < deadline {
+            let node = queue[i], v = read(node, Self.keys); i += 1
+            guard let role = v[0] as? String else { continue }
+            if role == kAXButtonRole { let t = target(node, role: role, kind: "button", values: v, box: .zero); if t.role == "button", !t.label.isEmpty { buttons.append(t.label) }; continue }
+            if role == kAXStaticTextRole || role == "AXHeading", let s = said(node, role: role, values: v, files: false)?.text { says.append(s); continue }
+            if [kAXTextFieldRole, kAXTextAreaRole, kAXMenuRole, kAXPopUpButtonRole].contains(role) { continue }
+            queue += (v[7] as? [AXUIElement] ?? []).prefix(100)
+        }
+        return (Choice(buttons: buttons, main: main, says: says, web: web), says.count)
+    }
+
+    /// The entry of an open menu that Return would choose. When the app does not say which one is marked, all that would ask. Nil when no menu is open.
+    func marked(_ pid: pid_t) -> [String]? {
+        let app = AXUIElementCreateApplication(pid)
+        var open = children(app).filter { copy($0, kAXRoleAttribute) as? String == kAXMenuRole }
+        if let bar = element(app, kAXMenuBarAttribute) { open += children(bar).filter { copy($0, kAXSelectedAttribute) as? Bool == true }.flatMap(children) }
+        // The list of a pop-up button hangs below the button, and the marked entry has the cursor.
+        if let up = cursor(pid).flatMap({ element($0, kAXParentAttribute) }), copy(up, kAXRoleAttribute) as? String == kAXMenuRole { open.append(up) }
+        guard !open.isEmpty else { return nil }
+        func mark(_ menu: AXUIElement, _ depth: Int = 0) -> String? {
+            let one = children(menu).first { copy($0, kAXSelectedAttribute) as? Bool == true } ?? (copy(menu, kAXSelectedChildrenAttribute) as? [AXUIElement])?.first
+            guard let one, depth < 6 else { return nil }
+            return children(one).lazy.filter { self.copy($0, kAXRoleAttribute) as? String == kAXMenuRole }.compactMap { mark($0, depth + 1) }.first ?? current(one)?.label ?? ""
+        }
+        if let name = open.lazy.compactMap({ mark($0) }).first { return [name] }
+        return open.flatMap(children).prefix(60).compactMap { current($0)?.label }.filter { Safety.check(.click(1), target: Target(role: "menuitem", label: $0), focus: nil, bundle: "menu") != .allow }
+    }
+
+    /// The file a thing in Finder stands for. The name on the screen can leave out which kind it is.
+    func file(_ node: AXUIElement) -> String? {
+        var queue = [node], i = 0
+        while i < queue.count, i < 16 {
+            let v = read(queue[i], ["AXURL", kAXChildrenAttribute]); i += 1
+            if let a = address(v[0]), let u = URL(string: a), u.isFileURL { return u.lastPathComponent }
+            queue += (v[1] as? [AXUIElement] ?? []).prefix(8)
+        }
+        return nil
+    }
+    func file(at point: CGPoint) -> String? { thing(at: point).flatMap { file($0) ?? element($0, kAXParentAttribute).flatMap(file) } }
+    /// The files that are chosen in Finder.
+    func picked(_ pid: pid_t) -> [String] {
+        guard let node = cursor(pid) else { return [] }
+        let rows = [kAXSelectedRowsAttribute, kAXSelectedChildrenAttribute, kAXSelectedCellsAttribute].lazy.compactMap { self.copy(node, $0) as? [AXUIElement] }.first { !$0.isEmpty } ?? [node]
+        return rows.prefix(50).map { file($0) ?? current($0)?.label ?? "" }
     }
 
     /// What the window says, in reading order, for a request that needs an answer. Never text fields.
-    /// `typed` also gives what stands in text fields, for "what does this note say". Never password fields.
-    func words(_ front: Front, typed: Bool = false, most: Int = 90) -> [String] {
-        let deadline = ContinuousClock.now + .milliseconds(700)
+    /// `typed` also gives what stands in text fields, for "what does this note say". Never password fields. `whole` also gives what is further down the page.
+    func words(_ front: Front, typed: Bool = false, most: Int = 90, whole: Bool = false) -> [String] {
         guard let window = window(front) else { return [] }
+        return words(in: window, typed: typed, most: most, whole: whole)
+    }
+    func words(in window: AXUIElement, typed: Bool, most: Int, whole: Bool) -> [String] {
+        let deadline = ContinuousClock.now + .milliseconds(whole ? 3000 : 700)
         let frame = rect(read(window, [kAXPositionAttribute, kAXSizeAttribute]), 0) ?? .infinite
         var stack = [window], out: [String] = [], seen = Set<String>(), count = 0
-        while let node = stack.popLast(), count < 4000, out.count < most, .now < deadline {
+        while let node = stack.popLast(), count < (whole ? 40000 : 4000), out.count < most, .now < deadline {
             count += 1
             let v = read(node, [kAXRoleAttribute, kAXTitleAttribute, kAXDescriptionAttribute, kAXPositionAttribute, kAXSizeAttribute, kAXChildrenAttribute])
             guard let role = v[0] as? String else { continue }
-            if typed, [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(role), copy(node, kAXSubroleAttribute) as? String != kAXSecureTextFieldSubrole,
-               let s = (copy(node, kAXValueAttribute) as? String)?.trimmed, !s.isEmpty, seen.insert(s).inserted { out.append(String(s.prefix(4000))) }
+            // Never a password, a code or a card number, also when the page shows it in an ordinary field.
+            if typed, [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(role), let field = current(node),
+               let s = (copy(node, kAXValueAttribute) as? String)?.trimmed, !s.isEmpty, !Safety.guarded(field, s), seen.insert(s).inserted { out.append(String(s.prefix(whole ? 40000 : 4000))) }
             guard ![kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole, kAXMenuRole].contains(role) else { continue }
-            if count > 1, let box = rect(v, 3), box.width > 0, box.height > 0, !box.intersects(frame) { continue }
+            if !whole, count > 1, let box = rect(v, 3), box.width > 0, box.height > 0, !box.intersects(frame) { continue }
             let value = role == kAXStaticTextRole || role == kAXValueIndicatorRole ? copy(node, kAXValueAttribute) as? String : nil
-            for s in [value, v[1] as? String, v[2] as? String] { if let s = s?.trimmed, s.count > 1, seen.insert(s).inserted { out.append(s) } }
-            stack += (v[5] as? [AXUIElement] ?? []).prefix(300).reversed()
+            for s in [value, v[1] as? String, v[2] as? String] { if let s = s?.trimmed, s.count > 1, seen.insert(s).inserted, !Safety.guarded(Target(role: "text", label: ""), s) { out.append(s) } }
+            stack += (v[5] as? [AXUIElement] ?? []).prefix(whole ? 3000 : 300).reversed()
         }
         return out
     }
@@ -434,10 +671,44 @@ actor Screen {
         return first
     }
 
-    enum Menu: @unchecked Sendable { case found(AXUIElement), off(String), missing(String, [String]) }
+    /// All that a quick press has to know about a place: whose it is, what it is, the names it goes by, and the web pages around it. `page` is the part of the window the outermost page fills, `box` the window or the sheet all of it is in.
+    struct Under: Sendable { var owner: pid_t = 0, role = "", label = "", names: [Target] = [], pages: [Page] = [], page: CGRect?, box: Win? }
+    /// The same answers as `owner`, `at`, `names(at:)` and `pages(at:)`, all about one and the same thing, because the reflex asks before every press.
+    func below(_ point: CGPoint) -> Under? {
+        var found: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &found) == .success, var at = found else { return nil }
+        var out = Under(names: names(at)), naming = true, whole = false
+        for n in 0..<400 {
+            guard AXUIElementGetPid(at, &out.owner) == .success else { return nil }
+            let v = read(at, [kAXRoleAttribute, kAXParentAttribute, "AXURL", kAXTitleAttribute, kAXDescriptionAttribute, kAXPositionAttribute, kAXSizeAttribute])
+            guard let role = v[0] as? String else { break }
+            whole = role == kAXWindowRole || role == kAXApplicationRole
+            if out.box == nil, role == kAXWindowRole || role == kAXSheetRole { out.box = Win(element: at) }
+            // Whatever a text field is called and whatever is around it, a click there puts the cursor into it.
+            if [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(role) { out.names.append(Target(role: "field", label: "")) }
+            if role == "AXWebArea" { out.pages.append(Page(address: address(v[2]), title: [v[3] as? String, v[4] as? String].compactMap { $0 }.joined(separator: " "))); out.page = rect(v, 5) }
+            else if let page = out.page, let box = rect(v, 5), box.width > 0, box.height > 0 { out.page = page.intersection(box) }
+            naming = naming && !whole && n < 8 && role != "AXWebArea"
+            if naming {
+                let k = read(at, Self.keys), t = target(at, role: role, kind: Self.kinds[role] ?? (role == kAXImageRole ? "icon" : role == kAXStaticTextRole ? "text" : role), values: k, box: .zero)
+                if n == 0 { out.role = t.role }
+                out.label = String((t.label.isEmpty && role == kAXStaticTextRole ? copy(at, kAXValueAttribute) as? String ?? "" : t.label).prefix(300))
+                if !out.label.isEmpty { out.role = t.role; naming = false }
+            }
+            guard !whole, let up = v[1], CFGetTypeID(up) == AXUIElementGetTypeID() else { break }
+            at = up as! AXUIElement
+        }
+        // Without the window at the end nobody can tell which page this is.
+        if !whole { out.pages.append(Page(address: nil, title: "")) }
+        return out
+    }
+
+    /// `found` gives the names as they stand in the menu. "Empty" is enough to find "Empty Bin…", so only the full name tells what it does.
+    enum Menu: @unchecked Sendable { case found(AXUIElement, [String]), off(String), missing(String, [String]) }
     /// A menu command by its path, such as File, Export. It is chosen without opening the menu on the screen.
     func menu(_ pid: pid_t, _ path: [String]) -> Menu {
         guard var node = element(AXUIElementCreateApplication(pid), kAXMenuBarAttribute) else { return .missing(path[0], []) }
+        var names: [String] = []
         for (i, name) in path.enumerated() {
             var kids = children(node)
             if i > 0 { kids = kids.flatMap { copy($0, kAXRoleAttribute) as? String == kAXMenuRole ? children($0) : [$0] } }
@@ -445,9 +716,9 @@ actor Screen {
             let want = Router.key(name), exact = named.filter { Router.key($0.title) == want }, near = named.filter { Router.key($0.title).hasPrefix(want) }
             guard let hit = exact.first ?? (near.count == 1 ? near.first : nil) else { return .missing(name, named.map(\.title)) }
             if copy(hit.node, kAXEnabledAttribute) as? Bool == false { return .off(hit.title) }
-            node = hit.node
+            node = hit.node; names.append(hit.title)
         }
-        return .found(node)
+        return .found(node, names)
     }
 
     /// Moves and sizes the window.
@@ -510,7 +781,7 @@ actor Screen {
             label = text(inside: v[7] as? [AXUIElement] ?? [], left: &left, files: files)
         }
         let checked = kind == "checkbox" || kind == "radio" ? (copy(node, kAXValueAttribute) as? NSNumber).map { $0 != 0 } : nil
-        return Target(role: kind, label: String(label.prefix(120)), checked: checked, rect: box)
+        return Target(role: kind, label: Safety.brief(label), checked: checked, rect: box)
     }
 
     /// `files`: in Finder the name of a file stands in a text field.
