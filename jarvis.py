@@ -2498,7 +2498,7 @@ class Jarvis:
         """Voyage Advance tells when Escape is pressed and when it asks something. No other key, ever."""
         if d.hands.app != 'Voyage Advance': d.choose()
         if d.hands.app != 'Voyage Advance' or self.keys and self.keys.s: return
-        w = d.Wire(d.hands.name, d.hands.app).connect(); d.hands.version = w.ask(wait=3, op='hello').get('version', 4); w.ask(op='listen', wait=5, quiet=True); self.keys = w     # this line breaks when it is replaced by a newer one, so the version is asked for here
+        w = d.Wire(d.hands.name, d.hands.app).connect(); h = w.ask(wait=3, op='hello'); d.hands.version, d.hands.reflex = h.get('version', 4), bool(h.get('reflex')); w.ask(op='listen', wait=5, quiet=True); self.keys = w     # this line breaks when it is replaced by a newer one, so the version is asked for here
 
     def check(self):
         """Ears that are closed although nobody closed them are opened again, before anybody has to notice. The bars of the sign come all the time while they hear, so a line without any of them is dead."""

@@ -37,7 +37,7 @@ class Wire:
     """A private line to one of the apps. The app is started when it is not running."""
     def __init__(self, name, app):
         self.name, self.app, self.s, self.rest, self.pen, self.shut = name, app, None, b'', threading.RLock(), False
-        self.version, self.extra = 0, dict     # what the app can do, and what goes along with every step
+        self.version, self.reflex, self.extra = 0, False, dict     # what the app can do, whether it has live eyes (still) and the reflex (react), and what goes along with every step
 
     def connect(self):
         self.drop()
@@ -103,7 +103,7 @@ def choose():
     except Stop: return False
     finally: w.drop()
     if not (h['hands'] and h['eyes'] and h['allowed']): return False
-    with hands.pen: hands.drop(); hands.name, hands.app, hands.version = w.name, w.app, h.get('version', 4)
+    with hands.pen: hands.drop(); hands.name, hands.app, hands.version, hands.reflex = w.name, w.app, h.get('version', 4), bool(h.get('reflex'))
     return True
 
 
@@ -139,6 +139,34 @@ def scan(texts=False, still=False, app=None):
     q = {'op': 'scan', 'texts': texts, 'still': still}
     if app: q['app'] = app
     s = hands.ask(**q); mem.keep(scan={k: s[k] for k in ('app', 'bundle', 'window', 'title', 'items')}); return s
+
+
+def clock(): return time.clock_gettime(time.CLOCK_UPTIME_RAW)     # seconds since the Mac started, the clock of the apps. time.monotonic() starts anew in every program
+
+
+def still(since=None, quiet=150, first=500, most=2600):
+    """Waits until the window in front has changed after `since` and rests again, or until it is clear that nothing happens. `since` is clock() right before the step.
+    Gives {'changed', 'still', 'ms', 'seen'}. seen is False when the live eyes only opened after the step: then nobody knows what happened before.
+    With most=0 it only opens them, ahead of the first step. They close by themselves 20 seconds after the last call."""
+    return hands.ask(op='still', since=clock() if since is None else since, quiet=quiet, first=first, most=most)
+
+
+def react(x, y, what, seconds=60, on=None, most=0, area=None, stop=None):
+    """The reflex: Voyage Advance watches live and presses whatever looks like the thing at x,y in the last picture, each time it shows up. It comes back when that is over.
+    on(n, ms) hears of the presses, at most four times a second. `stop` is a threading.Event: once it is set, in whatever thread, the reflex ends within a tenth of a second.
+    Gives {'end': why, 'n': presses, 'ms': average time from the picture to the press, 'seconds': how long it took}. Trouble when it may not or cannot start."""
+    w, called = Wire(hands.name, hands.app).connect(), False
+    try:
+        w.send({'op': 'react', 'x': x, 'y': y, 'what': what, 'seconds': seconds, 'most': most, 'grace': GRACE, **({'area': list(area)} if area else {})}); late = clock() + seconds + 20
+        while clock() < late:
+            r = w.line(.05)
+            if stop and stop.is_set() and not called: called = True; w.send({'stop': 1}); late = clock() + 3
+            if not r: continue
+            if 'error' in r: raise Trouble(r['error'], r.get('why', ''), r.get('rule', ''))
+            if 'end' in r: return r
+            if on and 'n' in r: on(r['n'], r['ms'])
+        raise Stop(f'{w.app} does not answer')
+    finally: w.drop()     # whatever happened here: without this line nothing is pressed any more
 
 
 def item(n):
