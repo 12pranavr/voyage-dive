@@ -71,6 +71,10 @@ private func asks(_ step: Step, _ t: Target? = nil, focus: Target? = nil, _ app:
         #expect(pressed(save, ["space"], b("Don’t Save"), app)); #expect(!pressed(save, ["space"], b("Cancel"), app)); #expect(!pressed(save, ["d"], b("Name", "field"), app))
     }
     #expect(erase.pressed(by: ["return"], focus: message) == [])     // a new line in a text
+    // A box whose words nobody can read is still a box: what is a small thing on a timeline or in a note is none there.
+    let mute = Choice(buttons: ["Cancel", "Reset"], main: "Reset", says: []), shares = Choice(buttons: ["Share"], main: nil, says: [])
+    #expect(!asks(.click(1), b("Reset"), resolve)); #expect(pressed(mute, ["return"], nil, resolve)); #expect(asks(.click(1), b("Reset"), resolve, said: mute.told)); #expect(asks(.click(1), b("Share"), finder, said: shares.told))
+    #expect(!asks(.click(1), b("OK"), said: Choice(buttons: ["Cancel", "OK"], main: "OK", says: []).told))
     // OK, Yes and Continue mean what the box says. No and Cancel never ask.
     let gone = "Delete this project and all its files? This cannot be undone.", pays = "You will be charged ₹499 every month.", lets = "Notes Helper wants access to your photos."
     for (l, s) in [("Yes", gone), ("OK", gone), ("Continue", pays), ("Yes, continue", pays), ("Proceed", "Payment to Rohan"), ("OK", lets), ("Turn on", "Allow this page to use the microphone"), ("Next", "Sign in with your account"), ("I'm sure", gone)] {

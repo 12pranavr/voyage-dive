@@ -152,7 +152,7 @@ extension Reflex {
     }
 
     /// Why a thing must not be pressed by the reflex, or nil. Every name it goes by (`Safety.names`) has to pass the check of all other presses, and nobody is asked here: whatever would need a question is left alone.
-    /// So is all that takes words, and what belongs to a menu or to the window itself. "Delete" in a note or "Send" to an AI is free for one click of a step, not for something that clicks by itself.
+    /// So is all that takes words, and what belongs to a menu or to the window itself. "Delete" on a timeline, "Send" to an AI and "Share" below a film are free for one click of a step, not for something that clicks by itself.
     /// `said` tells what the box says around a button that only agrees to something.
     public static func refuses(_ names: [Target], bundle: String, drafting: Bool, place: Safety.Readers, said: (String) async -> String = { _ in "" }) async -> String? {
         for t in names {
@@ -161,7 +161,7 @@ extension Reflex {
             if ["menuitem", "window button"].contains(t.role) { return "that belongs to a menu or to the window itself" }
             let box = known.answer(["agrees", t.label], { Safety.agrees(t.label) }) ? await said(t.label) : ""
             if known.answer([t.role, bundle, "\(drafting)", "\(place)", box, t.label], {
-                !(drafting && Safety.posts(t)) && (t.label.isEmpty ? [place] : [place, .other]).allSatisfy { Safety.check(.click(1), target: t, focus: nil, bundle: bundle, drafting: drafting, place: $0, said: box) == .allow }
+                !Safety.risky(t.label) && !(drafting && Safety.posts(t)) && (t.label.isEmpty ? [place] : [place, .other]).allSatisfy { Safety.check(.click(1), target: t, focus: nil, bundle: bundle, drafting: drafting, place: $0, said: box) == .allow }
             }) { continue }
             return t.label.isEmpty ? "words are waiting there, and nothing says whether a click would send them" : "“\(String(t.label.prefix(40)))” needs the owner's own yes"
         }

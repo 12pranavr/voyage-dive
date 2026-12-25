@@ -254,7 +254,7 @@ private func b(_ label: String, _ role: String = "button") -> Target { Target(ro
     // With words in a box "Reply" publishes them.
     #expect(await leaves("the blue square", b("Reply"), waiting: true)); #expect(await !leaves("the blue square", b("Reply")))
     // One such click of a step is free where nobody else reads it or where it can be taken back. Something that clicks by itself does not get that.
-    for (l, app, place) in [("Delete", "com.apple.Notes", .notes), ("Send", "com.google.Chrome", .ai), ("Share", "com.google.Chrome", .film)] as [(String, String, Safety.Readers)] {
+    for (l, app, place) in [("Delete", "com.apple.Notes", .notes), ("Send", "com.google.Chrome", .ai), ("Share", "com.google.Chrome", .film), ("Reset", "com.blackmagic-design.DaVinciResolve", .other), ("Delete clips", "com.blackmagic-design.DaVinciResolve", .other)] as [(String, String, Safety.Readers)] {
         #expect(Safety.check(.click(1), target: b(l), focus: nil, bundle: app, place: place) == .allow, "\(l)"); #expect(await leaves("the blue square", b(l), app, place), "\(l)")
     }
 }

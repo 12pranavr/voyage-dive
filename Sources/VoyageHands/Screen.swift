@@ -535,6 +535,25 @@ actor Screen {
         return best.said(to: label)
     }
     func around(at point: CGPoint, _ label: String) -> String { thing(at: point).map { around($0, label) } ?? "" }
+    /// What the box says that a button stands in, when that box wants an answer. Empty for a button of the app or page itself. "Delete" there is no small thing, or nobody would ask.
+    func boxed(_ node: AXUIElement) -> String {
+        var at = node
+        for _ in 0..<40 {
+            guard let up = element(at, kAXParentAttribute) else { break }
+            at = up
+            let v = read(at, [kAXRoleAttribute, kAXSubroleAttribute]), role = v[0] as? String ?? "", sub = v[1] as? String ?? ""
+            if [kAXSheetRole, kAXPopoverRole].contains(role) || ["AXApplicationDialog", "AXApplicationAlertDialog"].contains(sub) { return inside(at).choice.told }
+            if role == kAXWindowRole {
+                let c = inside(at).choice
+                if element(at, kAXDefaultButtonAttribute) != nil || copy(at, kAXModalAttribute) as? Bool == true || [kAXDialogSubrole, kAXSystemDialogSubrole].contains(sub) || c.buttons.contains(where: { ["cancel", "no"].contains(Router.key($0)) }) { return c.told }
+            }
+            if [kAXWindowRole, "AXWebArea"].contains(role) { break }
+        }
+        // Some draw their box into the page and tell nobody. What it says gives it away.
+        let near = around(node, "")
+        return Safety.final(near) ? near : ""
+    }
+    func boxed(at point: CGPoint) -> String { thing(at: point).map(boxed) ?? "" }
     private func inside(_ box: AXUIElement, main: String? = nil, web: Bool = false) -> (choice: Choice, texts: Int) {
         let deadline = ContinuousClock.now + .milliseconds(150)
         var queue = [box], i = 0, buttons: [String] = [], says: [String] = []

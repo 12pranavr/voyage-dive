@@ -686,7 +686,7 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
         guard !right, !free else { return false }
         // One click, one question, whatever number of names it goes by.
         for t in await called(p, what, f) {
-            let said = Safety.agrees(t.label) ? await screen.around(at: p, t.label) : ""
+            let said = Safety.agrees(t.label) ? await screen.around(at: p, t.label) : Safety.risky(t.label) ? await screen.boxed(at: p) : ""
             if try await gate(.click(1), t, nil, f, said: said) { return true }
         }
         return false
@@ -729,7 +729,7 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
         if !right {
             var asked = false
             if count == 2 { asked = try await starts(f, when: true, screen.file(it.element) ?? it.target.label) }
-            let said = Safety.agrees(it.target.label) ? await screen.around(it.element, it.target.label) : ""
+            let said = Safety.agrees(it.target.label) ? await screen.around(it.element, it.target.label) : Safety.risky(it.target.label) ? await screen.boxed(it.element) : ""
             // "Reply" and "Comment" open a box on one page and publish it on the next. With words in a box they count as sending.
             if !asked, Safety.posts(it.target) {
                 let m = await moment(f), detail = Safety.sendDetail((m?.fields ?? []).filter { Safety.box($0.0) })
@@ -745,7 +745,7 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
             // The click goes to the middle of it as it is now, and there something else can be: a "Delete" in the middle of a row.
             var other = asked ? [] : await screen.names(it.element)
             if !asked, let r = await screen.again(it, files: shot.files)?.rect { other += await screen.names(at: CGPoint(x: r.midX, y: r.midY)) }
-            for t in other where !asked && t.label != it.target.label { asked = try await gate(.click(i + 1), t, nil, f, tells: Safety.sends(t), said: said) }
+            for t in other where !asked && t.label != it.target.label { asked = try await gate(.click(i + 1), t, nil, f, tells: Safety.sends(t), said: said.isEmpty && Safety.risky(t.label) ? await screen.boxed(it.element) : said) }
             aimed = nil
         } else if f.bundle == "com.apple.finder" { aimed = await screen.file(it.element) ?? it.target.label }
         // The question may have taken a while: the same control must still be there, under the same name.
