@@ -23,6 +23,10 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
     enum Way: Equatable { case click, voice(String?) }
     @Published private(set) var way = Way.click
     @Published private(set) var icon: NSImage?
+    /// While others may see this screen, for example in a call, the signs are only for the owner: they stay on the screen and are missing in every picture of it. Jarvis says so again and again as long as that lasts. When it stops saying so, the signs are ordinary ones again.
+    @Published private(set) var hidden = false
+    private var hiddenTill = ContinuousClock.now
+    func bare() { if hidden, .now > hiddenTill { hidden = false } }
     @Published var paused = false { didSet { if paused { halt("the owner paused Jarvis") } } }
     /// The owner can switch the questions off by a click, until this app starts anew. It is not kept in a file, because any program could write it there.
     @Published var asks = true
@@ -57,7 +61,8 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
     }
     private func reply(_ q: [String: Any], _ peer: Peer?) async -> [String: Any] {
         let op = q["op"] as? String ?? ""
-        if op == "hello" { return ["ok": true, "name": "Voyage Advance", "version": 5.1, "browsers": true, "quiet": true, "voice": true, "reflex": true, "ai": true, "hands": AXIsProcessTrusted() && ready, "eyes": Eyes.open, "allowed": allowed, "paused": paused] }
+        if op == "hello" { return ["ok": true, "name": "Voyage Advance", "version": 5.1, "browsers": true, "quiet": true, "voice": true, "reflex": true, "ai": true, "hides": true, "hands": AXIsProcessTrusted() && ready, "eyes": Eyes.open, "allowed": allowed, "paused": paused] }
+        if op == "private" { hiddenTill = .now + .seconds(60); let on = q["on"] as? Bool == true; if on != hidden { hidden = on }; return ["ok": true] }
         if op == "note" { note = String((q["text"] as? String ?? "").prefix(90)); return ["ok": true] }
         if paused { return ["error": "PAUSED", "why": "the owner paused Jarvis from the menu bar"] }
         let looks = ["see", "still"].contains(op)

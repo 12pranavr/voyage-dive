@@ -1,5 +1,4 @@
 import AppKit
-import AVFoundation
 import Carbon.HIToolbox
 import HandsCore
 import WebKit
@@ -45,51 +44,18 @@ final class Pane: NSPanel {
 /// What the panel holds: the page over all of it, and the blur of its glass panes below the page. It counts from the top, like the page does.
 final class Floor: NSView { override var isFlipped: Bool { true } }
 
-/// A mask that is there on the screen and missing in every picture and film of it. It is one black frame that macOS was asked to protect from capture. On the screen it covers the page as a whole, so all of the page is seen. In a capture the frame is left out, and with it what lies under it.
-@MainActor final class Veil {
-    let layer = AVSampleBufferDisplayLayer(), since = ProcessInfo.processInfo.systemUptime
-    init() { layer.videoGravity = .resize; layer.preventsCapture = true; look() }
-    /// Without its frame the mask is empty, and then the owner would see nothing either. So the frame is given again whenever it is gone, for example after the Mac slept.
-    @discardableResult func look() -> Bool {
-        let r = layer.sampleBufferRenderer
-        if r.status == .failed || r.requiresFlushToResumeDecoding { r.flush() }
-        if !layer.isReadyForDisplay, let f = Self.frame { r.enqueue(f) }
-        return layer.isReadyForDisplay
-    }
-    static let frame: CMSampleBuffer? = {
-        var p: CVPixelBuffer?, form: CMVideoFormatDescription?, out: CMSampleBuffer?, time = CMSampleTimingInfo(duration: .invalid, presentationTimeStamp: .zero, decodeTimeStamp: .invalid)
-        guard CVPixelBufferCreate(nil, 16, 16, kCVPixelFormatType_32BGRA, [kCVPixelBufferIOSurfacePropertiesKey: [:] as CFDictionary] as CFDictionary, &p) == kCVReturnSuccess, let p else { return nil }
-        CVPixelBufferLockBaseAddress(p, [])
-        if let base = CVPixelBufferGetBaseAddress(p) { var black: UInt32 = 0xFF00_0000; memset_pattern4(base, &black, CVPixelBufferGetBytesPerRow(p) * 16) }     // blue, green, red, and full cover
-        CVPixelBufferUnlockBaseAddress(p, [])
-        CMVideoFormatDescriptionCreateForImageBuffer(allocator: nil, imageBuffer: p, formatDescriptionOut: &form)
-        guard let form else { return nil }
-        CMSampleBufferCreateReadyWithImageBuffer(allocator: nil, imageBuffer: p, formatDescription: form, sampleTiming: &time, sampleBufferOut: &out)
-        if let out, let notes = CMSampleBufferGetSampleAttachmentsArray(out, createIfNecessary: true) as? [NSMutableDictionary] { notes.first?[kCMSampleAttachmentKey_DisplayImmediately] = true }
-        return out
-    }()
-}
-
-/// What the page lies in. The veil is over it only while others may see this screen.
-final class Sheet: NSView {
-    private(set) var veil: Veil?
-    override var isFlipped: Bool { true }
-    override func layout() { super.layout(); fit() }
-    func cover(_ on: Bool) { veil = on ? Veil() : nil; layer?.mask = veil?.layer; fit() }
-    private func fit() { CATransaction.begin(); CATransaction.setDisableActions(true); veil?.layer.frame = bounds; CATransaction.commit() }
-}
-
 /// The page that shows Jarvis's cursor, words and drawings. One lies over everything, one behind the windows on the wallpaper.
 @MainActor final class Overlay: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
-    private(set) var panel: Pane, alone = false, away = false
+    private(set) var alone = false, away = false
+    let panel: Pane
     let web: WKWebView, tell: ([String: Any]) -> Void
-    private let floor = Floor(), sheet = Sheet(), level: Int
+    private let floor = Floor(), sheet = Sheet()
     private var hot: [CGRect] = [], busy = false, loaded = false, waiting: [CheckedContinuation<Void, Never>] = [], pump: Task<Void, Never>?
     // Not NSGlassEffectView: its header promises nothing for a panel that is never key, and offers no way to keep it active. This one blends with what lies behind the window and stays active, and fullScreenUI is its thinnest material, half see-through in the light look and in the dark one. The others are nearly grey plates.
     private var blurs: [NSVisualEffectView] = [], bends: [Double] = [], whites: [Bool?] = []
 
     init(level: Int, tell: @escaping ([String: Any]) -> Void) {
-        self.tell = tell; self.level = level
+        self.tell = tell
         let c = WKWebViewConfiguration(); c.websiteDataStore = .nonPersistent(); c.preferences.inactiveSchedulingPolicy = .none
         web = WKWebView(frame: .zero, configuration: c); panel = Pane(level)
         super.init()
@@ -97,37 +63,26 @@ final class Sheet: NSView {
         c.userContentController.add(self, name: "stage")
         c.userContentController.addUserScript(WKUserScript(source: "document.documentElement.classList.add('glass','white')", injectionTime: .atDocumentStart, forMainFrameOnly: true))     // here is somebody who blurs, in white and in dark, so the page may tint its glass less
         floor.wantsLayer = true; sheet.wantsLayer = true; for v in [sheet, web] { v.autoresizingMask = [.width, .height] }
-        sheet.addSubview(web); floor.addSubview(sheet); house(panel)
+        sheet.addSubview(web); floor.addSubview(sheet); panel.contentView = floor; panel.page = web
+        panel.clicked = { [weak self] at in self?.call("stage.click(\(at.x),\(at.y))") }
+        panel.disturbed = { [weak self] in self?.call("stage.take([{a:'type'}])") }
         load()
-    }
-    private func house(_ p: Pane) {
-        p.contentView = floor; p.page = web
-        p.clicked = { [weak self] at in self?.call("stage.click(\(at.x),\(at.y))") }
-        p.disturbed = { [weak self] in self?.call("stage.take([{a:'type'}])") }
     }
 
     /// `on`: what is shown here stays out of every picture and film of the screen. Whoever sees it shared does not see Jarvis, and its owner still does. `away`: not even that is sure, so nothing is shown at all.
-    /// It has two locks, because macOS promises neither of them for good: the window is left out as a whole (sharingType), and the page lies under a mask that is protected like a film (Veil). The blur has no such mask, so for this time the page is solid and not glass.
+    /// The page lies under a mask for that, which macOS protects like a film (Veil). The blur has no such mask, so for this time the page is solid and not glass.
+    /// The window itself must not be left out (sharingType = .none). On macOS 26 a see-through window is then not drawn for its owner either while something takes the picture of the screen. That is how it was on 25 Dec 2026 in a real Meet, and other projects say the same.
     func keep(_ on: Bool, away gone: Bool) {
         if gone != away { away = gone; panel.alphaValue = gone ? 0 : 1; if gone { panel.ignoresMouseEvents = true } }
-        if on, alone, let v = sheet.veil, !v.look(), ProcessInfo.processInfo.systemUptime - v.since > 2 { sheet.cover(false) }     // a mask that never gets its frame would hide the page from its owner. Then the first lock has to do
-        guard on != alone, on || !panel.typing else { return }     // it moves to another window afterwards, and not in the middle of a word that is typed. It is told this again every few seconds
-        alone = on
-        if on { panel.sharingType = .none; sheet.cover(true); pour([]) } else { sheet.cover(false); move() }
+        if on, alone, let v = sheet.veil, !v.look(), ProcessInfo.processInfo.systemUptime - v.since > 2 { sheet.cover(true) }     // a mask without its frame hides the page from everybody, its owner as well. So it gets a new one
+        guard on != alone else { return }
+        alone = on; sheet.cover(on); if on { pour([]) }
         if loaded { call("stage.solid(\(on))") }
     }
     /// When the display was asleep, nobody knows what became of the frame of the mask. So it gets a new one.
     func woke() { if alone, sheet.veil != nil { sheet.cover(true) } }
-    /// How safe it is right now, for the log: 0 anybody can see it, 1 the window is left out, 2 the mask has its frame as well.
-    var locks: Int { !alone ? 0 : sheet.veil?.look() == true ? 2 : 1 }
-    /// On some versions of macOS a window that was left out once stays left out. So afterwards everything moves into a new one, and the owner's own screenshots show Jarvis again.
-    private func move() {
-        let old = panel, new = Pane(level)
-        new.setFrame(old.frame, display: false); new.ignoresMouseEvents = old.ignoresMouseEvents; new.alphaValue = old.alphaValue
-        old.clicked = { _ in }; old.disturbed = {}; old.contentView = NSView(); house(new); panel = new
-        if old.isVisible { new.orderFrontRegardless() }
-        old.orderOut(nil); old.close()
-    }
+    /// For the log: 0 there is no mask and anybody can see it, 1 the mask is still empty, 2 it is there with its frame.
+    var mask: Int { !alone ? 0 : sheet.veil?.look() == true ? 2 : 1 }
     func load() { panel.back(); loaded = false; hot = []; busy = false; pour([]); web.loadFileURL(pages.appendingPathComponent("overlay.html"), allowingReadAccessTo: pages) }
     func webView(_: WKWebView, didFinish _: WKNavigation!) { if alone { call("stage.solid(true)") }; loaded = true; for w in waiting { w.resume() }; waiting = [] }
     func webViewWebContentProcessDidTerminate(_: WKWebView) { load() }     // a page that has died must not keep the keyboard
@@ -228,8 +183,51 @@ final class TalkKey: @unchecked Sendable {
     func off() { if let key { UnregisterEventHotKey(key) }; key = nil }
 }
 
+/// The button of Jarvis in the menu bar, as near to the Wi-Fi symbol as macOS lets an app go: a plain J while it sleeps, a white one on orange while it is awake. One click wakes it, one click closes it.
+@MainActor final class Mark: NSObject {
+    var pressed: () -> Void = {}
+    private var item: NSStatusItem?, awake: Bool?
+    private let place = "NSStatusItem Preferred Position Item-0"     // the name that macOS gives the first sign of an app. It reads this place at the moment the sign is made, so the sign gets no name of its own afterwards
+
+    func show(awake now: Bool) {
+        if item == nil {
+            // macOS notes for each sign how far it is from the right edge of the screen, and puts them in that order, but its own (battery, Control Centre, Wi-Fi) always stand right of those of other apps. So the smallest number is the place directly left of them. It is only asked for the first time: where its owner drags it later, with the command key, it stays.
+            let d = UserDefaults.standard
+            if d.object(forKey: place) == nil { d.set(1, forKey: place) }
+            let i = NSStatusBar.system.statusItem(withLength: 26)
+            i.button?.target = self; i.button?.action = #selector(press); i.button?.sendAction(on: [.leftMouseUp, .rightMouseUp]); item = i
+        }
+        guard awake != now else { return }
+        awake = now; item?.button?.image = Self.letter(now); item?.button?.toolTip = now ? "Jarvis is awake. One click closes it" : "One click wakes Jarvis"
+    }
+    /// macOS forgets the place together with the sign, so it is noted again.
+    func hide() { guard let item else { return }; let d = UserDefaults.standard, was = d.object(forKey: place); NSStatusBar.system.removeStatusItem(item); if let was { d.set(was, forKey: place) }; self.item = nil; awake = nil }
+    @objc private func press() { if NSApp.currentEvent?.clickCount ?? 1 < 2 { pressed() } }     // a double click is one click too
+
+    /// Where it stands: its left side and its width, counted from the left.
+    var spot: CGRect? { item?.button?.window.map { $0.frame } }
+    /// Whether its owner can see it right now. A full menu bar hides signs behind the notch, and a window that fills the whole screen takes the menu bar away. The signs are windows of the Control Center, so it looks for one that is really there at this place.
+    var seen: Bool {
+        guard let r = spot, r.width > 0, let s = NSScreen.screens.first, r.minX >= (s.auxiliaryTopRightArea?.minX ?? s.frame.minX) - 1, r.maxX <= s.frame.maxX + 4 else { return false }
+        return (CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []).contains {
+            guard $0[kCGWindowLayer as String] as? Int == Int(CGWindowLevelForKey(.statusWindow)), let b = $0[kCGWindowBounds as String] as? [String: Double], let x = b["X"], let w = b["Width"], b["Height"] ?? 99 < 60 else { return false }
+            return x - 1 <= r.midX && r.midX <= x + w + 1
+        }
+    }
+    private static func letter(_ awake: Bool) -> NSImage {
+        let i = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { r in
+            let plain = NSFont.systemFont(ofSize: awake ? 12.5 : 15.5, weight: .bold), font = plain.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: 0) } ?? plain
+            if awake { NSColor(srgbRed: 0.91, green: 0.45, blue: 0.27, alpha: 1).setFill(); NSBezierPath(ovalIn: r.insetBy(dx: 0.5, dy: 0.5)).fill() }
+            let t = NSAttributedString(string: "J", attributes: [.font: font, .foregroundColor: awake ? NSColor.white : .black]), z = t.size()
+            t.draw(at: NSPoint(x: r.midX - z.width / 2, y: r.midY - z.height / 2)); return true
+        }
+        i.isTemplate = !awake; i.accessibilityDescription = "Jarvis"; return i     // the plain one takes the colour of the menu bar
+    }
+}
+
 @MainActor final class App: NSObject, NSApplicationDelegate {
     private let talk = TalkKey()
+    private let mark = Mark()
     /// How many programs listen for the two keys. Without one the keys do what they always did.
     var talkers = 0 { didSet { talk.held = { [weak self] on, held in MainActor.assumeIsolated { self?.tell(["ev": "talk", "on": on, "held": held]) } }; if talkers > 0 { talk.on() } else { talk.off() } } }
     private var line: Line?, ears: [Int: ([String: Any]) -> Void] = [:], next = 0
@@ -240,23 +238,25 @@ final class TalkKey: @unchecked Sendable {
     func applicationDidFinishLaunching(_: Notification) {
         if let id = Bundle.main.bundleIdentifier, NSRunningApplication.runningApplications(withBundleIdentifier: id).count > 1 { return NSApp.terminate(nil) }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.front.woke(); self?.below?.woke() } }
+        mark.pressed = { [weak self] in self?.tell(["ev": "jarvis", "what": "stop"]) }
         let line = Line("stage.sock") { [self] in serve($0, self) }
         do { try line.start(); self.line = line } catch { NSLog("Voyage Stage: \(error.localizedDescription)") }
     }
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false }
     func tell(_ e: [String: Any]) { for ear in ears.values { ear(e) } }
     func listen(_ ear: @escaping ([String: Any]) -> Void) -> Int { next += 1; ears[next] = ear; return next }
-    func unlisten(_ n: Int) { ears[n] = nil }
+    func unlisten(_ n: Int) { ears[n] = nil; if ears.isEmpty { mark.hide() } }     // a button that nobody hears is no button
 
     func handle(_ q: [String: Any]) async -> [String: Any] {
         do {
             switch q["op"] as? String ?? "" {
-            case "hello": let f = NSScreen.screens.first?.frame ?? .zero; return ["ok": true, "locks": front.locks, "away": front.away, "size": [Int(f.width), Int(f.height)], "bar": Int(f.maxY - (NSScreen.screens.first?.visibleFrame.maxY ?? f.maxY))]
+            case "hello": let f = NSScreen.screens.first?.frame ?? .zero; return ["ok": true, "mask": front.mask, "away": front.away, "button": mark.spot.map { [Int($0.minX), Int($0.width)] } ?? [], "seen": mark.seen, "size": [Int(f.width), Int(f.height)], "bar": Int(f.maxY - (NSScreen.screens.first?.visibleFrame.maxY ?? f.maxY))]
             case "page":
-                // `private` is for the window and not for the page: whether others may see this screen. It comes before everything that is drawn with it.
-                let all = q["cmds"] as? [Any] ?? [], mine = all.compactMap { $0 as? [String: Any] }.last { $0["a"] as? String == "private" }
-                if let mine { for o in [front, below].compactMap({ $0 }) { o.keep(mine["on"] as? Bool == true, away: mine["away"] as? Bool == true) } }
-                return ["ok": true, "out": try await (q["desk"] as? Bool == true ? desk : front).run(all.filter { ($0 as? [String: Any])?["a"] as? String != "private" }) ?? NSNull()]
+                // Two of them are for this app and not for the page, and they come before everything that is drawn with them: `private`, whether others may see this screen, and `button`, the sign in the menu bar.
+                let all = q["cmds"] as? [Any] ?? []; func last(_ a: String) -> [String: Any]? { all.compactMap { $0 as? [String: Any] }.last { $0["a"] as? String == a } }
+                if let mine = last("private") { for o in [front, below].compactMap({ $0 }) { o.keep(mine["on"] as? Bool == true, away: mine["away"] as? Bool == true) } }
+                if let b = last("button"), !ears.isEmpty { mark.show(awake: b["awake"] as? Bool == true) }
+                return ["ok": true, "out": try await (q["desk"] as? Bool == true ? desk : front).run(all.filter { !["private", "button"].contains(($0 as? [String: Any])?["a"] as? String ?? "") }) ?? NSNull()]
             case "reload": front.load(); if q["desk"] as? Bool == true { desk.load() }; return ["ok": true]
             case "quit": Task { NSApp.terminate(nil) }; return ["ok": true]
             default: return ["error": "FAILED", "why": "I do not know that request"]
