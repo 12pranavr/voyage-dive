@@ -18,13 +18,14 @@ public enum Safety {
     /// Words that are often only a name: "Post by Anna" is something to read, "Post", "Post now" and "Save and post" publish. They count at the start, or after "and".
     private static let deeds = #"(?i)(?:^\W*(?:yes\W+)?|\b(?:and|then|schedule|boost|promote|finish)\s+(?:this |your |my |the |a )?|[&+]\s*)(?:(?:re)?(?:post|tweet)|retweet|invite|trash|grant|trade)\b(?!\s+(?:by|from|of|with|in|office|production|show|only|can|\d))"#
     /// These only as the whole name of a button, or as the last word of a menu. "Share" can publish, "Share this film with a friend" and "Share…" open a box, "Sort order" sorts.
-    private static let whole = #"(?i)^(?!.*(?:…|\.\.\.))\W*(share|order|bin|empty|leave|reset|replace|swap|convert|merge|merge pull request|schedule|schedule (?:send|post|message))\W*$"#
+    /// Three of them go on with what they do it to: a branch, a file, a whole device. "Merge Layers", "Replace All" and "Reset Zoom" are none of these.
+    private static let whole = #"(?i)^(?!.*(?:…|\.\.\.))\W*(share|order|bin|empty|leave|reset|replace|swap|convert|merge|schedule|schedule (?:send|post|message)|merge (?:(?:the|this|an?|current|selected) )*(?:pull request|branch(?:es)?)\b.*|merge (?:.{1,40} )?into (?:main|master|trunk|develop|production|release)|(?:squash|rebase) (?:and|&) merge|replace (?:(?:the|this|these|existing|old|original|current|selected) )*(?:files?|folders?|items?|documents?|existing|original|it)(?: (?:in|at|on) .{1,40})?|reset (?:(?:the|this|my|your) )*(?:iphone|ipad|ipod|mac(?:book)?(?: (?:pro|air|mini|studio))?|(?:apple )?watch|phone|tablet|device|computer|pc|tv|router|network settings))\W*$"#
     /// Buttons that mostly open something to write in: "Create post", "New invite". Where words already stand in a box, the same button can be the last step.
     private static let opens = #"(?i)^\s*(create|new|add)\b.*\b(post|tweet|invite|invitation)\W*$"#
     /// Money, access and new programs, in the words of shops, stores, share boxes and browsers.
     private static let costs = #"(?i)(?:\b(?:authori[sz]e|authenticate|sign[- ]?up|continue as|create (?:an? |your |my |new )*account|recharge|top[- ]?up|renew|invest|redeem|start (?:my |your |an? |the )?(?:free )?trial|try (?:.{1,30} )?(?:for )?free|upgrade (?:now|plan|to)|request (?:an? )?(?:money|payment|(?:edit )?access)|(?:make|proceed to|continue to|complete) (?:an? |the |my |your )?payment|add (?:money|funds|cash|credits?|balance)|book (?:tickets?|seats?|an? |your |this )|give .{0,24}\baccess|invite with (?:an? )?link|anyone (?:with|who has|on) the|(?:enable|turn on|activate) .{0,20}(?:extension|add-?on|plug-?in|macros?)|enable (?:content|macros?)|pre[- ]?order|rent (?:now|hd|uhd|4k|sd|it|this|from|for|₹|rs|\$|€|£)|connect (?:your |my |a )?wallet|(?:change|update|save|set|create|remove) (?:(?:my|your|a|the|new) )*(?:pass ?(?:word|code|key|phrase)s?|(?-i:PIN))(?!.*(?:…|\.\.\.))|(?:turn off|switch off|disable) .{0,30}\b(?:encryption|two[- ]factor|2[- ]?(?:fa|step)|verification|safe browsing|firewall|filevault|find my)|add (?:to (?:chrome|brave|edge|firefox|safari|opera|vivaldi|arc|comet)|extension|add-?on))\b|^\W*(?:book|rent|register(?: now)?|upgrade|enroll?|go (?:pro|premium)|get premium|trust(?: this .{1,20}| and .{1,20})?)\W*$)"#
     /// What everybody can see from then on.
-    private static let airs = #"(?i)(?:\bstart (?:an? |the |your )?(?:live |live ?stream|stream|broadcast)|\b(?:make|set to|change to|switch to) (?:it |this )?(?:.{1,20} )?public\b|\bupload (?:directly |straight )?to\b|\bshare to (?:your |my |the )?(?:story|feed|timeline|page|profile|group|reels?)\b|\bshare (?:my|your) (?:(?:current|live) )?(?:location|screen|name|contact|number)\b|^\W*(?:public|broadcast(?: (?:message|voice|now|to all)\b.*)?)\W*$)"#
+    private static let airs = #"(?i)(?:\bstart (?:an? |the |your )?(?:live |live ?stream|stream|broadcast)|\b(?:make|set to|change to|switch to) (?:it |this )?(?:.{1,20} )?public\b|\bupload (?:directly |straight )?to\b|\bshare to (?:your |my |the )?(?:story|feed|timeline|page|profile|group|reels?)\b|\bshare (?:my|your) (?:(?:current|live) )?(?:location|screen|name|contact|number)\b|\bshare (?:current|live) location\b|\bshare (?:(?:the|this|an?|entire|whole|full|my|your) )*(?:screen|desktop)\b|\bshare (?:indefinitely|for (?:one|an?|\d+) (?:hour|minute|day)s?|until (?:the )?end of (?:the )?day)\b|^\W*(?:public|broadcast(?: (?:message|voice|now|to all)\b.*)?)\W*$)"#
     /// What a store writes on a button that installs, and sometimes takes money for it.
     private static let priced = #"(?i)^\W*(?:(?:₹|rs\.?|inr|us\$|\$|€|£|¥)\s?\d[\d,.]*(?:\s*(?:/|per|an?)\s*\w+)?|\d[\d,.]*\s?(?:₹|€|£|\$))\W*$"#
     /// Buttons that only agree to what the box around them says.
@@ -49,17 +50,18 @@ public enum Safety {
     private static func weight(_ t: Target, _ bundle: String, _ place: Readers, _ said: String = "") -> Weight {
         let words = t.label.split(separator: " ").count, thing = ["row", "icon", "text"].contains(t.role), web = Policy.isBrowser(bundle)
         if runsCode(bundle) { return .all }
-        if mild(t.label, bundle, place, said) { return .none }
+        if mild(t, bundle, place, said) { return .none }
         if thing, hit(#"(?i)^com\.apple\.finder$"#, bundle) { return .none }
         if thing, edits(bundle) || place == .notes || hit(#"(?i)^com\.apple\.(preview|photos|ical|quicktimeplayerx|voicememos)$"#, bundle) { return .name }
         if words > 3, (chats(bundle) && (thing || t.role == "button")) || (web && t.role == "row"), hit(dated, t.label) { return .line }
-        if web, thing || t.role == "link" || t.role == "tab", words > 4 || hit(asked, t.label) { return .title }
+        // "Merge pull request #12" on a link is the title of something that was done long ago.
+        if web, thing || t.role == "link" || t.role == "tab", words > 4 || hit(asked, t.label) || (t.role == "link" && hit(#"(?i)^\W*merge (?:pull request|branch)\W+\w"#, t.label)) { return .title }
         return .all
     }
     /// The word of a deed in a name that takes something back, refuses it or only arranges the owner's own things: "Undo Send", "Don't Allow", "Send to Back", "Remove from Favorites".
     /// Something else behind an "and" counts as always, and "Don't Save" throws work away.
-    private static func mild(_ label: String, _ bundle: String, _ place: Readers, _ said: String) -> Bool {
-        let end = label.components(separatedBy: " > ").last ?? label, own = edits(bundle) || writes(bundle)
+    private static func mild(_ t: Target, _ bundle: String, _ place: Readers, _ said: String) -> Bool {
+        let label = t.label, end = label.components(separatedBy: " > ").last ?? label, own = edits(bundle) || writes(bundle)
         // Changes that somebody proposed in a document. Command Z brings them back.
         if place == .notes || writes(bundle), said.isEmpty, hit(#"(?i)^\W*(?:accept|reject)(?: (?:all|the|this|selected|current|next|previous|and move to next))* (?:changes?|suggestions?|edits?|revisions?)(?: and move to next)?\W*$"#, end) { return true }
         if hit(#"(?i)\b(?:and|then|but)\b|[&+,;]"#, end) { return false }
@@ -68,7 +70,7 @@ public enum Safety {
         if !chats(bundle), hit(#"(?i)^\W*send (?:(?:the |this )?(?:layers?|objects?|shapes?|images?|items?|selection) )?(?:to (?:the )?(?:back|front|bottom|top)|backwards?|forwards?)(?:\W|\b(?:ctrl|control|cmd|command|shift|alt|option|opt|up|down|arrow|[a-z])\b)*$"#, end) { return true }
         // A mark or a place in a list. The thing itself stays, and one click sets it again.
         if !final(said), hit(#"(?i)^\W*(?:remove (?:.{1,40} )?from (?:(?:the|this|my|your) )*(?:side ?bar|favou?rites?|dock|toolbar|touch bar|reading list|queue|up next|playing next|continue (?:playing|watching)|watch later|playlist|album|slide ?show|recents|vips?)|(?:remove|clear) (?:(?:the|this|all|selected) )*(?:tags?|flags?|keywords?|labels?|stars?|pins?|spotlights?|highlights?|underlines?|filters?|formatting|styles?|backgrounds?|tapback|reactions?))\W*$"#, end) { return true }
-        if said.isEmpty, hit(#"(?i)^\W*restart (?:(?:the|this) )?(?:game|level|round|match|race|puzzle|quiz|video|film|movie|clip|episode|song|track|slide ?show|show|presentation|animation|playback|tour|tutorial|lesson|timer|countdown)\W*$"#, end) || (Policy.isBrowser(bundle) && hit(#"(?i)^\W*restart\W*$"#, end)) { return true }
+        if said.isEmpty, hit(#"(?i)^\W*restart (?:(?:the|this) )?(?:game|level|round|match|race|puzzle|quiz|video|film|movie|clip|episode|song|track|slide ?show|show|presentation|animation|playback|tour|tutorial|lesson|timer|countdown)\W*$"#, end) || (Policy.isBrowser(bundle) && t.role != "menuitem" && end == label && hit(#"(?i)^\W*restart\W*$"#, end)) { return true }     // on a page it is the game, in the Apple menu the whole Mac
         // "Order" sorts in a program without a till, and "Reset" takes back what was changed on one picture.
         return said.isEmpty && ((own && hit(#"(?i)^\W*order\W*$"#, end)) || (hit(#"(?i)^com\.apple\.photos$"#, bundle) && hit(#"(?i)^\W*reset(?: (?:crop|adjustments?|edits?))?\W*$"#, end)))
     }

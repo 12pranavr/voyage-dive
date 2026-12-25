@@ -131,8 +131,19 @@ private let day: [Place] = [
 @Test func theSameDeedInAnotherSpellingAsks() {
     func ask(_ l: String, hand: Bool) -> Bool { Safety.check(.click(1), target: Target(role: "button", label: l), focus: nil, bundle: chrome, drafting: false) != .allow && Safety.handOnly(.click(1), l, bundle: chrome) == hand }
     for l in ["Login", "LOGIN", "Log-in", "Signin", "Login with OTP", "Logout", "Log off", "Signup", "Sign-up", "Register", "Register now", "Authenticate", "Rent", "Rent ₹120", "Rent HD", "Pre-order", "Pre-Order", "Preorder now", "Change password", "Save password", "Update PIN", "Turn off 2-Step Verification", "Connect wallet"] { #expect(ask(l, hand: true), "\(l)") }
-    for l in ["Share My Location", "Share My Screen", "Leave Conversation", "Leave chat", "Broadcast message"] { #expect(ask(l, hand: false), "\(l)") }
+    for l in ["Share My Location", "Share My Screen", "Leave Conversation", "Leave chat", "Broadcast message", "Share screen", "Share Entire Screen", "Share live location", "Share Indefinitely", "Share for One Hour", "Share Until End of Day"] { #expect(ask(l, hand: false), "\(l)") }
     // Things that only sound like it.
-    for l in ["Save pin", "Remove pin", "Rental houses in Goa", "Rent a car", "Change Password…", "Registered trademark", "Blogin", "Leave call", "Leave Meeting", "Share screen"] { #expect(Safety.check(.click(1), target: Target(role: "button", label: l), focus: nil, bundle: chrome, drafting: false) == .allow, "\(l)") }
+    for l in ["Save pin", "Remove pin", "Rental houses in Goa", "Rent a car", "Change Password…", "Registered trademark", "Blogin", "Leave call", "Leave Meeting", "Stop sharing", "Screen", "Merge requests", "Merge Cells", "Replace image", "Replace All", "Reset Zoom", "Reset macros"] { #expect(Safety.check(.click(1), target: Target(role: "button", label: l), focus: nil, bundle: chrome, drafting: false) == .allow, "\(l)") }
     #expect(Safety.check(.click(1), target: Target(role: "button", label: "Yes"), focus: nil, bundle: chrome, said: "Rohan: film night. Going?") != .allow)
+}
+
+/// From the review of version 5: a branch, a file, a whole device and the whole Mac weigh as much as the short name of the deed.
+@Test func aNameThatGoesOnStillAsks() {
+    func ask(_ l: String, _ role: String = "button", _ app: String = chrome) -> Bool { Safety.check(.click(1), target: Target(role: role, label: l), focus: nil, bundle: app, drafting: false) != .allow }
+    for l in ["Merge branch", "Merge branch 'dev' into main", "Merge pull request", "Merge new look into main", "Squash and merge", "Replace file", "Replace existing file", "Replace the file in the destination", "Reset iPhone", "Reset this Mac", "Reset network settings"] { #expect(ask(l), "\(l)") }
+    // A game on a page starts again without a question. The Mac does not, whatever app is in front.
+    #expect(!ask("Restart")); for l in ["Apple > Restart…", "Apple > Restart", "Restart…"] { #expect(ask(l, "menuitem"), "\(l)") }
+    // The title of a commit only opens it, and in an editor command Z brings everything back.
+    for l in ["Merge pull request #12 from rohan/dev", "Merge branch 'dev'"] { #expect(!ask(l, "link"), "\(l)") }
+    for l in ["Edit > Replace", "Layer > Merge Layers"] { #expect(!ask(l, "menuitem", "com.adobe.Photoshop"), "\(l)") }
 }
