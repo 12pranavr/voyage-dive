@@ -11,7 +11,7 @@
  home ["words"]            the little menu: it opens apps by itself, anything else comes back to Claude
  pick N                    does what a click on number N would have done
  guide N|"name" "words"    points, then waits for the owner's own click
- click|double|right|hover "name"      type in "field" "words"      and every step of Voyage Hands (click N, menu, key, scroll, open, ...)
+ click|double|right|hover "name"      type in "field" "words"      and every step of Voyage Advance (click N, menu, key, scroll, open, ...)
  wait SECONDS"""
 import json, os, re, select, signal, socket, subprocess, sys, threading, time
 
@@ -96,18 +96,17 @@ class Wire:
         return r
 
 
-hands, stage = Wire('hands.sock', 'Voyage Hands'), Wire('stage.sock', 'Voyage Stage')
+hands, stage = Wire('advance.sock', 'Voyage Advance'), Wire('stage.sock', 'Voyage Stage')
 
 
 def choose():
-    """Voyage Advance does the work as soon as its switches are on and its owner said yes. Until then the older Voyage Hands goes on."""
-    if hands.app == 'Voyage Advance': return False
-    w = Wire('advance.sock', 'Voyage Advance')
+    """What Voyage Advance can do. It alone looks and acts. What its owner switched off there stays off: the older Voyage Hands is never used in its place."""
+    if hands.version: return False
+    w = Wire(hands.name, hands.app)
     try: h = w.connect().ask(op='hello')
     except Stop: return False
     finally: w.drop()
-    if not (h['hands'] and h['eyes'] and h['allowed']): return False
-    with hands.pen: hands.drop(); hands.name, hands.app, hands.version, hands.reflex, hands.ai = w.name, w.app, h.get('version', 4), bool(h.get('reflex')), bool(h.get('ai'))
+    with hands.pen: hands.version, hands.reflex, hands.ai = h.get('version', 4), bool(h.get('reflex')), bool(h.get('ai'))
     return True
 
 

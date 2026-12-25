@@ -10,7 +10,7 @@ got, bad = [], 0
 
 def app(mode):
     """One caller, the way the app serves it."""
-    path = folder + '/hands.sock'
+    path = folder + '/advance.sock'
     if os.path.exists(path): os.unlink(path)
     s = socket.socket(socket.AF_UNIX); s.bind(path); s.listen(4); got.clear()
 
@@ -58,7 +58,7 @@ t.join(2); check('a refusal is trouble with its rule', r == ('FAILED', 'app', 'F
 t = app('gone')
 try: d.react(10, 20, 'the blue square', 60); r = None
 except d.Stop as e: r = str(e)
-t.join(2); check('an app that goes away ends it', r == 'Voyage Hands hung up', r)
+t.join(2); check('an app that goes away ends it', r == 'Voyage Advance hung up', r)
 t = app('still'); now = d.clock(); r = d.still(now, first=300); t.join(2); d.hands.drop()
 check('still passes on the moment of the step', r == {'ok': True, 'changed': True, 'still': True, 'ms': 212, 'seen': True} and got == [{'op': 'still', 'since': now, 'quiet': 150, 'first': 300, 'most': 2600}], (r, got))
 t = app('still'); d.still(); t.join(2); d.hands.drop()

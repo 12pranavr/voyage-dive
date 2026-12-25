@@ -963,7 +963,6 @@ class Eyes(threading.Thread):
     def look(self):
         """Claude's own window is never read. There it is the window behind it."""
         began, app = clock(), {}
-        if self.wire.name != d.hands.name: self.wire.drop(); self.wire.name, self.wire.app = d.hands.name, d.hands.app     # Voyage Advance took over
         try: s = self.wire.ask(op='scan', wait=12)
         except d.Trouble as t:
             if NO_WINDOW in str(t): self.now, self.words, self.why = bareless(t), [], ''; return     # all its windows were closed
@@ -999,6 +998,13 @@ class Eyes(threading.Thread):
             out.append(('just now' if ago < 20 else span(ago) + ' ago') + ' ' + name + (f' "{title}"' if title and title != name else '') + (' ' + host if host else '') + f', for {span(t["till"] - t["at"])}' + (f' (there it said: {t["words"]})' if t['words'] and n >= len(rows) - 3 else ''))
         return '\nWhat you saw on their screen before this, oldest first: ' + ' | '.join(out) if out else ''
 
+    allowed = True
+    def may(self):
+        """Whether its owner lets Jarvis see and use this Mac. Voyage Advance keeps that yes, and they can take it back in its menu at any time. This is asked before every look, because a look without the yes would put the question to them again each time. They get it once, when they wake Jarvis (beg)."""
+        try: self.allowed = self.wire.ask(op='hello', wait=3).get('allowed') is not False
+        except d.Trouble: self.allowed = True
+        return self.allowed
+
     def forget(self): self.trail.clear(); self.now, self.words, self.chosen = None, [], False
 
     def run(self):
@@ -1006,6 +1012,7 @@ class Eyes(threading.Thread):
             self.wake.wait(self.pause); self.wake.clear()
             if not self.open or Sight.off or not self.still.acquire(timeout=.5): continue
             try:
+                if not self.may(): self.forget(); self.pause = 3; continue
                 self.look()
                 if Sight.off: self.forget(); continue     # they closed the eyes in the middle of this look
                 self.pause = max(1, min(5, self.now['cost'] * 12))
@@ -1059,16 +1066,7 @@ def press(t, s, how='click'):
     try: d.use(how, d.find(t['label'], wait=1200) if moved else t)
     except d.Trouble as e:
         if e.kind != 'FAILED' or e.rule: raise     # a rule says no: then there is no other way either
-        if d.hands.app == 'Voyage Hands' and BROWSERS.search(s['bundle']) and 'only look' in str(e): return follow(t)
         d.use(how, d.find(t['label'], wait=900))     # the list moved on: once more, by name
-
-
-def follow(t):
-    """The older Voyage Hands cannot press anything on a web page. A link has an address, and that can be opened."""
-    s = d.scan(); i = next((i for i in s['items'] if i['label'] == t['label'] and i['role'] == 'link'), None)
-    m = re.search(r'https?://[^\s">]+', str(d.hands.ask(op='anatomy', n=i['n'])['parts'].get('AXURL', ''))) if i else None
-    if not m: raise d.Stop('Pressing buttons in a browser needs Voyage Advance. Switch it on in its window')
-    web(m[0])
 
 
 def own(words, s):
@@ -1860,7 +1858,7 @@ class Jarvis:
         self.dead, self.noted = 0, -600     # since when the microphone gives nothing at all, and when that was last written down
         self.always, self.last, self.hey, self.other, self.shy, self.skips = True, -LATELY, -LATELY, 0, 0, collections.deque(maxlen=8)     # no name needed, when something was last done, when they last called Claude and until when that talk goes on, and until when only clear commands count
         self.mind, self.alone, self.owner = Mind(), 0, collections.deque(maxlen=8)     # Claude, until when to go on without it, and what the owner said lately
-        self.drawn, self.inked = 0, -999; self.taste = chosen(); self.j_at = self.veiled = -99; SIGNS.beat = lambda: [self.guard(), self.mark(), self.rim()]; MARKS.beat = lambda: [self.guard()]
+        self.drawn, self.inked = 0, -999; self.taste = chosen(); self.j_at = self.veiled = -99; self.seeing = True; SIGNS.beat = lambda: [self.guard(), self.mark(), self.rim()]; MARKS.beat = lambda: [self.guard()]
         self.looks, self.private, self.guarded, self.leaks, self.shared = Onlookers(), False, -999, None, ''     # who else sees this screen, whether its signs are kept out of their picture, when that was last needed, whether they were found in a picture all the same (None: not looked yet), and which program shares the screen now
         self.call, self.sales, self.met, self.joined, self.tip, self.due, self.coached, self.flank = Call(), None, '', '', ('', 0), False, 0, 'left'     # the call that is going on, whether to help in it (None: by itself in Google Meet), which one was seen there and which one was greeted, the last piece of advice, whether the card is to be drawn anew, when it last looked, and on which side its card stands
         self.spared = ''     # the call for which they wanted no help
@@ -2977,7 +2975,7 @@ class Jarvis:
         """Asleep only its J is left, near the Wi-Fi symbol, where its owner wants it. A window that fills the whole screen hides the menu bar, and then a small J stands left of the notch, because without any of them nobody could wake Jarvis."""
         if clock() - self.j_at > 1.5: self.j_at = clock(); pill('gone') if button(False) else pill('off', 'J', dot=True)
 
-    def rim(self): return {'a': 'edge', 'on': not (self.off or self.away or Sight.off or self.taste.get('edge') == 'off')}
+    def rim(self): return {'a': 'edge', 'on': not (self.off or self.away or Sight.off or not self.eyes.allowed or self.taste.get('edge') == 'off')}
 
     def watches(self, on):
         """"Do not look at my screen" closes only the eyes, and what they saw is forgotten. The ears stay open. It holds until they say otherwise, also when the program is started again."""
@@ -3187,7 +3185,7 @@ class Jarvis:
         if guest != self.guest: self.guest = guest; self.hint = max(self.hint, now + 5) if guest else self.hint
         if self.always and now >= self.crowd and not guest or self.stay or now < self.awake:
             if shown and shown[0] != 'awake': self.moved = now
-            return pill('awake', IDLE if now < self.hint else 'I am listening', 'my eyes are closed 🙈' if Sight.off else '', dot=now >= self.hint and now - self.moved > 5)
+            return pill('awake', IDLE if now < self.hint else 'I am listening', 'my eyes are closed 🙈' if Sight.off or not self.eyes.allowed else '', dot=now >= self.hint and now - self.moved > 5)
         pill('idle', f'{Room.SAYS[guest]}. Say “Jarvis” first' if guest else CALL) if now < self.hint else pill('idle', dot=True)
 
     # ---- doing
@@ -3336,8 +3334,7 @@ class Jarvis:
 
     def open_keys(self):
         """Voyage Advance tells when Escape is pressed and when it asks something. No other key, ever."""
-        if d.hands.app != 'Voyage Advance': d.choose()
-        if d.hands.app != 'Voyage Advance' or self.keys and self.keys.s: return
+        if self.keys and self.keys.s: return
         w = d.Wire(d.hands.name, d.hands.app).connect(); h = w.ask(wait=3, op='hello'); d.hands.version, d.hands.reflex, d.hands.ai = h.get('version', 4), bool(h.get('reflex')), bool(h.get('ai')); w.ask(op='listen', wait=5, quiet=True); self.keys = w     # this line breaks when it is replaced by a newer one, so the version is asked for here
 
     def check(self):
@@ -3373,7 +3370,18 @@ class Jarvis:
     def rise(self):
         try: os.path.exists(CLOSED) and os.remove(CLOSED); open(OPENED, 'w').close()
         except OSError: pass
-        self.off, self.eyes.open, self.room.open, self.call.open, self.always, self.other = 0, True, True, True, True, 0; self.crowd = self.shy = 0; self.room.look(); self.safely(self.cover); self.open_ears(); self.done(); self.eyes.wake.set(); self.edge(); draw(self.mark()); self.hint = clock() + 6; pill('awake', IDLE)
+        self.off, self.eyes.open, self.room.open, self.call.open, self.always, self.other = 0, True, True, True, True, 0; self.crowd = self.shy = 0; self.room.look(); self.safely(self.cover); self.open_ears(); self.done(); self.eyes.wake.set(); self.edge(); draw(self.mark()); self.hint = clock() + 6; pill('awake', IDLE); threading.Thread(target=self.beg, daemon=True).start()
+
+    def beg(self):
+        """Without its owner's yes in Voyage Advance there are no eyes and no hands. Each time they wake Jarvis it asks for it once, at the notch, and only their own click on Yes counts."""
+        if DRY or os.environ.get('JARVIS_KEPT') or __name__ != '__main__': return
+        w = d.Wire(d.hands.name, d.hands.app)
+        try:
+            if w.connect().ask(op='hello', wait=3).get('allowed') is False:
+                print(f'{time.strftime("%H:%M:%S")} my owner took back the yes in Voyage Advance, so I ask for it', flush=True)
+                pill('no', 'I need your yes to see', 'one click on Yes at the notch'); self.hold = clock() + 9; w.ask(op='scan', wait=70); self.eyes.wake.set()
+        except (d.Stop, OSError, ValueError): pass
+        w.drop()
 
     def present(self, gone):
         """While the Mac is locked nobody sits in front of it: then nothing is heard, seen or done. It is all there again the moment it is unlocked, without a click."""
@@ -3441,6 +3449,7 @@ class Jarvis:
             return
         if self.away: return
         self.safely(self.cover)
+        if self.eyes.allowed != self.seeing: self.seeing = self.eyes.allowed; self.edge()
         if self.hand.since() > 4 and not self.hand.thinks(): self.hand.loose()
         self.safely(self.watch)
         self.safely(self.write)
@@ -3485,7 +3494,7 @@ class Jarvis:
             self.recording(os.path.abspath(file))
         self.hint = clock() + 8
         if self.off: button(False); time.sleep(.5); self.leave_j(); print(f'asleep, waiting for a click, with {d.hands.app}', flush=True)
-        else: pill('awake', IDLE); print(f'listening and watching, with {d.hands.app}', flush=True)
+        else: pill('awake', IDLE); threading.Thread(target=self.beg, daemon=True).start(); print(f'listening and watching, with {d.hands.app}', flush=True)
         began = clock()
         while not file or clock() < (self.over + 2.5 if self.over else began + 24):
             if not self.safely(self.turn): time.sleep(.1)
