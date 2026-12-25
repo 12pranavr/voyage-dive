@@ -134,3 +134,24 @@ private func asks(_ step: Step, _ t: Target? = nil, focus: Target? = nil, _ app:
     let buy = Target(role: "button", label: "Buy 500 coins", rect: CGRect(x: 10, y: 10, width: 80, height: 20)), jump = Target(role: "button", label: "Jump", rect: CGRect(x: 200, y: 10, width: 80, height: 20))
     #expect(Game.hands(off: [buy, jump]) == [buy.rect.insetBy(dx: -4, dy: -4)]); #expect(Game.keys["return"] == nil && Game.keys["escape"] == nil && Game.keys["space"] != nil)
 }
+
+@Test func nothingHidesBehindALongName() {
+    let long = "Show me the film of our trip to the mountains with all the nice people we met on the way up to the old house by the lake, and then please "
+    for end in ["delete my account", "buy now", "add to Chrome", "make it public"] { let s = Safety.brief(long + end + " and then some more words that say nothing at all"); #expect(s.count <= 200 && asks(.click(1), b(s)), "\(s)") }
+    #expect(Safety.brief(long) == String(long.prefix(120))); #expect(Safety.brief("Send") == "Send"); #expect(Safety.brief("Delete " + long) == String(("Delete " + long).prefix(120)))
+    #expect(!asks(.click(1), b(Safety.brief(long + "eat"))))
+}
+@Test func aQuestionNeverShowsACode() {
+    #expect(Safety.sendDetail([(message, "See you at five"), (b("One-time password", "field"), "482913 is my code and it is long")]) == "“See you at five”")
+    #expect(Safety.sendDetail([(message, "4111 1111 1111 1111")]) == nil)
+}
+@Test func aButtonNobodyCanNameAsksWhileWordsWait() {
+    // Also for the space after a Tab: the cursor can be on the button that sends.
+    for app in [wa, web] { #expect(asks(.click(1), b(""), app)) }
+    #expect(!asks(.click(1), b(""), web, waiting: false)); #expect(!asks(.key(["space"]), nil, wa)); #expect(asks(.key(["space"]), focus: b("Send"), wa)); #expect(asks(.key(["space"]), focus: b(""), wa))
+}
+@Test func theNameBehindTheKeysTellsWhatTheyDo() {
+    #expect(Keys.written(["shift", "cmd", "j"]) == "cmd shift j" && Keys.name("J", code: nil, modifiers: 1) == "cmd shift j")
+    for m in ["Mailbox > Erase Junk Mail", "Finder > Empty Bin…", "Message > Send", "Apple > Log Out Rohan…", "File > Move to Bin"] { #expect(asks(.click(1), b(m, "menuitem"), "com.apple.mail"), "\(m)") }
+    #expect(Safety.plainly("Message > Send", place: "in Mail") == "Send it in Mail?"); #expect(Safety.plainly("Finder > Empty Bin…", place: "in Finder") == "Click “Finder > Empty Bin…” in Finder?")
+}

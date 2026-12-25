@@ -82,9 +82,8 @@ import Vision
         return await Self.words(near).first { $0.rect.insetBy(dx: -10, dy: -8).contains(p) }?.text
     }
 
-    /// Whether a spot still looks as it did in the last picture.
-    func same(_ p: CGPoint) async throws -> Bool {
-        guard let old = last else { return false }
+    /// Whether a spot still looks as it did in that picture. Never compared with a newer one: somebody may have looked again while a question was open.
+    func same(_ p: CGPoint, as old: Picture) async throws -> Bool {
         let box = CGRect(x: p.x - 22, y: p.y - 22, width: 44, height: 44).intersection(old.area).integral
         let s = Double(old.image.width) / old.area.width
         guard let was = old.image.cropping(to: CGRect(x: (box.minX - old.area.minX) * s, y: (box.minY - old.area.minY) * s, width: box.width * s, height: box.height * s)) else { return false }

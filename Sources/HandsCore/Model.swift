@@ -264,6 +264,8 @@ public enum Keys {
         guard let key = plain ? sign.lowercased() : code.flatMap({ c in codes.first { Int($0.value) == c && $0.key.count > 1 }?.key }) else { return nil }
         return ((m & 8 == 0 ? ["cmd"] : []) + (m & 4 != 0 ? ["ctrl"] : []) + (m & 2 != 0 ? ["option"] : []) + (m & 1 != 0 ? ["shift"] : []) + [key]).joined(separator: " ")
     }
+    /// The same keys, always written the way `name` does.
+    public static func written(_ keys: [String]) -> String { (modifiers.filter(keys.contains) + keys.filter { !modifiers.contains($0) }).joined(separator: " ") }
     private static let alias = ["command": "cmd", "control": "ctrl", "alt": "option", "enter": "return", "esc": "escape",
                                 "backspace": "delete", "spacebar": "space", "plus": "=", "minus": "-", "equal": "=", "equals": "="]
     /// A sign on its own means the sign, as on a calculator: "key +" is shift and =, never the = key.

@@ -9,9 +9,10 @@ public struct Scene: Equatable, Sendable {
     public init(address: String?, title: String, partner: String?, fields: [(Target, String)], browser: Bool) {
         page = Self.place(address ?? "")
         // Counts and small marks come and go by themselves: "Inbox (12)", "Film — Edited".
-        self.title = browser ? [] : Router.key(title).split(separator: " ").filter { !$0.allSatisfy(\.isNumber) && !["edited", "unread", "new", "message", "messages", "saved", "saving", "typing", "online"].contains($0) }
+        self.title = browser ? [] : Router.key(title).split(separator: " ").filter { !$0.allSatisfy(\.isNumber) && !["edited", "unread", "new", "message", "messages", "notification", "notifications", "item", "items", "saved", "saving", "typing", "online"].contains($0) }
         self.partner = partner
-        words = fields.filter { !Safety.looksUp($0.0) }.map { $0.1.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        // A line without a letter is a number of the program, such as the time code of a film that runs on.
+        words = fields.filter { f in !Safety.looksUp(f.0) && (f.0.role == "textarea" || f.1.contains { $0.isLetter || !$0.isASCII }) }.map { $0.1.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     }
 
     /// An address without what a page changes by itself while somebody writes or watches. Gmail names the open draft in it, a film its second.

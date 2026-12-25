@@ -184,12 +184,25 @@ public enum Safety {
     }
     /// The question in plain words, saying what goes where: "Send it to Rohan?", "Post it on linkedin.com?".
     public static func plainly(_ label: String, place: String, who: String? = nil) -> String {
-        let k = Router.key(label)
+        let k = Router.key(label.components(separatedBy: " > ").last ?? label)
         let reach = ["send": "Send it", "send now": "Send it", "send message": "Send the message", "send email": "Send the email", "reply": "Send the reply", "send reply": "Send the reply"][k]
         let short = ["post": "Post it", "post now": "Post it", "tweet": "Post it", "share": "Share it", "publish": "Publish it", "submit": "Submit it", "schedule": "Schedule it", "comment": "Post the comment",
                      "delete": "Delete it", "remove": "Remove it", "discard": "Throw it away", "don t save": "Close it without saving"][k]
         if let reach { return "\(reach) \(who.map { "to \(plain($0))" } ?? place)?" }
         return "\(short ?? "Click “\(plain(label))”") \(place)?"
+    }
+
+    /// A name for the list, not longer than this. What would ask stays in it wherever it stands, so "… and delete my account" cannot hide behind a long friendly sentence.
+    public static func brief(_ label: String, _ most: Int = 120) -> String {
+        guard label.count > most else { return label }
+        let head = String(label.prefix(most)), rest = label.dropFirst(most - 20)
+        guard !risky(head), risky(String(rest)) else { return head }
+        var at = rest.startIndex, parts: [String] = []
+        while parts.count < 4, let r = [risky, costs, airs, firm].compactMap({ rest.range(of: $0, options: .regularExpression, range: at..<rest.endIndex) }).min(by: { $0.lowerBound < $1.lowerBound }), !r.isEmpty {
+            let end = rest.index(r.upperBound, offsetBy: 12, limitedBy: rest.endIndex) ?? rest.endIndex
+            parts.append(String(rest[r.lowerBound..<end])); at = end
+        }
+        return ([String(label.prefix(most / 3))] + (parts.isEmpty ? [String(rest.suffix(most / 2))] : parts)).joined(separator: " … ")
     }
 
     /// A name for a question: short, on one line, with nothing invisible in it.
@@ -265,7 +278,7 @@ public enum Safety {
     /// For the Words patterns: no case, no accents, one kind of apostrophe.
     private static func hitFolded(_ pattern: String, _ text: String) -> Bool { hit(pattern, Words.fold(text).replacingOccurrences(of: "’", with: "'")) }
     /// A label that asks first in any language.
-    static func risky(_ label: String) -> Bool {
+    public static func risky(_ label: String) -> Bool {
         let end = label.components(separatedBy: " > ").last ?? label
         return hit(risky, label) || hit(costs, label) || hit(airs, label) || hit(deeds, end) || hit(whole, end) || hitFolded(riskyAbroad, label)
     }
@@ -324,7 +337,8 @@ public enum Safety {
 
     /// Who a message goes to and how it starts, from the fields of the window, so a yes is never blind.
     /// `fields` are field targets with what they hold. Nil when neither can be read.
-    public static func sendDetail(_ fields: [(Target, String)]) -> String? {
+    public static func sendDetail(_ all: [(Target, String)]) -> String? {
+        let fields = all.filter { !guarded($0.0, $0.1) }
         func plain(_ s: String, _ n: Int) -> String {
             let one = shown(s.components(separatedBy: .newlines).joined(separator: " ")).trimmingCharacters(in: .whitespaces)
             return one.count > n ? String(one.prefix(n)) + "…" : one
