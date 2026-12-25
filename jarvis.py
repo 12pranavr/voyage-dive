@@ -27,7 +27,7 @@ POLITE = re.compile(r"^(?:(?:please|hey|okay|ok|can you|could you|will you|would
 TAIL = re.compile(r'(?:[ ,]+(?:app|application|please|now|for me|window|and|then|or|the|man|bro|yaar|quickly|quick|right now|again|here|in here|will you))+$', re.I)
 NUMBERS = dict(zip('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(), range(20)))
 TENS = dict(zip('twenty thirty forty fifty sixty seventy eighty ninety'.split(), range(20, 100, 10)))
-ALIAS = {'chrome': 'Google Chrome', 'browser': 'Google Chrome', 'settings': 'System Settings', 'files': 'Finder', 'resolve': 'DaVinci Resolve', 'davinci': 'DaVinci Resolve', 'photoshop': 'Adobe Photoshop', 'code': 'Visual Studio Code', 'whats app': 'WhatsApp'}
+ALIAS = {'chrome': 'Google Chrome', 'browser': 'Google Chrome', 'settings': 'System Settings', 'files': 'Finder', 'resolve': 'DaVinci Resolve', 'davinci': 'DaVinci Resolve', 'photoshop': 'Adobe Photoshop', 'code': 'Visual Studio Code', 'whats app': 'WhatsApp', 'crown': 'Google Chrome', 'crowne': 'Google Chrome'}
 clock = lambda: time.clock_gettime(time.CLOCK_UPTIME_RAW)     # the same clock the apps use
 SITES = {'youtube': 'www.youtube.com', 'instagram': 'www.instagram.com', 'insta': 'www.instagram.com', 'gmail': 'mail.google.com', 'mail': 'mail.google.com', 'google': 'www.google.com', 'facebook': 'www.facebook.com', 'linkedin': 'www.linkedin.com', 'linked in': 'www.linkedin.com', 'netflix': 'www.netflix.com', 'google drive': 'drive.google.com', 'drive': 'drive.google.com', 'google docs': 'docs.google.com', 'google sheets': 'sheets.google.com', 'google maps': 'maps.google.com', 'canva': 'www.canva.com', 'whatsapp web': 'web.whatsapp.com', 'milanote': 'app.milanote.com', 'twitter': 'x.com', 'amazon': 'www.amazon.in', 'flipkart': 'www.flipkart.com', 'hotstar': 'www.hotstar.com', 'prime video': 'www.primevideo.com', 'github': 'github.com', 'pinterest': 'www.pinterest.com', 'notion': 'www.notion.so', 'higgsfield': 'higgsfield.ai', 'suno': 'suno.com', 'eleven labs': 'elevenlabs.io'}
 key = lambda s: re.sub(r'[^a-z0-9]', '', s.lower())
@@ -59,7 +59,47 @@ def app(said):
     starts = [a for a in APPS if a.startswith(k)] if len(k) > 3 else []
     if len(starts) == 1: return APPS[starts[0]], False
     near = difflib.get_close_matches(k, APPS, 1, .86)
+    if near and k in ORDINARILY and near[0].rstrip('s') != k.rstrip('s'): near = None     # a contract is no contact
     return (APPS[near[0]], False) if near else (None, False)
+
+
+def sound(s):
+    """A name the way it sounds, roughly and without vowels: "crome" and "Chrome", "whats up" and "WhatsApp", "blander" and "Blender" come out the same."""
+    s = re.sub(r'^[aeiou]', 'a', key(s))
+    for a, b in (('ph', 'f'), ('ch(?=[rl])|ck|q', 'k'), ('c(?=[eiy])|z', 's'), ('c(?!h)', 'k'), ('x', 'ks'), ('j', 'g'), ('w(?=[aeiouh])', 'v'), ('(?<!^)[aeiouyhw]', '')): s = re.sub(a, b, s)
+    return re.sub(r'(.)\1+', r'\1', s)
+
+
+def heard(said):
+    """The name of the app or website that was meant, when speech recognition wrote it down wrong: "photo shop", "crome", "da vinci result". None unless there is exactly one.
+    Apps that are called like an ordinary word are left out, because "open the contract" is not Contacts, and "the photo shoot" is not Photoshop."""
+    said = re.sub(r'^(?:the|my|up)\s+', '', said.lower().strip()); there = lambda n: SITES.get(n) or app(n)[0]
+    for words in dict.fromkeys((said, TAIL.sub('', said))):     # "vats app": the word app can belong to the name
+        k, v, found = key(words), sound(words), {}
+        if len(k) < 4 or re.search(r'\b(?:in|on|at|to|of|for|and|or|the|an?)$', words): continue     # "open the link in" goes on
+        for name in list(SITES) + list(ALIAS) + [a[0] for a in APPS.values()]:
+            o = key(name); w = sound(o)
+            if o in ORDINARY or len(o) < 4 or abs(len(o) - len(k)) > 2: continue
+            near, alike = difflib.SequenceMatcher(None, k, o).ratio(), difflib.SequenceMatcher(None, v, w).ratio()
+            if k == o or v == w and len(v) > 2 and near >= (.6 if len(v) > 3 else .66) or min(len(v), len(w)) > 3 and alike >= .83 and near >= (.75 if min(len(v), len(w)) > 4 else .85): found[name] = near + alike
+        best = sorted(found, key=lambda n: -found[n])
+        if best and (len(best) == 1 or found[best[0]] - found[best[1]] > .1 or there(best[0]) == there(best[1])): return best[0].lower()
+    return None
+
+
+def meant(do, words, said):
+    """The same command with the right name. It waits a little longer for the rest: after "da vinci" the second word may still come."""
+    name = heard(words) or heard(re.sub(r'^\w+(?: up| to)? ', '', said.lower())); p = one(f'{do} {name}') if name and key(name) != key(words) or name in ALIAS else None
+    if p: p.closed = False
+    return p
+
+
+# Commands that are often written down as two words, or as others that sound the same. The command itself has to stand right there, so that talk stays as it is.
+MENDS = [(re.compile(a, re.I), b) for a, b in ((r'\b(?:mini|minnie|minny|many|meeny)[ -]?(?:mi[sz]e|mice|my[sz]e|mies|ma[iy]s|mines?|might)\b(?=$| (?:it|this|that|all|every\w*|the|window))', 'minimise'), (r'\bmaxi[ -]?(?:mi[sz]e|mice|mum)\b', 'maximise'), (r'\bscreen[ -]?(?:shorts?|shirt|shut|short cut|shoot|sort|shots)\b', 'screenshot'),
+        (r'\bfull (?:scream|skin|green)\b', 'full screen'), (r'\b(?:you|u|your)[ -]?tube\b', 'youtube'), (r'^(?:school|scrawl|stroll|skull|scroll|scrub) (?:(up|down)|(?:town|dawn|done))\b', lambda m: 'scroll ' + (m[1] or 'down')), (r'^(?:clothes|cloths|cloth) (?=(?:it|this|that|the (?:window|tab|app))\b)', 'close '), (r'^(?:undue|un do|on do) ?(?=$|it|this|that)', 'undo '), (r'^paws\b', 'pause'))]
+def mend(low):
+    for a, b in MENDS: low = a.sub(b, low)
+    return re.sub(r'^(.{3,40}?)(?:[ ,.]+\1)+$', r'\1', low.strip())     # "undo that undo that": said twice in one breath it is still one wish
 
 
 NOBODY = set('my the a an him her them me this that it to us you everyone someone web desktop app on in is chat call video status group business now and for from here there'.split())     # no names of people
@@ -155,7 +195,7 @@ VAGUE = set('a an the some any my your this that it one ones song songs music vi
 TUBE = r'(?:the )?(?:youtube|you tube)(?: app| website| page)?'
 def tune(low):
     """(the words to look for, whether to play it at once), when somebody asks for a song or a video. ('', True) when it is not clear which one."""
-    low = re.sub(r'\s+(?:please|now|for me|man|bro|yaar)$', '', low); there = bool(re.search(r'\b(?:youtube|you tube)\b', low))
+    low = mend(re.sub(r'\s+(?:please|now|for me|man|bro|yaar)$', '', low)); there = bool(re.search(r'\b(?:youtube|you tube)\b', low))
     low = re.sub(rf'^(?:(?:open|go to|launch|start|show me|use)(?: up)? {TUBE}[ ,.]+(?:and |then |now |so |just )*|(?:on|in) {TUBE}[ ,.]+)(?=(?:play|put|search|find|open|show|watch|listen|look|start)\b)', '', low)
     end = rf'(?: (?:on|in|from|at|with|using|through) {TUBE})?'; now = True
     m = re.fullmatch(rf'(?:play|put on|watch|listen to|(?:i )?(?:want|would like|wanna) (?:to )?(?:hear|listen to|watch|play)|let me (?:hear|listen to|watch)|start playing)(?: me| us)? ([^,.;!?]+?){end}', low)
@@ -219,7 +259,7 @@ def bigger():
     d.run('place full' if r and r[2] * r[3] < .8 * s[2] * s[3] else 'key cmd =')
 
 
-KEYS = {'undo': 'cmd z', 'redo': 'cmd shift z', 'copy': 'cmd c', 'copy that': 'cmd c', 'copy this': 'cmd c', 'paste': 'cmd v', 'paste it': 'cmd v', 'select all': 'cmd a', 'select everything': 'cmd a', 'new tab': 'cmd t', 'open a new tab': 'cmd t',
+KEYS = {'undo': 'cmd z', 'undo that': 'cmd z', 'undo it': 'cmd z', 'undo this': 'cmd z', 'redo': 'cmd shift z', 'redo that': 'cmd shift z', 'redo it': 'cmd shift z', 'copy': 'cmd c', 'copy that': 'cmd c', 'copy this': 'cmd c', 'paste': 'cmd v', 'paste it': 'cmd v', 'select all': 'cmd a', 'select everything': 'cmd a', 'new tab': 'cmd t', 'open a new tab': 'cmd t',
         'new window': 'cmd n', 'next tab': 'ctrl tab', 'previous tab': 'ctrl shift tab', 'zoom in': 'cmd =', 'zoom out': 'cmd -', 'go back': 'cmd [', 'go forward': 'cmd ]', 'escape': 'escape', 'press escape': 'escape', 'page down': 'pagedown', 'page up': 'pageup'}
 MEDIA = {r'(?:turn |make )?(?:the )?(?:volume|sound|it)? ?(?:up|louder)|volume up|increase (?:the )?volume': 'louder', r'(?:turn |make )?(?:the )?(?:volume|sound|it)? ?(?:down|quieter)|volume down|(?:decrease|lower|reduce) (?:the )?volume': 'quieter',
          r'mute|unmute|(?:mute|unmute) (?:it|this|that)': 'mute', r'(?:play|pause|resume)(?: (?:it|the (?:video|music|song)|music|video))?': 'play', r'(?:play )?(?:the )?next (?:song|track|video|one)|skip(?: this)?': 'next', r'(?:play )?(?:the )?(?:previous|last) (?:song|track)': 'previous',
@@ -234,7 +274,7 @@ def one(c):
     low = c.lower().strip(' .,!?'); low = POLITE.sub('', low).strip(); said = POLITE.sub('', c.strip(' .,!?')).strip()
     if not low: return None
     if re.fullmatch(r'(?:quit|close|exit) (?:the|this|that) (?:app|application|program)(?: (?:man|bro|please|now|completely))*', low): return Plan(does('quit it', lambda: quit_app(None)), named=True)
-    if not re.match(r'(?:type|write|enter|send|text|message|tell|whatsapp|search|google)\b', low): low = TAIL.sub('', low) or low
+    if not re.match(r'(?:type|write|enter|send|text|message|tell|whatsapp|search|google)\b', low): low = TAIL.sub('', low) or low; low = mend(low)
     n = number(low)
     if n is not None and d.mem.tags: return Plan(does(f'pick {n}', lambda: d.pick(n, 'open')), closed=n > 9 or bool(re.search(r'\d', low)))
     if low in ('stop', 'cancel', 'never mind', 'nevermind', 'nothing', 'thank you', 'thanks', 'go away', 'bye', 'that is all', "that's all"): return Plan(does('stop', lambda: d.page({'a': 'clear'})), back=False)
@@ -244,7 +284,8 @@ def one(c):
     m = re.fullmatch(r'(?:quit|close|exit)(?: (.+))?', low)
     if m:
         a, _ = app(m[1]) if m[1] and m[1] not in ('it', 'this', 'that') else (None, 0)
-        return Plan(does('quit ' + (a[0] if a else 'it'), lambda: quit_app(a)), named=True) if a or not m[1] or m[1] in ('it', 'this', 'that') else None
+        if a or not m[1] or m[1] in ('it', 'this', 'that'): return Plan(does('quit ' + (a[0] if a else 'it'), lambda: quit_app(a)), named=True)
+        return meant('close', m[1], said)
     m = re.fullmatch(r'(?:scroll|go|move|come)(?: (?:a |just a )?(little bit|little|bit|lot))?(?: (?:more|further))? (up|down|lower|higher)(?: (?:a |just a )?(little bit|little|bit|lot))?(?: (?:more|please|further|now))*', low)
     if m: return Plan(step(f'scroll {"up" if m[2] in ("up", "higher") else "down"} {({"lot": 40, "little": 5, "bit": 5, "little bit": 5}).get(m[1] or m[3], 12)}'))
     m = re.fullmatch(r'(?:scroll|go) (?:all the way )?(?:up |down |back )?to (?:the )?(?:very )?(top|bottom|end|start)', low)
@@ -291,10 +332,11 @@ def one(c):
     if m: return Plan(step('type ' + d.quote(m[1])), closed=None, named=True)
     m = re.fullmatch(r'(?:open|launch|start|go to|switch to|show(?: me)?|bring (?:back|up)|run|reopen)(?: up)? (.+)', low)
     if m:
-        a, sure = app(m[1]); w = re.sub(r'^(?:the|my) | (?:website|site|page|app|in (?:chrome|the browser))$', '', m[1])
+        a, sure = app(m[1]); w = re.sub(r'^(?:the|my) | (?:website|site|page|app|in (?:chrome|the browser))$', '', m[1]); w = next((o for o in SITES if key(o) == key(w)), w)     # "g mail", "you tube"
+        if a and w not in ALIAS and key(w) != key(a[0]) and re.match(r'(?:the|this|that|my|his|her|our|their|an?) ', m[1]) and all(x in ORDINARILY for x in w.split()): a = None     # "the image", "that script": not Image Capture, and not Script Editor
         if w in SITES and not (a and key(a[0]) == key(w)): return Plan(does('open ' + w, lambda: web('https://' + SITES[w])), closed=not any(o != w and o.startswith(w + ' ') for o in SITES))
         if a: return Plan(does('open ' + a[0], lambda: start(a)), closed=sure)
-        return None     # something on the screen, perhaps: that is for guess()
+        return meant('open', w, said)     # None: something on the screen, perhaps. That is for guess()
     return None
 
 
