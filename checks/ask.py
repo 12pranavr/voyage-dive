@@ -267,6 +267,10 @@ if '5' in group:     # files, pictures and waiting, and what Claude is told abou
     got = []; J.carry = lambda verb, rest_, v, job: got.append(job.get('this')) or 'done'; j.View = Pointed
     for where, words in (('Finder', 'send this to Rohan'), ('Finder', 'open the film'), ('Google Chrome', 'send this to Rohan')): M.script.append(['attach F3']); say('Jarvis ' + words, after=2)
     j.View, J.carry = View, carry; check('the file they point at in Finder is one they spoke of', true=a == 'puts it in' and got == ['salary_list.xlsx', None, None] or print('   got', a, got)); files_over(); rest()
+    files_ready(); same_ = lambda *folders: (lambda words, most=12: [{'path': f'/Users/me/{f}/Bakery teaser.mp4', 'name': 'Bakery teaser.mp4', 'kind': 'video', 'size': 9, 'age': 1} for f in folders] + [{'path': '/Users/me/Films/Bakery teaser old.mp4', 'name': 'Bakery teaser old.mp4', 'kind': 'video', 'size': 9, 'age': 1}])
+    def points(name, folder, *folders): J.files.clear(); J.hunts.clear(); j.files = same_(*folders); return [re.sub(r' .* in ~?', ' ', x.replace('/Users/me', '~')) for x in j.Jarvis.pointed(J, name, folder)]
+    got = [points('Bakery teaser.mp4', 'Films', 'Old', 'Films'), points('Bakery teaser', 'Films', 'Old', 'Films'), points('Bakery teaser.mp4', 'Recents', 'Old', 'Films'), points('Yesterday', 'Films', 'Films'), points('', 'Films', 'Films')]
+    check('the file under the pointer has its number at once, and its folder counts', true=got == [['F1 /Films'], ['F1 /Films'], ['F1 /Old', 'F2 /Films'], [], []] or print('   got', got)); files_over(); rest()
     files_ready(); a = does('remember', '"my board" means the film board', 'from now on my board means the film board')[0]; b = open(sys.modules['mind'].ABOUT).read(); m_ = j.Mind.__new__(j.Mind); m_.p = None
     try: m_.write({}); c = 'wrote'
     except OSError: c = 'says so'

@@ -1708,7 +1708,7 @@ class Jarvis:
     def steps(self, said, how, chose, job, acts, told):
         tries = fails = pauses = 0; filey = FILEY.search(said) and self.hunt(said)     # a file they may mean is there with the first look
         v = View(self.eyes, sight(said, self.eyes.now)); rows = self.found(said, 8, .7) if filey else []
-        if v.s.get('name') == 'Finder' and re.search(r'\b(?:this|that|it)\b', said, re.I): job['this'] = bare((v.below() or {}).get('label'))     # the file they point at
+        if v.s.get('name') == 'Finder' and re.search(r'\b(?:this|that|it)\b', said, re.I): job['this'] = bare((v.below() or {}).get('label')); rows = self.pointed(job['this'], v.s.get('title')) or rows     # the file they point at
         head = (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"') + self.before(job) + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '')
         while tries < (9 if len(acts) < 6 else 30):     # a big task, such as tidying a whole board, may take longer as long as it gets on
             tries += 1; again = failed = idles = blank = False; did = len(acts); last = '', ''; self.mind.version = d.hands.version
@@ -1794,10 +1794,15 @@ class Jarvis:
 
     def found(self, words, most=12, wait=6):
         """Files that fit these words, each with a number that it keeps."""
-        out, h = [], self.hunt(words)
-        for f in h['rows'][:most] if h and h['ready'].wait(wait) else []:
-            n = next((n for n, g in self.files.items() if g['path'] == f['path']), len(self.files) + 1); self.files[n] = {**self.files.get(n, {}), **f}; out.append(about_file(n, f))
-        return out
+        h = self.hunt(words); return [self.number(f) for f in (h['rows'][:most] if h and h['ready'].wait(wait) else [])]
+
+    def number(self, f):
+        n = next((n for n, g in self.files.items() if g['path'] == f['path']), len(self.files) + 1); self.files[n] = {**self.files.get(n, {}), **f}; return about_file(n, f)
+
+    def pointed(self, name, folder):
+        """The file under the pointer in Finder, with its number right away, so that "send this" needs no search first. When several have this name, the one in the folder of that window is meant."""
+        h = self.hunt(name) if name else None; fit = [f for f in (h['rows'] if h and h['ready'].wait(.7) else []) if name in (f['name'], os.path.splitext(f['name'])[0])]
+        return [self.number(f) for f in [f for f in fit if folder and os.path.basename(os.path.dirname(f['path'])) == folder] or fit[:3]]
 
     def guide(self, v):
         """What Claude gets once in every talk about the app in front: its commands, and what is good to know about it."""
