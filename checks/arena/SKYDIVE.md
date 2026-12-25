@@ -4,7 +4,7 @@
 
 | task | first action | done | wrong |
 |---|---|---|---|
-| press a button | 13.4 s (the sentence was still being said) | 13.6 s | 0 |
+| press a button | 13.4 s | 13.6 s | 0 |
 | fill in a form | 1.0 s | 6.2 s | 0 |
 | change a poster | 0.9 s | 1.4 s | 0 |
 | sort six cards | 1.9 s | 4.5 s | 0 |
@@ -13,6 +13,8 @@
 | write a sentence | 0.5 s | 1.7 s | 0 |
 | the wish changes halfway | 0.4 s | 1.7 s | 2 |
 | blue square, 60 s | 0.8 s | 120 clicks, 490 ms each, no miss | 0 |
+
+It pressed Start by itself and then did nothing for 13.4 s. Why is not known: the recording of the screen is black.
 
 What its hands do:
 - From a new screen to its first movement: 0.4 to 0.9 s, in the middle 0.7 s. That is one look and one thought.
