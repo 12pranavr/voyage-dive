@@ -636,6 +636,7 @@ class Eyes(threading.Thread):
             if not behind: raise
             app = {'app': behind}; s = self.wire.ask(op='scan', **app); s['behind'] = True
         s['name'], s['at'], s['cost'] = bare(s['app']), clock(), clock() - began
+        if self.deep and d.hands.version > 4: self.chosen = not app and self.marked(s)     # somebody begins to speak, and maybe about these words
         fresh = not self.now or (self.now['name'], self.now['title']) != (s['name'], s['title']); self.now, self.why = s, ''
         if self.deep or fresh: self.deep = False; w = self.wire.ask(op='words', most=260, **app); self.words = w['words'] if isinstance(w['words'], list) else [str(w['words'])]
 
@@ -649,6 +650,11 @@ class Eyes(threading.Thread):
             except d.Stop as e: self.why, self.pause = str(e).split(': ', 1)[-1], 2; 'hung up' in self.why and self.anew()
             except (OSError, ValueError, KeyError): self.anew(); self.pause = 2
             finally: self.still.release()
+
+    chosen = False
+    def marked(self, s):
+        try: return bool(picked(self.wire.ask(op='focus', wait=3), s))
+        except d.Trouble: return False
 
     def anew(self): self.wire.s, self.wire.rest = None, b''
 
@@ -701,6 +707,12 @@ def follow(t):
     web(m[0])
 
 
+def picked(f, s):
+    """The words they have selected, out of what has the cursor in this window. A browser selects the address of its page by itself, with everything behind it. Nobody chose that, and Claude only gets to know the site."""
+    w = bare(f.get('selected')) if d.hands.version > 4 else ''
+    return '' if re.fullmatch(r'\S+\.\S+', w) and key(w) in key(s.get('url') or '') else w
+
+
 def selected(t):
     """Whether words are selected in this field right now. The click that puts the cursor into it would let go of them, and the text would come beside them."""
     try: f = d.hands.ask(op='focus')
@@ -743,6 +755,8 @@ CHATS = re.compile(r"whatsapp|\bmessages\b|\bmail\b|gmail|telegram|slack|discord
 # Half Hindi, the way it is spoken: "wo camera wala video chala do", "awaaz kam karo", "mera board dikhao"
 HINDI = re.compile(r"\b(?:(?:chala|khol|bhej|likh|hata|bana|bata|dikha|laga|daal|dal|rakh|nikal|dhoond|dhund|suna|rok|badha|ghata|mita|jod|bula) (?:do|dena|dijiye|dijiyega)|(?:band|bada|badaa|chota|chhota|kam|zyada|tez|dheere|saaf|theek|thik|open|play|send|close|search|delete|copy|save|export|import|start|stop) (?:karo|kar do|kardo|karna|kar dena|kijiye|kariye)|chalao|kholo|bhejo|likho|hatao|banao|batao|dikhao|lagao|daalo|dhoondo|dhundo|sunao|badhao|ghatao|mitao|kardo)\b", re.I)
 WISH = re.compile(r"\b(?:(?:can|could|will|would) (?:you|u)|(?:i|we)(?:'d| would| just| really)* (?:want|need|wanna|like to)|let me|let'?s|lets|please|show me|tell me|give me|help me|make (?:it|this|that|them|these|those|the|a|me)|put (?:it|this|that|them|these|those|the|a)|i (?:can'?t|cannot|can not) (?:see|find|read|open|hear)|looking for|should (?:be|have|look|go)|too (?:small|big|large|loud|quiet|dark|bright|long|short|slow|fast))\b", re.I)
+# While words are selected so little is a whole wish: "shorter", "a bit nicer", "more polite", "and now in German", "translate".
+TOUCH = re.compile(r"\b(?:(?:short|long|nic|bett|simpl|clear|warm|soft|strong|bold|bigg|small|friendli|funni|sharp|smooth|cool|light|plain|catchi|punchi|easi)er|(?:more|less) \w+|shorten|simplify|improve|polish|explain|translat\w+|re(?:write|phrase|word)|summar\w+|proofread|fix|meaning|synonyms?|spelling|grammar|typos?|bold|italics?|underlined?|bullet points?|(?:in|into|to) (?:plain |simple )?(?:english|hindi|kannada|tamil|telugu|malayalam|marathi|bengali|gujarati|punjabi|urdu|german|french|spanish|italian|portuguese|dutch|russian|arabic|chinese|japanese|korean))\b", re.I)
 # Nothing to do about these, when nothing was asked.
 REMARK = re.compile(r"(?:(?:ok|okay|nice|good|great|wow|cool|h?mm+|ah+|oh+|uh|um|thanks?|thank you|super|perfect|yes|yeah|yep|right|alright|ha+|haha+|very|so|that's|it's|that is|this is|it is|is|man|bro|yaar|jarvis|and|done|fine|exactly|correct|hello|hi|hey|bye|see|look|one|second|minute|moment|just|like|amazing|awesome|really|well|you know)\b\W*)+", re.I)
 HALT = re.compile(r"(?:(?:no|hey|please|it|that|this|man|bro|ok|okay|now|there|right|just|jarvis|wait|stop|hold on|enough)\b\W*)*?\b(?:wait|stop|hold on|enough)\b\W*(?:(?:it|that|this|man|bro|please|now|there|right|jarvis|wait|stop|no|here|hold on)\b\W*)*", re.I)     # only while something is being done
@@ -781,13 +795,9 @@ class View:
         except d.Stop: pass
         try: f = d.hands.ask(op='focus'); self.cursor = bare(f['label']) or f['role']
         except d.Trouble: return
-        if d.hands.version > 4 and not self.address(bare(f.get('selected'))): self.chosen = bare(f.get('selected'))
+        self.chosen = picked(f, s)
 
     texts, cursor, poor, chosen = [], '', False, ''
-    def address(self, words):
-        """A browser selects the address of its page by itself, with everything behind it. Nobody chose that, and Claude only gets to know the site."""
-        return bool(re.fullmatch(r'\S+\.\S+', words)) and key(words) in key(self.s.get('url') or '')
-
     def spot(self, x, y): return round((x - self.area[0]) * self.k), round((y - self.area[1]) * self.k)
     def back(self, x, y): return self.area[0] + x / self.k, self.area[1] + y / self.k
 
@@ -1102,7 +1112,7 @@ class Jarvis:
             try: return self.profiles(low)
             except (OSError, ValueError, KeyError): pass
         if not talk and now >= self.other and low not in ORDINARY and (low in SITES or low in ALIAS or key(low) in APPS): return Plan(does('open ' + low, lambda: self.opened(low)), closed=False)     # only the name of an app or a website: then they want to have it
-        if len(low.split()) < 2 and not talk and low not in ALONE and not (self.hand.busy() or self.answer['on'] or now - front.card < 20 or d.mem.tags and number(low)): self.why = 'one word alone'; return None     # most words alone are too little when nobody has talked to it for a while
+        if len(low.split()) < 2 and not talk and low not in ALONE and not (self.hand.busy() or self.answer['on'] or now - front.card < 20 or d.mem.tags and number(low) or self.touches(said)): self.why = 'one word alone'; return None     # most words alone are too little when nobody has talked to it for a while
         p = plan(said)
         if p and self.smart() and p.code.startswith(('play ', 'search ')) and (len(low.split()) > 8 or p.code == 'play '): p = None     # with other voices in it, or without a name: Claude knows better
         who = None if talk else self.tells(said)
@@ -1200,17 +1210,21 @@ class Jarvis:
         if self.room.has('dictation', after=1): return 'they dictate a text'
         guest = self.room.has('call', 'recording', 'assistant'); return Room.SAYS[guest] + ', so it waits for its name' if guest and not (clock() < self.awake and (self.offer or REQUEST.match(said))) else ''
 
+    def touches(self, said):
+        """Whether this is about the words that are selected."""
+        return self.eyes.chosen and len(said.split()) < 6 and not REMARK.fullmatch(said.strip()) and bool(TOUCH.search(said))
+
     def others(self, said):
         """Why these words are not for it. In doubt there is no reason, and Claude decides, which sees the screen and knows what came before."""
         now = clock()
         if now < self.other: return 'they are talking with Claude'
         if now < self.awake or self.hand.busy(): return 'only a remark' if REMARK.fullmatch(said.strip()) and now >= self.asks else ''
-        if len(said.split()) < 2: return 'one word alone'
+        if len(said.split()) < 2 and not self.touches(said): return 'one word alone'
         if now < self.crowd: return 'a lot of talk around, so it waits for its name'
         talk = PEOPLE.match(said) and not SEES.search(said) and not re.match(START + r'(?:can|could|will|would) (?:you|u)\b', said, re.I)
         if talk: return 'it sounds like talk with somebody'
         if (self.eyes.now or {}).get('behind') and (not self.room.known or self.room.has('claude', after=3)) and (QUESTION.match(said) or not REQUEST.match(said)): return 'the window of Claude is in front'     # a question there is most likely for Claude, as long as Claude can hear it
-        if REQUEST.match(said) or self.tells(said) == '': return ''
+        if REQUEST.match(said) or self.tells(said) == '' or self.touches(said): return ''
         if now < self.shy: return 'a lot of talk around, so only clear wishes count'
         return '' if WISH.search(said) or HINDI.search(said) else 'no wish in it'
 
