@@ -296,7 +296,7 @@ def fits(want, got):
     """Whether what was decided is one of the things that were wanted."""
     flat = lambda s: re.sub(r'[^a-z0-9+“ ]', '', s.lower())
     for w in want.split(' or '):
-        if w == got: return True
+        if w == got or w == 'do:media play' and got == 'do:key space': return True     # where films are cut the space bar plays them
         if w.startswith('do:click ') and got.startswith('do:open “') and flat(w[9:])[:30].strip() == flat(got[9:])[:30].strip(): return True
         if w.startswith('do:') and got.startswith('do:') and '“' not in got:
             a, b = flat(w[2:]).split(), flat(got[2:]).split()
@@ -342,13 +342,14 @@ def rig():
         for x in re.split(r'[,;] (?=(?:button|menu|field|textarea|link|row|icon|slider|popup):)', items): role, label = x.split(':', 1); k = len(out) + 1; out.append({'n': k, 'role': role, 'label': label, 'rect': [20 + k % 9 * 90, 60 + k // 9 * 70, 80, 30]})
         return {'app': app, 'name': app, 'title': title, 'url': url, 'bundle': '', 'items': out, 'window': [0, 0, 1400, 900], 'at': 0, 'behind': False}
     windows = {n: window(n) for n in W}
+    def add(n, *w): W[n] = w; windows[n] = window(n)
     def decide(screen, said, after=False):
         """(what it decides about this sentence, why, whether it would ask "Was that for me?")"""
         now = j.clock(); J.eyes.now = windows[screen]; J.awake, J.last = (now + 30, now - 4) if after else (0, -999); J.thought, J.offer, J.why, J.unanswered = (None, None), [], '', [0, 0]; J.asks = J.shy = J.crowd = J.other = J.hold = 0; J.hey = -999; J.skips.clear(); j.front.card = 0
         p = J.think_about(said, False)
         if p: return (p.code if p.code in ('claude', 'hello', 'ask') else 'do:' + p.code), '', False
         why = J.why or 'not understood'; return 'ignore', why, bool(J.was(said, why))
-    return j, J, decide
+    decide.add = add; return j, J, decide
 
 
 def part(k, n):
