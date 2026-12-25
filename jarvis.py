@@ -1398,7 +1398,10 @@ class Hand(threading.Thread):
         self.pen, self.bell, self.holds, self.round, self.own = threading.RLock(), threading.Event(), False, 0, threading.local()     # the round goes up when a thread is left behind
 
     def give(self, job):
-        with self.pen: self.waiting.append(job)
+        with self.pen:
+            n = len(self.waiting)
+            while n and job.get('called') and job['p'].sure == 1 and self.waiting[n - 1]['p'].code == 'claude' and not self.waiting[n - 1].get('called'): n -= 1     # a plain command with its name does not wait behind talk
+            self.waiting.insert(n, job)
         self.bell.set()
 
     def busy(self): return bool(self.job or self.waiting)
@@ -1502,6 +1505,7 @@ STUCK = 5     # how long a single step may keep new words waiting
 HANGS = 3.2     # how long a step of a plain command may, when the next one waits already. The longest search on the screen takes three seconds
 TAP = .35     # Control and Space let go sooner than that, and nothing said meanwhile: then they want to type
 LATELY = 300     # how long after that it also closes, types and presses keys without its name
+TO_YOU = re.compile(r"\W*(?:are|can|could|do|did|will|would|have) (?:you|u)\b", re.I)     # "Jarvis, are you there": nobody talks about it like that
 ELSEWHERE = 20     # how long somebody who said "Hey Claude" is taken to go on talking with Claude
 HANGING = re.compile(r"(?:^|\b(?:and|then|or|but|to|on|in|for|from|with|of|into|by|about|called|the|a|an|my|your|his|her|its|this|these|some|can you|i want|four|two|three)\W+)$|^\W*(?:(?:now|then|and|so|okay|please|can you) )*(?:open|play|show|show me|find|search|type|write|click|press|put|move|make|go|take|tell me|give me|send|search for|look for|close|create|i want|i want to|can you)\W*$|\b(?:and|then|or|to|on|in|for|from|with|of|into|by|about|called|the|a|an|my|your|some)\W*$", re.I)
 YES = re.compile(r"(?:yes|yeah|yep|ok|okay|sure|do it|send it|go ahead|confirm)(?: (?:please|jarvis|send it|do it))?", re.I)
@@ -2448,7 +2452,7 @@ class Jarvis:
         n = len(before.split()); anew = bool(n and name and n < len(self.heard) and self.heard[n][2] - self.heard[n - 1][2] > .95)     # after a clear pause the name begins something new, whatever was said before
         own = '' if anew else re.sub(START, '', before + ' ', flags=re.I).strip(); hails = bool(name and re.match(r'(?:hey|hi|hello|yo)\b', name[0], re.I))
         hails = hails or bool(name and not said and (REQUEST.match(before) or re.search(r'\bthat\W*$', before)))     # "turn it on, Jarvis", "not like that, Jarvis"
-        about = bool(name and (QUOTED.search(own and before) or ABOUT.match(said) or BESIDE.match(said) and (own or not self.smart()) or not hails and LEAD.search(own and before) and not (said and plan(said))))     # somebody only talks about it: "so Jarvis is ready"
+        about = bool(name and (QUOTED.search(own and before) or ABOUT.match(said) or BESIDE.match(said) and (own or not self.smart()) or not hails and LEAD.search(own and before) and not TO_YOU.match(said) and not (said and plan(said))))     # somebody only talks about it: "so Jarvis is ready"
         self.at_end = bool(name and not said and before and len(before.split()) < 25 and not about and not CLAUDE.match(before))
         if self.at_end: said = before     # "open Notes, Jarvis"
         called = bool(name) or now < self.near; first = len(self.heard) - len(said.split()) if name and said != before else 0
@@ -2724,7 +2728,7 @@ class Jarvis:
             if j and j.get('acted') and not self.asking and not self.named and self.takes(j, said, p): return
             turn = bool(j and j.get('acted') and TURN.search(said))
             self.offer = []
-            if j and not j.get('acted') and self.smart():     # nothing was done yet: either the sentence went on, or its owner called again with something new
+            if j and not j.get('acted') and (self.smart() or self.named):     # nothing was done yet: either the sentence went on, or its owner called again with something new
                 if not self.named and j.get('longer', 0) < 2: longer = j.get('longer', 0) + 1; said = f'{j["said"]} {said}'; p = self.think_about(said, True); p = p if p and p.sure == 1 else self.to_claude(said, True); j['went on'] = True
                 else: cut = True
                 self.hand.stop('new' if cut else 'went on')
