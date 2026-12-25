@@ -1,0 +1,455 @@
+#!/usr/bin/python3
+"""dive: how Claude looks at this Mac, points at things, asks and acts. One command per line, as arguments or on standard input.
+
+ look [all] [app NAME]     the controls of the app in front, numbered       see [window|x,y,w,h] [2x] [texts]   a picture for Claude
+ read [n]                  the words in the window                          here      what is under the owner's pointer
+ windows                   all windows, numbered for `window N`
+ say "words" [N|"name"|x,y]     the speech bubble                           note "words"     words in the sign under the notch
+ ring|box|arrow|underline|spot N|"name"|x,y,w,h ["words"]                   write "words" x y [size] [colour]
+ tag icons|buttons|links|rows|fields|all|3,5,8      numbers on things       clear [tags|marks|say]
+ ask "question" icons|buttons|... [then open|click]     ask "question" "A" "B"     ask "question" type      waits for a click or an answer
+ home ["words"]            the little menu: it opens apps by itself, anything else comes back to Claude
+ pick N                    does what a click on number N would have done
+ guide N|"name" "words"    points, then waits for the owner's own click
+ click|double|right|hover "name"      type in "field" "words"      and every step of Voyage Hands (click N, menu, key, scroll, open, ...)
+ wait SECONDS"""
+import json, os, re, select, signal, socket, subprocess, sys, threading, time
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+HOME = os.path.expanduser('~/Library/Application Support/VoyageDive/')
+READS = {'look', 'see', 'read', 'here', 'windows'}
+KINDS = {'icons': {'icon'}, 'buttons': {'button', 'popup', 'checkbox', 'radio', 'disclosure', 'menuitem'}, 'links': {'link'}, 'rows': {'row'}, 'fields': {'field', 'textarea'}}
+
+
+FOLDERS = {'downloads': '~/Downloads', 'desktop': '~/Desktop', 'documents': '~/Documents', 'pictures': '~/Pictures', 'movies': '~/Movies', 'applications': '/Applications', 'apps': '/Applications', 'utilities': '/System/Applications/Utilities', 'home': '~', 'music': '~/Music', 'drives': '/Volumes'}
+
+
+class Stop(Exception):
+    pass
+
+
+class Trouble(Stop):
+    def __init__(self, kind, why, rule=''):
+        super().__init__(f'{kind}: {why}'); self.kind, self.rule = kind, rule     # a rule: nobody should look for a way around it
+
+
+class Wire:
+    """A private line to one of the apps. The app is started when it is not running."""
+    def __init__(self, name, app):
+        self.name, self.app, self.s, self.rest, self.pen, self.shut = name, app, None, b'', threading.RLock(), False
+        self.version, self.extra = 0, dict     # what the app can do, and what goes along with every step
+
+    def connect(self):
+        self.drop()
+        for i in range(60):
+            s = socket.socket(socket.AF_UNIX)
+            try:
+                s.connect(HOME + self.name); self.s = s; return self
+            except OSError:
+                s.close()
+                if i == 0: subprocess.run(['open', '-g', f'{HERE}/{self.app}.app'], check=False)
+                time.sleep(.12)
+        raise Stop(f'{self.app} does not start')
+
+    def drop(self):
+        s, self.s, self.rest = self.s, None, b''
+        if s: s.close()
+
+    def cut(self):
+        """Ends a wait from another thread, and with it the job that was waiting. The app stops what it was doing for this line."""
+        self.shut = True     # until the next job: without it the old one would just connect again and go on
+        try: self.s and self.s.shutdown(socket.SHUT_RDWR)
+        except OSError: pass
+
+    def send(self, q):
+        text = json.dumps(q).encode() + b'\n'
+        for again in (True, False):
+            if not self.s and not self.shut: self.connect()
+            if self.shut: raise Stop('stopped')     # a step that was called off is never sent, also not on a new line
+            try: return self.s.sendall(text)
+            except OSError:     # the app was started anew in the meantime
+                self.drop()
+                if not again: raise
+
+    def line(self, wait):
+        end = time.monotonic() + wait
+        while b'\n' not in self.rest:
+            left = end - time.monotonic()
+            if left <= 0 or not select.select([self.s], [], [], left)[0]: return None
+            got = self.s.recv(262144)
+            if not got: raise Stop(f'{self.app} hung up')
+            self.rest += got
+        one, self.rest = self.rest.split(b'\n', 1)
+        return json.loads(one)
+
+    def ask(self, wait=95, **q):
+        with self.pen:
+            try: self.send(q); r = self.line(wait)
+            except (OSError, ValueError, Stop): self.drop(); raise
+            if r is None: self.drop(); raise Stop(f'{self.app} does not answer')     # a late answer must not be taken for the next one
+        if 'error' in r: raise Trouble(r['error'], r.get('why', ''), r.get('rule', ''))
+        return r
+
+
+hands, stage = Wire('hands.sock', 'Voyage Hands'), Wire('stage.sock', 'Voyage Stage')
+
+
+def choose():
+    """Voyage Advance does the work as soon as its switches are on and its owner said yes. Until then the older Voyage Hands goes on."""
+    if hands.app == 'Voyage Advance': return False
+    w = Wire('advance.sock', 'Voyage Advance')
+    try: h = w.connect().ask(op='hello')
+    except Stop: return False
+    finally: w.drop()
+    if not (h['hands'] and h['eyes'] and h['allowed']): return False
+    with hands.pen: hands.drop(); hands.name, hands.app, hands.version = w.name, w.app, h.get('version', 4)
+    return True
+
+
+def page(*cmds): return stage.ask(op='page', cmds=list(cmds)).get('out')
+
+
+def cut(s, n): s = ' '.join(str(s).split()); return s if len(s) <= n else s[:n - 1] + '…'
+
+
+def quote(s): return '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"'
+
+
+def middle(r): return {'x': r[0] + r[2] / 2, 'y': r[1] + r[3] / 2}
+
+
+class Memory:
+    """What the numbers on the screen stand for. It outlives a run, so "number twelve" still means something later."""
+    def __init__(self):
+        try: self.d = json.load(open(HOME + 'dive.json'))
+        except (OSError, ValueError): self.d = {}
+
+    def __getattr__(self, k): return self.d.get(k)
+
+    def keep(self, **k):
+        self.d.update(k); f = os.open(HOME + 'dive.json', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(f, 'w') as o: json.dump(self.d, o)
+
+
+mem = Memory()
+
+
+def scan(texts=False, still=False, app=None):
+    q = {'op': 'scan', 'texts': texts, 'still': still}
+    if app: q['app'] = app
+    s = hands.ask(**q); mem.keep(scan={k: s[k] for k in ('app', 'bundle', 'window', 'title', 'items')}); return s
+
+
+def item(n):
+    for i in (mem.scan or {}).get('items', []):
+        if i['n'] == n: return i
+    raise Stop(f'number {n} is not on the last list, so look first')
+
+
+def find(name, typing=False, wait=3000):
+    """The one thing with this name: a control first, then words or an icon, then words in the picture."""
+    try: return hands.ask(op='find', name=name, typing=typing, texts=not typing, wait=wait)
+    except Trouble as t:
+        if typing or t.kind != 'FAILED' or 'nothing named' not in str(t): raise
+        want, best = re.sub(r'\W+', ' ', name).lower().strip(), None
+        for w in hands.ask(op='see', texts=True)['texts']:
+            has = re.sub(r'\W+', ' ', w['text']).lower().strip()
+            if has == want or (want in has and not best): best = w
+            if has == want: break
+        if not best: raise
+        return {'n': None, 'role': 'picture', 'label': best['text'], 'rect': best['rect']}
+
+
+def tokens(line): return [(m[1].replace('\\"', '"').replace('\\n', '\n'), True) if m[1] is not None else (m[2], False) for m in re.finditer(r'"((?:[^"\\]|\\.)*)"|(\S+)', line)]
+
+
+def target(tok):
+    """A place on the screen: a number of the last list, a name in quotes, or x,y or x,y,w,h."""
+    word, quoted = tok
+    if quoted: return find(word)
+    if re.fullmatch(r'\d+', word): return item(int(word))
+    v = [float(x) for x in word.split(',')] if re.fullmatch(r'-?[\d.]+(,-?[\d.]+)+', word) else []
+    if len(v) == 4: return {'n': None, 'rect': v, 'label': ''}
+    if len(v) == 2: return {'n': None, 'rect': [v[0] - 12, v[1] - 12, 24, 24], 'label': ''}
+    raise Stop(f'I do not know what {word} is')
+
+
+def order(items):
+    """Reading order: rows from the top, each from the left."""
+    rows, out = [], []
+    for i in sorted(items, key=lambda i: i['rect'][1]):
+        y = i['rect'][1] + i['rect'][3] / 2
+        if rows and abs(rows[-1][0] - y) < max(12, i['rect'][3] * .45): rows[-1][1].append(i)
+        else: rows.append((y, [i]))
+    for _, r in rows: out += sorted(r, key=lambda i: i['rect'][0])
+    return out
+
+
+def tag(kind, most=60):
+    """Numbers on things, counted from 1 in reading order."""
+    s = scan(still=True); x, y, w, h = s['window'] or [0, 0, 9999, 9999]
+    if re.fullmatch(r'[\d,]+', kind): items = [item(int(n)) for n in kind.split(',')]
+    else:
+        roles = KINDS.get(kind)
+        if roles is None and kind != 'all': raise Stop(f'numbers can go on {", ".join(KINDS)} or all')
+        if s['bundle'] == 'com.apple.finder' and kind in ('icons', 'rows') and not any(i['role'] in roles for i in s['items']): kind = 'rows' if kind == 'icons' else 'icons'; roles = KINDS[kind]
+        items = [i for i in s['items'] if (i['role'] in roles if roles else i['role'] not in ('text',)) and i['label'].strip()]
+        # Only what can really be seen: inside the window, not a sliver at its edge.
+        items = order([i for i in items if i['rect'][2] >= 8 and i['rect'][3] >= 8 and x - 2 <= i['rect'][0] + i['rect'][2] / 2 <= x + w + 2 and y - 2 <= i['rect'][1] + i['rect'][3] / 2 <= y + h + 2])[:most]
+    if not items: raise Stop(f'there are no {kind} to number in {s["app"]}')
+    tags = [{'t': k + 1, 'n': i['n'], 'label': i['label'], 'role': i['role'], 'rect': i['rect']} for k, i in enumerate(items)]
+    mem.keep(tags=tags, tagged={'app': s['app'], 'bundle': s['bundle'], 'at': time.time()})
+    page({'a': 'clear', 'what': 'say'}, {'a': 'tags', 'style': 'icon' if kind == 'icons' else 'row', 'items': [{'n': t['t'], 'label': cut(t['label'], 60), 'r': t['rect']} for t in tags]})
+    return tags
+
+
+GRACE = 0     # how long a hand that is still moving does not count as taking over, in milliseconds
+def act(line, rect=None, grace=0):
+    """One step with Claude's own hand on the screen: the cursor glides there, the step happens, a ripple shows where."""
+    began = time.monotonic(); first = [{'a': 'clear', 'what': 'tags'}, {'a': 'clear', 'what': 'marks'}, {'a': 'hush'}]
+    if rect: first.append({'a': 'go', 'fast': True, **middle(rect)})
+    k = re.match(r'key\s+(.+)', line)
+    if k: first.append({'a': 'keys', 'keys': k[1].replace('+', ' ').split()})
+    page(*first)
+    r = hands.ask(op='do', step=line, grace=grace or GRACE, **hands.extra())
+    if r.get('rect'): page({'a': 'go', 'fast': True, **middle(r['rect'])}, {'a': 'ripple', **middle(r['rect'])}) if not rect else page({'a': 'ripple', **middle(r['rect'])})
+    print(f'{r["did"]} ({(time.monotonic() - began) * 1000:.0f} ms)', flush=True)
+    return r
+
+
+def use(verb, t, extra='', grace=0):
+    """A verb on a thing that `find` or a list gave: by its number, or by its place when only the picture shows it."""
+    if t.get('n'): return act(f'{verb} {t["n"]} {quote(t["label"])}{extra}', t['rect'], grace)
+    m, spot = middle(t['rect']), {'click': 'tap', 'double': 'doubletap', 'right': 'righttap'}.get(verb)
+    if not spot: raise Stop(f'I can only click on something that has no name of its own')
+    hands.ask(op='see'); return act(f'{spot} {m["x"]:.0f} {m["y"]:.0f} {quote(t["label"] or "that spot")}', t['rect'], grace)
+
+
+def pick(k, how=None, grace=0):
+    """What a click on number k means: open an icon in Finder, press anything else."""
+    t = next((t for t in mem.tags or [] if t['t'] == k), None)
+    if not t: raise Stop(f'there is no number {k}')
+    how = how or mem.then or 'open'
+    if how == 'nothing': return t
+    finder = (mem.tagged or {}).get('bundle') == 'com.apple.finder' and t['role'] in ('icon', 'row')
+    verb = 'double' if finder and how == 'open' else 'click'
+    try: use(verb, t, grace=grace)
+    except Trouble as e:
+        if e.kind != 'FAILED': raise
+        use(verb, find(t['label']), grace=grace)     # the list moved on: once more, by name
+    return t
+
+
+class Watch:
+    """Waits for the owner, keeps the drawings glued to what they mark, and steps aside when a newer dive starts."""
+    def __init__(self, marks): self.marks, self.at, self.gone = marks, {}, False
+
+    def __enter__(self):
+        self.ears = [Wire('stage.sock', 'Voyage Stage').connect(), Wire(hands.name, hands.app).connect()]
+        for e in self.ears: e.ask(op='listen')
+        return self
+
+    def __exit__(self, *_):
+        for e in self.ears: e.s.close()
+
+    def follow(self):
+        if not self.marks: return
+        try: r = hands.ask(op='rects', n=[n for _, n in self.marks])
+        except Trouble: return
+        now = dict(zip(r['n'], r['rects'])) if r['front'] else {}
+        moved = [{'n': t, 'r': now.get(n) or []} for t, n in self.marks if self.at.get(t) != (now.get(n) or [])]
+        for m in moved: self.at[m['n']] = m['r']
+        if moved: page({'a': 'move', 'items': moved})
+
+    def events(self, wait):
+        end = time.monotonic() + wait
+        while time.monotonic() < end:
+            ready = [e for e in self.ears if b'\n' in e.rest] or select.select([e.s for e in self.ears], [], [], .35)[0]
+            if not ready: self.follow(); continue
+            for e in self.ears:
+                while b'\n' in e.rest or select.select([e.s], [], [], 0)[0]:
+                    got = e.line(1)
+                    if got: yield got
+
+
+def owner(question, choices=None, marks=None, typed=None, wait=900):
+    """Shows the question and waits. Returns what the owner did: ('pick', 3), ('choice', 'Yes'), ('typed', '...') or ('close', None)."""
+    say = {'a': 'say', 'text': question}
+    if choices: say['choices'] = choices
+    if typed is not None: say['input'] = typed
+    with Watch(marks or []) as w:
+        page(say); hands.ask(op='note', text='Click one, or just say it' if marks or choices else 'Your turn')
+        for e in w.events(wait):
+            ev = e.get('ev')
+            if ev == 'pick': return ev, e['n']
+            if ev == 'choice': return ev, e['text']
+            if ev == 'typed': return ev, e['text']
+            if ev in ('close', 'esc'): return 'close', None
+    return 'late', None
+
+
+MENU = ['📂 Open an app', '👀 What is on my screen?', '🖐️ Do something for me']
+
+
+def home(text):
+    """Claude stays on the screen with a menu. Opening apps happens right here, without waiting for Claude to think."""
+    while True:
+        page({'a': 'clear', 'what': 'tags'}, {'a': 'clear', 'what': 'marks'}, {'a': 'go', 'x': 560, 'y': 104})
+        kind, got = owner(text, choices=MENU, wait=3600)
+        if kind != 'choice': page({'a': 'clear'}); return print(kind)
+        print(got, flush=True)
+        if got == MENU[0]:
+            page({'a': 'hush'}); folder('Applications'); tags = tag('icons'); mem.keep(then='open')
+            kind, n = owner('This is your Applications folder. Which one should I open? Click one, or just say its number.', marks=[(t['t'], t['n']) for t in tags])
+            if kind != 'pick': page({'a': 'clear'}); return print(kind)
+            t = pick(n, 'open', grace=1400); print(f'opened {t["label"]}', flush=True); time.sleep(1.2); text = f'{t["label"]} is opening. What next?'
+        elif got == MENU[2]:
+            kind, got = owner('Tell me in a few words, or just say it out loud.', typed='For example: open my last video'); page({'a': 'clear'}); return print(f'{kind}: {got}')
+        else: return page({'a': 'hush'})
+
+
+def guide(tok, text):
+    t = target(tok); x, y, w, h = r = t['rect']; tries = 0
+    page({'a': 'clear', 'what': 'all'}, {'a': 'wait', 'ms': 120}, {'a': 'spot', 'r': r}, {'a': 'ring', 'r': r}, {'a': 'go', 'x': x + w * .7, 'y': y + h * .8}, {'a': 'say', 'text': text, 'r': r})
+    with Watch([]) as watch:
+        hands.ask(op='note', text='Your turn: click it'); looked = time.monotonic()
+        for e in watch.events(600):
+            if e.get('ev') in ('esc', 'close'): page({'a': 'clear'}); raise Stop('the owner closed the guide')
+            if e.get('ev') != 'click': continue
+            a, b = e['at']
+            if x - 8 <= a <= x + w + 8 and y - 8 <= b <= y + h + 8:
+                page({'a': 'ripple', 'x': a, 'y': b}, {'a': 'clear'}); print(f'the owner clicked {cut(t["label"], 60) or "it"}', flush=True); return
+            tries += 1
+            page({'a': 'say', 'text': 'Almost. ' + text if tries == 1 else 'It is the one with the ring around it. ' + text, 'r': r})
+    raise Stop('no click came')
+
+
+def picture(q):
+    r = hands.ask(op='see', **q); f, (x, y, w, h), px, py = r['file'], r['area'], *r['pointer']
+    try:     # ticks at the edge and a mark at the owner's pointer, so places can be read off exactly
+        import cv2
+        g, k = cv2.imread(f), r['scale']
+        for v in range(int(x // 100 + 1) * 100, int(x + w), 100):
+            a = int((v - x) * k); cv2.line(g, (a, 0), (a, 7), (80, 115, 232), 2); cv2.putText(g, str(v), (a + 3, 11), 0, .34, (80, 115, 232), 1, cv2.LINE_AA)
+        for v in range(int(y // 100 + 1) * 100, int(y + h), 100):
+            a = int((v - y) * k); cv2.line(g, (0, a), (7, a), (80, 115, 232), 2); cv2.putText(g, str(v), (9, a + 4), 0, .34, (80, 115, 232), 1, cv2.LINE_AA)
+        cv2.circle(g, (int((px - x) * k), int((py - y) * k)), 9, (80, 115, 232), 2, cv2.LINE_AA); cv2.imwrite(f, g, [cv2.IMWRITE_JPEG_QUALITY, 90])
+    except Exception: pass
+    print(f'{f}  front {r["front"]}, area {x},{y},{w},{h}, scale {r["scale"]}, pointer {px},{py}, {r["ms"]} ms')
+    for t in r['texts']: print(f'  {t["rect"][0]},{t["rect"][1]},{t["rect"][2]},{t["rect"][3]} {cut(t["text"], 110)}')
+
+
+def listing(s, everything):
+    print(f'{s["app"]} | {cut(s["title"], 80)} | window {",".join(map(str, s["window"]))} | {len(s["items"])} things in {s["ms"]} ms{"" if s["complete"] else ", not all"}')
+    line = ''
+    for i in s['items']:
+        if not i['label'].strip() and not everything: continue
+        one = f'{i["n"]} {i["role"]} {cut(i["label"], 60)}' + ({True: ' [on]', False: ' [off]'}.get(i.get('on'), ''))
+        if len(line) + len(one) > 190: print(line); line = ''
+        line += (' · ' if line else '') + one
+    if line: print(line)
+
+
+def run(line):
+    tk = tokens(line); w = [t[0] for t in tk]; verb = w[0].lower(); rest = tk[1:]
+    if verb == 'look':
+        app = ' '.join(w[w.index('app') + 1:]) if 'app' in w else None
+        listing(scan(texts='all' in w, app=app), 'all' in w)
+    elif verb == 'see':
+        q = {'texts': 'texts' in w, 'marks': 'marks' in w}
+        for a in w[1:]:
+            if a == 'window': q['window'] = True
+            if re.fullmatch(r'[\d.]+x', a): q['scale'] = float(a[:-1])
+            if a.count(',') == 3: q['area'] = [float(v) for v in a.split(',')]
+        picture(q)
+    elif verb == 'read': r = hands.ask(op='words', most=int(w[1]) if len(w) > 1 else 200); print(f'{r["app"]} | {r["window"]}\n' + '\n'.join(r['words'] if isinstance(r['words'], list) else [str(r['words'])]))
+    elif verb == 'here': r = hands.ask(op='at'); print(f'{r["app"]}: {r["role"]} {quote(cut(r["label"], 200))} {r.get("help") or ""} at {r["at"]}, rect {r["rect"]}')
+    elif verb == 'windows':
+        r = hands.ask(op='windows'); print('front', r['front'])
+        for n, v in enumerate(r['windows'], 1): print(f'{n} {v["app"]} {v["rect"]}')
+    elif verb == 'say':
+        q = {'a': 'say', 'text': w[1]}
+        if len(rest) > 1: q['r'] = r = target(rest[1])['rect']; page({'a': 'go', 'x': r[0] + r[2] * .7, 'y': r[1] + r[3] * .8})
+        page(q)
+    elif verb == 'go': page({'a': 'go', **middle(target(rest[0])['rect'])})
+    elif verb == 'note': hands.ask(op='note', text=w[1] if len(w) > 1 else '')
+    elif verb in ('ring', 'box', 'arrow', 'underline', 'spot'): page({'a': verb, 'r': target(rest[0])['rect'], 'text': w[2] if len(w) > 2 else ''})
+    elif verb == 'write': page({'a': 'write', 'text': w[1], 'x': float(w[2]), 'y': float(w[3]), 'size': float(w[4]) if len(w) > 4 else 44, 'color': w[5] if len(w) > 5 else '#fff'})
+    elif verb == 'tag':
+        for t in tag(w[1]): print(f'{t["t"]} {cut(t["label"], 60)}', end=' · ')
+        print()
+    elif verb == 'ask':
+        then = w[w.index('then') + 1] if ('then', False) in tk else None
+        plain = [t for t, q in rest[1:] if not q and t not in ('then', then)]; choices = [t for t, q in rest[1:] if q]
+        marks = None
+        if 'type' in plain: got = owner(w[1], typed=choices[0] if choices else 'Type here, then Return')
+        elif plain:
+            tags = tag(plain[0]); mem.keep(then=then or 'nothing'); marks = [(t['t'], t['n']) for t in tags]
+            print('waiting: ' + ' · '.join(f'{t["t"]} {cut(t["label"], 40)}' for t in tags), flush=True); got = owner(w[1], marks=marks)
+        else: got = owner(w[1], choices=choices)
+        if got[0] == 'pick':
+            t = next(t for t in mem.tags if t['t'] == got[1]); print(f'picked {t["t"]} {t["label"]}', flush=True); mem.keep(picked=t)
+            pick(got[1], then or 'nothing', grace=1400)
+            if not then: page({'a': 'clear'})
+        else: print(f'{got[0]}: {got[1]}' if got[1] else got[0], flush=True); page({'a': 'clear'})
+        if got[0] in ('close', 'late'): raise Stop('the question was closed')
+    elif verb == 'open' and folder(line[5:]): pass
+    elif verb == 'home': home(w[1] if len(w) > 1 else 'I am here. What should we do?')
+    elif verb == 'pick': pick(int(w[1]), w[2] if len(w) > 2 else None)
+    elif verb == 'guide': guide(rest[0], w[2])
+    elif verb == 'clear': page({'a': 'clear', 'what': w[1] if len(w) > 1 else 'all'})
+    elif verb == 'wait': time.sleep(min(30, float(w[1])))
+    elif verb in ('click', 'double', 'right', 'hover') and rest and rest[0][1]: use(verb, find(w[1]))
+    elif verb in ('click', 'double', 'right', 'hover') and len(rest) == 1: use(verb, item(int(w[1])))
+    elif verb == 'type' and w[1:2] == ['in']: use('type', find(w[2], typing=True), ' ' + quote(w[3]))
+    else:
+        m = re.match(r'(?:click|double|right|hover|type|drag)\s+(\d+)', line)
+        act(line, item(int(m[1]))['rect'] if m else None)
+
+
+def folder(name):
+    """Opens a folder in Finder and waits until its window is in front."""
+    key = re.sub(r'\s+folder$', '', name.strip().strip('"'), flags=re.I); path = os.path.expanduser(FOLDERS.get(key.lower(), key))
+    if not (path.startswith('/') and os.path.isdir(path)): return False
+    subprocess.run(['open', path], check=True); want = os.path.basename(path.rstrip('/'))
+    for _ in range(40):
+        time.sleep(.08); s = scan()
+        if s['bundle'] == 'com.apple.finder' and want.lower() in s['title'].lower(): break
+    print(f'opened the folder {want}'); return True
+
+
+def install():
+    """The pages live next to the sockets, because an app that reads ~/Downloads makes macOS ask."""
+    os.makedirs(HOME + 'stage', exist_ok=True); new = False
+    for f in os.listdir(HERE + '/stage'):
+        a, b = f'{HERE}/stage/{f}', f'{HOME}stage/{f}'
+        if f.endswith('.html') and (not os.path.exists(b) or open(a, 'rb').read() != open(b, 'rb').read()):
+            with open(b, 'wb') as o: o.write(open(a, 'rb').read())
+            new = new or f == 'overlay.html'
+    return new
+
+
+def replace(stay=True):
+    """Only one dive draws or acts at a time: the newest one. Jarvis also ends a waiting question before it acts."""
+    try:
+        old = int(open(HOME + 'dive.pid').read())
+        if old != os.getpid() and '/dive' in subprocess.run(['ps', '-o', 'command=', '-p', str(old)], capture_output=True, text=True).stdout:
+            os.kill(old, signal.SIGTERM); time.sleep(.05)
+    except (OSError, ValueError): pass
+    if stay:
+        with open(HOME + 'dive.pid', 'w') as o: o.write(str(os.getpid()))
+
+
+def main():
+    lines = [l.strip() for l in (sys.argv[1:] if len(sys.argv) > 1 else sys.stdin.read().split('\n')) if l.strip() and not l.strip().startswith('#')]
+    if not lines or lines[0] in ('help', '-h', '--help'): return print(__doc__)
+    signal.signal(signal.SIGTERM, lambda *_: (print('a newer command took over', flush=True), os._exit(0))); choose()
+    if any(tokens(l)[0][0].lower() not in READS for l in lines):
+        replace()
+        if install(): stage.ask(op='reload')
+    for l in lines:
+        try: run(l)
+        except Stop as e: print(f'STOPPED at: {cut(l, 120)}\n{e}', flush=True); sys.exit(1)
+
+
+if __name__ == '__main__': main()

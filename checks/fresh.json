@@ -1,0 +1,602 @@
+[
+[
+"chrome",
+"yo go back, go back to the last page",
+"click",
+"Back"
+],
+[
+"chrome",
+"the page froze man, just reload it",
+"click",
+"Reload"
+],
+[
+"chrome",
+"show me the channels I follow, the subscriptions bit",
+"click",
+"Subscriptions"
+],
+[
+"chrome",
+"that V12 video, the engine one, play it",
+"click",
+"V12 engine explained"
+],
+[
+"chrome",
+"the one about pricing a biscuit, open that",
+"click",
+"How to price a biscuit"
+],
+[
+"chrome",
+"put on the relaxing rain sounds, like now",
+"click",
+"Relaxing rain sounds"
+],
+[
+"chrome",
+"basketball highlights, see uh, that video",
+"click",
+"Basketball highlights"
+],
+[
+"chrome",
+"my watch later list, show me that",
+"click",
+"Watch later"
+],
+[
+"chrome",
+"go to the videos I liked, liked videos",
+"click",
+"Liked videos"
+],
+[
+"chrome",
+"log me out of this profile, sign out",
+"click",
+"Sign out"
+],
+[
+"chrome",
+"scroll down a bit, see the rest of the page",
+"do",
+"scroll down"
+],
+[
+"chrome",
+"it's too loud man, quieter please",
+"do",
+"quieter"
+],
+[
+"chrome",
+"mute this, I need silence for a sec",
+"do",
+"mute"
+],
+[
+"chrome",
+"open a new tab yo",
+"do",
+"new tab"
+],
+[
+"chrome",
+"look up best drone lenses for cinema",
+"do",
+"search"
+],
+[
+"chrome",
+"open Notes, quick",
+"do",
+"open Notes"
+],
+[
+"chrome",
+"make this full screen, like full screen",
+"do",
+"full"
+],
+[
+"chrome",
+"take a screenshot of this, quick",
+"do",
+"screenshot"
+],
+[
+"chrome",
+"how many tabs are open right now, count them",
+"ask",
+""
+],
+[
+"chrome",
+"what's the title of the video on screen",
+"ask",
+""
+],
+[
+"chrome",
+"is the page still loading or is it done",
+"ask",
+""
+],
+[
+"chrome",
+"bro can you pass me the charger, it's on the table",
+"none",
+""
+],
+[
+"chrome",
+"Mum said dinner is at eight, did you hear",
+"none",
+""
+],
+[
+"chrome",
+"hey hold the camera for a sec, I'm checking the shot",
+"none",
+""
+],
+[
+"chrome",
+"tell Rohan I'll be late for the shoot",
+"none",
+""
+],
+[
+"whatsapp",
+"the calls tab, show me my calls",
+"click",
+"Calls"
+],
+[
+"whatsapp",
+"my archived chats, where'd they go",
+"click",
+"Archived"
+],
+[
+"whatsapp",
+"starred messages, the ones I saved",
+"click",
+"Starred"
+],
+[
+"whatsapp",
+"open the settings, the gear thing",
+"click",
+"Settings"
+],
+[
+"whatsapp",
+"start a fresh chat with someone",
+"click",
+"New Chat"
+],
+[
+"whatsapp",
+"message my mum, the Mum chat",
+"click",
+"Mum"
+],
+[
+"whatsapp",
+"the Voyage team group, open it",
+"click",
+"Voyage Team"
+],
+[
+"whatsapp",
+"attach the file, the clip icon",
+"click",
+"Attach"
+],
+[
+"whatsapp",
+"record a voice note, hold to talk",
+"click",
+"Voice message"
+],
+[
+"whatsapp",
+"video call Rohan, the 101 one",
+"click",
+"Start video call with Rohan 101"
+],
+[
+"whatsapp",
+"scroll up, go to older messages",
+"do",
+"scroll up"
+],
+[
+"whatsapp",
+"louder, I can't hear the voice note",
+"do",
+"louder"
+],
+[
+"whatsapp",
+"darker mode please, my eyes",
+"do",
+"darker"
+],
+[
+"whatsapp",
+"copy that text, the whole thing",
+"do",
+"copy"
+],
+[
+"whatsapp",
+"paste it here",
+"do",
+"paste"
+],
+[
+"whatsapp",
+"undo that, I typed the wrong thing",
+"do",
+"undo"
+],
+[
+"whatsapp",
+"jump to the bottom, the latest msg",
+"do",
+"bottom"
+],
+[
+"whatsapp",
+"minimize this, go back to my desktop",
+"do",
+"minimize"
+],
+[
+"whatsapp",
+"how many unread messages I have",
+"ask",
+""
+],
+[
+"whatsapp",
+"who sent the last message in the Voyage Team",
+"ask",
+""
+],
+[
+"whatsapp",
+"is Mum online right now",
+"ask",
+""
+],
+[
+"whatsapp",
+"Meera, you there, call me back",
+"none",
+""
+],
+[
+"whatsapp",
+"tell the driver we're at the gate",
+"none",
+""
+],
+[
+"whatsapp",
+"sorry that was for my cousin, not you",
+"none",
+""
+],
+[
+"whatsapp",
+"Rohan, did you send the files over to Meera",
+"none",
+""
+],
+[
+"finder",
+"show me my recent stuff",
+"click",
+"Recents"
+],
+[
+"finder",
+"the apps folder, applications",
+"click",
+"Applications"
+],
+[
+"finder",
+"my documents folder",
+"click",
+"Documents"
+],
+[
+"finder",
+"go to downloads, the downloads folder",
+"click",
+"Downloads"
+],
+[
+"finder",
+"the march invoice pdf, open that",
+"click",
+"invoice march.pdf"
+],
+[
+"finder",
+"the final reel video, the mp4",
+"click",
+"reel final.mp4"
+],
+[
+"finder",
+"biscuit costs spreadsheet, the numbers file",
+"click",
+"biscuit costs.numbers"
+],
+[
+"finder",
+"the voyage dive folder",
+"click",
+"voyage-dive"
+],
+[
+"finder",
+"live whiteboard folder, click it",
+"click",
+"live-whiteboard"
+],
+[
+"finder",
+"make a fresh folder here",
+"click",
+"New Folder"
+],
+[
+"finder",
+"scroll down, more files below",
+"do",
+"scroll down"
+],
+[
+"finder",
+"play the reel, let me see it",
+"do",
+"play"
+],
+[
+"finder",
+"select everything in here",
+"do",
+"select all"
+],
+[
+"finder",
+"copy these files",
+"do",
+"copy"
+],
+[
+"finder",
+"hide everything, clear my screen",
+"do",
+"hide all"
+],
+[
+"finder",
+"close this window",
+"do",
+"close"
+],
+[
+"finder",
+"undo the delete, bring it back",
+"do",
+"undo"
+],
+[
+"finder",
+"open Spotify, play my playlist",
+"do",
+"open Spotify"
+],
+[
+"finder",
+"how big is the reel final file",
+"ask",
+""
+],
+[
+"finder",
+"how many items are in this folder",
+"ask",
+""
+],
+[
+"finder",
+"what's the last thing I downloaded",
+"ask",
+""
+],
+[
+"finder",
+"bhai don't touch that folder, I'm still editing",
+"none",
+""
+],
+[
+"finder",
+"Mum, the invoice is in your email, check it",
+"none",
+""
+],
+[
+"finder",
+"tell Meera the whiteboard file is in Downloads",
+"none",
+""
+],
+[
+"finder",
+"ya I'll send you the pdf later, okay",
+"none",
+""
+],
+[
+"freeform",
+"start a fresh board, new one",
+"click",
+"New Board"
+],
+[
+"freeform",
+"show every board I've made",
+"click",
+"All Boards"
+],
+[
+"freeform",
+"the boards people shared with me",
+"click",
+"Shared"
+],
+[
+"freeform",
+"my favourite boards, the starred ones",
+"click",
+"Favourites"
+],
+[
+"freeform",
+"add a circle or a square shape",
+"click",
+"Shapes"
+],
+[
+"freeform",
+"draw with the pen thing",
+"click",
+"Pen"
+],
+[
+"freeform",
+"add a text box up here",
+"click",
+"Text Box"
+],
+[
+"freeform",
+"throw a sticky note on the board",
+"click",
+"Sticky Note"
+],
+[
+"freeform",
+"drop an image in, insert the picture",
+"click",
+"Insert Media"
+],
+[
+"freeform",
+"zoom out a bit, too close",
+"click",
+"Zoom Out"
+],
+[
+"freeform",
+"undo that, wrong arrow",
+"do",
+"undo"
+],
+[
+"freeform",
+"copy this bit",
+"do",
+"copy"
+],
+[
+"freeform",
+"paste it right here",
+"do",
+"paste"
+],
+[
+"freeform",
+"select all the stuff on the board",
+"do",
+"select all"
+],
+[
+"freeform",
+"screenshot this board, quick",
+"do",
+"screenshot"
+],
+[
+"freeform",
+"scroll up a bit",
+"do",
+"scroll up"
+],
+[
+"freeform",
+"open a new tab, I need a reference",
+"do",
+"new tab"
+],
+[
+"freeform",
+"brighter, the board is too dark",
+"do",
+"brighter"
+],
+[
+"freeform",
+"how many boards I've got in total",
+"ask",
+""
+],
+[
+"freeform",
+"is the pen tool selected right now",
+"ask",
+""
+],
+[
+"freeform",
+"what's written on that sticky note",
+"ask",
+""
+],
+[
+"freeform",
+"Rohan, bring the markers from the car",
+"none",
+""
+],
+[
+"freeform",
+"one sec, I'm on a call with the client",
+"none",
+""
+],
+[
+"freeform",
+"tell Mum I'm coming down in five",
+"none",
+""
+],
+[
+"freeform",
+"nah bro, not sharing this board with him yet",
+"none",
+""
+]
+]

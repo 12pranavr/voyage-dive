@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Claude on screen</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<style>
+:root{--coral:#E8734F;--deep:#C9502C;--ink:#241C18;--cream:#FFF9F4;--line:#EBDDD1}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:transparent;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;-webkit-user-select:none;cursor:default}
+svg.ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.ink path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#dim{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .28s}
+#dim.on{opacity:1}
+/* my cursor */
+#me{position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .22s;will-change:transform;z-index:40}
+#me.on{opacity:1}
+#me svg{position:absolute;left:-4px;top:-3px;width:34px;height:36px;filter:drop-shadow(0 3px 5px rgba(60,20,5,.38))}
+#me b{position:absolute;left:23px;top:25px;padding:4px 10px 5px;border-radius:4px 12px 12px 12px;background:var(--coral);color:#fff;font-size:12.5px;font-weight:650;letter-spacing:.1px;white-space:nowrap;box-shadow:0 3px 9px rgba(60,20,5,.32)}
+#me.talk b{opacity:0}
+.rip{position:absolute;width:14px;height:14px;margin:-7px;border-radius:50%;border:3px solid var(--coral);animation:rip .55s cubic-bezier(.2,.7,.3,1) forwards;z-index:39}
+@keyframes rip{to{transform:scale(5);opacity:0;border-width:.6px}}
+/* what I say */
+#say{position:absolute;left:0;top:0;max-width:390px;min-width:120px;padding:14px 17px 15px;border-radius:18px;background:var(--cream);color:var(--ink);font-size:16px;line-height:1.42;font-weight:500;box-shadow:0 14px 38px rgba(40,14,4,.34),0 0 0 1px rgba(80,40,20,.10);opacity:0;transform-origin:var(--ox,0) var(--oy,0);transform:scale(.86);transition:opacity .16s,transform .3s cubic-bezier(.2,1.35,.4,1);will-change:transform;z-index:41}
+#say.on{opacity:1;transform:scale(1)}
+#say .w{opacity:0;display:inline-block;transform:translateY(5px);animation:w .2s ease-out forwards;white-space:pre}
+@keyframes w{to{opacity:1;transform:none}}
+#say .who{display:block;font-size:11.5px;font-weight:700;color:var(--deep);margin-bottom:3px;letter-spacing:.15px}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pick{padding:8px 15px 9px;border-radius:12px;background:#fff;border:1.5px solid var(--line);font-size:14.5px;font-weight:620;color:var(--ink);opacity:0;animation:w .22s ease-out forwards;transition:background .1s,color .1s,border-color .1s,scale .14s}
+.pick.hot{background:var(--coral);border-color:var(--coral);color:#fff;scale:1.05}
+#say input{display:block;width:320px;margin-top:11px;padding:10px 13px;border-radius:12px;border:2px solid var(--coral);outline:none;font:500 15px -apple-system,system-ui;color:var(--ink);background:#fff}
+#say .x{position:absolute;right:-9px;top:-9px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;line-height:23px;text-align:center;opacity:0;transition:opacity .15s}
+#say:hover .x,#say.near .x{opacity:1}
+/* numbers on things */
+.tag{position:absolute;left:0;top:0;z-index:20;will-change:transform}
+.tag i{position:absolute;left:0;top:0;border-radius:13px;border:3px solid var(--coral);background:rgba(232,115,79,.16);box-shadow:0 0 0 4px rgba(232,115,79,.2),0 8px 26px rgba(120,40,10,.3);opacity:0;transform:scale(.94);transition:opacity .1s,transform .18s cubic-bezier(.2,1.5,.4,1)}
+.tag span{position:absolute;min-width:27px;height:27px;padding:0 7px;border-radius:14px;background:var(--coral);color:#fff;font-size:14px;font-weight:750;font-variant-numeric:tabular-nums;line-height:23.5px;text-align:center;border:2px solid #fff;box-shadow:0 3px 9px rgba(50,15,0,.42);transform:translate(-50%,-50%) scale(0);animation:pop .3s cubic-bezier(.2,1.7,.4,1) forwards;transition:scale .13s,background .13s}
+@keyframes pop{to{transform:translate(-50%,-50%) scale(1)}}
+.tag em{position:absolute;white-space:nowrap;font-style:normal;font-size:13px;font-weight:620;padding:5px 11px 6px;border-radius:10px;background:var(--ink);color:#fff;opacity:0;transition:opacity .1s;box-shadow:0 5px 16px rgba(0,0,0,.32)}
+.tag.hot{z-index:30}.tag.hot i{opacity:1;transform:scale(1)}.tag.hot span{scale:1.32;background:var(--deep)}.tag.hot em{opacity:1}
+.tag.took i{opacity:1;transform:scale(1.06);background:rgba(232,115,79,.34)}
+.tag.gone{opacity:0;transition:opacity .16s}
+/* words by a mark, keys, small notes */
+.word{position:absolute;max-width:300px;padding:7px 13px 8px;border-radius:12px;background:var(--coral);color:#fff;font-size:14.5px;font-weight:620;line-height:1.32;box-shadow:0 6px 18px rgba(70,20,5,.34);opacity:0;animation:w .24s .16s ease-out forwards;z-index:22}
+/* a small white note right beside the thing it is about, written word by word */
+.note{position:absolute;max-width:310px;padding:7px 14px 8px 28px;border-radius:12px;background:#fff;color:#15110F;font-size:14.5px;font-weight:580;line-height:1.34;letter-spacing:-.1px;box-shadow:0 11px 32px rgba(20,8,2,.32),0 0 0 1px rgba(60,30,15,.10);opacity:0;transform:translateX(-7px) scale(.97);animation:note .28s cubic-bezier(.2,1.35,.4,1) forwards;z-index:24}
+.note::before{content:"";position:absolute;left:12px;top:13px;width:8px;height:8px;border-radius:50%;background:var(--coral);animation:beat .5s ease-in-out infinite alternate}
+.note.done::before{animation:none}
+.note u{text-decoration:none;opacity:0;animation:w .16s ease-out forwards}
+@keyframes note{to{opacity:1;transform:none}}
+#keys{position:absolute;left:50%;bottom:90px;translate:-50% 0;display:flex;gap:9px;z-index:42}
+#keys kbd{min-width:54px;height:54px;padding:0 15px;border-radius:13px;background:linear-gradient(#fff,#F3EAE2);color:var(--ink);font:650 22px/51px -apple-system,system-ui;text-align:center;box-shadow:0 1px 0 #fff inset,0 5px 0 #C9B8AA,0 13px 26px rgba(40,14,4,.36);opacity:0;animation:key .3s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes key{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.hand{position:absolute;white-space:pre;font-family:"Bradley Hand","Noteworthy","Chalkboard SE",cursive;font-weight:700;line-height:1.12;text-shadow:0 2px 10px rgba(0,0,0,.35);z-index:18}
+.hand s{text-decoration:none;opacity:0;animation:w .12s ease-out forwards;display:inline-block;white-space:pre}
+/* Jarvis: a capsule under the notch that shows what it hears and does. At rest only a small sign next to the notch stays. */
+#jarvis{position:absolute;left:50%;top:86px;translate:-50% 0;display:none;align-items:center;gap:11px;max-width:720px;min-height:46px;padding:0 17px 0 9px;border-radius:23px;background:rgba(24,17,14,.95);color:#fff;font-size:16.5px;font-weight:600;box-shadow:0 12px 34px rgba(30,10,0,.42),0 0 0 1px rgba(255,255,255,.11) inset;z-index:43;transition:background .18s,scale .2s cubic-bezier(.2,1.5,.4,1)}
+#jarvis.on{display:flex}#jarvis.hot{scale:1.04}
+#jarvis .bars{flex:none;display:flex;align-items:center;justify-content:center;gap:3px;width:30px;height:30px;border-radius:50%;background:var(--coral)}
+#jarvis .bars u{width:3px;height:14px;border-radius:2px;background:#fff;transform:scaleY(.22);transition:transform .07s linear}
+#jarvis .e{flex:none;display:none;width:30px;font-size:23px;line-height:30px;text-align:center}
+#jarvis:is(.do,.think,.done,.no,.off) .bars{display:none}#jarvis:is(.do,.think,.done,.no,.off,.awake) .e{display:block}
+#jarvis.think .e{animation:beat .7s ease-in-out infinite alternate}#jarvis.do .e{animation:beat .35s ease-in-out infinite alternate}
+@keyframes beat{from{transform:scale(.88)}to{transform:scale(1.12)}}
+#jarvis .t{padding:10px 0 11px;line-height:1.3;white-space:pre-wrap}
+#jarvis .t small{font-size:13px;font-weight:560;opacity:.62;margin-left:9px}
+#jarvis .s{display:none;flex:none;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.16);font-size:10px;line-height:24px;text-align:center}#jarvis:is(.idle,.hear,.awake,.do,.think) .s{display:block}
+#jarvis:is(.idle,.awake){min-height:38px}#jarvis:is(.idle,.awake) .t{opacity:.86;font-size:14px;font-weight:560}
+#jarvis.dot{left:calc(50% + 104px);top:5px;translate:0 0;min-height:0;padding:0;gap:3px;background:none;box-shadow:none}#jarvis.dot .t,#jarvis.dot .s{display:none}
+/* asleep it says so, in words */
+#jarvis.dot.off{padding:0 10px 0 4px;border-radius:12px;background:rgba(24,17,14,.92)}#jarvis.dot.off .t{display:block;padding:0;font-size:12.5px;line-height:23px;font-weight:620}
+#jarvis.dot.hot::after{content:attr(data-tip);position:absolute;left:0;top:31px;padding:5px 11px 6px;border-radius:10px;background:var(--ink);color:#fff;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 5px 16px rgba(0,0,0,.32)}
+#jarvis.dot .bars{width:23px;height:23px;gap:2px}#jarvis.dot .bars u{width:2.5px;height:11px}#jarvis.dot .e{width:23px;font-size:16px;line-height:23px}
+#jarvis.do{background:rgba(201,80,44,.97)}#jarvis.done{background:rgba(24,110,72,.97)}
+/* a white card with an answer or a question, next to the window */
+#card{position:absolute;left:0;top:92px;width:390px;max-height:76vh;overflow:hidden;padding:19px 24px 22px;border-radius:24px;background:#fff;color:#15110F;box-shadow:0 22px 60px rgba(20,8,2,.36),0 0 0 1px rgba(60,30,15,.09);opacity:0;visibility:hidden;transform:translateY(-10px) scale(.96);transition:opacity .16s,transform .32s cubic-bezier(.2,1.35,.4,1),visibility 0s .2s;z-index:38}
+#card.on{opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .32s cubic-bezier(.2,1.35,.4,1)}
+#card h4{font-size:13px;font-weight:650;color:#93867D;margin:0 26px 8px 0;letter-spacing:.1px}
+#card p{font-size:21px;line-height:1.36;font-weight:560;letter-spacing:-.25px;margin-top:9px}#card p:first-of-type{margin-top:0}
+#card p.i{display:flex;gap:12px;margin-top:8px}#card p.i::before{content:"";flex:none;width:8px;height:8px;margin-top:11px;border-radius:50%;background:var(--coral)}
+#card .row{display:flex;align-items:center;gap:13px;margin-top:10px;padding:11px 15px 12px;border-radius:15px;background:#F7F1EC;font-size:18px;font-weight:600;transition:background .1s,color .1s}
+#card .row b{flex:none;width:27px;height:27px;border-radius:50%;background:var(--coral);color:#fff;font-size:14.5px;line-height:27px;text-align:center}#card .row.hot{background:var(--coral);color:#fff}#card .row.hot b{background:#fff;color:var(--deep)}
+#card .cx{position:absolute;right:15px;top:13px;width:25px;height:25px;border-radius:50%;background:#F1E9E3;color:#7B6E66;font-size:12px;line-height:25px;text-align:center}
+/* While Jarvis looks at the screen or works on it, the edge of the whole screen glows orange. Only the see-through layers change, so it costs next to nothing. */
+#glow{position:absolute;inset:0;z-index:17;pointer-events:none;opacity:0;transition:opacity .7s ease-out}
+#glow.on{opacity:1;transition:opacity .14s ease-out}
+#glow i{position:absolute;inset:0;will-change:opacity;border-radius:12px 12px 0 0}
+#glow .rim{box-shadow:inset 0 0 0 3px rgba(240,120,72,.96),inset 0 0 16px 5px rgba(238,118,70,.78)}
+#glow .air{box-shadow:inset 0 0 60px 16px rgba(234,112,64,.60),inset 0 0 170px 44px rgba(232,108,60,.34);animation:breathe 1.5s ease-in-out infinite alternate}
+#glow.do .air{animation-duration:.62s}
+#glow:not(.on) i{animation-play-state:paused}
+@keyframes breathe{from{opacity:.55}to{opacity:1}}
+.out{opacity:0!important;transition:opacity .2s!important}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}#glow i{animation:none!important}}
+</style></head><body>
+<svg id="dim"><defs><mask id="hole"><rect width="100%" height="100%" fill="#fff"/><g id="holes"></g></mask></defs><rect width="100%" height="100%" fill="rgba(18,10,6,.5)" mask="url(#hole)"/></svg>
+<div id="glow"><i class="air"></i><i class="rim"></i></div>
+<svg class="ink" id="marks"></svg><div id="things"></div><div id="keys"></div>
+<div id="me"><svg viewBox="0 0 34 36"><path d="M4 3.2 28.6 15.4c1.5.8 1.4 3-.2 3.5l-9.7 3-4.6 9.2c-.8 1.5-3 1.3-3.5-.3L2 5.4C1.500 3.900 2.700 2.600 4 3.200Z" fill="#E8734F" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg><b>Jarvis</b></div>
+<div id="say"></div>
+<div id="card"><div class="cx">✕</div><h4></h4><div class="b"></div></div>
+<div id="jarvis"><div class="bars"><u></u><u></u><u></u><u></u></div><div class="e"></div><div class="t"></div><div class="s">■</div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),W=()=>innerWidth,H=()=>innerHeight,me=$('me'),say=$('say'),marks=$('marks'),things=$('things');
+const post=m=>{try{webkit.messageHandlers.stage.postMessage(m)}catch(e){(window.sent??=[]).push(m)}};
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---- my cursor: two springs, so it swings a little when it arrives
+const c={x:-60,y:-60,tx:0,ty:0,vx:0,vy:0,on:false};let last=0,running=false,anchor=null;
+function step(t){
+  const dt=Math.min(.032,(t-last)/1000||.016);last=t;
+  const k=230,d=25;
+  for(let i=0;i<2;i++){const h=dt/2;c.vx+=(k*(c.tx-c.x)-d*c.vx)*h;c.vy+=(k*(c.ty-c.y)-d*c.vy)*h;c.x+=c.vx*h;c.y+=c.vy*h}
+  const sway=clamp(c.vx/140,-13,13),bob=Math.hypot(c.vx,c.vy)<4?Math.sin(t/520)*1.6:0;
+  me.style.transform=`translate(${c.x}px,${c.y+bob}px) rotate(${sway}deg)`;
+  if(say.classList.contains('on')&&!anchor)seat();
+  if(c.on)requestAnimationFrame(step);else running=false;
+}
+function show(){if(!c.on){c.on=true;me.classList.add('on');if(!running){running=true;last=performance.now();requestAnimationFrame(step)}}}
+async function go(x,y,fast){
+  if(!c.on){c.x=c.tx=clamp(x+(x>W()/2?-150:150),0,W());c.y=c.ty=clamp(y+110,0,H());c.vx=c.vy=0}
+  show();c.tx=x;c.ty=y;
+  const end=performance.now()+(fast?230:420);
+  while(performance.now()<end&&Math.hypot(c.x-x,c.y-y)>7)await wait(12);
+}
+function ripple(x,y){const r=document.createElement('div');r.className='rip';r.style.left=x+'px';r.style.top=y+'px';document.body.append(r);setTimeout(()=>r.remove(),600)}
+
+// ---- my words. The bubble sits by the cursor and never covers what it talks about.
+let near=null,settle=false,home=null;
+function seat(){
+  const w=say.offsetWidth,h=say.offsetHeight,m=14,bad=tags.filter(t=>!t.off).map(t=>t.r);
+  if(!bad.length&&near)bad.push(near);
+  if(!bad.length){home=null;let bx=c.x+30,by=c.y+26;if(bx+w>W()-m)bx=c.x-w-14;if(by+h>H()-m)by=c.y-h-14;return place(clamp(bx,m,W()-w-m),clamp(by,40,H()-h-m))}
+  if(home&&!settle)return; // it stays where it is until there is something new to say
+  // the emptiest place, as close as possible to what it is about
+  let x0=1e9,y0=1e9,x1=0,y1=0;for(const [a,b,p,q] of bad){x0=Math.min(x0,a);y0=Math.min(y0,b);x1=Math.max(x1,a+p);y1=Math.max(y1,b+q)}
+  const cx=(x0+x1)/2,cy=(y0+y1)/2;let best=null,low=1e15;
+  for(let y=44;y<=H()-h-m;y+=22)for(let x=m;x<=W()-w-m;x+=26){
+    let cost=Math.hypot(x+w/2-cx,y+h/2-cy);
+    for(const [a,b,p,q] of bad){const ox=Math.min(x+w+22,a+p+14)-Math.max(x-34,a-14),oy=Math.min(y+h+12,b+q+24)-Math.max(y-30,b-16);if(ox>0&&oy>0)cost+=ox*oy*3}
+    if(cost<low){low=cost;best=[x,y]}}
+  home=best;place(...best);
+  c.tx=clamp(best[0]-20,6,W()-20);c.ty=clamp(best[1]-16,6,H()-20);
+}
+function place(x,y){say.style.left=x+'px';say.style.top=y+'px';say.style.setProperty('--ox',c.x<x?'0':'100%');say.style.setProperty('--oy',c.y<y+20?'0':'100%');zones()}
+let typed=null,choices=[];
+async function speak(q){
+  const t0=String(q.text??''),words=t0.match(/\S+\s*|\n/g)||[];near=q.r||null;choices=q.choices||[];anchor=q.at||null;
+  const n=words.length,gap=n>26?16:26;
+  say.classList.remove('near');
+  say.innerHTML='<span class="who">Jarvis</span>'+words.map((w,i)=>w==='\n'?'<br>':`<span class="w" style="animation-delay:${i*gap}ms">${esc(w)}</span>`).join('')
+    +(choices.length?'<div class="picks">'+choices.map((p,i)=>`<div class="pick" data-i="${i}" style="animation-delay:${n*gap+60+i*50}ms">${esc(p)}</div>`).join('')+'</div>':'')
+    +(q.input!=null?`<input placeholder="${esc(q.input)}" autocomplete="off" spellcheck="false">`:'')+'<div class="x">✕</div>';
+  me.classList.add('talk');
+  if(!c.on&&!anchor)await go(W()*.5,H()*.4);
+  settle=true;
+  if(anchor)place(clamp(anchor[0],14,W()-say.offsetWidth-14),clamp(anchor[1],40,H()-say.offsetHeight-14));else seat();
+  settle=false;say.classList.add('on');busy();
+  const box=say.querySelector('input');typed=box;
+  if(box){post({typing:true});setTimeout(()=>box.focus(),60);box.addEventListener('keydown',e=>{if(e.key==='Enter'&&box.value.trim()){post({ev:'typed',text:box.value.trim()});hush()}if(e.key==='Escape'){post({ev:'close'});hush()}})}
+  setTimeout(zones,n*gap+100+choices.length*50);
+}
+function hush(){if(typed)post({typing:false});typed=null;choices=[];say.classList.remove('on','near');me.classList.remove('talk');zones();busy()}
+
+// ---- numbers on things
+let tags=[];
+function tag(q){
+  drop('tags');
+  tags=(q.items||[]).map((it,i)=>{
+    const el=document.createElement('div');el.className='tag';
+    el.innerHTML=`<i></i><span style="animation-delay:${Math.min(i*11,420)}ms">${it.n}</span><em>${esc(it.label||'')}</em>`;
+    things.append(el);const t={...it,el,style:q.style||'icon'};seatTag(t);return t});
+  busy();zones();
+}
+function seatTag(t){
+  const [x,y,w,h]=t.r,[i,s,e]=t.el.children;t.el.style.transform=`translate(${x}px,${y}px)`;
+  i.style.width=w+12+'px';i.style.height=h+12+'px';i.style.left=i.style.top='-6px';
+  const icon=t.style==='icon'&&w>30&&h>30;s.style.left=(icon?4:-7)+'px';s.style.top=(icon?5:h/2)+'px';
+  const right=x+w/2>W()*.78;e.style.top=(y>70?-41:h+14)+'px';e.style.left=right?'auto':'0px';e.style.right=right?-w+'px':'auto';
+}
+function move(q){for(const m of q.items||[]){const t=tags.find(t=>t.n===m.n);if(!t)continue;const ok=m.r&&m.r.length===4&&m.r[2]>0;t.el.classList.toggle('gone',!ok);t.off=!ok;if(ok){t.r=m.r;seatTag(t)}}zones()}
+
+// ---- drawn marks, with a slightly human line
+const NS='http://www.w3.org/2000/svg';let holes=0;
+function stroke(d,o={}){
+  const g=document.createElementNS(NS,'g');g.dataset.kind=o.kind||'mark';
+  for(const [col,wd,op] of [['rgba(255,255,255,.92)',(o.w||4.5)+4.5,1],[o.color||'#E8734F',o.w||4.5,1]]){const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('stroke',col);p.setAttribute('stroke-width',wd);p.style.opacity=op;g.append(p)}
+  marks.append(g);
+  for(const p of g.children){const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.animate([{strokeDashoffset:L},{strokeDashoffset:0}],{duration:o.ms||360,delay:o.delay||0,easing:'cubic-bezier(.4,.1,.2,1)',fill:'forwards'})}
+  busy();return g;
+}
+const j=n=>(Math.random()-.5)*n;
+function oval([x,y,w,h]){const p=11,a=x-p,b=y-p,W=w+2*p,H=h+2*p,cx=a+W/2,cy=b+H/2,pts=[];for(let i=0;i<=27;i++){const t=-2+i/25*Math.PI*2.13,r=1+(i/27)*.035;pts.push([cx+Math.cos(t)*W/2*1.07*r+j(1.6),cy+Math.sin(t)*H/2*1.14*r+j(1.6)])}return smooth(pts)}
+function smooth(p){let d=`M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;for(let i=1;i<p.length-1;i++){const a=p[i],b=p[i+1];d+=`Q${a[0].toFixed(1)} ${a[1].toFixed(1)} ${((a[0]+b[0])/2).toFixed(1)} ${((a[1]+b[1])/2).toFixed(1)}`}const e=p[p.length-1];return d+`L${e[0].toFixed(1)} ${e[1].toFixed(1)}`}
+function word(q,r){
+  if(!q.text)return;const [x,y,w,h]=r,el=document.createElement('div');el.className='word';el.textContent=q.text;things.append(el);
+  const p=el.offsetWidth,s=el.offsetHeight;let a=x+w/2-p/2,b=y+h+24;if(b+s>H()-12)b=y-s-24;el.style.left=clamp(a,12,W()-p-12)+'px';el.style.top=clamp(b,40,H()-s-12)+'px';
+}
+const draw={
+  ring:q=>{stroke(oval(q.r));word(q,q.r)},
+  box:q=>{const [x,y,w,h]=q.r,p=7,r=11,a=x-p,b=y-p,W=w+2*p,H=h+2*p;stroke(`M${a+r} ${b}H${a+W-r}Q${a+W} ${b} ${a+W} ${b+r}V${b+H-r}Q${a+W} ${b+H} ${a+W-r} ${b+H}H${a+r}Q${a} ${b+H} ${a} ${b+H-r}V${b+r}Q${a} ${b} ${a+r} ${b}`);word(q,q.r)},
+  underline:q=>{const [x,y,w,h]=q.r;stroke(smooth([[x-3,y+h+5],[x+w*.3,y+h+8],[x+w*.65,y+h+4],[x+w+4,y+h+7]]),{ms:260});word(q,q.r)},
+  // Right of the thing, else left of it, else on its far end, else below: the first place that is free and on the screen.
+  // Notes stand in one tidy column: a new one takes the side of the one before. It never lies on another note, on the sign or on the card, and rather not on other things (q.avoid).
+  // One that cannot stand right beside its thing gets a thin line to it.
+  note:q=>{const [x,y,w,h]=q.r,wide=w>620,el=document.createElement('div');el.className='note';el.style.maxWidth=(wide?440:310)+'px';const t=String(q.text).split(' ');el.innerHTML=t.map((s,i)=>`<u style="animation-delay:${110+i*42}ms">${esc(s)} </u>`).join('');things.append(el);
+    const a=el.offsetWidth,b=el.offsetHeight,mid=y+h/2-Math.min(b,36)/2,notes=[...things.querySelectorAll('.note')].filter(n=>n!==el&&!n.classList.contains('out')),old=notes.map(n=>[n.offsetLeft,n.offsetTop,n.offsetWidth,n.offsetHeight]);
+    if(!notes.length)lane=null;if(jarvis.classList.contains('on')&&!jarvis.classList.contains('dot')){const [p,r,s,v]=rect(jarvis),m=Math.max(s,460);old.push([p+s/2-m/2,r,m,v])}if(card.classList.contains('on'))old.push(rect(card));
+    const hit=(l,o)=>old.some(([p,r,s,v])=>l<p+s+4&&l+a+4>p&&o<r+v+3&&o+b+3>r),fits=(l,o)=>l>=10&&o>=34&&l+a<=W()-10&&o+b<=H()-8,edge=Math.min(x+w-a-14,lane?.side==='in'?lane.x:1e9);
+    const other=(q.avoid||[]).filter(r=>r.length===4&&!(r[0]<=x&&r[1]<=y&&r[0]+r[2]>=x+w&&r[1]+r[3]>=y+h)),on=(l,o)=>other.reduce((m,[p,r,s,v])=>m+Math.max(0,Math.min(l+a,p+s)-Math.max(l,p))*Math.max(0,Math.min(o+b,r+v)-Math.max(o,r)),0)/(a*b);
+    const sides=[['right',x+w+14,wide?30:0],['left',x-a-14,wide?36:8],['in',edge,wide?0:w>a+60?24:400]],shifts=[0,4,-4,8,-8,13,-13,18,-18,24,30,36];let best=null;
+    const tryAt=(l,o,cost,side)=>{if(!fits(l,o)||hit(l,o))return;cost+=90*on(l,o);if(!best||cost<best.cost)best={l,o,cost,side}};
+    for(const [side,l,c] of sides)for(const d of shifts)tryAt(l,mid+d,c+Math.abs(d)*1.5+(lane&&lane.side!==side?45:0),side);
+    for(const l of [x,x+w-a,x+w/2-a/2])for(const o of [y+h+8,y-b-8])tryAt(l,o,wide?70:34);
+    if(!best)for(let d=0;d<=420&&!best;d+=14)for(const l of [x+w/2-a/2,x+w+14,x-a-14])for(const o of [y-b-8-d,y+h+8+d])tryAt(clamp(l,10,W()-a-10),o,d);
+    best=best||{l:clamp(x+w+14,10,W()-a-10),o:clamp(mid,34,H()-b-8)};if(best.side)lane={side:best.side,x:best.l};
+    el.style.left=best.l+'px';el.style.top=best.o+'px';setTimeout(()=>el.classList.add('done'),200+t.length*42);
+    const nx=clamp(x+w/2,best.l+16,best.l+a-16),up=best.o+b/2<y,gap=up?y-best.o-b:best.o-y-h;if(!best.side&&gap>16)stroke(up?`M${nx} ${best.o+b+2}L${x+w/2} ${y-4}`:`M${nx} ${best.o-2}L${x+w/2} ${y+h+4}`,{ms:200,delay:160})},
+  arrow:q=>{const [x,y,w,h]=q.r,right=x>W()*.42,sx=right?x-150:x+w+150,sy=clamp(y+h/2+(y<H()/2?92:-92),50,H()-40),ex=right?x-13:x+w+13,ey=y+h/2,mx=(sx+ex)/2,my=ey+(sy-ey)*.12;
+    stroke(`M${sx} ${sy}Q${mx} ${my} ${ex} ${ey}`,{ms:330});const an=Math.atan2(ey-my,ex-mx),L=20,s=.5;stroke(`M${ex-L*Math.cos(an-s)} ${ey-L*Math.sin(an-s)}L${ex} ${ey}L${ex-L*Math.cos(an+s)} ${ey-L*Math.sin(an+s)}`,{ms:150,delay:270});
+    if(q.text)word(q,[sx-6,sy-(y<H()/2?14:34),12,12])},
+  spot:q=>{const [x,y,w,h]=q.r,r=document.createElementNS(NS,'rect');for(const [k,v] of Object.entries({x:x-9,y:y-9,width:w+18,height:h+18,rx:14,fill:'#000'}))r.setAttribute(k,v);$('holes').append(r);holes++;$('dim').classList.add('on');busy();word(q,q.r)},
+  line:q=>{stroke(q.d||smooth(q.p),{color:q.color,w:q.w,ms:q.ms||500,delay:q.delay,kind:'draw'})},
+  write:async q=>{const el=document.createElement('div');el.className='hand';el.style.cssText=`left:${q.x}px;top:${q.y}px;font-size:${q.size||44}px;color:${q.color||'#fff'};rotate:${q.turn||0}deg`;const s=String(q.text),g=q.gap||24;el.innerHTML=[...s].map((ch,i)=>ch==='\n'?'<br>':`<s style="animation-delay:${i*g}ms">${esc(ch)}</s>`).join('');things.append(el);busy();if(q.wait)await wait(s.length*g)},
+};
+// ---- Jarvis's capsule: idle, hear, think, do, done, no, off
+const jarvis=$('jarvis'),bars=[...jarvis.querySelectorAll('u')],card=$('card'),FACE={think:'🧠',do:'🖐️',done:'✅',no:'🤔',off:'💤',awake:'👂'};
+// The orange edge: on as soon as it looks or acts, and long enough to be seen also when a command takes only a blink.
+const glow=$('glow');let glowEnd=0,glowOff=0;
+function shine(state){
+  clearTimeout(glowEnd);clearTimeout(glowOff);
+  if(state==='do'||state==='think'){glow.className='on '+state;glow.dataset.at=glow.dataset.at||performance.now();return}
+  if(!glow.classList.contains('on'))return;
+  const left=state==='gone'||state==='off'?0:Math.max(260,900-(performance.now()-glow.dataset.at));
+  glowEnd=setTimeout(()=>{glow.classList.remove('on');delete glow.dataset.at;glowOff=setTimeout(()=>{glow.className='';busy()},720)},left);
+}
+function pill(q){
+  shine(q.state);
+  if(q.state==='gone'){jarvis.className='';hideCard();zones();return busy()}
+  jarvis.className='on '+q.state+(q.dot?' dot':'');jarvis.dataset.tip=q.state==='off'?'Click to wake Jarvis':'Jarvis';const t=jarvis.querySelector('.t');t.textContent=q.text||'';jarvis.querySelector('.e').textContent=FACE[q.state]||'';
+  if(q.small){const s=document.createElement('small');s.textContent=q.small;t.append(s)}
+  zones();busy();
+}
+// ---- the white card: an answer that grows while it is written, or a question with rows to press
+let cardTimer=0,cardRows=[],lane=null;
+function showCard(q){
+  const text=String(q.text||'').replace(/\*\*|__|`/g,''),b=card.querySelector('.b');cardRows=q.rows||[];card.querySelector('h4').textContent=q.title||'';b.replaceChildren();
+  for(const line of text.split('\n')){const s=line.trim();if(!s)continue;const m=s.match(/^(?:[-*•]|\d+[.)])\s+(.*)/),p=document.createElement('p'),w=document.createElement('span');w.textContent=m?m[1]:s;if(m)p.className='i';p.append(w);b.append(p)}
+  cardRows.forEach((r,i)=>{const e=document.createElement('div'),n=document.createElement('b');e.className='row';e.dataset.i=i;n.textContent=i+1;e.append(n,document.createTextNode(r));b.append(e)});
+  if(!card.classList.contains('on')||!q.more&&q.rows){const w=390,r=q.r&&q.r.length===4?q.r:null;let x=W()-w-20;if(r&&W()-(r[0]+r[2])>w+32)x=r[0]+r[2]+16;else if(r&&r[0]>w+32)x=r[0]-w-16;card.style.left=x+'px'}
+  card.classList.add('on');clearTimeout(cardTimer);if(!q.more)cardTimer=setTimeout(hideCard,cardRows.length?20000:Math.max(9000,3500+text.length*70));zones();busy();
+}
+function hideCard(){clearTimeout(cardTimer);card.classList.remove('on');cardRows=[];zones();setTimeout(busy,220)}
+function loud(v){bars.forEach((b,i)=>b.style.transform=`scaleY(${clamp(.22+v*(i===1||i===2?1.5:.95)*(.75+Math.random()*.5),.22,1.5)})`)}
+function drop(what='all'){
+  const all=what==='all',out=el=>{el.classList.add('out');setTimeout(()=>el.remove(),220)};
+  if(all||what==='tags'){for(const t of tags)out(t.el);tags=[]}
+  if(all||what==='marks'){for(const g of [...marks.children])out(g);for(const e of things.querySelectorAll('.word,.hand,.note'))out(e);$('holes').replaceChildren();holes=0;$('dim').classList.remove('on')}
+  if(all||what==='say')hush();
+  if(all||what==='card')hideCard();
+  if(all||what==='keys')$('keys').replaceChildren();
+  if(all||what==='me'){c.on=false;me.classList.remove('on')}
+  zones();setTimeout(busy,260);
+}
+
+// ---- what can be clicked, and what the mouse is over
+const rect=e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height]};
+function hots(){
+  const h=[];
+  for(const t of tags)if(!t.off&&!t.dead){const [x,y,w,q]=t.r;h.push({k:'tag',t,r:[x-8,y-8,w+16,q+16]});h.push({k:'tag',t,r:rect(t.el.children[1])})}
+  if(say.classList.contains('on')){h.push({k:'say',r:rect(say)});for(const p of say.querySelectorAll('.pick'))h.push({k:'pick',p,r:rect(p)});h.push({k:'x',r:rect(say.querySelector('.x'))})}
+  if(jarvis.classList.contains('on')){const c=jarvis.classList;if(c.contains('dot')||c.contains('off'))h.push({k:'jarvis',r:rect(jarvis)});else if(['idle','awake','hear','do','think'].some(k=>c.contains(k)))h.push({k:'jarvis',r:rect(jarvis.querySelector('.s'))})}
+  if(card.classList.contains('on')){h.push({k:'card',r:rect(card)},{k:'cx',r:rect(card.querySelector('.cx'))});for(const p of card.querySelectorAll('.row'))h.push({k:'row',p,r:rect(p)})}
+  return h;
+}
+let lastZones='';
+function zones(){const h=hots().map(z=>z.r.map(v=>Math.round(v))),s=JSON.stringify(h);if(s!==lastZones){lastZones=s;post({hot:h})}}
+const inside=(r,x,y)=>x>=r[0]&&y>=r[1]&&x<=r[0]+r[2]&&y<=r[1]+r[3];
+function under(x,y){const h=hots().filter(z=>inside(z.r,x,y)),o={jarvis:0,x:0,cx:0,pick:1,row:1,say:2,card:2,tag:3};return h.sort((a,b)=>o[a.k]-o[b.k]||a.r[2]*a.r[3]-b.r[2]*b.r[3])[0]}
+let hot=null;
+function light(z){const el=z?.k==='tag'?z.t.el:z?.k==='pick'||z?.k==='row'?z.p:null;if(el!==hot){hot?.classList.remove('hot');el?.classList.add('hot');hot=el}say.classList.toggle('near',z?.k==='say'||z?.k==='x'||z?.k==='pick');jarvis.classList.toggle('hot',z?.k==='jarvis')}
+let lastBusy=null,idle=0;
+function busy(){const b=!!(c.on||glow.className||jarvis.classList.contains('on')||card.classList.contains('on')||tags.length||marks.children.length||things.children.length||$('keys').children.length||say.classList.contains('on')||holes);if(b!==lastBusy){lastBusy=b;post({busy:b})}}
+
+const stage=window.stage={
+  mouse(x,y){light(under(x,y))},
+  click(x,y){const z=under(x,y);if(!z)return;
+    // The small sign only opens or wakes. Closing the ears takes the ■, so nobody does it by accident.
+    if(z.k==='jarvis'){const k=jarvis.classList;return post({ev:'jarvis',what:k.contains('off')?'wake':k.contains('dot')?'open':k.contains('idle')||k.contains('awake')?'sleep':'stop'})}
+    if(z.k==='cx'){post({ev:'close'});return hideCard()}
+    if(z.k==='row'){const i=+z.p.dataset.i,text=cardRows[i];post({ev:'choice',i,text});return hideCard()}
+    if(z.k==='x'){post({ev:'close'});return drop('all')}
+    if(z.k==='pick'){const i=+z.p.dataset.i;z.p.classList.add('hot');post({ev:'choice',i,text:choices[i]});return}
+    if(z.k==='tag'){z.t.el.classList.add('took');ripple(x,y);post({ev:'pick',n:z.t.n,label:z.t.label})}},
+  hots:()=>hots().map(z=>({k:z.k,r:z.r,n:z.t?.n})),
+  async take(list){let out=null;
+    if(list.length===1&&list[0].a==='loud'){loud(list[0].v);return null}
+    for(const q of list){switch(q.a){
+      case'go':await go(q.x,q.y,q.fast);break;
+      case'say':await speak(q);break;
+      case'hush':hush();break;
+      case'tags':tag(q);break;
+      case'move':move(q);break;
+      case'took':{const t=tags.find(t=>t.n===q.n);if(t){t.el.classList.add('took');const [x,y,w,h]=t.r;await go(x+w/2,y+h/2,true);ripple(x+w/2,y+h/2)}break}
+      case'jarvis':pill(q);break;
+      case'loud':loud(q.v);break;
+      case'card':showCard(q);break;
+      case'ripple':ripple(q.x,q.y);break;
+      case'keys':{const k={cmd:'⌘',shift:'⇧',option:'⌥',ctrl:'⌃',return:'↩',space:'space',escape:'esc',up:'↑',down:'↓',left:'←',right:'→',delete:'⌫',tab:'⇥'};$('keys').innerHTML=q.keys.map((s,i)=>`<kbd style="animation-delay:${i*70}ms">${esc(k[s]||s.toUpperCase())}</kbd>`).join('');busy();const mine=$('keys').innerHTML;setTimeout(()=>{if($('keys').innerHTML===mine)drop('keys')},q.ms||1600);break}
+      case'wait':await wait(q.ms);break;
+      case'clear':drop(q.what);break;
+      case'state':out={tags:tags.length,marks:marks.children.length,words:things.children.length,say:say.classList.contains('on'),me:c.on,size:[W(),H()]};break;
+      default:if(!Object.hasOwn(draw,q.a))throw new Error('unknown drawing '+q.a);await draw[q.a](q)}}
+    // Left alone, my arrow goes away by itself.
+    clearTimeout(idle);idle=setTimeout(()=>{if(!tags.length&&!marks.children.length&&!things.children.length&&!say.classList.contains('on'))drop('me')},4500);
+    return out},
+};
+addEventListener('resize',zones);
+// In a normal browser, for testing: the same mouse and clicks the app would send.
+if(!window.webkit?.messageHandlers?.stage){addEventListener('mousemove',e=>stage.mouse(e.clientX,e.clientY));addEventListener('mousedown',e=>stage.click(e.clientX,e.clientY))}
+</script></body></html>

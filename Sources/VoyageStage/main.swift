@@ -1,0 +1,154 @@
+import AppKit
+import Carbon.HIToolbox
+import HandsCore
+import WebKit
+
+/// The files of the pages. The dive script copies them here from the project, since an app that reads ~/Downloads makes macOS ask.
+let pages = Line.folder.appendingPathComponent("stage")
+
+/// A see-through panel over everything. It never takes a click unless the page says there is something to click under the mouse.
+final class Pane: NSPanel {
+    var clicked: (CGPoint) -> Void = { _ in }, typing = false
+    init(_ level: Int) {
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        isOpaque = false; backgroundColor = .clear; self.level = NSWindow.Level(level); hasShadow = false; isReleasedWhenClosed = false; hidesOnDeactivate = false; ignoresMouseEvents = true
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+    }
+    override func constrainFrameRect(_ r: NSRect, to _: NSScreen?) -> NSRect { r }
+    override var canBecomeKey: Bool { typing }
+    override func sendEvent(_ e: NSEvent) {
+        if e.type == .leftMouseDown { clicked(CGPoint(x: e.locationInWindow.x, y: frame.height - e.locationInWindow.y)) }
+        if typing || ![.leftMouseDown, .leftMouseUp, .leftMouseDragged].contains(e.type) { super.sendEvent(e) }
+    }
+}
+
+/// The page that shows Jarvis's cursor, words and drawings. One lies over everything, one behind the windows on the wallpaper.
+@MainActor final class Overlay: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
+    let panel: Pane, web: WKWebView, tell: ([String: Any]) -> Void
+    private var hot: [CGRect] = [], busy = false, loaded = false, waiting: [CheckedContinuation<Void, Never>] = [], pump: Task<Void, Never>?
+
+    init(level: Int, tell: @escaping ([String: Any]) -> Void) {
+        self.tell = tell
+        let c = WKWebViewConfiguration(); c.websiteDataStore = .nonPersistent(); c.preferences.inactiveSchedulingPolicy = .none
+        web = WKWebView(frame: .zero, configuration: c); panel = Pane(level)
+        super.init()
+        web.setValue(false, forKey: "drawsBackground"); web.navigationDelegate = self
+        c.userContentController.add(self, name: "stage")
+        panel.contentView = web
+        panel.clicked = { [weak self] p in self?.call("stage.click(\(p.x),\(p.y))") }
+        load()
+    }
+    func load() { loaded = false; hot = []; busy = false; web.loadFileURL(pages.appendingPathComponent("overlay.html"), allowingReadAccessTo: pages) }
+    func webView(_: WKWebView, didFinish _: WKNavigation!) { loaded = true; for w in waiting { w.resume() }; waiting = [] }
+    private func call(_ js: String) { web.evaluateJavaScript(js, completionHandler: nil) }
+
+    /// Runs drawing commands in the page and gives back what it answers.
+    func run(_ cmds: [Any]) async throws -> Any? {
+        guard let screen = NSScreen.screens.first else { return nil }
+        if !panel.isVisible { panel.setFrame(screen.frame, display: true); panel.orderFrontRegardless() }
+        if !loaded { await withCheckedContinuation { waiting.append($0) } }
+        return try await web.callAsyncJavaScript("return await stage.take(cmds)", arguments: ["cmds": cmds], in: nil, contentWorld: .page)
+    }
+
+    func userContentController(_: WKUserContentController, didReceive m: WKScriptMessage) {
+        guard m.frameInfo.isMainFrame, let d = m.body as? [String: Any] else { return }
+        if d["ev"] != nil { return tell(d) }
+        if let h = d["hot"] as? [[Double]] { hot = h.filter { $0.count == 4 }.map { CGRect(x: $0[0], y: $0[1], width: $0[2], height: $0[3]) } }
+        if let t = d["typing"] as? Bool, t != panel.typing { panel.typing = t; if t { panel.makeKeyAndOrderFront(nil); panel.makeFirstResponder(web) } else { panel.resignKey() } }
+        if let b = d["busy"] as? Bool { busy = b; if !b { panel.orderOut(nil) } }
+        if hot.isEmpty { pump?.cancel(); pump = nil; panel.ignoresMouseEvents = true } else if pump == nil { follow() }
+    }
+    /// The page hears where the mouse is, and only a mouse over something clickable is taken from the app below.
+    private func follow() {
+        pump = Task { [weak self] in
+            var was = CGPoint.zero
+            while !Task.isCancelled, let self {
+                let m = NSEvent.mouseLocation, p = CGPoint(x: m.x - self.panel.frame.minX, y: self.panel.frame.maxY - m.y)
+                if p != was { was = p; self.call("stage.mouse(\(p.x),\(p.y))") }
+                self.panel.ignoresMouseEvents = !self.hot.contains { $0.contains(p) }
+                try? await Task.sleep(for: .milliseconds(16))
+            }
+        }
+    }
+}
+
+/// Control and Space held down: then everything said is for Jarvis, without its name. macOS hands these two keys over, so it needs no permission and sees no other key.
+final class TalkKey: @unchecked Sendable {
+    var held: (Bool) -> Void = { _ in }
+    private var key: EventHotKeyRef?, handler: EventHandlerRef?
+    func on() {
+        guard key == nil else { return }
+        if handler == nil {
+            var kinds = [kEventHotKeyPressed, kEventHotKeyReleased].map { EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32($0)) }
+            InstallEventHandler(GetApplicationEventTarget(), { _, e, me in
+                Unmanaged<TalkKey>.fromOpaque(me!).takeUnretainedValue().held(GetEventKind(e) == UInt32(kEventHotKeyPressed)); return noErr
+            }, 2, &kinds, Unmanaged.passUnretained(self).toOpaque(), &handler)
+        }
+        RegisterEventHotKey(UInt32(kVK_Space), UInt32(controlKey), EventHotKeyID(signature: 0x564A5256, id: 1), GetApplicationEventTarget(), 0, &key)
+    }
+    func off() { if let key { UnregisterEventHotKey(key) }; key = nil }
+}
+
+@MainActor final class App: NSObject, NSApplicationDelegate {
+    private let talk = TalkKey()
+    /// How many programs listen for the two keys. Without one the keys do what they always did.
+    var talkers = 0 { didSet { talk.held = { [weak self] on in MainActor.assumeIsolated { self?.tell(["ev": "talk", "on": on]) } }; if talkers > 0 { talk.on() } else { talk.off() } } }
+    private var line: Line?, ears: [Int: ([String: Any]) -> Void] = [:], next = 0
+    lazy var front = Overlay(level: Int(CGWindowLevelForKey(.screenSaverWindow))) { [weak self] in self?.tell($0) }
+    lazy var desk = Overlay(level: Int(CGWindowLevelForKey(.desktopIconWindow)) - 1) { _ in }
+
+    func applicationDidFinishLaunching(_: Notification) {
+        if let id = Bundle.main.bundleIdentifier, NSRunningApplication.runningApplications(withBundleIdentifier: id).count > 1 { return NSApp.terminate(nil) }
+        let line = Line("stage.sock") { [self] in serve($0, self) }
+        do { try line.start(); self.line = line } catch { NSLog("Voyage Stage: \(error.localizedDescription)") }
+    }
+    func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false }
+    func tell(_ e: [String: Any]) { for ear in ears.values { ear(e) } }
+    func listen(_ ear: @escaping ([String: Any]) -> Void) -> Int { next += 1; ears[next] = ear; return next }
+    func unlisten(_ n: Int) { ears[n] = nil }
+
+    func handle(_ q: [String: Any]) async -> [String: Any] {
+        do {
+            switch q["op"] as? String ?? "" {
+            case "hello": let f = NSScreen.screens.first?.frame ?? .zero; return ["ok": true, "size": [Int(f.width), Int(f.height)], "bar": Int(f.maxY - (NSScreen.screens.first?.visibleFrame.maxY ?? f.maxY))]
+            case "page": return ["ok": true, "out": try await (q["desk"] as? Bool == true ? desk : front).run(q["cmds"] as? [Any] ?? []) ?? NSNull()]
+            case "reload": front.load(); if q["desk"] as? Bool == true { desk.load() }; return ["ok": true]
+            case "quit": Task { NSApp.terminate(nil) }; return ["ok": true]
+            default: return ["error": "FAILED", "why": "I do not know that request"]
+            }
+        } catch { return ["error": "FAILED", "why": ((error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String) ?? error.localizedDescription] }
+    }
+}
+
+private final class Box: @unchecked Sendable { var out: [String: Any] = [:] }
+
+func serve(_ peer: Peer, _ app: App) {
+    func wait(_ work: @escaping @Sendable @MainActor () async -> Void) {
+        let done = DispatchSemaphore(value: 0)
+        Task { @MainActor in await work(); done.signal() }
+        done.wait()
+    }
+    while let q = peer.next() {
+        let box = Box()
+        switch q["op"] as? String {
+        case "listen":
+            var id = 0
+            peer.send(["ok": true])
+            let talk = q["talk"] as? Bool == true ? 1 : 0
+            DispatchQueue.main.sync { MainActor.assumeIsolated { id = app.listen { peer.send($0) }; app.talkers += talk } }
+            while peer.next() != nil {}
+            DispatchQueue.main.sync { MainActor.assumeIsolated { app.unlisten(id); app.talkers -= talk } }
+            return
+        default:
+            wait { box.out = await app.handle(q) }
+            guard peer.send(box.out) else { return }
+        }
+    }
+}
+
+MainActor.assumeIsolated {
+    let app = App()
+    NSApplication.shared.delegate = app
+    NSApplication.shared.setActivationPolicy(.accessory)
+    withExtendedLifetime(app) { NSApplication.shared.run() }
+}

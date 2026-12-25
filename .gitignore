@@ -1,0 +1,11 @@
+.build/
+.swiftpm/
+build/
+*.app/
+.claude/
+__pycache__/
+.DS_Store
+.env*
+*.log
+*.p12
+*.pem
