@@ -138,6 +138,7 @@ def start(found):
 
 def bare(label): return re.sub(r'[\u200e\u200f\u202a-\u202e]', '', label or '').strip()
 def unquoted(s): return s[1:-1] if re.fullmatch(r'"[^"]*"', s) else s
+def within(r, o): return o[0] <= r[0] + r[2] / 2 <= o[0] + o[2] and o[1] <= r[1] + r[3] / 2 <= o[1] + o[3]     # its middle lies in the other one
 def called(label, name):
     """Whether a thing has exactly this name. Capitals, dots and a shortcut in brackets behind it do not count."""
     a, b = (re.sub(r'[\W_]+', '', re.sub(r'\s*\([^()]*\)\s*$', '', bare(x).lower())) for x in (label, name)); return bool(b) and a == b
@@ -844,7 +845,7 @@ def about_file(n, f):
 
 
 PICTURES = os.path.expanduser('~/Downloads')
-FILEY = re.compile(r'\b(?:' + '|'.join(ALSO) + r'|attach|upload|import)\b', re.I)     # they may mean a file
+FILEY = re.compile(r'\b(?:' + '|'.join(ALSO) + r'|attach|upload|import|final|version|v ?\d+)\b', re.I)     # they may mean a file
 SECRET = re.compile(r'passw|keychain|\.env\b|id_rsa|\.(?:pem|p12|kdbx|ovpn)$|recovery.?(?:key|code)|seed.?phrase|credential|secret', re.I)     # never listed, so never opened or sent
 PASTE = """ObjC.import('AppKit');function run(a){const p=$.NSPasteboard.generalPasteboard;p.clearContents;const o=$.NSMutableArray.alloc.init;
 if(a[0]=='picture'){const i=$.NSPasteboardItem.alloc.init;i.setDataForType($.NSData.dataWithContentsOfFile(a[1]),'public.png');o.addObject(i)}else for(const f of a.slice(1))o.addObject($.NSURL.fileURLWithPath(f));return p.writeObjects(o)?'yes':'no'}"""
@@ -1274,8 +1275,13 @@ def settle(was=None, most=2.6, opens=False):
             if was.get('seen') is not None and not calm(was['seen'], look(was['size'])): return     # a spot without a name was pressed, so only the picture can tell
         last = now; time.sleep(.1)
 settle.page = 0     # when a web page was opened
-BRINGS = re.compile(r'(?:double(?! \d+[ ,x]+\d)|open|url|search|play|front)\b|menu .*(?:(?:…|\.{3})\W*|> *(?:new|open|show|switch)\b.*)$', re.I)     # these steps may bring up another page or window, and so does a click, see carry()
-MEANT = re.compile(r'(?:key|menu|scroll|attach)\b|type -')     # and these name no thing, so right after one of those they are meant for what comes up
+BRINGS = re.compile(r'(?:double(?! \d+[ ,x]+\d)|open|url|search|play|front)\b|menu .*(?:(?:…|\.{3})\W*|> *(?:new|open|show|switch)\b.*)$', re.I)     # these steps may bring up another page or window, and so does a click
+def brings(line, s):
+    """Whether something may come up after this step. What names no thing and follows right after it is meant for that."""
+    n = re.match(r'click (?:(\d+)\b|["“])', line); role = next((i.get('role', '') for i in s['items'] if n and n[1] and i.get('n') == int(n[1])), '-' if n and not n[1] else '')
+    return bool(BRINGS.match(line) or role not in ('', 'field', 'textarea', 'checkbox', 'radio', 'slider') and s.get('name') != 'Finder')     # one click in Finder only selects
+MEANT = re.compile(r'(?:key|menu|scroll|attach)\b|type -')     # these name no thing
+ENDS = re.compile(r'\bkey (?:cmd ctrl|ctrl cmd) esc|\bstop (?:\w+ )?recording\b|click "stop"', re.I)     # these end a film of the screen
 DIALOG = re.compile(r'(?:click|tap) ".*\b(?:files?|documents?|photos?|pictures?|images?|videos?|media|upload|browse|choose|import)\b|menu .*(?:…|\.{3})\W*$', re.I)     # after these the Mac asks for a file
 
 
@@ -1638,7 +1644,7 @@ class Jarvis:
         self.want, self.tape, self.alive, self.patience, self.stumbled = False, None, clock(), 6, 0     # whether the ears are to be opened, the recording in place of the microphone, when anything last came from the ears, how long nothing may come, and how often in a row the thinking went wrong
         self.room, self.guest, self.missed, self.hellos = Room(), '', (-99, ''), 0     # who else hears them, and since when, the last sentence that was left alone, and how often it said hello
         self.unanswered, self.offered = [0, 0], 0     # how often nobody answered whether something was for it, and until when that question stays
-        self.hunts, self.hunted, self.files, self.away, self.glanced = {}, 0, {}, False, 0     # files that were found, by number, whether the Mac is locked, and when that was last looked at
+        self.hunts, self.hunted, self.files, self.away, self.glanced, self.filmed = {}, 0, {}, False, 0, -999     # files that were found, by number, whether the Mac is locked, when that was last looked at, and when a film of the screen was ended
         self.readings = collections.deque(maxlen=8)     # the last pages that Claude got as a whole. An address in them may be there to talk it into something
         self.eyes.free = lambda: idle() > 1.5 and not self.hand.busy() and not self.full and not self.speaking and not self.asking
         self.taught = [0, 0, None]     # when the ears last learned names, from which look, and which
@@ -1989,9 +1995,9 @@ class Jarvis:
                     if job.get('off'): raise d.Stop('stopped')
                     job['acted'] = True
                 if getattr(v, 'brings', False) and MEANT.match(line): settle(v.s, opens=True)
-                v.brings = bool(BRINGS.match(line))
+                v.brings = brings(line, v.s)
                 if verb == 'say': told.append(line[4:].strip()); self.card(told, v, True); continue
-                try: job['step'], job['verb'] = clock(), verb; done = self.carry(verb, line[len(verb):].strip(), v, job); acts += [] if done == 'drew on the screen' and acts[-1:] == [done] else [done]; job['step'] = 0; v.used = True; last = verb, line; job['last'] = done; again = again or 'stops' in job
+                try: job['step'], job['verb'] = clock(), verb; done = self.carry(verb, line[len(verb):].strip(), v, job); acts += [] if done == 'drew on the screen' and acts[-1:] == [done] else [done]; job['step'] = 0; v.used = True; last = verb, line; job['last'] = done; again = again or 'stops' in job; self.filmed = clock() if ENDS.search(line + ' ' + done) else self.filmed
                 except (Ask, Gone): raise
                 except d.Stop as t:
                     if 'the owner moved the mouse' in str(t) and not job.get('off') and pauses < 5: pauses += 1; self.rests(job); acts.append(f'"{d.cut(line, 60)}" was not done, because they moved the mouse themselves for a moment. Respect what they changed'); failed = again = True; continue
@@ -2038,12 +2044,12 @@ class Jarvis:
             if now is None or now.shape != before.shape or int((abs(now - before) > 4).sum()): return False
         return True
 
-    def hunt(self, words):
-        """Looks for files on its own, so nothing has to wait for it. The same words are not looked for twice within a minute. None: these words name no file."""
+    def hunt(self, words, old=60):
+        """Looks for files on its own, so nothing has to wait for it. The same words are not looked for twice within `old` seconds. None: these words name no file."""
         k = aims(words)
         if not k: return None
         h = self.hunts.get(k)
-        if h and clock() - h['at'] < 60: return h
+        if h and clock() - h['at'] < old: return h
         h = self.hunts[k] = {'at': clock(), 'rows': [], 'ready': threading.Event()}
         for old in list(self.hunts)[:-16]: self.hunts.pop(old, None)
         def run():
@@ -2051,9 +2057,9 @@ class Jarvis:
             finally: h['ready'].set()
         threading.Thread(target=run, daemon=True).start(); return h
 
-    def found(self, words, most=12, wait=6):
+    def found(self, words, most=12, wait=6, old=60):
         """Files that fit these words, each with a number that it keeps."""
-        h = self.hunt(words); return [self.number(f) for f in (h['rows'][:most] if h and h['ready'].wait(wait) else [])]
+        h = self.hunt(words, old); return [self.number(f) for f in (h['rows'][:most] if h and h['ready'].wait(wait) else [])]
 
     def number(self, f):
         n = next((n for n, g in self.files.items() if g['path'] == f['path']), len(self.files) + 1); self.files[n] = {**self.files.get(n, {}), **f}; return about_file(n, f)
@@ -2114,7 +2120,7 @@ class Jarvis:
             m = re.match(r'(\d+)[ ,x]+(\d+)\s*(.*)', rest); x, y = v.back(int(m[1]), int(m[2])); name = d.cut(m[3].strip('"') or 'that spot', 50); pill('do', f'{"Opening" if verb == "double" else "Right-clicking"} “{name}”')
             d.act(f'{verb}tap {x:.0f} {y:.0f} {d.quote(name)}', [x - 12, y - 12, 24, 24]); return f'{verb} "{name}"'
         if verb in ('click', 'double', 'right'):
-            t = self.coming(rest, v) or v.thing(rest); kind = t.get('role') or 'thing'; name = d.cut(bare(t['label']), 50) or kind; v.brings = verb == 'double' or kind not in ('field', 'textarea', 'checkbox', 'radio', 'slider') and v.s.get('name') != 'Finder'; self.fetches(name, said, lambda: d.use(verb, d.find(t['label']), **more))
+            t = self.coming(rest, v) or v.thing(rest); kind = t.get('role') or 'thing'; name = d.cut(bare(t['label']), 50) or kind; self.fetches(name, said, lambda: d.use(verb, d.find(t['label']), **more))
             pill('do', f'{"Opening" if verb == "double" else "Clicking"} “{name}”')
             try: d.use(verb, t, **more)
             except d.Trouble as e:
@@ -2165,7 +2171,7 @@ class Jarvis:
             if not remember(unquoted(rest)): raise d.Trouble('FAILED', 'passwords and long numbers are not kept')
             pill('do', f'I will remember: {d.cut(rest, 60)}'); return f'remembered "{d.cut(rest, 80)}"'
         if verb == 'files':
-            pill('do', f'Looking for “{d.cut(rest, 50)}”'); rows = self.found(rest.strip('"')); job.setdefault('news', []).append(f'Files for "{d.cut(rest, 60)}":\n' + '\n'.join(rows) if rows else f'No file or folder fits "{d.cut(rest, 60)}". Try one other word, or ask them.'); return f'looked for "{d.cut(rest, 60)}"'
+            pill('do', f'Looking for “{d.cut(rest, 50)}”'); rows = self.found(rest.strip('"'), old=3); job.setdefault('news', []).append(f'Files for "{d.cut(rest, 60)}":\n' + '\n'.join(rows) if rows else f'No file or folder fits "{d.cut(rest, 60)}". Try one other word, or ask them.'); return f'looked for "{d.cut(rest, 60)}"'
         if verb == 'read': return self.whole(v, job)
         if verb == 'style': return self.style(rest)
         if verb == 'pace':
@@ -2173,7 +2179,7 @@ class Jarvis:
             if not way: raise d.Trouble('FAILED', 'pace takes slow, normal or fast')
             return self.pace(way)
         if verb in ('show', 'copy', 'attach') or verb == 'open' and re.match(r'F\d', rest): return self.file(verb, rest, said, job)
-        if verb == 'shot': return self.shot(rest, v)
+        if verb == 'shot': return self.shot(rest, v, job)
         if verb == 'wait':
             return self.waits(max(1, min(30, float((re.search(r'[\d.]+', rest) or [3])[0]))), job)
         if verb == 'choose':
@@ -2268,26 +2274,38 @@ class Jarvis:
         m = re.match(r'["“]([^"“”]+)["”]', words)
         if not m: return None
         if v.behind: raise d.Trouble('FAILED', 'look first')
-        if getattr(v, 'used', True) and any(called(x, m[1]) for x in [i['label'] for i in v.s['items']] + [w['text'] for w in getattr(v, 'texts', [])]):     # one of that name stood there before the last step: first the window has to change, or the words land in the old one
+        if getattr(v, 'used', True) and any(called(x, m[1]) for x in [i['label'] for i in v.s['items'] if i.get('role') != 'menu'] + [w['text'] for w in getattr(v, 'texts', [])]):     # one of that name stood there before the last step: first the window has to change, or the words land in the old one
             settle()
             if typing and [i['label'] for i in d.scan()['items']] == [i['label'] for i in v.s['items']]: raise d.Trouble('FAILED', 'nothing has changed there yet')
-        wait, end = 300 if getattr(v, 'poor', False) else 3000, clock() + 2.7     # a window that an app draws itself has no names: then the words in its picture have to do, and those are read only after this wait
+        wait, end, last = 300 if getattr(v, 'poor', False) else 3000, clock() + 2.7, None     # a window that an app draws itself has no names: then the words in its picture have to do, and those are read only after this wait
+        bar = not typing and any(i.get('role') == 'menu' and called(i['label'], m[1]) for i in v.s['items'])     # a title in the menu bar has that name too, such as File, and would be found first
         while True:
+            if bar:
+                t = self.newest(m[1], v)
+                if t and last and t['rect'] == last['rect']: return t
+                if clock() > end: raise d.Trouble('FAILED', f'only a title in the menu bar is called “{m[1]}”. Its commands go with menu')
+                last = t; time.sleep(.06); continue
             try:
-                t = d.find(m[1], typing=typing, wait=wait)
-                if called(t['label'], m[1]): return t
-                raise d.Trouble('FAILED', f'there is only “{d.cut(bare(t["label"]), 50)}”')
+                t = d.find(m[1], typing=typing, wait=wait); bar = t.get('role') == 'menu'
+                if called(t['label'], m[1]) and not bar: return t
+                if not bar: raise d.Trouble('FAILED', f'there is only “{d.cut(bare(t["label"]), 50)}”')
             except d.Trouble as e:     # what is only called alike stood there before. The right one may still come
                 if e.kind != 'FAILED' or e.rule or clock() > end: raise
-                if 'more than one' in str(e):     # waiting does not settle that. The one that has come up since the last look is meant, and never a title in the menu bar, because its commands go with menu
-                    was = [(i['label'], *i['rect']) for i in v.s['items']]; new = [i for i in d.scan()['items'] if called(i['label'], m[1]) and i['role'] != 'menu' and (not typing or i['role'] in ('field', 'textarea')) and (i['label'], *i['rect']) not in was]
-                    if len(new) != 1: raise
-                    return new[0]
+                if 'more than one' in str(e):     # waiting does not settle that
+                    t = self.newest(m[1], v, typing)
+                    if not t: raise
+                    return t
                 wait = 300; time.sleep(.1)
+
+    def newest(self, name, v, typing=False):
+        """Of several things with this name the one that has come up since the last look. Never a title in the menu bar, because its commands go with menu."""
+        was = [(i['label'], *i['rect']) for i in v.s['items']]; al = sorted((i for i in d.scan()['items'] if called(i['label'], name) and i.get('role') != 'menu' and (not typing or i.get('role') in ('field', 'textarea'))), key=lambda i: -i['rect'][2] * i['rect'][3])
+        al = [i for k, i in enumerate(al) if not any(within(i['rect'], o['rect']) for o in al[:k])]; new = [i for i in al if (i['label'], *i['rect']) not in was]     # the words in a button are the button
+        return next((x[0] for x in (new, al) if len(x) == 1), None)
 
     def file(self, verb, rest, said, job):
         """Opens, shows, copies or puts in files that were found before."""
-        fs = [self.files.get(int(n)) for n in re.findall(r'\bF(\d+)', rest)]
+        fs = [self.files.get(int(n)) if int(n) else self.film(job) for n in re.findall(r'\bF(\d+)', rest)]
         if not fs or None in fs: raise d.Trouble('FAILED', 'no file has that number. Look for it with files first')
         paths = [f['path'] for f in fs]; name = d.cut(fs[0]['name'], 40) + (f' and {len(fs) - 1} more' if len(fs) > 1 else '')
         if verb == 'open' and any(RUNS.search(p) for p in paths): verb = 'show'; note = ', because opening it would start or install something'
@@ -2301,6 +2319,18 @@ class Jarvis:
         do = lambda: self.puts(paths, name, DIALOG.match(job.get('last', '')))
         if own: return do()
         raise Ask(f'Put “{name}” in here?', [('Yes, put it in', Plan(does('attach', lambda: print(do())))), ('No', Plan(does('leave it', lambda: print('left it'))))])     # its owner has not spoken of this file, so a page may have
+
+    def film(self, job):
+        """F0: the picture that shot has just taken, or else the newest film of the screen. When one was ended just now, the Mac needs some seconds to write it, so that one is waited for."""
+        if job.get('shot') and job['shot'][0] > self.filmed: return self.files[job['shot'][1]]
+        ended = self.filmed if clock() - self.filmed < 90 else 0
+        while True:
+            f = next(iter(files('screen recording', 1)), None); new = bool(f and ended and f['age'] * 86400 < clock() - ended + 3)
+            if new or clock() > ended + 14: break
+            pill('do', 'Waiting for the film of the screen'); time.sleep(.3)
+            if job.get('off'): raise d.Stop('stopped')
+        if not f or ended and not new and f['age'] > .02: raise d.Trouble('FAILED', 'no new film of the screen has come up')     # one that is some minutes old is meant, when no newer one comes
+        return {**f, 'own': new}
 
     def puts(self, paths, name, asks=None):
         """Into the dialog that asks for a file, or else where the cursor is, by the clipboard. `asks`: the last step brings up such a dialog, so that is waited for."""
@@ -2316,7 +2346,7 @@ class Jarvis:
             d.act('key cmd shift g'); time.sleep(.6); d.act('type ' + d.quote(paths[0])); time.sleep(.35); d.act('key return'); time.sleep(.8); d.use('click', d.find(bare(go['label']), wait=1500)); return f'chose {name} in the dialog'
         clipboard('files', *paths); d.act('menu "Edit" "Paste"'); return f'put {name} in'
 
-    def shot(self, rest, v):
+    def shot(self, rest, v, job):
         """A picture of one thing, of a part, or of the whole window. It is saved, copied, and can be attached."""
         m = re.match(r'(\d+)\s*[, ]\s*(\d+)\s+(?:to\s+)?(\d+)\s*[, ]\s*(\d+)\s*(.*)', rest) if v.file else None; n = re.match(r'(\d+)\b\s*(.*)', rest); area = None
         if m: (x, y), (x2, y2) = v.back(int(m[1]), int(m[2])), v.back(int(m[3]), int(m[4])); area, words = [min(x, x2), min(y, y2), abs(x2 - x), abs(y2 - y)], m[5]
@@ -2325,7 +2355,7 @@ class Jarvis:
         if area and min(area[2:]) < 8: raise d.Trouble('FAILED', 'that part is too small')
         draw({'a': 'clear', 'what': 'marks'}); r = d.hands.ask(op='see', scale=2, **({'area': [float(a) for a in area]} if area else {'window': True}))
         path = os.path.join(PICTURES, time.strftime('Screenshot %Y-%m-%d at %H.%M.%S') + '.png'); import cv2; cv2.imwrite(path, cv2.imread(r['file'])); clipboard('picture', path)
-        k = len(self.files) + 1; name = d.cut(re.sub(r'\s+', ' ', words.strip(' "')) or 'this', 40); self.files[k] = {'path': path, 'name': os.path.basename(path), 'kind': 'photo', 'size': os.path.getsize(path), 'age': 0, 'own': True}
+        k = len(self.files) + 1; name = d.cut(re.sub(r'\s+', ' ', words.strip(' "')) or 'this', 40); self.files[k] = {'path': path, 'name': os.path.basename(path), 'kind': 'photo', 'size': os.path.getsize(path), 'age': 0, 'own': True}; job['shot'] = clock(), k
         if area: d.page({'a': 'ring', 'r': area, 'text': 'got it'}); self.tidy = clock() + 2.5
         pill('do', f'Picture of {name}', 'copied, and saved in Downloads'); return f'took a picture of {name}: F{k}, copied and saved in Downloads'
 
