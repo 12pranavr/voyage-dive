@@ -1,10 +1,10 @@
 # A question under the notch that is answered by voice, and new words while something is being done. No microphone, no screen and no Claude: its lines are played from here.
 # ask.py 2/6 runs the second of six parts.
 import os, sys, time, contextlib, io, importlib.util, threading, collections, math, re
-os.environ['JARVIS_DRY'] = '1'; os.environ['JARVIS_KEPT'] = __import__('tempfile').mkdtemp() + '/'; sys.dont_write_bytecode = True; group = sys.argv[1:] or ['1', '10', '2', '3', '4', '5', '6', '7', '8', '9']; sys.argv = ['x']; B = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, B); os.chdir(os.path.dirname(B))
+os.environ['JARVIS_DRY'] = '1'; os.environ['JARVIS_KEPT'] = __import__('tempfile').mkdtemp() + '/'; sys.dont_write_bytecode = True; group = sys.argv[1:] or ['1', '10', '11', '2', '3', '4', '5', '6', '7', '8', '9']; sys.argv = ['x']; B = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, B); os.chdir(os.path.dirname(B))
 spec = importlib.util.spec_from_file_location('jarvis', 'jarvis.py'); j = importlib.util.module_from_spec(spec); spec.loader.exec_module(j); d = j.d; bad = 0
 def forbidden(*a, **k): raise RuntimeError('THE TEST TOUCHED THE REAL SCREEN')
-d.stage.ask = d.hands.connect = d.Wire.connect = forbidden; d.hands.ask = lambda **q: {} if q.get('op') == 'words' and not q.get('all') else forbidden(); d.page = lambda *c: None; settle, j.settle = j.settle, lambda *a, **k: time.sleep(.1); lines = j.lines
+d.stage.ask = d.hands.connect = forbidden; dial, d.Wire.connect = d.Wire.connect, forbidden; d.hands.ask = lambda **q: {} if q.get('op') == 'words' and not q.get('all') else forbidden(); d.page = lambda *c: None; settle, j.settle = j.settle, lambda *a, **k: time.sleep(.1); lines = j.lines
 shows, logs, spoken, did, broken, prompts, cuts, events = [], [], [], [], [], [], [], collections.deque()
 to_page = j.draw     # the real way of the signs to the page
 def draw(c): j.front.card = j.clock() if c['a'] == 'card' else 0 if c['a'] == 'clear' and c.get('what', 'all') in ('all', 'card') else j.front.card; shows.append((j.clock(), c))
@@ -15,7 +15,7 @@ class View:
 real_view, j.View = j.View, View
 class Claude:
     """Plays the lines that are next in the script, 0.3 s after it was asked."""
-    signed = web = True; trouble = part = apps = ''; cost = asked = n = 0; told = set()
+    signed = web = True; reflex = False; trouble = part = apps = ''; cost = asked = n = 0; told = set()
     def __init__(self): self.lines, self.past, self.script = collections.deque(), collections.deque(maxlen=6), collections.deque()
     def ask(self, words, picture=None, stay=False):
         words = words() if callable(words) else words
@@ -171,6 +171,45 @@ def steps(run, typing=lambda: False):
     except d.Stop as t: out.append(str(t))
     finally: d.page, d.hands.ask, j.draw = keep
     return out
+class Quick:
+    """Voyage Advance with the reflex, as far as its line goes, in a folder of its own. `runs`: what becomes of one reflex after the other: how often it presses, every so many seconds, and why it ends then ('': it goes on, 'dies': the app is gone), or a refusal. `words`: what stands in the window, by the seconds since the first reflex began."""
+    def __init__(self, *runs, words=lambda t: []):
+        self.folder, self.runs, self.words, self.got, self.ends, self.began, self.lines = tempfile.mkdtemp(), list(runs), words, [], [], 0, 0; self.s = socket.socket(socket.AF_UNIX); self.s.bind(f'{self.folder}/{d.hands.name}'); self.s.listen(9); threading.Thread(target=self.calls, daemon=True).start()
+    def calls(self):
+        while True:
+            try: c = self.s.accept()[0]
+            except OSError: return
+            self.lines += 1; threading.Thread(target=self.serve, args=[c], daemon=True).start()
+    def serve(self, c):
+        rest_, say_ = b'', lambda **k: c.sendall(json.dumps(k).encode() + b'\n')
+        try:
+            while True:
+                while b'\n' not in rest_:
+                    got = c.recv(4096)
+                    if not got: return
+                    rest_ += got
+                one, rest_ = rest_.split(b'\n', 1); q = json.loads(one)
+                if q['op'] != 'react': say_(words=self.words(j.clock() - self.began if self.began else 0)); continue
+                self.got.append(q); self.began = self.began or j.clock(); run = self.runs.pop(0) if len(self.runs) > 1 else self.runs[0]; n, t = 0, j.clock()
+                if isinstance(run, dict): say_(**run); continue
+                say_(ok=True, area=[0, 0, 9, 9]); end = ''
+                while not end:
+                    if select.select([c], [], [], run[1])[0]: line = c.recv(4096); self.ends.append((j.clock(), line)); end = 'Jarvis ended it'
+                    elif n < run[0]: n += 1; say_(n=n, ms=92); end = f'that was all, {n} times' if n == q['most'] else ''
+                    elif run[2] == 'dies': return
+                    else: end = run[2]
+                    end = end or ('the time is over' if j.clock() - t > q['seconds'] else '')
+                say_(end=end, n=n, ms=92 if n else 0, seconds=1)
+        except (OSError, ValueError): pass
+        finally: c.close()
+class Shot(View):     # a window with a picture
+    k, area, back = V.k, V.area, V.back
+    def __init__(self, eyes, forward=False): super().__init__(eyes); self.file = 'x.jpg'; self.s = {**self.s, 'at': j.clock()}
+def quick(*runs, words=lambda t: [], **says):
+    """From here on the hands have the reflex. Whatever connects lands in the folder of these ones, and starting the real app is only a note."""
+    advance(5, **says); q = Quick(*runs, words=words); d.HOME, d.subprocess = q.folder + '/', type('No', (), {'DEVNULL': None, 'Popen': staticmethod(lambda a, **k: opened.append(a))}); d.hands.reflex, d.Wire.connect, j.View, j.DRY, J.carry = True, dial, Shot, False, lambda *a: j.Jarvis.carry(J, *a); return q
+def quick_over(q): d.Wire.connect, d.HOME, d.subprocess, d.hands.reflex, j.View, j.DRY = forbidden, *home, False, View, True; opened.clear(); q.s.close(); shutil.rmtree(q.folder); advance_over()
+import json, select, shutil, socket, tempfile; opened, home = [], (d.HOME, d.subprocess)
 if '/' in group[0]: import parts; exec(parts.part(open(B + '/ask.py').read(), group[0])); group = []
 if '1' in group:     # yes and no
     ask(); check('it says how to answer', last='Say yes or no', did=[]); say('yes'); check('the yes is shown', last='yes', says=[]); answer(True); check('understood', says=['understood'], sign=['Understood']); spin(1.5); check('and it goes on', did=['Send', 'Next'], says=['understood']); rest()
@@ -408,13 +447,13 @@ if '7' in group:     # what only Voyage Advance 5 can do, and that nothing of it
         s = True
         def __init__(self, *a): pass
         def connect(self): return self
-        def ask(self, wait=95, **q): calls.append((q['op'], wait)); return {'version': 5} if q['op'] == 'hello' else {}
+        def ask(self, wait=95, **q): calls.append((q['op'], wait)); return {'version': 5, 'reflex': True} if q['op'] == 'hello' else {}
     class Enough(BaseException): pass     # nothing smaller ends that loop
     def quiet(): raise Enough
-    calls, keep, app_ = [], d.Wire, d.hands.app; d.Wire = Line; d.hands.app = 'Voyage Advance'; J.open_keys(); a = d.hands.version; d.Wire = keep; J.keys = None; M.rest = quiet
+    calls, keep, app_ = [], d.Wire, d.hands.app; d.Wire = Line; d.hands.app = 'Voyage Advance'; J.open_keys(); a = d.hands.version, d.hands.reflex; d.Wire = keep; J.keys = None; M.rest = quiet
     try: J.warm()
     except Enough: pass
-    b = (M.version, M.web); d.hands.app = app_; del M.rest; d.hands.version = 4; M.script.append(['say Here']); say('Jarvis what is new', after=1); c = M.version; d.hands.version = 0; check('a newer Voyage Advance took its place while Jarvis runs: the talk hears of it', true=calls == [('hello', 3), ('listen', 5)] and a == 5 and b == (5, True) and c == 4 or print('   got', calls, a, b, c)); rest()
+    b = (M.version, M.reflex, M.web); d.hands.app = app_; del M.rest; d.hands.version, d.hands.reflex = 4, False; M.script.append(['say Here']); say('Jarvis what is new', after=1); c = M.version; d.hands.version = 0; check('a newer Voyage Advance took its place while Jarvis runs: the talk hears of it', true=calls == [('hello', 3), ('listen', 5)] and a == (5, True) and b == (5, True, True) and c == 4 or print('   got', calls, a, b, c)); rest()
     bad_ = d.Trouble('FAILED', 'not now'); advance(focus=bad_, windows=bad_, menus=bad_, words=bad_); v = looks(); a = v.text(); b = takes('click 1', v=v)[0]; advance(see=bad_); c = looks().text(); check('every new request fails, and the work goes on', true='selected' not in a and '1 button "Play"' in a and b == ['click 1 "Play"'] and 'no picture' in c and '1 button "Play"' in c or print('   got', a, b, c)); advance_over(); rest()
 if '8' in group:     # it must never stop listening. Most of these were found by soak.py
     M.script.extend([['skip'], ['tap Red']]); say('can you show me the red one', after=1.4); a = J.missed[1]; say('Jarvis', after=3); check('what Claude skipped comes back when they call it', did=['Red'], prompt=['"can you show me the red one"', 'they called you by your name', 'do not answer with skip'], true=a == 'can you show me the red one'); rest()
@@ -462,6 +501,63 @@ if '10' in group:     # what Skydive's own recordings taught: the line about the
     say('okay so I will give you some task okay you have to do the accordingly okay understood', after=1); check('"I will give you some tasks" is answered at once', did=[], sign=['What is the first one', 'Tell me the first one'][J.hellos % 2 - 1:][:1], true=not prompts); rest()
     say('I will give you some tasks first open Chrome', after=1.2); check('and when the first one comes along, it is done', did=['open Google Chrome'], true=not prompts); rest()
     slow[0] = .8; M.script.append([f'drag {n}' for n in range(9)]); say('Jarvis arrange all the images'); spin(1.4); say('okay forget that now open notes', after=2); check('forget that, and something new', true=did[-1:] == ['open Notes'] and len(did) < 6 and not J.hand.busy()); slow[0] = .3; rest()
+if '11' in group:     # hands that press by themselves as soon as something shows up, which Claude could never do in time
+    q = quick((999, .05, ''), words=lambda t: ['Score 1'] if t < .8 else ['Score 9', 'Game over!']); M.script.append(['react 300 200 the blue square | until "Game over"']); say('Jarvis catch all of them', after=2.2); a = [{k: x for k, x in g.items() if k != 'op'} for g in q.got]
+    check('said once, and the Mac presses by itself until the words come up', sign=['⚡️ Clicking “the blue square”', 'Clicked "the blue square"', 'until “Game over” came up'], true='9 ×, 92 ms each' in [c['small'] for _, c in shows if c['a'] == 'jarvis'] and same_(a, [{'x': 700.0, 'y': 450.0, 'what': 'the blue square', 'seconds': 180, 'most': 0, 'grace': 0}]) and len(q.ends) == 1 and 'stop' in str(q.ends[0][1]) and .7 < q.ends[0][0] - q.began < 1.7 and len(prompts) == 1 and not J.hand.busy() or print('   got', a, q.ends, len(prompts))); quick_over(q); rest()
+    q = quick((999, .05, ''), words=lambda t: ['Game over', 'Play again?']); M.script.append(['react 300 200 the blue square | until "Game over" or 1 second']); say('Jarvis catch all of them', after=2.6); a = q.got[0]['seconds'] if q.got else 0
+    check('words that stand there already do not end it, but the time does', sign=['until the time is over'], true=a == 1 and not q.ends and len(prompts) == 1 or print('   got', a, q.ends)); quick_over(q); rest()
+    q = quick((999, .05, '')); M.script.append(['react 300 200 the blue square | 5 times']); say('Jarvis catch five of them', after=1.6); check('or the number', sign=['Clicked "the blue square" 5 times, 92 ms each'], true=[g['most'] for g in q.got] == [5] and len(prompts) == 1 and not any('until' in x for x in signs()) or print('   got', q.got)); quick_over(q); rest()
+    q = quick((999, .05, '')); M.script.append(['react 300 200 the blue square', 'tap 300 200 another one']); say('Jarvis catch all of them', after=1); a = J.hand.busy(); say('stop', after=.8); b = q.ends[0][0] - cuts[0] if q.ends and cuts else 9
+    check('stop ends it within a tenth of a second or two, and nothing follows', sign=['Stopped'], true=a and b < .25 and not J.hand.busy() and len(q.got) == len(prompts) == 1 and not any(x['op'] == 'do' for x in sent) or print('   got', a, b, len(q.got), sent[-3:])); quick_over(q); rest()
+    q = quick((999, .05, '')); M.script.extend([['react 300 200 the blue square'], ['say Those too']]); say('Jarvis catch all of them', after=1); say('the green ones on the left as well', after=2.4)
+    check('a sentence that is said while it runs ends it and goes to Claude', prompt=['the green ones on the left', 'until they said something new', 'IN FRONT'], true=len(prompts) == 2 and len(q.got) == len(q.ends) == 1 and any(c.get('text') == 'Those too' for _, c in shows) or print('   got', len(prompts), len(q.got), q.ends)); quick_over(q); rest()
+    q = quick((999, .05, '')); M.script.append(['react 300 200 the blue square | 50 times']); say('Jarvis catch fifty of them', after=1.4); say('louder', after=2.8); check('"louder" is done in between, and then it goes on with what is left', did=['media louder'], sign=['Clicked "the blue square" 50 times'], true=len(q.got) == 2 and 0 < q.got[1]['most'] < 45 and q.got[1]['seconds'] < 60 and len(prompts) == 1 or print('   got', q.got)); quick_over(q); rest()
+    q = quick((999, .05, '')); M.script.append(['react 300 200 the blue square']); say('Jarvis catch all of them', after=1); say('open photoshop', after=1.6); check('a new command does not wait for it', did=['open Photoshop'], true=len(q.ends) == 1 and len(prompts) == 1 and not J.hand.busy() or print('   got', q.ends, len(prompts))); quick_over(q); rest()
+    q = quick((4, .05, 'dies')); M.script.append(['react 300 200 the blue square']); say('Jarvis catch all of them', after=1); a = J.hand.busy(); say('open photoshop', after=1); check('hands that die in the middle end the job and nothing else', did=['open Photoshop'], sign=['Voyage Hands hung up'], true=not a and len(prompts) == 1 and not opened or print('   got', a, len(prompts), opened)); quick_over(q); rest()
+    got = []
+    for r in ({'error': 'FAILED', 'why': 'I press nothing by myself there, because it is about money', 'rule': 'page'}, (2, .05, 'I press nothing by myself there, because it is about money'), (2, .05, 'I only look at this page, because it is about money')):
+        q = quick(r); M.script.extend([['react 300 200 the blue square'], ['tap 300 200 it all the same']]); say('Jarvis catch all of them', after=1.8); got.append((len(prompts), len(q.got), any('about money' in x for x in signs()), any(x['op'] == 'do' for x in sent))); quick_over(q); M.script.clear(); rest()
+    check('where it may not press by itself it ends there, and nobody looks for a way around', true=same_(got, [(1, 1, True, False)] * 3)); rest()
+    got = []
+    for r in ({'error': 'FAILED', 'why': 'I cannot tell that thing from what is around it', 'rule': ''}, (2, .05, 'I did not press there: “Send” needs the owner\'s own yes'), (2, .05, 'that place belongs to another app, not Chrome')):
+        q = quick(r); M.script.extend([['react 300 200 the blue square'], ['say I cannot']]); say('Jarvis catch all of them', after=2.6); got.append((len(prompts), 'did not work: ' + (r['why'] if isinstance(r, dict) else r[2] + ', after 2 clicks') in prompts[-1])); quick_over(q); M.script.clear(); rest()
+    check('any other refusal goes to Claude as what it is', true=same_(got, [(2, True)] * 3)); rest()
+    still[0] = time.time() + 2.2; q = quick((3, .05, 'the owner moved the mouse'), (999, .05, '')); M.script.extend([['react 300 200 the blue square'], ['react 300 200 the blue square | twice']]); say('Jarvis catch all of them', after=5)
+    check('the owner takes the mouse: it waits, and Claude goes on with a new picture', sign=['You have the mouse, I wait', 'Clicked "the blue square" 2 times'], prompt=['they moved the mouse themselves', 'was clicked 3 times before that', 'IN FRONT'], true=len(q.got) == 2); still[0] = 0; quick_over(q); rest()
+    q = quick((3, .05, 'the owner pressed a key')); M.script.append(['react 300 200 the blue square']); say('Jarvis catch all of them', after=1.6); check('and with any other hand on the Mac it is theirs', sign=['You have it'], true=len(prompts) == 1); quick_over(q); rest()
+    idle_ = 'there was nothing to press for 5 seconds'; q = quick((0, .05, idle_), (3, .05, idle_), (0, .05, idle_), (0, .05, idle_)); M.script.extend([['react 300 200 the blue square'], ['say That was it']]); say('Jarvis catch all of them', after=3); check('it may come later than the hands have patience, but after two empty rounds Claude looks', prompt=['The clicking ended by itself: ' + idle_, '3 times'], true=len(q.got) == 4 and len(prompts) == 2 or print('   got', len(q.got), len(prompts))); quick_over(q); rest()
+    q = quick((3, .05, 'there was nothing to press for 5 seconds'), {'error': 'FAILED', 'why': 'the last picture is too old, so look again', 'rule': ''}); M.script.extend([['react 300 200 the blue square'], ['say That was it']]); say('Jarvis catch all of them', after=2.6); check('what it did counts, also when it cannot start once more', prompt=['clicked "the blue square" 3 times', 'nothing to press'], never=['did not work'], true=len(prompts) == 2); quick_over(q); rest()
+    q = quick((3, .05, 'another window came to the front')); M.script.extend([['react 300 200 the blue square'], ['say You won']]); say('Jarvis catch all of them', after=2.6); check('what ends it by itself is told, and Claude sees what is there now', prompt=['The clicking ended by itself: another window came to the front', 'IN FRONT'], true=len(prompts) == 2 and any(c.get('text') == 'You won' for _, c in shows)); quick_over(q); rest()
+    got = []
+    for version, reflex in ((5, False), (4, False)): q = quick((9, .05, 'x')); d.hands.version, d.hands.reflex = version, reflex; M.script.append(['react 300 200 the blue square']); say('Jarvis catch all of them', after=1.6); got.append((q.lines, [c['text'] for _, c in shows if c['a'] == 'card'][-1:], M.version, M.reflex)); quick_over(q); rest()
+    q = quick((9, .05, 'x')); M.script.append(['say Here']); say('Jarvis catch all of them', after=1); got.append((M.version, M.reflex)); quick_over(q); check('hands without the reflex are never asked for it, and the talk hears which ones there are', true=same_(got, [(0, ['react 300 200 the blue square'], 5, False), (0, ['react 300 200 the blue square'], 4, False), (5, True)])); rest()
+    a, b, c = mind.orders(4, True), mind.orders(5), mind.orders(5, True); check('and Claude is told about it only when it is there', true=a is mind.ORDERS and not any('react' in x or 'when green' in x for x in (a, b)) and all(x in c for x in ('\nreact X Y WHAT  ', '| until "Game over"', '| when green', '\nread  ')) and 'This is new' not in c or print('   got', len(a), len(b), len(c)))
+    want = {'': ('', None, 60, 0), '| until "Game over"': ('Game over', None, 180, 0), '| until “Game over” comes up or 90 seconds': ('Game over', None, 90, 0), '| until Game over appears': ('Game over', None, 180, 0), ' until "You win"': ('You win', None, 180, 0), '| 20 seconds': ('', None, 20, 0), '| for 20 s': ('', None, 20, 0), '| 30': ('', None, 30, 0), '| 2 minutes': ('', None, 120, 0), '| 9 minutes': ('', None, 180, 0), '| until the game is over': ('', None, 60, 0),
+            '| 5 times': ('', None, 60, 5), '| 12 clicks | 20 seconds': ('', None, 20, 12), '| once': ('', None, 60, 1), '| twice': ('', None, 60, 2), '| until "5 times 3 seconds"': ('5 times 3 seconds', None, 180, 0), '| when green': ('', 'green', 180, 0), '| when it changes, 30 seconds': ('', 'it changes, 30 seconds', 30, 0)}; check('how Claude says when it ends', true=same_({x: j.until(x) for x in want}, want)); rest()
+    from PIL import Image; q = quick((9, .05, 'x')); lamp = [0, 'red', 'green']; dot = lambda c: Image.new('RGB', (24, 24), {'red': (230, 40, 40), 'green': (40, 190, 80), 'dim': (120, 30, 30)}[c]).save(q.folder + f'/{c}.png') or q.folder + f'/{c}.png'; dot('red'), dot('green'), dot('dim')
+    def shines(w):     # the spot has the first colour, and .7 s after the first look at it the second one
+        if not w.get('area'): return {'file': 'x.jpg', 'area': [100, 50, 2800, 1800], 'scale': .5, 'pointer': [300, 300], 'texts': []}
+        lamp[0] = lamp[0] or j.clock(); return {'file': q.folder + f'/{lamp[1] if j.clock() - lamp[0] < .7 else lamp[2]}.png'}
+    def lights(line, first='red', then='green', after=2.4):
+        advance(5, see=shines); d.hands.reflex, J.carry, j.DRY = True, lambda *a: j.Jarvis.carry(J, *a), False; j.View = Shot; lamp[:] = [0, first, then]; M.script.extend([[line], ['say It never came']]); t = j.clock(); say('Jarvis press it in time', after=after); a = [x['step'] for x in sent if x['op'] == 'do'], len(prompts), prompts[-1], [f'{c["text"]} {c["small"]}' for _, c in shows if c['a'] == 'jarvis']; M.script.clear(); rest(); return a
+    a, b, c, e = lights('react 300 200 the light | when green'), lights('react 300 200 the light | when it changes'), lights('react 300 200 the light when it is green | 1 second', then='dim'), lights('react 300 200 the light | when blue or 1 second')
+    check('a spot that gets a colour is clicked once, with all the questions of a click', true=a[:2] == b[:2] == (['tap 700 450 "the light"'], 1) and any('Watching “the light”' in x and 'green' in x for x in a[3]) and any('when it was green' in x for x in a[3]) and any('when it changed' in x for x in b[3]) or print('   got', a, b)); check('and not when the colour never comes', true=c[:2] == e[:2] == ([], 2) and 'did not turn green in 1 seconds' in c[2] and 'did not turn blue' in e[2] or print('   got', c, e))
+    advance(5, see=shines); d.hands.reflex, J.carry, j.DRY, j.View = True, lambda *a: j.Jarvis.carry(J, *a), False, Shot; lamp[:] = [0, 'red', 'red']; M.script.append(['react 300 200 the light | when green']); say('Jarvis press it in time', after=1.2); a = J.hand.busy(); say('stop', after=.5); check('stop ends the watching too', sign=['Stopped'], true=a and not J.hand.busy() and not any(x['op'] == 'do' for x in sent)); quick_over(q); rest()
+    q = quick((9, .05, 'x')); a = takes('react 300 200 Download now', 'catch all of them'); b = takes('react 300 200 the light', 'x', type('Blind', (), {'file': None})()); check('what nobody asked for is asked about first, and it needs a picture', true='ASKS Press “Download now”?' in a[1] and 'needs X Y WORDS and a picture' in b[1] and not q.got or print('   got', a[1], b[1], q.got)); quick_over(q); rest()
+    class P:     # a claude that never answers. What it is asked is kept
+        def __init__(self, a, **k): self.gone = threading.Event(); self.stdin = type('In', (), {'write': lambda s, x: self.takes(x), 'flush': lambda s: None})(); self.stdout = self.none()
+        def takes(self, x):
+            if dies and 'over there' in x: dies.clear(); raise BrokenPipeError
+            wrote.append(json.loads(x))
+        def none(self): self.gone.wait(20); yield from ()
+        def poll(self): return 1 if self.gone.is_set() else None
+        def kill(self): self.gone.set()
+    wrote, dies, keep = [], [], (mind.subprocess, J.mind, dict(j.TIPS)); mind.subprocess = type('S', (), {'Popen': P, 'PIPE': -1, 'DEVNULL': -3}); J.mind = m = mind.Mind(['x']); m.web = m.signed = True; m.version = d.hands.version = 4; m.start(); j.TIPS['Milanote'] = 'Boards take cards.'
+    for version, reflex in ((4, False), (4, False), (5, False), (5, True), (5, None)): advance(version); d.hands.reflex = reflex is not False; dies[:] = [1] * (reflex is None); say('Jarvis move it over there', after=.6); say('stop', after=.4)
+    m.drop(); m.p.kill(); mind.subprocess, J.mind = keep[:2]; j.TIPS.clear(); j.TIPS.update(keep[2]); d.hands.reflex = False; advance_over(); a = [x['message']['content'][-1]['text'] for x in wrote if x['type'] == 'user']; a = ['Boards take cards.' in x for x in a if 'test of the line' not in x]
+    check('a talk that is renewed with a question gets the tips and menus with that same question', true=a == [True, False, True, True, True] or print('   got', a)); rest()
+    J.result({'said': 'x', 'p': j.plan('mute'), 'ok': True, 'did': '', 'end': 2, 'ended': 1, 'began': 1, 'behind': False}); check('a step that says nothing about itself is done all the same', last='Done'); rest()
+    want = {x: 'claude' for x in ('click the blue square as soon as it comes', 'tap every balloon', 'press stop when it is green', 'click it as soon as it turns green', 'press the red button each time it shows up', 'catch all the blue squares until the game is over')}; check('such wishes go to Claude, and are not taken for one click', true=same_({x: goes(x, awake=30) for x in want}, want)); rest()
 if '9' in group:     # typing in place of speaking, how it looks, and how fast it goes
     tap(); check('a short tap opens the field', did=[], true=field() == [True] and bool(J.typing) and J.awake > j.clock() + 10); spin(.6); check('the sign over it stays big', true=shows[-1][1].get('a') == 'jarvis' and not shows[-1][1]['dot'] or shows[-1][1]); tap(); check('and the next one closes it', true=field() == [True, False] and not J.typing); rest()
     tap(.6); spin(1.2); check('held down it still means: speak', sign=['Speak. I listen while you hold the keys'], true=field() == []); rest()
