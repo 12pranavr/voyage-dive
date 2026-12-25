@@ -37,7 +37,7 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
     private let screen = Screen(), apps = Apps()
     private var last: Shot?, places: [Place] = [], awake: Set<pid_t> = []
     private var working = false, job: Task<[String: Any], Error>?, stopped: String?, stoppedAt = ContinuousClock.now - .seconds(60)
-    private var answer: Bool?, by = "click", asked = 0, came = ContinuousClock.now, spoke = -Double.infinity, talk = (old: -1.0, strict: false), grace = ContinuousClock.now, hand = Takeover(), fade: Task<Void, Never>?
+    private var answer: Bool?, by = "click", asked = 0, came = ContinuousClock.now, spoke = -Double.infinity, talk = (old: -1.0, strict: false), grace = ContinuousClock.now, hand = Takeover(), dragged = Dragged(), fade: Task<Void, Never>?
     /// The app and time of the last click on a spot. Some apps do not tell macOS about their fields, so that click is how Jarvis got into one.
     private var tapped: (pid: pid_t, at: ContinuousClock.Instant)?
     /// The file in Finder that the last click with the right button was on. "Open" in the menu there means this one, also when others are chosen.
@@ -467,9 +467,10 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
             try await drop([from.label], to.label, f)
             for k in [i, j] { try await usable(screen.pages(shot.items[k].element), f) }
             guard let r = await screen.again(shot.items[i], files: shot.files), let s = await screen.again(shot.items[j], files: shot.files), r.label == from.label, s.label == to.label else { throw Miss("something moved, so look again") }
+            let way = await way(from.label, CGPoint(x: r.rect.midX, y: r.rect.midY), CGPoint(x: s.rect.midX, y: s.rect.midY), c.hold, f)
             try same(f); show(.acting(f.name), "Dragging \(from.label)", app: f.pid)
             let was = Input.pointer
-            try await Input.drag(from: CGPoint(x: r.rect.midX, y: r.rect.midY), to: CGPoint(x: s.rect.midX, y: s.rect.midY), hold: c.hold) { try self.same(f) }
+            try await Input.drag(way, hold: c.hold) { try self.same(f) }
             if back { try await sleepMS(40); Input.put(was) }
             return did("dragged \(Prompt.quote(from.label, 50)) to \(Prompt.quote(to.label, 50))", s.rect)
         case .menu(let path):
@@ -516,10 +517,11 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
             let own = await screen.at(a)?.label ?? "", seenThere = await eyes.text(at: a) ?? ""
             var end = await screen.at(b)?.label ?? ""; if end.isEmpty { end = await eyes.text(at: b) ?? "" }
             if try await drop([what, own, seenThere], end, f) { guard let seen, try await eyes.same(a, as: seen), await screen.owner(a) == f.pid, await screen.owner(b) == f.pid else { throw Miss("that spot looks different now, so look again") } }
+            let way = await way(what, a, b, c.hold, f)
             for p in [a, b] { try await usable(screen.pages(at: p), f) }
             let was = Input.pointer
             try same(f); show(.acting(f.name), "Dragging \(what)", app: f.pid)
-            try await Input.drag(from: a, to: b, hold: c.hold) { try self.same(f) }
+            try await Input.drag(way, hold: c.hold) { try self.same(f) }
             if back { try await sleepMS(40); Input.put(was) }
             return did("dragged \(Prompt.quote(what, 50))", CGRect(x: x2 - 14, y: y2 - 14, width: 28, height: 28))
         case .minimize(let all):
@@ -695,6 +697,11 @@ struct Halt: LocalizedError { let text: String; init(_ t: String) { text = t }; 
     private func called(_ p: CGPoint, _ what: String, _ f: Front) async -> [Target] {
         let own = await screen.at(p).map { Target(role: $0.role, label: $0.label, rect: $0.rect) }, written = await eyes.text(at: p) ?? ""
         return Safety.names(what, own: own, seen: written, browser: Policy.isBrowser(f.bundle), around: await screen.names(at: p))
+    }
+    /// Inside one window a drag is quick. Everything else, and the same drag once more, takes its time.
+    private func way(_ what: String, _ a: CGPoint, _ b: CGPoint, _ hold: Command.Hold?, _ f: Front) async -> Carry {
+        let again = dragged.again(what, a, now: ProcessInfo.processInfo.systemUptime), one = await screen.together(a, b)
+        return .fitting(from: a, to: b, bundle: f.bundle, one: one, held: hold != nil, again: again)
     }
     /// Asks before something is dropped where it is lost, sent or installed. True when the owner was asked and said yes.
     @discardableResult private func drop(_ from: [String], _ to: String, _ f: Front) async throws -> Bool {

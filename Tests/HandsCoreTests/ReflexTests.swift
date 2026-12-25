@@ -280,11 +280,14 @@ private func b(_ label: String, _ role: String = "button") -> Target { Target(ro
 
 @Test func theRulesDoNotHoldUpAPress() async {
     // Reading the rules for one name takes 10 ms and more. For names that were asked about before it must take next to nothing, and the answer stays the same.
-    let start = ProcessInfo.processInfo.systemUptime
-    for _ in 0..<400 { #expect(await !leaves("the green dot", b("cell", "text"))) }
-    for _ in 0..<400 { #expect(await leaves("the green dot", b("Delete", "text"))) }
-    let took = ProcessInfo.processInfo.systemUptime - start
-    #expect(took < 3, "\(took)")
+    // The best of several rounds, because other work on the Mac must not count.
+    var best = Double.infinity
+    for _ in 0..<10 {
+        let start = ProcessInfo.processInfo.systemUptime
+        for _ in 0..<40 { #expect(await !leaves("the green dot", b("cell", "text"))); #expect(await leaves("the green dot", b("Delete", "text"))) }
+        best = min(best, ProcessInfo.processInfo.systemUptime - start)
+    }
+    #expect(best < 0.3, "\(best)")
     // What else the answer hangs on is part of the question, and no name can pass for another one with what its box says.
     #expect(await !leaves("the green dot", b("", "AXGroup"))); #expect(await leaves("the green dot", b("", "AXGroup"), waiting: true))
     #expect(await !leaves("the green dot", b("OK"), said: "Done\nOK")); #expect(await leaves("the green dot", b("OK"), said: "Delete it for good?"))

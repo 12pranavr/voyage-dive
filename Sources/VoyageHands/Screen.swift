@@ -503,6 +503,22 @@ actor Screen {
         return AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &found) == .success ? found : nil
     }
 
+    /// Whether both places are in one and the same window or sheet. Not known counts as no.
+    func together(_ a: CGPoint, _ b: CGPoint) -> Bool {
+        func box(_ p: CGPoint) -> Win? {
+            guard var at = thing(at: p) else { return nil }
+            for _ in 0..<400 {
+                let v = read(at, [kAXRoleAttribute, kAXParentAttribute])
+                if let role = v[0] as? String, role == kAXWindowRole || role == kAXSheetRole { return Win(element: at) }
+                guard let up = v[1], CFGetTypeID(up) == AXUIElementGetTypeID() else { return nil }
+                at = up as! AXUIElement
+            }
+            return nil
+        }
+        guard let one = box(a) else { return false }
+        return box(b) == one
+    }
+
     /// The menu command behind some keys, such as "Mailbox > Erase Junk Mail": its name tells what they do. The menus are read once for each app, and again after ten minutes.
     func command(_ pid: pid_t, browser: Bool, _ keys: [String]) -> String? {
         if behind[pid].map({ $0.at.duration(to: .now) > .seconds(600) }) ?? true {

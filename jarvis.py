@@ -89,7 +89,9 @@ def heard(said):
 
 def meant(do, words, said):
     """The same command with the right name. It waits a little longer for the rest: after "da vinci" the second word may still come."""
-    name = heard(words) or heard(re.sub(r'^\w+(?: up| to)? ', '', said.lower())); p = one(f'{do} {name}') if name and key(name) != key(words) or name in ALIAS else None
+    name = heard(words) or heard(re.sub(r'^\w+(?: up| to)? ', '', said.lower()))
+    if name and not (name in SITES or app(name)[0]) or name == 'claude' and do == 'close': name = None     # an app that is not on this Mac: asking again would never end. And "close the cloud" is hardly Claude
+    p = one(f'{do} {name}') if name and key(name) != key(words) or name in ALIAS else None
     if p: p.closed = False
     return p
 
@@ -299,12 +301,18 @@ WRITES = re.compile(r"^(?:about|something|anything|some|regarding|out)\b|^(?:a|a
 AROUND = re.compile(r"^(?:(?:no|nope|nah|man|bro|bhai|yaar|arre|chal|actually|wait|then|also|alright|well|again|kindly|let'?s|let us)[ ,.]+)+(?=\w)|(?:[ ,]+(?:no|na|ra|da|ji|bhai|buddy|dude|once|okay|ok|understood|fast|yaar|bro|man|please|for a (?:sec|second|minute|moment)))+$|(?<=\w) (?:on|in) (?:the |my |a )?(?:google chrome|chrome|crome|krome|safari|browser|new tab)$", re.I)     # "uh open YouTube once", "no scroll up", "open YouTube in a new tab"
 
 
+THERE = re.compile(r'(?<=\w) (?:on|in) (?:the |my )?(google chrome|chrome|crome|krome|safari|browser)$')
+
+
 def one(c):
     """One spoken command to one plan. None means it is not for Jarvis."""
     low = c.lower().strip(' .,!?'); low = POLITE.sub('', low).strip(); said = POLITE.sub('', c.strip(' .,!?')).strip()
     if not low: return None
     if re.fullmatch(r'(?:quit|close|exit) (?:the|this|that) (?:app|application|program)(?: (?:man|bro|please|now|completely))*', low): return Plan(does('quit it', lambda: quit_app(None)), named=True)
-    whole = low
+    whole = low; at = THERE.search(TAIL.sub('', low))
+    if at and not re.match(r'(?:type|write|enter|send|text|message|tell|whatsapp|search|google|open|play|go to)\b', low):     # "close the tab in Chrome" while something else is in front
+        a, p = app({'crome': 'chrome', 'krome': 'chrome'}.get(at[1], at[1]))[0], one(TAIL.sub('', low)[:at.start()])
+        if p and re.match(r'(?:key|scroll|place) |close$|minimize$|bigger$', p.code): return Plan(does(f'open {a[0]} + {p.code}', lambda: (start(a), time.sleep(.3), p.do())), closed=p.closed, named=p.named) if a else None
     if not re.match(r'(?:type|write|enter|send|text|message|tell|whatsapp(?! (?:khol|open|band|close))|search|google)\b', low): low = AROUND.sub('', TAIL.sub('', low)) or low; low = mend(low)
     n = number(low)
     if n is not None and d.mem.tags: return Plan(does(f'pick {n}', lambda: d.pick(n, 'open')), closed=n > 9 or bool(re.search(r'\d', low)))
@@ -319,7 +327,7 @@ def one(c):
         if a or not m[1] or m[1] in ('it', 'this', 'that'): return Plan(does('quit ' + (a[0] if a else 'it'), lambda: quit_app(a)), named=True)
         inside = re.fullmatch(r'(?:down|off|out of)(?: (?:the|my))? (.+)', m[1]); return one('close ' + inside[1]) if inside and app(inside[1])[0] else meant('close', m[1], said)     # "close down Chrome". "Close this Chrome" can be the window alone
     m = re.fullmatch(r'(?:shut|kill|end)(?: (?:down|off))? (?:the |this |my )?(.+)', low)
-    if m and app(m[1])[0] and m[1] not in ORDINARY: return one('close ' + m[1])     # "end the call", "kill the music"
+    if m and (key(m[1]) in APPS or any(key(o) == key(m[1]) for o in ALIAS)) and m[1] not in ORDINARY: return one('close ' + m[1])     # only the whole name: "end the call", "kill the music" and "end the chat" are no apps
     far = lambda: 40 if re.search(r'\blot\b', low) else 5 if re.search(r'\b(?:little|bit|slightly)\b', low) else 12
     m = re.fullmatch(rf'(?:(?:keep |just )?scroll(?:ing)?|go|move|come)(?: (?:{SOME}|back|further|even))* (up|down|lower|higher)(?: (?:{SOME}|further|again))*', low) or re.fullmatch(rf'(?:keep )?scroll(?:ing)?(?: (?:{SOME}|further|again|on))*', low)
     if m: return Plan(step(f'scroll {"up" if m.re.groups and m[1] in ("up", "higher") else "down"} {far()}'), closed=low != 'scroll')
@@ -333,7 +341,7 @@ def one(c):
     if m: return Plan(step(f'scroll {m[2]} {({"all the way": 60, "lot": 40, "little": 5, "bit": 5, "little bit": 5}).get(m[1] or m[3], 12)}'))
     much = re.sub(rf'\b{SOME} (?=(?:up|down|louder|quieter|softer|brighter|darker|dimmer|higher|lower)\b)|(?: (?:by )?{SOME})+$', '', low)     # "increase the volume a little"
     for pattern, k in MEDIA.items():
-        if re.fullmatch(pattern, low) or re.fullmatch(pattern, much): return Plan(step(f'media {k}'), closed=low not in ('play', 'pause'))
+        if re.fullmatch(pattern, low) or re.fullmatch(pattern, much): return Plan(step(f'media {k}'), closed=low not in ('play', 'pause'), named=bool(re.match(r"(?:(?:it|this|that)(?:'s| is) |its )?(?:way )?(?:so|very) loud$", low)))     # "it is so loud here" can be said to anybody
     m = re.fullmatch(r'(?:put|move|place|make)?\s*(?:it|this|that|the window|this window)?\s*(?:to|on|in|at|into)?\s*(?:the )?(top|upper|bottom|lower)[ -](left|right)(?: (?:corner|side|quarter|of the screen))*', low)
     if m: return Plan(does(f'corner {m[1]} {m[2]}', lambda: corner(f'{"top" if m[1] in ("top", "upper") else "bottom"} {m[2]}')))
     m = re.fullmatch(r'(?:(?:put|move|place|make|snap|keep|shift|push|dock|bring|set|send|go)\s+)?(?:(?:it|this|that|(?:(?:the|this|that|my) )?window)\s*)?(?:(?:to|on|in|at|into)\s+)?(?:the )?(left|right|top|bottom|center|centre|middle|full screen|full)(?: (?:side|half|mode|of the screen))*', low)
@@ -465,11 +473,14 @@ def buried(said):
 GOES = re.compile(START + r"(?:(open|go (?:back )?to|show(?: me)?|switch to|take me to|pull up|check|click(?: on)?|press(?: on)?|tap(?: on)?|hit|select|choose|add|create|make)(?: up)? )?((?:(?:the|my|a|an|this|that|our) )*)(.+)", re.I)
 OF = re.compile(r"(?:chat|mail|message|conversation|group|file|note|board|folder|page) (?:with|from|of|named|called) (.+)", re.I)
 SORT = re.compile(r" (?:button|tab|page|chat|group|board|file|folder|section|link|menu|icon|note|mail|card|settings?|option|conversation|profile)$", re.I)
-def plainly(said, s):
-    """The one thing in the window that is called exactly like that. None when there is none, or more than one, or when it could be meant in another way."""
+def plainly(said, s, sure=True):
+    """The one thing in the window that is called exactly like that. None when there is none, or more than one, or when it could be meant in another way.
+    `sure`: it was said to Jarvis. Without that the sentence has to say what to do with it, because "sounds good" and "add to cart" can be said to anybody."""
     low = mend(TAIL.sub('', AROUND.sub('', POLITE.sub('', said.lower().strip(' .,!?'))))); low = re.sub(r"^(?:where(?:'s| is) )?(.+?)[ ,]+(?:just |uh |na |man )*(?:open|show(?: me)?|click(?: on)?|go to|go) (?:it|that|this|there|that one)$", r'open \1', low); m = GOES.fullmatch(low); same_words = lambda x: ' '.join(tokens(re.sub(r"['’]s\b", '', x)))
     if not m or len(low) > 60: return None
-    does_, article, x = m[1] or '', m[2], m[3]; of = OF.fullmatch(x); want = [w for w in dict.fromkeys(same_words(w) for w in (of[1] if of else x, SORT.sub('', x), re.sub(r'\b(?:the|my|a|an) ', '', low))) if len(w) > 2 and not all(t in STOPPED for t in w.split())]
+    does_, article, x = m[1] or '', m[2], m[3]
+    if not sure and (not does_ or does_ in ('add', 'create', 'make') or does_ == 'check' and not article): return None
+    of = OF.fullmatch(x); want = [w for w in dict.fromkeys(same_words(w) for w in (of[1] if of else x, SORT.sub('', x), re.sub(r'\b(?:the|my|a|an) ', '', low))) if len(w) > 2 and not all(t in STOPPED for t in w.split())]
     if does_ in ('add', 'create', 'make'): want = [w for w in want if re.match(r'(?:add|new|create)\b', w)]
     hits = {}
     for i in (s or {}).get('items', []):
@@ -1008,7 +1019,7 @@ HINDI = re.compile(r"\b(?:(?:chala|khol|bhej|likh|hata|bana|bata|dikha|laga|daal
 WISH = re.compile(r"\b(?:(?:can|could|will|would) (?:you|u)|(?:i|we)(?:'d| would| just| really)* (?:want|need|wanna|like to)|let me|let'?s|lets|please|show me|tell me|give me|help me|make (?:it|this|that|them|these|those|the|a|me)|put (?:it|this|that|them|these|those|the|a)|i (?:can'?t|cannot|can not) (?:see|find|read|open|hear)|looking for|should (?:be|have|look|go)|too (?:small|big|large|loud|quiet|dark|bright|long|short|slow|fast))\b", re.I)
 # A question that only puts off the work goes back to Claude, once: one way to go on, or "Shall I …?" in place of doing it. What goes out, costs something or cannot be undone may always be asked. The idea is from wingsuit (MIT).
 OFFER = re.compile(r"\W*(?:(?:so|and|or|ok|okay|well|then|now)\b\W*)*(?:(?:shall|should|may|can|could) i\b|(?:(?:do|would) you )?(?:want|like) me to\b|(?:is it |would it be )?ok(?:ay)? (?:if i|to)\b)", re.I)
-GRAVE = re.compile(r"\b(?:send|sent|repl[yi]|answer|messag|e-?mail|mail|text (?:to )?\w+|tell (?!me\b)|ask |let \w+ know|invit|post|publish|shar[ei]|submit|tweet|upload|delet|remov|eras|trash|bin\b|empty|discard|overwrit|replac|reset|restart|shut|pay|buy|order|purchas|book|donat|transfer|subscri|sign|log ?(?:in|out)\b|password|account|install|download|updat|allow|access|permi|accept|call|dial)", re.I)
+GRAVE = re.compile(r"\b(?:send|sent|repl[yi]|answer|messag|e-?mail|mail|text (?:to )?\w+|tell (?!me\b)|ask |let \w+ know|invit|post|publish|shar[ei]|submit|tweet|upload|delet|remov|eras|trash|bin\b|empty|discard|overwrit|replac|reset|restart|shut|pay|buy|order|purchas|book|donat|transfer|subscri|sign|log ?(?:in|out)\b|password|account|install|download|updat|allow|access|permi|accept|call|dial|format|merg|block|wip(?:e|ing)|leav(?:e|ing)|unfollow|unfriend)", re.I)
 def tail(text): return re.split(r'(?<=[.!?…:])\s+', text.strip())[-1]     # its last sentence
 def puts_off(said, verb, text):
     if GRAVE.search(said + ' ' + text): return False
@@ -1264,8 +1275,12 @@ def settle(was=None, most=2.6, opens=False):
             if was.get('seen') is not None and not calm(was['seen'], look(was['size'])): return     # a spot without a name was pressed, so only the picture can tell
         last = now; time.sleep(.1)
 settle.page = 0     # when a web page was opened
-BRINGS = re.compile(r'(?:double(?! \d+[ ,x]+\d)|open|url|search|play|front)\b|menu .*(?:(?:…|\.{3})\W*|> *(?:new|open|show|switch)\b.*)$', re.I)     # these steps may bring up another page or window, and so does a click, see carry()
-MEANT = re.compile(r'(?:key|menu|scroll|attach)\b|type -')     # and these name no thing, so right after one of those they are meant for what comes up
+BRINGS = re.compile(r'(?:double(?! \d+[ ,x]+\d)|open|url|search|play|front)\b|menu .*(?:(?:…|\.{3})\W*|> *(?:new|open|show|switch)\b.*)$', re.I)     # these steps may bring up another page or window, and so does a click
+def brings(line, s):
+    """Whether something may come up after this step. What names no thing and follows right after it is meant for that."""
+    n = re.match(r'click (?:(\d+)\b|["“])', line); role = next((i.get('role', '') for i in s['items'] if n and n[1] and i.get('n') == int(n[1])), '-' if n and not n[1] else '')
+    return bool(BRINGS.match(line) or role not in ('', 'field', 'textarea', 'checkbox', 'radio', 'slider') and s.get('name') != 'Finder')     # one click in Finder only selects
+MEANT = re.compile(r'(?:key|menu|scroll|attach)\b|type -')     # these name no thing
 ENDS = re.compile(r'\bkey (?:cmd ctrl|ctrl cmd) esc|\bstop (?:\w+ )?recording\b|click "stop"', re.I)     # these end a film of the screen
 DIALOG = re.compile(r'(?:click|tap) ".*\b(?:files?|documents?|photos?|pictures?|images?|videos?|media|upload|browse|choose|import)\b|menu .*(?:…|\.{3})\W*$', re.I)     # after these the Mac asks for a file
 
@@ -1287,7 +1302,8 @@ class Painter(threading.Thread):
             self.bell.wait(.5 if self.lost else 9); self.bell.clear(); some = []     # now and then it looks whether the page is still alive
             while self.todo: some.append(self.todo.popleft())
             cmds = [c for at, cs, _ in some for c in cs if clock() - at < 5]; line = self.wire.s
-            if self.lost or not line: cmds = self.last() + cmds
+            try: cmds = self.last() + cmds if self.lost or not line else cmds
+            except Exception: pass     # the sign was taken away at that moment
             cmds = [c for n, c in enumerate(cmds) if c['a'] not in ('jarvis', 'loud') or c['a'] not in [x['a'] for x in cmds[n + 1:]]]     # of these only the newest counts
             out = None
             try: out = self.wire.ask(op='page', cmds=cmds, wait=3).get('out'); self.lost = bool(line) and self.wire.s is not line
@@ -1569,8 +1585,9 @@ class Brain(Quick):
 
     def looks(self):
         """Every round: whether it owes an answer for too long."""
-        with self.ring: owed = [at for n, at in self.asks.values() if n not in self.got] if self.well else []
-        if owed and clock() - min(owed) > self.patience or self.well and self.p.poll() is not None: self.sick()
+        if not self.well: return     # it is being started, and before its first start there is nothing here
+        with self.ring: owed = [at for n, at in self.asks.values() if n not in self.got]
+        if owed and clock() - min(owed) > self.patience or self.p.poll() is not None: self.sick()
 
     def send(self, q): self.n += 1; q['id'] = self.n; self.todo.append((self.p, json.dumps(q) + '\n')); self.bell.set(); return self.n
     def writes(self):
@@ -1616,7 +1633,7 @@ class Jarvis:
         if not isinstance(sys.stdout, Out): sys.stdout = Out(sys.stdout)
         self.heard, self.finals, self.full, self.free = [], [], '', {}     # the words since the last command, each with the time since when it stands like that and the time it first came
         self.changed = self.awake = self.ended = self.spoken = self.hold = self.tidy = self.near = self.let = self.held = self.hint = self.lined = 0
-        self.speaking, self.seen, self.done_to, self.closed, self.old, self.starts, self.upto, self.sealed = False, None, -1, None, [], [], (-9, 0), 0     # what was acted on is never heard twice
+        self.speaking, self.seen, self.done_to, self.closed, self.old, self.starts, self.upto, self.sealed, self.cut = False, None, -1, None, [], [], (-9, 0), 0, 0     # what was acted on is never heard twice
         self.quick, self.eyes = Brain(), Eyes(); self.hand = Hand(self.eyes); self.hand.start(); self.named = False; self.thought, self.best, self.offer, self.stay = (None, None), [], [], False
         self.answer = {'id': 0, 'said': None, 'text': '', 'end': False, 'on': False, 'drawn': 0}
         self.off, self.asking, self.loud, self.over, self.rest = 0, None, 0, 0, False
@@ -1642,7 +1659,7 @@ class Jarvis:
     def done(self, used=None):
         """The first `used` words were acted on, or all of them. The others may be the next command."""
         words = self.full.split(); n = len(words) if used is None else used
-        if self.seen: self.done_to, self.old = self.seen['to'], [key(w) for w in (self.old if self.seen['from'] < self.done_to - .05 else []) + words[:n]][-40:]; self.upto = (-9, 0) if self.seen['final'] else (self.seen['from'], len(self.seen['text'].split()) - len(words) + n)     # where they end is what counts. A final piece never comes again
+        if self.seen: self.done_to, self.old = max(self.seen['to'], self.cut * (n > len(self.finals))), [key(w) for w in (self.old if self.seen['from'] < self.done_to - .05 else []) + words[:n]][-40:]; self.upto = (-9, 0) if self.seen['final'] else (self.seen['from'], len(self.seen['text'].split()) - len(words) + n)     # where they end is what counts. A final piece never comes again
         rest = self.heard[n:]; self.finals = self.finals[n:]; self.heard, self.full, self.starts, self.free, self.rest = rest, ' '.join(w for w, *_ in rest), [], {}, bool(rest)
 
     def fresh(self, e, words):
@@ -1663,14 +1680,18 @@ class Jarvis:
 
     def begins(self):
         """The ears have started over, and their clock with them. What was heard before stays, and what comes now is new."""
-        self.finals = [w for w, *_ in self.heard]; self.place, self.done_to, self.closed, self.old, self.seen, self.speaking, self.since = -1, -1, None, [], None, False, 0
+        self.finals = [w for w, *_ in self.heard]; self.place, self.done_to, self.closed, self.old, self.seen, self.speaking, self.since, self.cut = -1, -1, None, [], None, False, 0, 0
 
     def words(self, e):
         if e['final'] and (not e['text'].strip() or (e['from'], e['to']) == self.closed): return     # an end without words takes nothing back, and the same final words once more say nothing new
         if self.closed and e['from'] < self.closed[1] - 1: self.begins()     # they never go back behind words that are final. So their clock began again and nobody told, and nothing of this was heard before
-        if self.heard and self.seen and not self.seen['final'] and e['from'] >= self.seen['to'] - .05: self.finals = [w for w, *_ in self.heard]     # what everybody saw is not lost, although the ears never closed it
-        self.seen, self.place, now = e, e['to'], clock(); new = self.fresh(e, e['text'].split()); full = self.finals + new; was = self.heard
+        last, was, rest = self.seen, self.heard, []
+        if was and last and e['from'] >= (self.cut or 1e9 * last['final'] or last['to']) - .05: self.finals = [w for w, *_ in was]     # what everybody saw is not lost, although the ears never closed it
+        self.seen, now = e, clock(); full = self.finals + self.fresh(e, e['text'].split()); n = len(full)
+        if e['final'] and last and not last['final'] and abs(e['from'] - last['from']) < .05 and e['to'] < last['to'] - .05 and n < len(was):     # the ears close only the first part. The rest comes again in a moment, as a piece of its own, and until then it stays
+            rest = was[next((k for k in (n, n + 1, n - 1, n + 2) if 0 < k <= len(was) and key(was[k - 1][0]) == key(full[-1])), n) if n else 0:]; was = was[:n] + rest
         if e['final']: self.finals, self.closed, self.sealed = full, (e['from'], e['to']), now + 1e-6
+        self.cut = last['to'] if rest else 0; self.place = max(e['to'], self.cut); full = full + [w for w, *_ in rest]
         same = [i < len(was) and key(was[i][0]) == key(w) for i, w in enumerate(full)]
         self.heard = [(w, was[i][1] if same[i] else now, was[i][2] if i < len(was) else now) for i, w in enumerate(full)]
         if not all(same) or len(full) != len(was): self.changed, self.starts = now, []
@@ -1746,7 +1767,7 @@ class Jarvis:
         if p and self.smart() and self.touches(said): p = None     # "make it bigger": the words, and not the window
         if p and p.code.startswith('message ') and self.smart(): p = None     # Claude makes a good message of it
         if p: self.small = (p.code if REPEATS.match(p.code) else '', now); self.why = 'this short command needs the name'; return self.here(p, said) if free or not p.named or p.code.startswith('quit ') and p.code != 'quit it' or CLOSES.fullmatch(low) else self.to_claude(said, called) if self.smart() else None     # Claude sees whether "close it" can be meant
-        t = plainly(said, self.eyes.now) if self.smart() and (talk or len(low.split()) > 1) else None
+        t = plainly(said, self.eyes.now, talk) if self.smart() and (talk or len(low.split()) > 1 and now >= self.crowd) else None
         if t and not critical(t): self.small = ('', 0); p = self.make('click', t); p.sure = .97; return p
         self.best = guess(said, self.eyes.now, self.quick)
         if self.smart():
@@ -1974,7 +1995,7 @@ class Jarvis:
                     if job.get('off'): raise d.Stop('stopped')
                     job['acted'] = True
                 if getattr(v, 'brings', False) and MEANT.match(line): settle(v.s, opens=True)
-                v.brings = bool(BRINGS.match(line))
+                v.brings = brings(line, v.s)
                 if verb == 'say': told.append(line[4:].strip()); self.card(told, v, True); continue
                 try: job['step'], job['verb'] = clock(), verb; done = self.carry(verb, line[len(verb):].strip(), v, job); acts += [] if done == 'drew on the screen' and acts[-1:] == [done] else [done]; job['step'] = 0; v.used = True; last = verb, line; job['last'] = done; again = again or 'stops' in job; self.filmed = clock() if ENDS.search(line + ' ' + done) else self.filmed
                 except (Ask, Gone): raise
@@ -2086,6 +2107,7 @@ class Jarvis:
     def carry(self, verb, rest, v, job):
         """Does one line that Claude wrote, and says in a few words what was done. Everything goes through Voyage Advance with its questions."""
         said = ' '.join(self.owner)
+        if job.get('off') or self.hand.left(): raise d.Stop('stopped')     # it was called off while this waited for the window. Opening a page or a file does not go through the hands, so nothing else would hold it
         if DRY: print(f'(not done, only a test: {verb} {rest})'); return f'{verb} {rest}'
         held, more = '', {}
         if verb == 'with':     # a key held down with the mouse. Option is only for dragging, because a click with it downloads a link
@@ -2098,7 +2120,7 @@ class Jarvis:
             m = re.match(r'(\d+)[ ,x]+(\d+)\s*(.*)', rest); x, y = v.back(int(m[1]), int(m[2])); name = d.cut(m[3].strip('"') or 'that spot', 50); pill('do', f'{"Opening" if verb == "double" else "Right-clicking"} “{name}”')
             d.act(f'{verb}tap {x:.0f} {y:.0f} {d.quote(name)}', [x - 12, y - 12, 24, 24]); return f'{verb} "{name}"'
         if verb in ('click', 'double', 'right'):
-            t = self.coming(rest, v) or v.thing(rest); kind = t.get('role') or 'thing'; name = d.cut(bare(t['label']), 50) or kind; v.brings = verb == 'double' or kind not in ('field', 'textarea', 'checkbox', 'radio', 'slider') and v.s.get('name') != 'Finder'; self.fetches(name, said, lambda: d.use(verb, d.find(t['label']), **more))
+            t = self.coming(rest, v) or v.thing(rest); kind = t.get('role') or 'thing'; name = d.cut(bare(t['label']), 50) or kind; self.fetches(name, said, lambda: d.use(verb, d.find(t['label']), **more))
             pill('do', f'{"Opening" if verb == "double" else "Clicking"} “{name}”')
             try: d.use(verb, t, **more)
             except d.Trouble as e:
@@ -2131,7 +2153,7 @@ class Jarvis:
             d.page({'a': 'ring', 'r': r, 'text': words.strip('"')}, {'a': 'go', 'x': r[0] + r[2] * .8, 'y': r[1] + r[3] * .8}); self.tidy = clock() + 9; return f'ring around "{words}"'
         if verb == 'sketch':     # one stroke of a drawing by hand, on top of the screen. One follows the other, as with a pen
             thin = re.search(r'\b(thick|thin)\b', rest, re.I); rest = re.sub(r'\b(?:thick|thin)\b', ' ', rest, flags=re.I).strip()     # before the colour or behind it
-            m = re.match(r'(#[0-9a-f]{3,6}|(?:light )?(?!circle)[a-z]+)?[ :,]*(?:(circle) (-?[\d.]+) *, *(-?[\d.]+)[ ,]+([\d.]+)(?:[ ,x]+([\d.]+))?|((?:-?\d+(?:\.\d+)? *, *-?\d+(?:\.\d+)?[ ;]*)+))$', rest, re.I)
+            m = re.match(r'(#[0-9a-f]{3,6}|(?:light )?(?!circle)[a-z]+)?[ :,]*(?:(circle) (-?[\d.]+) *, *(-?[\d.]+)[ ,]+([\d.]+)(?:[ ,x]+([\d.]+))?|((?:-?\d+(?:\.\d+)? *, *-?\d+(?:\.\d+)?(?:[ ;,]+|$))+))$', rest.rstrip(' .;,'), re.I)
             if not (m and v.file): raise d.Trouble('FAILED', 'sketch needs a colour and then the spots in the picture, such as sketch yellow 120,80 140,60 160,80')
             if m[2]: at = circle(*v.back(float(m[3]), float(m[4])), float(m[5]) / v.k, float(m[6] or m[5]) / v.k)
             else: at = corners([v.back(float(a), float(b)) for a, b in re.findall(r'(-?\d+(?:\.\d+)?) *, *(-?\d+(?:\.\d+)?)', m[7])]); at += [(at[0][0] + 1, at[0][1] + 1)] if len(at) == 1 else []
@@ -2293,7 +2315,7 @@ class Jarvis:
         if verb == 'show': pill('do', f'Here is {name}'); subprocess.run(['open'] + ([] if fs[0]['kind'] == 'folder' else ['-R']) + paths[:1], check=True, timeout=20); return f'showed {name} in Finder' + note
         if verb == 'copy': clipboard('files', *paths); pill('do', f'Copied {name}'); return f'copied {name}'
         words, kinds = set(tokens(said)), {ALSO[w] for w in re.findall(r'[a-z]+', said.lower()) if ALSO.get(w)}
-        this = job.get('this'); own = all(f.get('own') or this in (f['name'], os.path.splitext(f['name'])[0]) or f['name'].startswith('Screen Recording') and re.search(r'\brecording|\bscreen', said, re.I) or f['kind'] in kinds or any(same(w, h) for w in words - NOISE if len(w) > 2 for h in tokens(f['name'].replace('_', ' ')) + [key(f['name'])[:len(w)]]) for f in fs)
+        this = job.get('this'); own = all(f.get('own') or this in (f['name'], os.path.splitext(f['name'])[0]) or f['name'].startswith('Screen Recording') and (FILMED.search(said.lower()) or re.search(r'\brecordings?\b', said, re.I)) or f['kind'] in kinds or any(same(w, h) for w in words - NOISE if len(w) > 2 for h in tokens(f['name'].replace('_', ' ')) + [key(f['name'])[:len(w)]]) for f in fs)
         do = lambda: self.puts(paths, name, DIALOG.match(job.get('last', '')))
         if own: return do()
         raise Ask(f'Put “{name}” in here?', [('Yes, put it in', Plan(does('attach', lambda: print(do())))), ('No', Plan(does('leave it', lambda: print('left it'))))])     # its owner has not spoken of this file, so a page may have
@@ -2716,17 +2738,17 @@ class Jarvis:
         self.asking, now, name = None, clock(), None
         for name in NAME.finditer(self.full): pass
         said = self.full[name.end():].strip() if name else ''; mine = len(self.full[name.start():].split()) if name and (said or e.get('by') != 'voice') and not REPLY.fullmatch(said) else 0
-        if e['yes'] and self.typing: draw({'a': 'type', 'on': False}); self.typing = 0     # the hands go on at once, and perhaps with a key
+        if e.get('yes') and self.typing: draw({'a': 'type', 'on': False}); self.typing = 0     # the hands go on at once, and perhaps with a key
         if e.get('by') != 'voice': return self.done(len(self.full.split()) - mine)
-        after = REFUSED.match(self.full) if not e['yes'] else None; more = self.full[after.end():].split() if after else []
+        after = REFUSED.match(self.full) if not e.get('yes') else None; more = self.full[after.end():].split() if after else []
         if len(more) > 1 or mine: self.done(len(self.full.split()) - (mine or len(more))); self.awake = max(self.awake, now + 15)
         else: self.done()
-        pill('done', 'Understood' if e['yes'] else 'Okay, I leave it'); self.hold = now + 1; self.echo = now + 2; speak('understood' if e['yes'] else 'okay')
+        pill('done', 'Understood' if e.get('yes') else 'Okay, I leave it'); self.hold = now + 1; self.echo = now + 2; speak('understood' if e.get('yes') else 'okay')
 
     def works(self, now):
         """What is being done now stands in the sign again, after the one before it said that it is done."""
         j = self.hand.job
-        if j and now >= self.hold and not self.asking and shown and shown[0] in ('done', 'no', 'awake', 'idle'): pill('think' if j['p'].code == 'claude' else 'do', d.cut(j['said'][:1].upper() + j['said'][1:], 90))
+        if j and now >= self.hold and not (self.asking or self.held or self.let) and shown and shown[0] in ('done', 'no', 'awake', 'idle', 'hear'): pill('think' if j['p'].code == 'claude' else 'do', d.cut(j['said'][:1].upper() + j['said'][1:], 90))
 
     def sign(self, now):
         """The sign when nothing is said to it: a big ear at first, then a small one next to the notch while it needs no name, otherwise only the small dot."""
@@ -2781,7 +2803,7 @@ class Jarvis:
         with self.hand.pen:
             if self.hand.job is not j or j.get('off') or not j.get('heard') or j.get('step') != step or self.asking: return
             if j.get('verb') == 'type' and not j.get('late'): j['late'] = True; threading.Timer(3 * STUCK, self.stuck, [j, step]).start(); return
-            j['off'] = 'new'; d.hands.cut()
+            j['off'], j['told'] = 'new', clock(); d.hands.cut()
 
     def halt(self, said='stop'):
         """Stop, by voice or with Escape: ends what is being done and takes everything off the screen."""

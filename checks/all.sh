@@ -5,9 +5,9 @@ cd "$(dirname "$0")"; O=$(mktemp -d "${TMPDIR:-/tmp}/jarvis-checks.XXXXXX") || e
 /usr/bin/python3 exam2.py -all > "$O/exam" 2>&1 & /usr/bin/python3 closing.py > "$O/closing" 2>&1 &
 /usr/bin/osascript -l JavaScript page.js > "$O/page" 2>&1 &
 for k in $(seq 1 $N); do /usr/bin/python3 sim2.py $k/$N > "$O/speech.$k" 2>&1 & done; for k in $(seq 1 $M); do /usr/bin/python3 ask.py $k/$M > "$O/ask.$k" 2>&1 & done; wait
-/usr/bin/python3 reflex.py > "$O/reflex" 2>&1 & for g in heard plain window critical after keys more; do /usr/bin/python3 sense.py $g > "$O/sense.$g" 2>&1 & done; for k in 1 2 3 4; do /usr/bin/python3 -B steps.py $k/4 > "$O/steps.$k" 2>&1 & done; wait
+/usr/bin/python3 reflex.py > "$O/reflex" 2>&1 & /usr/bin/python3 found.py > "$O/found" 2>&1 & for g in heard plain window critical after keys more; do /usr/bin/python3 sense.py $g > "$O/sense.$g" 2>&1 & done; for k in 1 2 3 4; do /usr/bin/python3 -B steps.py $k/4 > "$O/steps.$k" 2>&1 & done; wait
 /usr/bin/python3 soak.py -j 10 1-40 > "$O/soak" 2>&1
-/usr/bin/python3 twice.py; cat "$O/exam"
+/usr/bin/python3 twice.py; cat "$O/found" "$O/exam"
 for x in closing page reflex; do echo "== $x: $(grep -c "^ok " "$O/$x") good"; grep -v "^ok \|ALL GOOD\|^ " "$O/$x"; done
 cat "$O"/speech.* "$O"/ask.* "$O"/steps.* "$O"/sense.* | grep -v "^ok \|^    \|ALL GOOD"
 for x in "speech $N" "ask $M" "steps 4"; do set -- $x; echo "== $1: $(cat "$O/$1".* | grep -c '^ok ') good, $(cat "$O/$1".* | grep -c '^BAD') bad, $(grep -l 'ALL GOOD\| BAD$' "$O/$1".* | wc -l | tr -d ' ') of $2 parts finished"; done

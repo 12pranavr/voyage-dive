@@ -580,7 +580,7 @@ class Life:
         self.good['hello'] += 1
     def greeted(self, since, free):
         """Something on the screen says that it was heard: an answer, the words themselves, or what it made of them."""
-        return any(t > since and (HELLO.search(a + ' ' + b) or s in ('do', 'think') or s == 'done' and free or s == 'hear' and re.search(r'jarvis|hello|hear me|there|morning', a, re.I)) for t, s, a, b in self.w.stage.signs) or bool(self.w.stage.card and self.w.stage.card[0] > since)
+        return any(t > since and (HELLO.search(a + ' ' + b) or s in ('do', 'think') or s == 'done' and free or s == 'no' and 'did not get' in a or s == 'hear' and re.search(r'jarvis|hello|hear me|there|morning', a, re.I)) for t, s, a, b in self.w.stage.signs) or bool(self.w.stage.card and self.w.stage.card[0] > since)
 
     def state(self):
         J, w = self.w.J, self.w; keep = {k: (round(v - w.now, 1) if isinstance(v, float) and abs(v - w.now) < 1e5 else v) for k, v in vars(J).items() if k in ('full', 'awake', 'near', 'other', 'hold', 'held', 'let', 'asking', 'always', 'crowd', 'shy', 'speaking', 'off', 'away', 'over', 'guest', 'alone') and v}
@@ -696,7 +696,7 @@ class Life:
             if not words: words = r.choice(TALK).split()
             w.sleep(r.uniform(.16, .5)); before = words.pop(0); x = e.grow(before); k += 1; self.said.append((w.now, '(talk)'))
             if r.random() < .06 and x: w.at(r.uniform(.2, 1.5), e.close, x)
-            if k == at and re.fullmatch(r'like|said|for|if|is|was|in|to|the|my|at|by|that|okay', before): at += 1     # "he said Jarvis open Notes" only tells about it
+            if k == at and re.fullmatch(r'like|say|said|tell|told|ask|asked|for|if|with|about|when|is|was|in|to|the|my|at|by|that|okay', before): at += 1     # "he said Jarvis open Notes" only tells about it
             elif k == at and self.able():
                 w.J.hand.job or setattr(w.hands, 'mood', 'well'); on = e.opened; app = self.names.pop(0); self.names.append(app); own = f'Jarvis open {app}'; self.may[app] += 1; n = len(w.hands.did); busy = w.J.hand.job; self.said.append((w.now, own))
                 for x in own.split(): w.sleep(r.uniform(.15, .35)); e.grow(x)
