@@ -2316,7 +2316,9 @@ class Jarvis:
             time.sleep(.01)
 
     def card(self, told, v, more):
-        if (self.hand.job or {}).get('shut'): return     # they closed it while it was written
+        job = self.hand.job or {}
+        if job.get('shut'): return     # they closed it while it was written
+        job['carded'] = True
         pill('done', 'Here'); draw({'a': 'card', 'title': v.s.get('name', ''), 'text': '\n'.join(told), 'more': more, 'r': v.s.get('window')})
 
     def carry(self, verb, rest, v, job):
@@ -2911,7 +2913,7 @@ class Jarvis:
     def unshow(self):
         """Its own card goes away. In a call it comes back when there is something new."""
         self.offer, self.due, self.tip = [], False, ('', 0); job = self.hand.job
-        if job: job['shut'] = True     # an answer that is still being written does not bring it back (card)
+        if job and job.get('carded'): job['shut'] = True     # an answer that is still being written does not bring it back (card). The next answer, which is only thought about yet, still comes
         draw({'a': 'clear', 'what': 'card'})
         if not self.hand.busy(): pill('done', 'Closed'); self.hold = clock() + .9
 
