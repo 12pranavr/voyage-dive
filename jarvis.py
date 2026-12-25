@@ -931,8 +931,9 @@ class Eyes(threading.Thread):
             if 'I do not touch' not in str(t): raise
             behind = next((v['app'] for v in self.wire.ask(op='windows', wait=12)['windows'] if bare(v['app']) not in MINE), None)
             if not behind:     # it stands alone on its desktop. The words go there all the same. What was seen just before may be on the next desktop, but after five minutes nobody knows whether it is still there
-                if not self.now or clock() - self.now.get('at', 0) > 300: self.now, self.words = bareless('Claude'), []
-                self.now = {**self.now, 'behind': True}; raise
+                last = self.now     # read once, because forget() may empty it at the same moment
+                if not last or clock() - last.get('at', 0) > 300: last, self.words = bareless('Claude'), []
+                self.now = {**last, 'behind': True}; raise
             app = {'app': behind}; s = self.wire.ask(op='scan', wait=12, **app); s['behind'] = True
         s['name'], s['at'], s['cost'] = bare(s['app']), clock(), clock() - began; self.note(s)
         if self.deep and d.hands.version > 4: self.chosen = not app and self.marked(s)     # somebody begins to speak, and maybe about these words
