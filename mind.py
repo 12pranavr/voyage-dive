@@ -252,6 +252,9 @@ def light(file):
     return raw
 
 
+LONG = 24     # after so many questions a talk is replaced by a new one, whose first answer takes 1.6 s
+
+
 class Mind:
     """Claude Opus 5.6, kept open in the background, so that the first line comes as early as possible. It only writes lines. What they do goes through Voyage Advance with all its questions."""
     def __init__(self, program=None):
@@ -324,7 +327,7 @@ class Mind:
         """Sends one turn. The lines that come back carry the number this returns. `stay`: the same talk goes on, whatever its length, because lines of it are still to be done."""
         with self.pen:
             self.hush()
-            if not stay and (len(self.open) > 2 or self.turns >= 24 or self.made != (self.web, self.version)): self.drop()     # a long talk makes every answer slower, and one that was made for other hands knows the wrong things
+            if not stay and (len(self.open) > 2 or self.turns >= LONG or self.made != (self.web, self.version)): self.drop()     # a long talk makes every answer slower, and one that was made for other hands knows the wrong things
             if not self.p or self.p.poll() is not None: self.start()
             if self.turns == 0 and self.past: words = 'Before this: ' + ' / '.join(self.past) + '\n\n' + words
             c = [{'type': 'text', 'text': words}]
@@ -344,8 +347,8 @@ class Mind:
             self.start()
 
     def rest(self):
-        """In a quiet moment: a long or old talk is replaced by a new one, so that nobody has to wait for that later."""
+        """In a quiet moment: a long or old talk is replaced by a new one, so that nobody has to wait for that later. One that the next question would end anyway is replaced at once."""
         with self.pen:
             if not self.p or self.p.poll() is not None: self.start()
             elif not self.open and self.made != (self.web, self.version): self.drop()
-            elif not self.open and self.turns and (self.turns >= 12 and time.time() - self.used > 90 or time.time() - self.used > 1500): self.drop()
+            elif not self.open and self.turns and (self.turns >= LONG or self.turns >= 12 and time.time() - self.used > 90 or time.time() - self.used > 1500): self.drop()

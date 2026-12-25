@@ -15,7 +15,7 @@ class View:
 real_view, j.View = j.View, View
 class Claude:
     """Plays the lines that are next in the script, 0.3 s after it was asked."""
-    signed = web = True; trouble = part = apps = ''; cost = asked = n = 0; told = set()
+    signed = web = True; trouble = part = apps = ''; cost = asked = n = turns = 0; told = set()
     def __init__(self): self.lines, self.past, self.script = collections.deque(), collections.deque(maxlen=6), collections.deque()
     def ask(self, words, picture=None, stay=False):
         self.n += 1; prompts.append(words); n, rows = self.n, self.script.popleft() if self.script else ['skip']
@@ -402,7 +402,8 @@ if '7' in group:     # what only Voyage Advance 5 can do, and that nothing of it
         def poll(self): return 1 if self.gone.is_set() else None
         def kill(self): self.gone.set()
     made, keep = [], mind.subprocess; mind.subprocess = type('S', (), {'Popen': P, 'PIPE': -1, 'DEVNULL': -3}); m = mind.Mind(['x']); m.web, m.version = True, 4; m.start(); m.open.clear(); m.told.add('Keynote menus'); m.ask('one'); a = len(made); m.version = 5; m.ask('two', stay=True); b = (len(made), set(m.told)); m.ask('three'); c = (len(made), set(m.told)); m.ask('four'); e = len(made)
-    check('a talk that was made for version 4 ends with the switch, but not in the middle of a job', true=(a, b, c, e) == (1, (1, {'Keynote menus'}), (2, set()), 2) and 'scroll left' not in made[0] and 'scroll left' in made[1] or print('   got', a, b, c, e)); m.open.clear(); m.rest(); a = len(made); m.version = 4; m.open.append(9); m.rest(); b = len(made); m.open.clear(); m.rest(); c = len(made); m.p.kill(); mind.subprocess = keep; check('and a warm one is replaced in the next quiet moment', true=(a, b, c) == (2, 2, 3) and 'scroll left' not in made[2] or print('   got', a, b, c)); rest()
+    check('a talk that was made for version 4 ends with the switch, but not in the middle of a job', true=(a, b, c, e) == (1, (1, {'Keynote menus'}), (2, set()), 2) and 'scroll left' not in made[0] and 'scroll left' in made[1] or print('   got', a, b, c, e)); m.open.clear(); m.rest(); a = len(made); m.version = 4; m.open.append(9); m.rest(); b = len(made); m.open.clear(); m.rest(); c = len(made); m.p.kill(); mind.subprocess = keep; check('and a warm one is replaced in the next quiet moment', true=(a, b, c) == (2, 2, 3) and 'scroll left' not in made[2] or print('   got', a, b, c))
+    made.clear(); mind.subprocess = type('S', (), {'Popen': P, 'PIPE': -1, 'DEVNULL': -3}); m = mind.Mind(['x']); m.start(); m.open.clear(); m.turns = mind.LONG - 1; m.rest(); a = len(made); m.turns = mind.LONG; m.open.append(9); m.rest(); b = len(made); m.open.clear(); m.rest(); c = len(made), m.turns; m.p.kill(); mind.subprocess = keep; check('a talk that the next question would end is replaced before it comes', true=(a, b, c) == (1, 1, (2, 0)) or print('   got', a, b, c)); rest()
     class Line:     # the line on which Voyage Advance tells of Escape
         s = True
         def __init__(self, *a): pass
@@ -414,8 +415,16 @@ if '7' in group:     # what only Voyage Advance 5 can do, and that nothing of it
     try: J.warm()
     except Enough: pass
     b = (M.version, M.web); d.hands.app = app_; del M.rest; d.hands.version = 4; M.script.append(['say Here']); say('Jarvis what is new', after=1); c = M.version; d.hands.version = 0; check('a newer Voyage Advance took its place while Jarvis runs: the talk hears of it', true=calls == [('hello', 3), ('listen', 5)] and a == 5 and b == (5, True) and c == 4 or print('   got', calls, a, b, c)); rest()
+    said_, held, J.tired = [], J.hand.busy, threading.Event(); M.turns = mind.LONG; M.script.append(['say Here']); say('Jarvis what is new', after=1); a = J.tired.is_set(); M.turns = 0; J.tired.clear(); M.script.append(['say Here']); say('Jarvis what is new', after=1); b = J.tired.is_set()
+    def works(): said_.append(j.clock()); J.tired.set(); return len(said_) < 3     # a job is under way the first two times
+    J.hand.busy, M.rest = works, quiet
+    try: J.warm()
+    except Enough: pass
+    J.hand.busy = held; del M.rest; J.tired.clear(); check('a job that made the talk too long wakes the one who renews it, and a job under way keeps its talk', true=a and not b and len(said_) == 3 and said_[-1] - said_[0] < 1 or print('   got', a, b, len(said_))); rest()
     bad_ = d.Trouble('FAILED', 'not now'); advance(focus=bad_, windows=bad_, menus=bad_, words=bad_); v = looks(); a = v.text(); b = takes('click 1', v=v)[0]; advance(see=bad_); c = looks().text(); check('every new request fails, and the work goes on', true='selected' not in a and '1 button "Play"' in a and b == ['click 1 "Play"'] and 'no picture' in c and '1 button "Play"' in c or print('   got', a, b, c)); advance_over(); rest()
 if '8' in group:     # it must never stop listening. Most of these were found by soak.py
+    for t in ('go on', 'turn the grid on', 'what is this page about', 'who is this from'): M.script.append(['say Okay']); say('Jarvis ' + t, after=.9); check(f'nothing is missing, so it does not wait for more: {t}', prompt=[f'"{t}"'], true=len(prompts) == 1); rest()
+    for t in ('add this photo to', 'what is the price of'): M.script.append(['say Okay']); say('Jarvis ' + t, after=.9); a = len(prompts); spin(1.4); check(f'here the rest is still to come: {t}', prompt=[f'"{t}"'], true=a == 0 and len(prompts) == 1 or print('   got', a, len(prompts))); rest()
     M.script.extend([['skip'], ['tap Red']]); say('can you show me the red one', after=1.4); a = J.missed[1]; say('Jarvis', after=3); check('what Claude skipped comes back when they call it', did=['Red'], prompt=['"can you show me the red one"', 'they called you by your name', 'do not answer with skip'], true=a == 'can you show me the red one'); rest()
     M.script.extend([['skip'], ['tap Red']]); say('can you show me the red one', after=1.4); say('that was for you', after=2.4); check('and when they say that it was for it', did=['Red'], prompt=['they said that it was for you']); rest()
     M.script.extend([['skip'], ['skip']]); say('can you show me the red one', after=1.4); say('Jarvis', after=3); check('a second skip is no silence', did=[], sign=['I did not get that'], true=len(prompts) == 2 and not J.missed[1]); rest()

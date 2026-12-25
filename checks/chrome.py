@@ -210,12 +210,12 @@ def within(r, x, y, a=0, b=0): return r[0] - a <= x <= r[0] + r[2] + a and r[1] 
 
 class Hands:
     """One line for the hand and for the eyes, as d.hands and as Eyes.wire. `asked` holds the questions of the gate, `went` where the browser was sent, `answer` is its owner's yes or no."""
-    name, app, version, shut, extra = 'chrome', 'Voyage Advance', 5, False, dict
+    name, app, version, reflex, shut, extra = 'chrome', 'Voyage Advance', 5, True, False, dict     # reflex: it has live eyes
 
     def __init__(self, chrome, Trouble, folder):
         self.c, self.Trouble, self.folder, self.pen, self.s, self.rest = chrome, Trouble, folder, threading.RLock(), True, b''
         self.at, self.list, self.seen, self.menu, self.wrote, self.tapped, self.bar, self.clip, self.typed, self.shots = (1290, 760), [], None, None, 0, 0, None, '', '', 0
-        self.asked, self.went, self.times, self.answer = [], [], [], lambda words: False
+        self.asked, self.went, self.times, self.answer, self.carried = [], [], [], lambda words: False, None
         self.old, self.since, self.moves = None, None, collections.deque(maxlen=2000)     # the live eyes: the last picture, since when, and what changed when
 
     def connect(self): return self
@@ -254,7 +254,7 @@ class Hands:
 
     def shown(self, i): return {k: v for k, v in i.items() if k not in ('page', 'choice')}
 
-    def do_hello(self): return {'name': self.app, 'version': 5, 'browsers': ['Google Chrome'], 'quiet': False, 'voice': True, 'hands': True, 'eyes': True, 'allowed': True, 'paused': False}
+    def do_hello(self): return {'name': self.app, 'version': 5, 'browsers': ['Google Chrome'], 'quiet': False, 'voice': True, 'reflex': True, 'hands': True, 'eyes': True, 'allowed': True, 'paused': False}
     def do_note(self, text=''): return {}
     def do_listen(self): return {}
 
@@ -442,12 +442,14 @@ class Hands:
 
     def step_swipe(self, rest, q, n):
         x, y, x2, y2 = n[:4]; what = q[0] if q else 'that'; self.spot(x, y, what, True); end = self.there(x2, y2)['label']
+        old, self.carried = self.carried, (what, x, y, time.time()); slow = old and old[0] == what and math.hypot(old[1] - x, old[2] - y) < 12 and time.time() - old[3] < 60     # Carry.swift: inside one window it goes quickly, and the same drag once more takes its time
+        hold, parts, pause, rest = (.12, 24, .014, .16) if slow else (.05, min(16, 8 + int(math.hypot(x2 - x, y2 - y) / 100)), .008, .06)
         if re.search(r'(?i)\b(bin|trash|airdrop|delete|remove|erase)\b', end) or re.search(r'(?i)\b((?:slide|swipe|drag) to|power off|(?:to|into|onto) (?:the )?(?:bin|trash))\b', what): self.owner(f'Drag “{what}” to “{end}”?')
         m = self.c.mouse; self.bar = None; m('mouseMoved', x, y - TOP); m('mousePressed', x, y - TOP, button='left', buttons=1, clickCount=1); up = lambda x, y: m('mouseReleased', x, y - TOP, button='left', buttons=0, clickCount=1)
         try:
-            time.sleep(.05); parts = max(8, min(16, round(math.hypot(x2 - x, y2 - y) / 40)))     # inside one window it goes quickly
-            for k in range(1, parts + 1): self.still(); m('mouseMoved', x + (x2 - x) * k / parts, y + (y2 - y) * k / parts - TOP, button='left', buttons=1); time.sleep(.008)
-            time.sleep(.05)
+            time.sleep(hold)
+            for k in range(1, parts + 1): t = k / parts; t = t if slow else t * t * (3 - 2 * t); self.still(); m('mouseMoved', x + (x2 - x) * t, y + (y2 - y) * t - TOP, button='left', buttons=1); time.sleep(pause)
+            time.sleep(rest)
         except BaseException: up(x, y); raise     # whatever happens, the button comes up again
         up(x2, y2).result(20); return f'dragged "{what[:50]}"', [x2 - 14, y2 - 14, 28, 28]
 

@@ -74,7 +74,7 @@ def main(args):
     keep = next((a[5:] for a in args if a.startswith('keep=')), ''); most = float(next((a[5:] for a in args if a.startswith('most=')), 360)); only = next((a for a in args if '=' not in a and a != 'steps'), ''); folder = tempfile.mkdtemp(prefix='arena.'); s = serve.serve(0, folder); threading.Thread(target=s.serve_forever, daemon=True).start(); rig = None
     notes = lambda: serve.read(folder + '/run.jsonl') if os.path.exists(folder + '/run.jsonl') else []; over = lambda: any(n['kind'] == 'finished' for n in notes())
     try:
-        rig = chrome.Rig(); watch = Watch(rig); J = rig.J; J.mind.start()
+        rig = chrome.Rig(); watch = Watch(rig); J = rig.J; J.mind.version = rig.hands.version; J.mind.start()     # as in real use, where it knows the hands long before the first wish
         def owner(words):     # looks up, reads it and decides. A button that nobody can name is harmless here, everything else is not
             time.sleep(2); yes = 'with no name' in words; watch.note('question', f'{words} -> {"yes" if yes else "no"}'); return yes
         rig.hands.answer = owner; rig.go(f'http://127.0.0.1:{s.server_port}/?run=run' + (f'&only={only}' if only else '')); rig.spin(12, lambda: not J.mind.open); end = time.time() + most; again = 0
