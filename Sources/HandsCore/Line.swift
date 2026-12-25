@@ -30,6 +30,9 @@ public final class Peer: @unchecked Sendable {
         return poll(&p, 1, ms) > 0
     }
 
+    /// The program at the other end, by the number macOS gives it.
+    public var pid: pid_t { var p: pid_t = 0, n = socklen_t(MemoryLayout<pid_t>.size); return getsockopt(fd, SOL_LOCAL, LOCAL_PEERPID, &p, &n) == 0 ? p : 0 }
+
     /// True once the other side hung up. Takes nothing off the line.
     public var gone: Bool {
         var p = pollfd(fd: fd, events: Int16(POLLIN), revents: 0), b: UInt8 = 0

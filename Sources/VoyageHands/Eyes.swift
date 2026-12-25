@@ -106,7 +106,9 @@ import Vision
 /// Everything that is held down is let go the moment the game ends, the owner leaves it, or Jarvis's side goes away.
 final class Play: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
     private let peer: Peer, area: CGRect, lock = NSLock()
-    private var stream: SCStream?, held = Set<UInt16>(), pressed: CGPoint?, frames = 0, gone = false
+    private var stream: SCStream?, held = Set<UInt16>(), pressed: CGPoint?, frames = 0, gone = false, off: [CGRect] = []
+    /// Places in the window that a click of the game never hits, such as "Buy now".
+    var hot: [CGRect] { get { lock.withLock { off } } set { lock.withLock { off = newValue } } }
     private(set) var live = true, why = ""
     var away: Bool { get { lock.withLock { gone } } set { let left = lock.withLock { defer { gone = newValue }; return newValue && !gone }; if left { letGo() } } }
 
@@ -157,7 +159,7 @@ final class Play: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendabl
                 let p = CGPoint(x: area.minX + max(0.002, min(0.998, m[0])) * area.width, y: area.minY + max(0.002, min(0.998, m[1])) * area.height)
                 lock.withLock {
                     switch a["b"] as? String {
-                    case "down": if live, !gone, !old, pressed == nil { pressed = p; Input.button(.leftMouseDown, p) }
+                    case "down": if live, !gone, !old, pressed == nil, !off.contains(where: { $0.contains(p) }) { pressed = p; Input.button(.leftMouseDown, p) }
                     case "up": if pressed != nil { pressed = nil; Input.button(.leftMouseUp, p) }
                     default: if live, !gone { if pressed != nil { pressed = p }; Input.button(pressed == nil ? .mouseMoved : .leftMouseDragged, p) }
                     }

@@ -254,6 +254,8 @@ public enum Keys {
         "pagedown": 121, "left": 123, "right": 124, "down": 125, "up": 126,
     ]
     public static let modifiers = ["cmd", "ctrl", "option", "shift"]
+    /// Control with M, J or C is the Return key under another name, from the days of the typewriter.
+    public static func same(_ keys: [String]) -> [String] { keys.count == 2 && keys[0] == "ctrl" && ["m", "j", "c"].contains(keys[1]) ? ["return"] : keys }
     /// The keys of a menu command the way a step writes them. macOS counts Shift 1, Option 2, Control 4, 8 means without Command, and 16 is the fn key, which no step can press.
     /// Arrows, delete and the like have no sign of their own there, only the number of the key.
     public static func name(_ sign: String, code: Int?, modifiers m: Int) -> String? {
