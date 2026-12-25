@@ -13,6 +13,7 @@ struct Tune {
     var size = 512           // sound arrives in pieces of this many samples
     var sink = false         // take the sound straight from the microphone's own thread
     var echo = false         // leave out what the Mac itself plays
+    var also = true          // keep the last seconds in memory for the second ears
     mutating func take(_ q: [String: Any]) {
         if let v = q["locale"] as? String { locale = v }
         if let v = q["dictation"] as? Bool { dictation = v }
@@ -24,6 +25,7 @@ struct Tune {
         if let v = q["size"] as? Int { size = min(8192, max(128, v)) }
         if let v = q["sink"] as? Bool { sink = v }
         if let v = q["echo"] as? Bool { echo = v }
+        if let v = q["also"] as? Bool { also = v }
     }
 }
 
@@ -33,12 +35,13 @@ struct Trouble: LocalizedError { let errorDescription: String?; init(_ s: String
 final class Funnel: @unchecked Sendable {
     let mono: AVAudioFormat, format: AVAudioFormat, change: AVAudioConverter, feed: AsyncStream<AnalyzerInput>.Continuation, tune: Tune
     var say: ([String: Any]) -> Void = { _ in }
+    private let plain = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Tape.rate, channels: 1, interleaved: false)!, thin: AVAudioConverter?, tape: Tape
     private(set) var last = CACurrentMediaTime()
     private var room = 0.01, voice = 0.0, speaking = false, loudest = 0.0, sent = 0.0
 
-    init(rate: Double, format: AVAudioFormat, feed: AsyncStream<AnalyzerInput>.Continuation, tune: Tune) throws {
+    init(rate: Double, format: AVAudioFormat, feed: AsyncStream<AnalyzerInput>.Continuation, tune: Tune, tape: Tape) throws {
         guard rate > 0, let m = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: rate, channels: 1, interleaved: false), let c = AVAudioConverter(from: m, to: format) else { throw Trouble("no microphone") }
-        mono = m; change = c; self.format = format; self.feed = feed; self.tune = tune
+        mono = m; change = c; self.format = format; self.feed = feed; self.tune = tune; self.tape = tape; thin = AVAudioConverter(from: m, to: plain); tape.wipe()
     }
     /// Only the first channel counts: with echo removal on, the others are raw microphones.
     func pour(_ samples: UnsafePointer<Float>, _ n: Int, step: Int = 1) {
@@ -49,7 +52,12 @@ final class Funnel: @unchecked Sendable {
         guard let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(Double(n) * format.sampleRate / mono.sampleRate) + 32) else { return }
         var given = false
         change.convert(to: out, error: nil) { _, s in if given { s.pointee = .noDataNow; return nil }; given = true; s.pointee = .haveData; return b }
-        if out.frameLength > 0 { feed.yield(AnalyzerInput(buffer: out)) }
+        if out.frameLength > 0, case .dropped(let old) = feed.yield(AnalyzerInput(buffer: out)) { tape.lost(Double(old.buffer.frameLength) / format.sampleRate) }
+        if tune.also, let thin, let few = AVAudioPCMBuffer(pcmFormat: plain, frameCapacity: AVAudioFrameCount(Double(n) * Tape.rate / mono.sampleRate) + 32) {
+            given = false
+            thin.convert(to: few, error: nil) { _, s in if given { s.pointee = .noDataNow; return nil }; given = true; s.pointee = .haveData; return b }
+            if few.frameLength > 0, let p = few.floatChannelData?[0] { tape.add(p, Int(few.frameLength)) }
+        }
         hear(Double((sum / Float(n)).squareRoot()), Double(n) / mono.sampleRate)
     }
     private func hear(_ v: Double, _ seconds: Double) {
@@ -63,7 +71,7 @@ final class Funnel: @unchecked Sendable {
             if tune.pad > 0, let b = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(tune.pad * format.sampleRate)) {
                 b.frameLength = b.frameCapacity
                 for p in UnsafeMutableAudioBufferListPointer(b.mutableAudioBufferList) { if let d = p.mData { memset(d, 0, Int(p.mDataByteSize)) } }
-                feed.yield(AnalyzerInput(buffer: b))
+                feed.yield(AnalyzerInput(buffer: b)); tape.still(tune.pad)
             }
         }
         loudest = max(loudest * 0.7, v)
@@ -72,12 +80,16 @@ final class Funnel: @unchecked Sendable {
 }
 
 /// Jarvis's ears. The microphone is open only while Voyage Dive is connected, everything is turned into words on this Mac,
-/// and nothing is stored: the words go down a private line that only this Mac user can open, and are forgotten.
+/// and nothing is stored: the words go down a private line that only this Mac user can open, and are forgotten. The last seconds of sound stay in memory for the second ears, see Tape.
 final class Ears: @unchecked Sendable {
     private let lock = NSLock()
     private var peers: [ObjectIdentifier: Peer] = [:], names: [String] = [], tune = Tune()
     private var engine: AVAudioEngine?, funnel: Funnel?, analyzer: SpeechAnalyzer?, busy = false, turn = 0
     private(set) var trouble = ""
+    private let tape = Tape()
+    private var indic: Indic?
+    /// "none" without their files, then "loading", then "ready".
+    private(set) var second = "none"
 
     static var allowed: Bool { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
     var on: Bool { lock.withLock { analyzer != nil } }
@@ -117,7 +129,7 @@ final class Ears: @unchecked Sendable {
                 }
             }
             if let file {
-                let f = try AVAudioFile(forReading: file), from = f.processingFormat, funnel = try Funnel(rate: from.sampleRate, format: format, feed: feed, tune: tune)
+                let f = try AVAudioFile(forReading: file), from = f.processingFormat, funnel = try Funnel(rate: from.sampleRate, format: format, feed: feed, tune: tune, tape: tape)
                 funnel.say = { [weak self] in self?.tell($0) }; try await a.start(inputSequence: stream); lock.withLock { analyzer = a; self.funnel = funnel }; listen(); tell(["ev": "ears", "on": true])
                 let step = Int(from.sampleRate / 50); var next = ContinuousClock.now
                 guard let all = AVAudioPCMBuffer(pcmFormat: from, frameCapacity: AVAudioFrameCount(f.length)) else { throw Trouble("cannot read it") }
@@ -134,7 +146,7 @@ final class Ears: @unchecked Sendable {
                 try mic.setVoiceProcessingEnabled(true)
                 mic.voiceProcessingOtherAudioDuckingConfiguration = .init(enableAdvancedDucking: false, duckingLevel: .min)
             }
-            let from = mic.outputFormat(forBus: 0), funnel = try Funnel(rate: from.sampleRate, format: format, feed: feed, tune: tune)
+            let from = mic.outputFormat(forBus: 0), funnel = try Funnel(rate: from.sampleRate, format: format, feed: feed, tune: tune, tape: tape)
             funnel.say = { [weak self] in self?.tell($0) }
             if tune.sink {
                 let sink = AVAudioSinkNode { _, frames, list in
@@ -147,9 +159,29 @@ final class Ears: @unchecked Sendable {
                 mic.installTap(onBus: 0, bufferSize: AVAudioFrameCount(tune.size), format: from) { b, _ in if let d = b.floatChannelData { funnel.pour(d[0], Int(b.frameLength), step: b.stride) } }
             }
             e.prepare(); try e.start(); try await a.start(inputSequence: stream)
-            lock.withLock { engine = e; analyzer = a; self.funnel = funnel; trouble = "" }; listen()
+            lock.withLock { engine = e; analyzer = a; self.funnel = funnel; trouble = "" }; listen(); wake()
             tell(["ev": "ears", "on": true, "rate": from.sampleRate, "channels": Int(from.channelCount)])
         } catch { trouble = error.localizedDescription; tell(["ev": "ears", "on": false, "why": trouble]) }
+    }
+    /// The second ears are loaded beside the first, which hear at once. The very first time the Neural Engine needs some seconds to get ready for them.
+    private func wake() {
+        guard Indic.there, lock.withLock({ if tune.also, indic == nil, second != "loading" { second = "loading"; return true }; return false }) else { return }
+        Task.detached(priority: .utility) { [self] in
+            do {
+                let new = try await Indic(); _ = try new.hear([Float](repeating: 0.001, count: Int(Tape.rate)), [])     // the first piece takes longest
+                lock.withLock { indic = new; second = "ready" }
+            } catch { lock.withLock { second = error.localizedDescription }; NSLog("Jarvis, second ears: \(error.localizedDescription)") }
+        }
+    }
+    /// What was said between two moments, on the clock of the words, in the languages that the first ears do not know. The surest comes first.
+    func also(_ q: [String: Any]) -> [String: Any] {
+        let (it, state) = lock.withLock { (indic, second) }, now = CACurrentMediaTime()
+        guard let it else { return ["error": "FAILED", "why": state == "none" ? "there are no second ears on this Mac" : state] }
+        guard let from = q["from"] as? Double, let to = q["to"] as? Double else { return ["error": "FAILED", "why": "from when to when?"] }
+        do {
+            let all = try it.hear(tape.cut(from, to, most: it.longest), q["langs"] as? [String] ?? ["kn", "te", "hi", "ta"]).sorted { $0.sure > $1.sure }
+            return ["ok": true, "ms": Int((CACurrentMediaTime() - now) * 1000), "texts": all.map { ["lang": $0.lang, "text": $0.text, "sure": $0.sure, "share": $0.share] as [String: Any] }]
+        } catch { return ["error": "FAILED", "why": error.localizedDescription] }
     }
     private func got(_ text: AttributedString, _ final: Bool, _ range: CMTimeRange) {
         tell(["ev": "words", "text": String(text.characters), "final": final, "from": range.start.seconds, "to": range.end.seconds, "t": CACurrentMediaTime()])
@@ -157,7 +189,7 @@ final class Ears: @unchecked Sendable {
     func stop() {
         let (e, f, a) = lock.withLock { let r = (engine, funnel, analyzer); engine = nil; funnel = nil; analyzer = nil; return r }
         if let e { if !tuneSink(e) { e.inputNode.removeTap(onBus: 0) }; e.stop() }
-        f?.feed.finish(); if let a { Task { await a.cancelAndFinishNow() }; tell(["ev": "ears", "on": false]) }
+        tape.wipe(); f?.feed.finish(); if let a { Task { await a.cancelAndFinishNow() }; tell(["ev": "ears", "on": false]) }
     }
     private func tuneSink(_ e: AVAudioEngine) -> Bool { e.attachedNodes.contains { $0 is AVAudioSinkNode } }
     /// New settings, another microphone, or a call that changed the sound: start over.
@@ -179,11 +211,12 @@ let ears = Ears()
         let line = Line("jarvis.sock") { p in
             while let q = p.next() {
                 switch q["op"] as? String {
-                case "hello": p.send(["ok": true, "mic": Ears.allowed, "asked": AVCaptureDevice.authorizationStatus(for: .audio) != .notDetermined, "on": ears.on, "trouble": ears.trouble])
+                case "hello": p.send(["ok": true, "mic": Ears.allowed, "asked": AVCaptureDevice.authorizationStatus(for: .audio) != .notDetermined, "on": ears.on, "trouble": ears.trouble, "also": ears.second])
                 case "ask":
                     DispatchQueue.main.async { NSApp.activate() }
                     AVCaptureDevice.requestAccess(for: .audio) { yes in p.send(["ok": true, "mic": yes]); if yes { Task { await ears.start() } } }
                 case "names": ears.know(q["names"] as? [String] ?? []); p.send(["ok": true])
+                case "also": p.send(ears.also(q))
                 case "tune": ears.set(q); p.send(["ok": true])
                 case "listen": p.send(["ok": true]); ears.add(p); while p.next() != nil {}; ears.remove(p); return
                 case "hear": if let f = q["file"] as? String { ears.stop(); Task { try? await Task.sleep(for: .milliseconds(200)); await ears.start(file: URL(fileURLWithPath: f)) } }; p.send(["ok": true])

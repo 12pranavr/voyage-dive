@@ -1397,6 +1397,9 @@ def draw(cmd):
     return SIGNS.draw(cmd, wait=1 if cmd.get('state') == 'gone' else 3.3 if 'idle' in cmd else .7 if cmd['a'] == 'type' and not cmd['on'] else 0)     # the next step may be a key, so the field has to be closed by then. idle: the hands ask that, and they wait until the page has answered or is given up (keyboard)
 
 
+TONGUES = {'kn': 'Kannada', 'te': 'Telugu', 'hi': 'Hindi', 'ta': 'Tamil'}
+
+
 def log(heard, did, ms=0, start=0):
     try:
         lines = open(LOG).read().split('\n')[-60:] if os.path.exists(LOG) else []
@@ -1704,6 +1707,7 @@ class Jarvis:
         self.answer = {'id': 0, 'said': None, 'text': '', 'end': False, 'on': False, 'drawn': 0}
         self.off, self.asking, self.loud, self.over, self.rest = 0, None, 0, 0, False
         self.voice, self.need, self.place, self.left, self.echo = False, '', -1, None, 0     # how the open question can be answered, where in the sound the last words were, what was cut off, and until when its own voice may be heard
+        self.start, self.second = None, False     # where in the sound this sentence began, and whether there are second ears that know Kannada
         d.hands.extra = self.beside
         self.ears = self.mine = self.page = self.keys = None; self.deaf = self.checked = self.moved = self.mute = self.since = self.calls = 0
         self.ends = collections.deque(maxlen=9)     # the last pieces that the ears have closed
@@ -1747,13 +1751,14 @@ class Jarvis:
 
     def begins(self):
         """The ears have started over, and their clock with them. What was heard before stays, and what comes now is new."""
-        self.finals = [w for w, *_ in self.heard]; self.place, self.done_to, self.closed, self.old, self.seen, self.speaking, self.since, self.cut = -1, -1, None, [], None, False, 0, 0; self.ends.clear()
+        self.start = None; self.finals = [w for w, *_ in self.heard]; self.place, self.done_to, self.closed, self.old, self.seen, self.speaking, self.since, self.cut = -1, -1, None, [], None, False, 0, 0; self.ends.clear()
 
     def words(self, e):
         if e['final'] and (not e['text'].strip() or (e['from'], e['to']) in self.ends): return     # an end without words takes nothing back, and the same final words once more say nothing new
         if self.closed and e['from'] < self.closed[1] - 1: self.begins()     # they never go back behind words that are final. So their clock began again and nobody told, and nothing of this was heard before
         last, was, rest = self.seen, self.heard, []
         if was and last and e['from'] >= (self.cut or 1e9 * last['final'] or last['to']) - .05: self.finals = [w for w, *_ in was]     # what everybody saw is not lost, although the ears never closed it
+        if not self.finals: self.start = max(e['from'], self.done_to)
         self.seen, now = e, clock(); full = self.finals + self.fresh(e, e['text'].split()); n = len(full)
         if e['final'] and last and not last['final'] and abs(e['from'] - last['from']) < .05 and e['to'] < last['to'] - .05 and n < len(was):     # the ears close only the first part. The rest comes again in a moment, as a piece of its own, and until then it stays
             rest = was[next((k for k in (n, n + 1, n - 1, n + 2) if 0 < k <= len(was) and key(was[k - 1][0]) == key(full[-1])), n) if n else 0:]; was = was[:n] + rest
@@ -2012,8 +2017,18 @@ class Jarvis:
 
     def more(self, job):
         """What was said while it worked, for its next look."""
-        with self.hand.pen: new, job['heard'] = job.get('heard') or [], []
-        return f' Meanwhile they said, without your name: "{" / ".join(new)}". If that is for you, do it as well.' if new else ''
+        with self.hand.pen: new, job['heard'], spans, job['spans'] = job.get('heard') or [], [], job.get('spans') or [], []
+        return f' Meanwhile they said, without your name: "{" / ".join(new)}". If that is for you, do it as well.' + ''.join(map(self.also, spans)) if new else ''
+
+    def also(self, span):
+        """The same words from the second ears, which know Kannada, Telugu, Hindi and Tamil. The sound stays with the ears, only words come back."""
+        if not self.second or not span: return ''
+        try: r = self.ears.ask(op='also', wait=2, **{'from': span[0] - .3, 'to': span[1] + .5})
+        except (d.Stop, OSError, ValueError): return ''
+        rows = [t for t in r.get('texts') or [] if t['share'] > .03]; rows = [t for t in rows if t['sure'] > rows[0]['sure'] - .06][:2]     # neighbours sound alike, so the second one counts when it is nearly as sure
+        if not rows: return ''
+        text = ', or '.join(f'{TONGUES.get(t["lang"], t["lang"])} "{d.cut(t["text"], 400)}" ({t["sure"]:.2f})' for t in rows)
+        log('(second ears)', text, r.get('ms', 0)); return f'\nThe same words from the second ears: {text}.'
 
     def rests(self, job):
         """The owner has the mouse. Like somebody at the same table it waits until the hand is off it for a moment, and then goes on."""
@@ -2038,7 +2053,7 @@ class Jarvis:
         tries = fails = pauses = 0; filey = FILEY.search(said) and self.hunt(said)     # a file they may mean is there with the first look
         v = View(self.eyes, sight(said, self.eyes.now)); rows = self.found(said, 8, .7) if filey else []
         if v.s.get('name') == 'Finder' and re.search(r'\b(?:this|that|it)\b', said, re.I): job['this'] = bare((v.below() or {}).get('label')); rows = self.pointed(job['this'], v.s.get('title')) or rows     # the file they point at
-        head = (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"') + self.before(job) + ('' if Sight.off else self.eyes.story(not self.mind.turns)) + ('\nYour last drawing still lies on their screen, though it is not in the picture. sketch more goes on with it, sketch clear takes it away.' if self.ink else '') + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '')
+        head = (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"' + self.also(job.get('span'))) + self.before(job) + ('' if Sight.off else self.eyes.story(not self.mind.turns)) + ('\nYour last drawing still lies on their screen, though it is not in the picture. sketch more goes on with it, sketch clear takes it away.' if self.ink else '') + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '')
         while tries < (9 if len(acts) < 6 else 30):     # a big task, such as tidying a whole board, may take longer as long as it gets on
             tries += 1; again = failed = idles = blank = turned = False; did = len(acts); last = '', ''; self.mind.version = d.hands.version
             try: n = self.mind.ask(head + ('\n' + v.text() + self.guide(v) if v else ''), v.file if v else None, tries > 1)
@@ -2865,6 +2880,7 @@ class Jarvis:
 
     # ---- doing
     def go(self, said, p, used=None, cut=False, typed=False):
+        span = (self.start, self.place) if used is None and self.start is not None and self.place > self.start else None     # where in the sound it was said, for the second ears
         ended = self.spoken or self.ended or self.changed; self.spoken = 0; self.done(used); self.thought = (None, None); near, self.near = self.near, 0
         if p.code in ('hello', 'pace', 'wipe', 'eyes closed', 'eyes open'): p.do(); p.code != 'hello' and log(said, p.code); return     # at once, and what is being done goes on
         if p.code == 'stop': return self.halt(said)
@@ -2872,11 +2888,11 @@ class Jarvis:
         with self.hand.pen:
             j = self.hand.thinks()
             if j and j.get('off'): j = None
-            if j and j.get('acted') and not self.asking and not self.named and self.takes(j, said, p): return
+            if j and j.get('acted') and not self.asking and not self.named and self.takes(j, said, p, span): return
             turn = bool(j and j.get('acted') and TURN.search(said))
             self.offer = []
             if j and not j.get('acted') and (self.smart() or self.named):     # nothing was done yet: either the sentence went on, or its owner called again with something new
-                if not self.named and j.get('longer', 0) < 2: longer = j.get('longer', 0) + 1; said = f'{j["said"]} {said}'; p = self.think_about(said, True); p = p if p and p.sure == 1 else self.to_claude(said, True); j['went on'] = True
+                if not self.named and j.get('longer', 0) < 2: longer = j.get('longer', 0) + 1; said = f'{j["said"]} {said}'; p = self.think_about(said, True); p = p if p and p.sure == 1 else self.to_claude(said, True); j['went on'] = True; span = (j['span'][0], span[1]) if span and j.get('span') and j['span'][0] < span[0] else None
                 else: cut = True
                 self.hand.stop('new' if cut else 'went on')
         if p.code == 'ask': return p.do()
@@ -2887,13 +2903,13 @@ class Jarvis:
         if p.code == 'claude': self.near = near if clock() < near and not self.named else clock() + 2.5     # what follows right away belongs to it. But not for ever: what only counted because of that does not make the next words count
         if len(self.hand.waiting) >= 3: pill('no', 'One moment, I am still busy'); self.hold = clock() + 1.2; return
         pill('hear' if loose else 'think' if p.code == 'claude' else 'do', said[0].upper() + said[1:], 'Claude Opus 5.6' if p.code == 'claude' and not loose else ''); self.answer['on'] = False
-        self.hand.give({'said': said, 'p': p, 'ended': ended, 'behind': (self.eyes.now or {}).get('behind'), 'longer': longer, 'called': self.named or typed, 'cut': cut})
+        self.hand.give({'said': said, 'p': p, 'ended': ended, 'behind': (self.eyes.now or {}).get('behind'), 'longer': longer, 'called': self.named or typed, 'cut': cut, 'span': span})
 
-    def takes(self, j, said, p):
+    def takes(self, j, said, p, span=None):
         """New words while Claude works on something. What only adds to it goes along with its next look, and small commands are done in between, so nothing is broken off. False when the new words must end it."""
         if j.get('over'): return False
         if p.sure == 1 and SIDE.match(p.code): j.setdefault('side', collections.deque()).append(p)
-        elif p.code == 'claude' and not TURN.search(said): j.setdefault('heard', []).append(said); self.owner.append(said); j.get('step') and threading.Timer(STUCK, self.stuck, [j, j['step']]).start()
+        elif p.code == 'claude' and not TURN.search(said): j.setdefault('heard', []).append(said); j.setdefault('spans', []).append(span); self.owner.append(said); j.get('step') and threading.Timer(STUCK, self.stuck, [j, j['step']]).start()
         else: return False
         log(said, 'taken along while it works'); self.tail = True
         if shown: pill(shown[0], shown[1], '👂 ' + d.cut(said, 56))
@@ -3015,6 +3031,7 @@ class Jarvis:
         self.checked = now = clock()
         try: h = self.ears.ask(op='hello', wait=3)
         except (d.Stop, OSError, ValueError): h = {}
+        self.second = h.get('also') == 'ready'
         if h.get('on'):
             self.deaf = 0
             if self.mine and now - self.alive > self.patience: self.patience = min(600, self.patience * 2); return self.open_ears()

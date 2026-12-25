@@ -1,0 +1,38 @@
+#!/usr/bin/python3 -I
+"""Fetches the second ears, a speech model for 22 languages of India, about 600 MB: IndicConformer by AI4Bharat (IIT Madras), MIT licence, in the Core ML form by harikanth, MIT licence.
+Only these files, only this version, and each one only when it is exactly the one that is written down here. They are data and hold no program. Nothing is ever sent."""
+import hashlib, os, shutil, sys, tempfile, urllib.request
+FROM = 'https://huggingface.co/harikanth/indic-conformer-600m-multilingual-coreml/resolve/942f7960b481cbfac3de3cee07598bfb7e17fc68/'
+HOME = os.path.expanduser('~/Library/Application Support/VoyageDive/'); M = 'IndicConformerCTC-pal8.mlmodelc/'
+FILES = {
+    'vocab.json': (58892, '01c3c2ffd924bdf4037424a4d235773ee243a96de5d430b5b4c6f62b375fdf8d'),
+    'language_columns.json': (32996, '4216c65ed7ab5acd3fe95b01f899637085e419997b0e75816a6caa58c113d856'),
+    'preprocessor.json': (234, 'a187c4aca94e0316f1d3ab24be30e2e5dcf2826e344cffc74afd9269375faf08'),
+    'preprocessor.bin': (83840, '9938f92795d238809ed0bd65f6d8023930d217700cb15104e7672d80a69f9460'),
+    'assets.json': (988, 'ba890ad093bdaa06d28963edc282962fc22b201beca73109cd79246c7e19a4be'),
+    M + 'coremldata.bin': (831, '58a47441b79c0b93901483a666baaca9adc23b93b026955bad5d8309e01ee8f2'),
+    M + 'model.mil': (962800, '49347e47a4ce8ced26a57f0c2453a802f2873b7b64c6887a92befd8f78fb608c'),
+    M + 'analytics/coremldata.bin': (243, 'e75c958bd11fec30f4379a2152fb3dd098d408faff7c7bde7bf0c96248d19a23'),
+    M + 'weights/weight.bin': (598691266, 'a56a8d1c6a652c6ed9e512597a40d750c5ab7ca020c8f5b590e193b812e21403'),
+}
+
+def main():
+    if os.path.exists(HOME + 'indic'): sys.exit('The second ears are here already.')
+    need = sum(n for n, _ in FILES.values())
+    if shutil.disk_usage(HOME).free < 3 * need: sys.exit('There is too little room on this Mac.')
+    new = tempfile.mkdtemp(prefix='indic.new.', dir=HOME); got = 0
+    try:
+        for name, (size, sha) in FILES.items():
+            path = os.path.join(new, name); os.makedirs(os.path.dirname(path), exist_ok=True); h, n = hashlib.sha256(), 0
+            with urllib.request.urlopen(urllib.request.Request(FROM + name, headers={'User-Agent': 'curl/8'}), timeout=60) as r, open(path, 'xb') as o:
+                while True:
+                    b = r.read(1 << 20)
+                    if not b: break
+                    n += len(b); h.update(b); o.write(b)
+                    if n > size: break
+            if n != size or h.hexdigest() != sha: raise SystemExit(f'{name} is not the file that was expected, so nothing was kept.')
+            got += n; print(f'{name}: right, {got * 100 // need} % of everything', flush=True)
+        os.rename(new, HOME + 'indic'); print('The second ears are here.')
+    finally: shutil.rmtree(new, ignore_errors=True)
+
+if __name__ == '__main__': main()

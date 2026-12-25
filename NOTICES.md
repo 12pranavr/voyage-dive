@@ -12,3 +12,5 @@ Not taken over: its microphone and speech code, its own AI connection, usage tra
 Not made or approved by OpenAI, Anthropic, Apple, Marvel or the OsmoDive author.
 
 The idea of pressing browser buttons directly through macOS Accessibility, instead of moving the mouse to them, comes from **Freefall** by walidboulanouar (https://github.com/walidboulanouar/freefall, MIT). No code was copied, only the approach: try the button's own press first, and fall back to a normal click only when that is not possible.
+
+The second ears, for Kannada, Telugu, Hindi and Tamil, use **IndicConformer** by AI4Bharat, IIT Madras (MIT), in the Core ML form by harikanth (https://huggingface.co/harikanth/indic-conformer-600m-multilingual-coreml, MIT, commit 942f796). The model is not part of this repository, `get-indic` fetches it. How its sound features and its answers are read was learned from **IndicSpeech** by harikanthl (https://github.com/harikanthl/IndicSpeech, Apache-2.0), whose features come from **Muesli** by Pranav Hari (https://github.com/Muesli-HQ/muesli, MIT). `Sources/Jarvis/Indic.swift` is written anew after them.
