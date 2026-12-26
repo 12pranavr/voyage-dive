@@ -117,6 +117,19 @@ f.wire = Breaks; f.start(); f.wants('com.example.call', 'com.example.call 9'); e
 while len(begun) < 3 and time.time() < end: time.sleep(.02)
 f.wants(''); check('a line that breaks is there again at once, the next time a little later', len(begun) == 3 and begun[1] - begun[0] < .4 and begun[2] - begun[1] > 1.2); check('and half a sentence is not lost', [t for _, w, t in k.said if w == 'them'], ['We have a budget of two'])
 
+# ---- the words come later than the voice: then it waits that much longer before it takes something for a wish of its owner
+k = call.Call(folder=tempfile.mkdtemp() + '/'); f = call.Far(k, None, d); f.tells, f.line, f.heard = lambda what: None, True, 'c 1'; at = [1000.0]
+call.time = type('T', (), {**{n: getattr(time, n) for n in dir(time) if not n.startswith('_')}, 'time': staticmethod(lambda: at[0])})
+def later(s, text): f.event({'ev': 'voice', 'on': True}, 'c 1'); at[0] += s; f.event({'ev': 'words', 'text': text, 'final': False}, 'c 1'); at[0] += 1; f.event({'ev': 'voice', 'on': False}, 'c 1')
+later(.4, 'Hello there'); a = f.behind; at[0] += 1.5; b = f.close_by(); later(2, 'Can you open the proposal'); c = f.behind; at[0] += 1.5; e = f.close_by(); at[0] += 1.2; g = f.close_by(); later(9, 'Yes'); check('how late their words are is learned, and only so long does it wait', abs(a - .4) < .01 and not b and abs(c - 2) < .01 and e and not g and f.behind == 2.4); call.time = time
+# ---- one name is one thing: a second rule or method of the same name silently replaces the first
+import ast
+def twice(tree):
+    for body, what in [(tree.body, '')] + [(c.body, c.name + '.') for c in ast.walk(tree) if isinstance(c, ast.ClassDef)]:
+        names = [n.name for n in body if isinstance(n, (ast.FunctionDef, ast.ClassDef))] + [t.id for n in body if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call) and getattr(n.value.func, 'attr', '') == 'compile' for t in n.targets if isinstance(t, ast.Name)]
+        yield from (what + n for n in names if names.count(n) > 1)
+check('no name is given twice', [n for file in ('jarvis.py', 'call.py', 'mind.py') for n in twice(ast.parse(open(os.path.join(sys.path[0], file)).read()))], [])
+
 # ---- the small app gets stuck, or belongs to another Jarvis
 def follows(acts, mine=True, still=15):
     """One call with a played app. `acts` gets the listener and gives one thing after the other that the app says. None: it says nothing."""

@@ -1200,7 +1200,7 @@ ON_CALL = re.compile(r"\b(?:what|how) (?:should|can|do|shall|could|must) (?:i|we
                      r"|\bdid (?:he|she|they|the (?:client|prospect|customer)) (?:say|want|ask|mention|agree|tell|give|name)\b"
                      r"|\b(?:notes?|summary|points?|summari[sz]e|recap)\b[^.?!]{0,40}\b" + _THE_CALL + r"|\b(?:what|how|who)\b[^.?!]{0,40}\b(?:in|on|from|during|about|was|did) " + _THE_CALL + r"|\b(?:write|draft|mail|email|message)\b[^.?!]{0,40}\b(?:about|from|after) " + _THE_CALL, re.I)     # only then Claude gets what was said on the call. "Close the meeting" is no question about it
 MEET = re.compile(r"meet\.google\.com|\bGoogle Meet\b|^\W*Meet\b(?=\s*(?:$|[-\u2013\u2014:|]))", re.I)     # "Meet \u2013 abc", but not a film called "Meet the new camera"
-BROWSERS = re.compile(r'chrome|safari|webkit|firefox|mozilla|edgemac|brave|thebrowser|comet', re.I)     # they open the microphone for a call, but also for a lot of other things
+CALLERS = re.compile(r'chrome|safari|webkit|firefox|mozilla|edgemac|brave|thebrowser|comet', re.I)     # they open the microphone for a call, but also for a lot of other things
 # In a call they speak to somebody else, so everything waits for the name. These few count without it, because all they do is draw something that only its owner sees.
 _SOON = r"(?:(?:please|can you|could you|will you|now|okay|ok|and|also|just|so|quickly|hey|wait|yes|yeah|no|uh+|u[hm]+|h?mm+|oh|well|right|actually)\b\W*)*"
 NOTED = re.compile(_SOON + r"(?:(?:make|take|add|write|put|keep|create)(?: (?:me|down|it|this|that|these|those|all|as|in|into|to|a|an|the|one|some|more|quick|small|little|few|my|their))* (?:notes?|points?)\b|(?:note|write|jot)(?: (?:it|this|that|these|those|all|the points?))? down\b|note (?:it|this|that|the points?)\b|note(?= (?:they|he|she|their|his|her|the (?:client|budget|date|price|deadline))\b))"
@@ -1798,7 +1798,7 @@ HANGS = 3.2     # how long a step of a plain command may, when the next one wait
 TAP = .35     # Control and Space let go sooner than that, and nothing said meanwhile: then they want to type
 LATELY = 300     # how long after that it also closes, types and presses keys without its name
 TASK = re.compile(r"\W*\w+ (?:down|up|the|this|that|these|those|it|me|my|all|every|to|into|for|back)\b \w", re.I)     # "scroll down and let me know", behind its name. But not "scroll feature is nice"
-ASKED = re.compile(r"\b(?:let me (?:know|see|hear)|(?:tell|show|give|read|send|explain|bring)(?: (?:it|this|that|them))?(?: to)? me|for me|to me|please)\b", re.I)     # said to it, and not about it
+TO_IT = re.compile(r"\b(?:let me (?:know|see|hear)|(?:tell|show|give|read|send|explain|bring)(?: (?:it|this|that|them))?(?: to)? me|for me|to me|please)\b", re.I)     # said to it, and not about it
 INTRO = re.compile(r"(?:^|\b(?:this|here|it|that)(?:'s| is| was) )(?:my|your|the|our)\W*$", re.I)     # "so this is my Jarvis", and then what it shall do
 STATED = re.compile(r"\b(?:is|was|are|were|has|had|got|gets|took|takes|went|goes|came|feature|button|by (?:it|him|her)self|this (?:week|month|year|morning|evening))\b", re.I)     # "the Jarvis set up was very easy"
 TO_YOU = re.compile(r"\W*(?:are|can|could|do|did|will|would|have) (?:you|u)\b", re.I)     # "Jarvis, are you there": nobody talks about it like that
@@ -2952,7 +2952,7 @@ class Jarvis:
         n = len(before.split()); anew = bool(n and name and n < len(self.heard) and self.heard[n][2] - self.heard[n - 1][2] > .95)     # after a clear pause the name begins something new, whatever was said before
         own = '' if anew else re.sub(START, '', before + ' ', flags=re.I).strip(); hails = bool(name and re.match(r'(?:hey|hi|hello|yo)\b', name[0], re.I))
         hails = hails or bool(name and not said and (REQUEST.match(before) or re.search(r'\bthat\W*$', before)))     # "turn it on, Jarvis", "not like that, Jarvis"
-        about = bool(name and (QUOTED.search(own and before) or ABOUT.match(said) or BESIDE.match(said) and (own or not self.smart()) and not hails or not hails and LEAD.search(own and before) and not TO_YOU.match(said) and not (said and (plan(said) or self.smart() and TASK.match(said) and REQUEST.match(said) and (ASKED.search(said) or INTRO.search(before) and not STATED.search(said))))))     # somebody only talks about it: "so Jarvis is ready"
+        about = bool(name and (QUOTED.search(own and before) or ABOUT.match(said) or BESIDE.match(said) and (own or not self.smart()) and not hails or not hails and LEAD.search(own and before) and not TO_YOU.match(said) and not (said and (plan(said) or self.smart() and TASK.match(said) and REQUEST.match(said) and (TO_IT.search(said) or INTRO.search(before) and not STATED.search(said))))))     # somebody only talks about it: "so Jarvis is ready"
         self.at_end = bool(name and not said and before and len(before.split()) < 25 and not about and not CLAUDE.match(before))
         if self.at_end and self.others_hear() and not self.answers(before.lower().strip(' .,!?')) and (self.heard[n][2] - self.heard[n - 1][2] > .5 or not REQUEST.match(before)): self.at_end = False     # "we send you the contract tomorrow", a breath, "Jarvis": that was for the client, and the wish comes now
         if self.at_end: said = before     # "open Notes, Jarvis"
@@ -3002,7 +3002,7 @@ class Jarvis:
         if p and p.code != 'claude' and CLOSING.match(said): slow = breath(said); need, hush, most = max(need, slow), max(hush, slow), max(most, slow + .7)     # "close", a breath, "all the tabs except the video": what is closed too early is gone
         if soft: need = max(need, .55)     # the next word can take that long
         if not called and self.room.has('dictation', after=1): slow = .5 if now < self.awake else .9; need, hush, most = max(need, slow), max(hush, slow), max(most, 2.4)     # perhaps they dictate, and the text goes on
-        if self.far.close_by() or self.far.late(): need, most = max(need, 2.8 if self.far.late() else 1.1), max(most, 2.8)     # the other side speaks as well. Then it waits until it knows that these are not their words
+        if self.far.close_by() or self.far.late(): need, most = max(need, 2.8 if self.far.late() else 1.1, self.far.behind + .2), max(most, 2.8)     # the other side speaks as well. Then it waits until it knows that these are not their words
         if p and (still >= need and quiet >= hush or still > most): return self.go(said, p)
         if called and not (self.at_end and still < .7):
             part = self.early(first, now, p)
@@ -3246,7 +3246,7 @@ class Jarvis:
             if not again and self.sales is False and self.spared: self.sales, self.spared = None, ''     # that was for the call before
         elif not who and was: self.phone = ('', now, name)
         who, since, name = self.phone
-        meet = bool(BROWSERS.search(who)) and self.meets > since - 20; helped = self.sales and self.helped > since - 900 and self.aided in ('', name)     # "sales help" is for one call. The next one can be with the family
+        meet = bool(CALLERS.search(who)) and self.meets > since - 20; helped = self.sales and self.helped > since - 900 and self.aided in ('', name)     # "sales help" is for one call. The next one can be with the family
         wanted = who and self.sales is not False and self.far.given != name and (helped or meet)
         if who and meet and now - self.meets < 1: self.doors = {name: self.door}
         if wanted and helped: self.aided = name
@@ -3376,7 +3376,7 @@ class Jarvis:
         """Goes along with every step. A spoken yes counts only when it was said after this, and beside another talk it has to say what: "yes, send it"."""
         self.easy()
         if self.hand.left(): raise d.Stop('stopped')     # this one had hung, and the others went on without it
-        self.keyboard(); now = clock(); return {'heard': self.place, 'strict': now < self.other or bool(self.skips) and now - self.skips[-1] < 25 or bool(self.room.has('claude', 'call', 'recording', 'assistant'))}
+        self.keyboard(); now = clock(); return {'heard': self.place, 'strict': now < self.other or bool(self.skips) and now - self.skips[-1] < 25 or bool(self.others_hear() or self.room.has('claude', 'recording', 'assistant'))}
 
     def watch(self):
         """Nothing keeps the next wish waiting for long. What hangs is ended when something waits for it, and left behind when it does not even end then. And no state that makes it listen less lasts for ever."""

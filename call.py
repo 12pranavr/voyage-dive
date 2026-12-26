@@ -285,7 +285,7 @@ class Far(threading.Thread):
     def __init__(self, call, wire, app):
         super().__init__(daemon=True); self.call, self.wire, self.app = call, wire, app     # wire: makes a line to that app. app: where it lies
         self.who, self.name, self.line, self.names, self.given = '', '', None, [], ''     # the program of the call, which call that is, the line while it hears, words that it should know, and the call that it left to Flow
-        self.leave, self.state, self.speaks, self.spoke, self.asked, self.wrong, self.heard, self.doubted, self.last, self.began, self.wrote = '', {}, False, 0, False, '', '', 0, (None, False), 0, 0     # what macOS says about its permission, what the app last told about itself, whether they speak, when that last changed, whether macOS's question is there, the last trouble, the call of which something was heard, how often it had doubts, the last answer of theirs(), when they last began to speak, and when a word of them last came
+        self.leave, self.state, self.speaks, self.spoke, self.asked, self.wrong, self.heard, self.doubted, self.last, self.began, self.wrote, self.behind = '', {}, False, 0, False, '', '', 0, (None, False), 0, 0, 0     # what macOS says about its permission, what the app last told about itself, whether they speak, when that last changed, whether macOS's question is there, the last trouble, the call of which something was heard, how often it had doubts, the last answer of theirs(), when they last began to speak, when a word of them last came, and how many seconds later than their voice their words come
         self.deaf, self.mark, self.anew, self.still = 0, 0, 0, 15     # for how many seconds they have spoken without a single word coming, from when that counts, when the engine was last started again for it, and after how many seconds without any sign the app counts as stuck
 
     def there(self): return os.path.isdir(self.app)
@@ -363,7 +363,9 @@ class Far(threading.Thread):
         if kind == 'words':
             text, sure = ' '.join(str(e.get('text') or '').split()), e.get('sure', -1)
             if not text: return
-            self.deaf, self.mark = 0, time.time(); self.wrote = self.mark
+            self.deaf, self.mark = 0, time.time()
+            if self.wrote < self.began: self.behind = min(2.4, max(self.mark - self.began, .8 * self.behind))
+            self.wrote = self.mark
             if self.heard != name: self.heard = name; self.tells('the first words of the other side are there')
             if e.get('final'): self.call.adds('them', text, e.get('from') or 0, sure if sure >= 0 else 1)
             else: self.call.catches(text)
@@ -383,7 +385,7 @@ class Far(threading.Thread):
         except Exception as e: self.tells(f'could not compare, {type(e).__name__}')
         w.drop()
 
-    def close_by(self): return bool(self.line) and (self.speaks or time.time() - self.spoke < 1.2)     # they speak, or did a moment ago
+    def close_by(self): return bool(self.line) and (self.speaks or time.time() - self.spoke < max(1.2, self.behind + .4))     # they speak, or did a moment ago, and their last words may still be on the way
 
     def late(self): return bool(self.line) and self.wrote < self.began and (self.speaks or time.time() - self.spoke < 2.8)     # they speak, and not one word of it is there yet. So nobody knows whether what is heard are their words
 
