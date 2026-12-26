@@ -2955,9 +2955,13 @@ class Jarvis:
         hails = hails or bool(name and not said and (REQUEST.match(before) or re.search(r'\bthat\W*$', before)))     # "turn it on, Jarvis", "not like that, Jarvis"
         about = bool(name and (QUOTED.search(own and before) or ABOUT.match(said) or BESIDE.match(said) and (own or not self.smart()) and not hails or not hails and LEAD.search(own and before) and not TO_YOU.match(said) and not (said and (plan(said) or self.smart() and TASK.match(said) and REQUEST.match(said) and (TO_IT.search(said) or INTRO.search(before) and not STATED.search(said))))))     # somebody only talks about it: "so Jarvis is ready"
         self.at_end = bool(name and not said and before and len(before.split()) < 25 and not about and not CLAUDE.match(before))
-        if self.at_end and self.others_hear() and (self.heard[n][2] - self.heard[n - 1][2] > .5 or not (REQUEST.match(before) or self.answers(before.lower().strip(' .,!?')))): self.at_end = False     # "we send you the contract tomorrow", a breath, "Jarvis": that was for the client, and so was a "yes" before the breath. The wish comes now
-        if self.at_end: said = before     # "open Notes, Jarvis"
-        called = bool(name) or now < self.near; first = len(self.heard) - len(said.split()) if name and said != before else 0
+        late = before
+        for early in NAME.finditer(before) if self.at_end else (): late = before[early.end():].strip() or before     # its name was called before that already, and what they said then is over
+        if self.at_end and self.others_hear():     # "we send you the contract tomorrow", a breath, "Jarvis": that was for the client, and so was a "yes" before the breath. The wish comes now
+            bare_ = late.lower().strip(' .,!?')
+            if self.heard[n][2] - self.heard[n - 1][2] > .5 or not (REQUEST.match(late) or self.answers(bare_) or BYE.fullmatch(bare_) or AGAIN.fullmatch(bare_) or plan(late)): self.at_end = False
+        if self.at_end: said = late     # "open Notes, Jarvis"
+        called = bool(name) or now < self.near; first = n - len(late.split()) if self.at_end else len(self.heard) - len(said.split()) if name and said != before else 0
         if not name and self.full and now < self.other and (now - self.hey < 120 or self.room.has('claude')): self.other = max(self.other, now + ELSEWHERE * .6)     # they go on talking with Claude, though not for ever
         if not self.full or about or not (called or self.always or self.stay or now < self.awake) or not called and len(self.heard) > (70 if self.smart() else 45 if REQUEST.match(self.full) else 16):
             if self.full and (now - self.changed > 1.1 or not called and len(self.heard) > 80): self.unheard(self.full, 'they talk about Jarvis' if about else 'a long talk'); self.done()
@@ -2990,7 +2994,6 @@ class Jarvis:
         if not said:
             self.awake = max(self.awake, now + 8)
             if name and self.heard[0][2] - self.missed[0] < 12 and now - self.changed > 1.2 and not self.talking(now) and not self.hand.busy(): return self.again()     # they said something, nothing happened, and so they call it
-            if n and self.others_hear() and now - self.changed > 1.2 and not self.talking(now): self.done(); self.near = now + 8; return     # the words before the name were for the client. A "yes Jarvis" after them is a sentence of its own
             if now - self.changed > 12: self.done()
             return
         soft = self.changed - self.ended > .9; still, quiet = now - self.changed, 0 if self.talking(now) else now - (self.changed if soft else self.ended)     # words long after the last voice: somebody speaks so softly that only the words tell when it is quiet
@@ -3020,11 +3023,11 @@ class Jarvis:
 
     def guests(self):
         """Who else hears what they say. A call whose program lets go of the microphone for a moment, because of a headset or a mute, is still a call."""
-        return self.room.has('call', 'recording', 'assistant') or ('call' if self.far.line else '')
+        return self.room.has('call', 'recording', 'assistant') or ('call' if self.far.here() else '')
 
     def others_hear(self):
         """Whether what they say now is most likely for the other side of a call."""
-        return bool(self.far.line or self.call.on and not self.call.own or self.room.has('call', after=3))     # one that it heard by itself is over when its line is closed, not a minute and a half later
+        return bool(self.far.here() or self.call.on and not self.call.own or self.room.has('call', after=3))     # one that it heard by itself is over a moment after hanging up, not a minute and a half later
 
     def meanwhile(self, said):
         """Said while a question waits for its yes. It can be one more wish, so Claude gets it with its next look and sees whether it was meant for it."""
@@ -3566,6 +3569,7 @@ class Jarvis:
         if self.deaf > 2: pill('no', 'I cannot hear right now', 'my ears do not answer, I try again'); self.hold = clock() + 4
         if self.want or not self.mine or not self.mine.s: self.deaf += 1; return self.connect()     # it goes back to 0 when they hear
         if clock() - self.checked > 2.5 and not self.tape: self.check()
+        elif self.mute + self.piece > 8 and not self.tape: self.listens()     # the next pause may be short
         if not self.tape: self.teach()
 
     def connect(self):
@@ -3613,7 +3617,7 @@ class Jarvis:
         """A voice for a long time, and not one word of it: then the ears have got stuck, and start over. Until they are open again more than a second is lost, and mostly it was only music or talk far away. So neither typing nor a fan may do that, it happens in a pause, and it waits longer every time, for ten minutes also when words came in between."""
         now = clock(); told = now - self.sounded < 1; mute = self.mute + (self.piece * (self.piece > 1) if told else now - self.since if self.speaking and self.since else 0)
         if told and idle() < 2.5: self.mute = self.piece = 0; return     # a hand on the keys or the mouse: that is what it hears
-        if mute < 8 * 3 ** min(self.calls, 5) or self.hand.busy() or mute < 40 and (now - self.louder < .7 if told else self.speaking): return
+        if mute < 8 * 3 ** min(self.calls, 5) or self.hand.busy() or mute < 40 and (now - self.louder < .45 if told else self.speaking): return
         self.calls += 1; self.tuned = now; self.mute, self.piece, self.since = 0, 0, now if self.speaking else 0; self.levels.clear(); print(f'{time.strftime("%H:%M:%S")} a voice for {mute:.0f} s and no word, so the ears start over', flush=True); self.ears.ask(op='tune', wait=5)
         if self.calls == 1 and now >= self.hold and not self.offer and not (self.eyes.now or {}).get('behind') and not self.room.has('call', 'dictation', 'recording'): pill('awake', 'I heard you, but no words came', 'say it once more?'); self.hold = now + 2.6     # silence would look as if it did not listen
 

@@ -121,7 +121,8 @@ f.wants(''); check('a line that breaks is there again at once, the next time a l
 k = call.Call(folder=tempfile.mkdtemp() + '/'); f = call.Far(k, None, d); f.tells, f.line, f.heard = lambda what: None, True, 'c 1'; at = [1000.0]
 call.time = type('T', (), {**{n: getattr(time, n) for n in dir(time) if not n.startswith('_')}, 'time': staticmethod(lambda: at[0])})
 def later(s, text): f.event({'ev': 'voice', 'on': True}, 'c 1'); at[0] += s; f.event({'ev': 'words', 'text': text, 'final': False}, 'c 1'); at[0] += 1; f.event({'ev': 'voice', 'on': False}, 'c 1')
-later(.4, 'Hello there'); a = f.behind; at[0] += 1.5; b = f.close_by(); later(2, 'Can you open the proposal'); c = f.behind; at[0] += 1.5; e = f.close_by(); at[0] += 1.2; g = f.close_by(); later(9, 'Yes'); check('how late their words are is learned, and only so long does it wait', abs(a - .4) < .01 and not b and abs(c - 2) < .01 and e and not g and f.behind == 2.4); call.time = time
+later(.4, 'Hello there'); a = f.behind; at[0] += 1.5; b = f.close_by(); later(2, 'Can you open the proposal'); c = f.behind; at[0] += 1.5; e = f.close_by(); at[0] += 1.2; g = f.close_by(); later(9, 'Yes'); check('how late their words are is learned, and only so long does it wait', abs(a - .4) < .01 and not b and abs(c - 2) < .01 and e and not g and f.behind == 2.4); 
+f.event({'ev': 'voice', 'on': True}, 'c 1'); at[0] += 60; a = f.here(); f.event({'ev': 'voice', 'on': False}, 'c 1'); at[0] += 5; b = f.here(); at[0] += 2; c = f.here(); f.line = None; check('while they are heard it is a call, and a few seconds after hanging up it is none any more', (a, b, c, f.here()), (True, True, False, False)); call.time = time
 # ---- one name is one thing: a second rule or method of the same name silently replaces the first
 import ast
 def twice(tree):

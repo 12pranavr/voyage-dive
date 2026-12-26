@@ -387,6 +387,8 @@ class Far(threading.Thread):
 
     def close_by(self): return bool(self.line) and (self.speaks or time.time() - self.spoke < max(1.2, self.behind + .4))     # they speak, or did a moment ago, and their last words may still be on the way
 
+    def here(self): return bool(self.line) and (self.speaks or time.time() - self.spoke < 6)     # they were heard just now, so the call goes on, also when its program has let go of the microphone. After hanging up nobody is heard any more
+
     def late(self): return bool(self.line) and self.wrote < self.began and (self.speaks or time.time() - self.spoke < 2.8)     # they speak, and not one word of it is there yet. So nobody knows whether what is heard are their words
 
     def theirs(self, said):
