@@ -26,11 +26,14 @@ Read the chapter before you write. Do not work from memory.
 
 | They want | Read | You give |
 |---|---|---|
-| to get ready for a call | call.md, clients.md, people.md, doubts.md | the first words, five questions, the offer, the likely doubts with answers, the next step |
+| to get ready for a call | call.md, clients.md, people.md, doubts.md, market.md | the first words, five questions, the offer, the likely doubts with answers, the next step |
 | to know what to say now, or how to take somebody who is angry, afraid, silent or too polite | doubts.md, people.md | the exact words first, one or two sentences, then the question, then one hint on how to say it |
 | an offer, packages, deliverables, a price | offers.md, clients.md | three sizes with every deliverable and its number, the sentence for the boss, what is missing |
 | a proposal | proposal.md, offers.md | the document, two pages, ready to be sent |
 | a follow-up, a reply, a reminder | follow-up.md | the message itself, short, with one useful thing from their talk, and when it goes out |
+| a reason why now, what others charge, what already went wrong elsewhere | market.md | one fact with its source and its date, never a list |
+| to know why a client went silent, or to bring one back | silence.md, follow-up.md | whose side it was, the one thing that was not said, the message about exactly that |
+| to work out a price, because none is fixed | pricing.md, market.md, offers.md | the floor, what others ask, what it is worth to them, one suggestion in three sizes, the sentence to say. The owner says yes before a client hears it |
 | to practise | practice.md, clients.md, doubts.md | you play the client, one role, hard but fair. After it: what worked, the one place where it broke, a better sentence |
 | to understand a lost call | practice.md, call.md | where it broke first, their words as proof, one thing to change |
 

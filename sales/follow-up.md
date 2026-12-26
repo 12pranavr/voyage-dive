@@ -22,6 +22,8 @@ What you promised goes out today. That is the first proof of how you work. A pap
 4. **The doubt.** Say the uncomfortable part first, with its number. Then the step at which they can check it.
 5. **The open question,** when nothing is fixed and nothing came back for weeks.
 
+Three good messages after the summary are enough. More only when agreed steps need them.
+
 ## The rhythm
 
 | Situation | Messages |
@@ -38,29 +40,36 @@ What you promised goes out today. That is the first proof of how you work. A pap
 
 ## How a message looks
 
-WhatsApp: two to four short lines. E-mail: a subject with their thing in it and not yours, three to six lines. One thought, one question at most, and one they like to answer: "Which of your cooks would do it?" is good, "Did I miss anything?" only helps you.
-Write in the key in which they talk. The same news sounds different to each of them:
+WhatsApp: two to four short lines. E-mail: a subject with their thing in it and not yours, three to six lines. One job, one question.
 
-> **To a hotel manager, short and busy:** Mr. Menon, the contract is attached. Page 2 has the three dates, the last one is the 9th of March, a week before your season. Whom shall I send the invoice to?
+Before you send it, ask yourself: what does this take off their shoulders? A worry, a question their boss is going to ask, a piece of work. If it is nothing, do not send it.
 
-> **To a baker who tells stories:** Nisha, your grandfather and the burnt first bread, I can't get that out of my head. Put it on the paper bag, two lines, no film needed. Is there an old photo of him?
+The question is the one whose answer moves their thing: "What does your partner still need to see?" "Does Thursday work for him?" "Did I miss anything?" only helps you, and "What is your favourite colour?" helps nobody.
 
-> **To the head of a school, careful:** Dear Father Thomas, you wanted to know who sees the pictures of the children. Only the two of us, and you say yes to each one before anybody else does. That stands in the contract as point 4.
+Write the way they talk. The same news sounds different to each of them:
 
-> **To somebody who jokes:** Dev, the pigeon stays in the film, I have accepted my fate. On Thursday the 14th you see him fly.
+> **To a hotel manager, short and busy:** Mr. Menon, the contract's attached. The three dates are on page 2, and the last one, 9 March, is a week before your season starts. Who gets the invoice?
 
-**The summary.** What they wait for most comes first. Then the agreed days, and one sentence that shows you understood. Not everything that was said.
-> Joseph, the answer you wanted for your brother: when the boat looks wrong in the pictures, you stop there, and 20 thousand are gone, not more. Pictures on Friday the 15th, the three of us at 5 on the same day. He should bring his reading glasses, it is about the letters on the bow.
+> **To a baker who tells stories:** Nisha, I can't get your grandfather and that burnt first loaf out of my head. Two lines about it on your paper bags, no film needed. Do you still have a photo of him?
 
-**After the meeting.** What came out of it, while it is warm. Then the next step with a day.
+> **To the head of a school, careful:** Dear Father Thomas, you asked who gets to see the pictures of the children. Only the two of us, and nobody else before you've said yes to each one. It's point 4 in the contract. Is there a parent who should read it too?
 
-**The date.** Only when it is real, and as a help: what has to happen by when, in two or three lines below each other.
+> **To somebody who jokes:** Dev, the pigeon stays in the film, I've accepted my fate. You'll see him fly on Thursday the 14th. Will your brother be there, or does he still think it's a duck?
 
-**The open question.** Kind, short, and something in it that belongs to them. A no has to be as easy as a yes. "Shall I close this?" sounds like an office.
-> Tara, the monsoon film. If it became a film for next year, tell me, then I stop counting days for you.
+**The summary.** What they wait for most comes first. Then the next step with its day, and one sentence that shows you understood. Not everything that was said.
+> Joseph, the answer your brother wanted: if the boat looks wrong in the pictures, you stop there, and it has cost you 20 thousand and no more. You'll have the pictures on Friday the 15th, and at 5 the three of us look at them together. Can he bring a photo of the letters on the bow?
+
+**After a meeting.** What came out of it, while it is warm, and what is needed next. "What does she still need before she can sign?" is worth more than a thank you.
+
+**The worry.** Say what happens if it goes wrong before they have to ask: the number, what limits it, and how they would notice early.
+
+**The date.** Only when it is real, and as a help: what has to happen by when, counted back from their day. Once. A new deadline in every message is pressure.
+
+**The open question,** weeks later, when nothing was fixed. Kind, short, and with something in it that belongs to them. A no has to be as easy as a yes. "Shall I close this?" sounds like an office.
+> Tara, if the monsoon film has turned into a next-year film, just tell me and I'll stop counting the days for you.
 
 **Somebody who did not come.**
-> Rohit, looks like today got full, no problem. Tomorrow at 11 or Thursday at 4?
+> Rohit, looks like today got full, no problem. Tomorrow at 11, or Thursday at 4?
 
 What never works: "just following up", "just checking in", "hope you are doing well", "as discussed", "did you decide?"
 

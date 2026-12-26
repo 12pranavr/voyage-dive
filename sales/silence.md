@@ -1,0 +1,73 @@
+# When clients go silent
+
+A good talk, a friendly goodbye, and then nothing. This chapter helps with three things: to understand why, to make it rare, and to bring back those who can be brought back.
+
+## What we know about it
+
+- **Mostly it is no decision at all.** In a study of 2.5 million recorded sales talks, 40 to 60 of 100 deals ended with people who had said they wanted to buy and then did nothing. In more than half of these it was not love for the old way, it was the fear of choosing wrong (sure as their study, [Harvard Business Review, 2022](https://hbr.org/2022/06/stop-losing-sales-to-customer-indecision), [the authors](https://www.jolteffect.com/blog/what-is-the-jolt-effect)).
+- **They feel worse about it than you think.** In experiments, those who went silent cared more about the other person than that person believed, and often kept quiet because they did not want to hurt ([2024](https://pubmed.ncbi.nlm.nih.gov/38780566/); from private life, not from business). So the way back has to be easy, and without a reproach.
+- **The silence begins in the call,** at the moment when something was not said: a doubt, a name, a sum, a day. You only notice it a week later.
+
+## Theirs or ours?
+
+Go through the talk and put a mark at every line that is true.
+
+**Ours: we can change it**
+1. No day and hour were fixed for the next talk.
+2. We never heard who has the last word, or that person never heard it from us.
+3. Money was not spoken about before the paper went out.
+4. The price or the proposal went out as a file, and nobody looked at it together with them.
+5. The doubt that everybody could hear was not taken up. "It looks interesting" was good enough for us.
+6. Our proof was from another world: a car for somebody who sells creams.
+7. We answered after a day or more, or not on the day we had promised.
+8. We made something for free before anything was agreed. They have what they wanted, and it is worth nothing to them, for it cost nothing.
+9. Our last message had no question in it, or three.
+10. The first step was too big, or it was not clear what happens to their money if they do not like it.
+
+**Theirs: nobody could have changed it**
+1. The launch was moved, the budget is gone, the person has left.
+2. They only collected prices, or needed a second offer for the file.
+3. They cannot pay it and are ashamed to say so.
+4. They were never the right client.
+
+Two marks or more in the first list: it was us, and that is good news. Only marks in the second list: close it kindly, and ask better questions in the first five minutes next time. After ten silent ones count the marks: the line with the most of them is what you change first.
+
+## So that it does not happen: six things in every call
+
+1. **Say aloud what usually happens.** At the end, with a smile: "Now you go back to your day, and forty other things are waiting. What could get in the way of this?" They will tell you the reason for the silence before it comes.
+2. **The next talk is in both calendars before anybody leaves.** Not "I'll send you something" but "I'll show it to you on Thursday at four, it takes fifteen minutes."
+3. **A paper is shown, not sent.** You go through it together, and they have it in their mailbox one minute later. If they ask to have it first: "You get it tonight. And on Thursday at four we go through it for ten minutes, for there is always one question. Okay?"
+4. **The one who decides is there, or gets one sentence and one picture** that your contact can show on the phone.
+5. **A no is allowed, out loud.** "If it's not for you, tell me. That's no problem at all, and it helps me more than silence."
+6. **Nothing is made for free before a step is fixed.** An idea in words, yes. A sample, a moodboard, a test shot: only when the day on which you look at it together stands, and the one who decides is there. Bigger than an hour: it is the paid first look.
+
+When they say "send me the details", the way to answer:
+- "Gladly. So that I send the right thing: is it more the price, the look or the time that you want to check?" and then the day.
+
+## The last minute of the call
+
+"Let me say it back: [their goal] by [day]. You look at it with [name]. I send you [one thing] today at [hour], and on [day] at [hour] we decide, yes or no, both are fine. Is there anything that could stop it?"
+
+One sentence, one hour, one question. Then wait for the answer, for it is the most valuable one of the whole call.
+
+## When it is silent already
+
+First look at the list above: what was not said? That is what the message is about, not about the silence.
+
+1. **Two or three working days later:** something they can use, about the doubt that was in the room. One question which can be answered with one word.
+2. **After about a week:** the uncomfortable thing, said by you: "I think I didn't answer one thing properly: what happens if the label is wrong. Here is what I should have said: ..."
+3. **After about two weeks:** a smaller step with a day.
+4. **After about four weeks:** the open door. "If it has become a no, that's fine, tell me in one word. And if it's only a full desk: when should I ask again?"
+5. **Then quiet,** until there is really something new for them: a film from their trade, a date that matters to them. Once a quarter at most.
+
+Another way helps when one stays silent: a short call at an hour when they are at their desk, or a voice message of twenty seconds. Not two ways on one day.
+
+Never: "just following up", "did you see my mail?", "I haven't heard from you", a reproach, a made-up deadline, a lower price that nobody asked for. A lower price in the silence tells them that the first one was not honest.
+
+## When they come back
+
+No word about the silence. "Good to hear from you" and straight on, with the question that was open. What was true a month ago may have changed: ask for the date and for who decides once more.
+
+## What the silence costs
+
+Write it down for each of them: days you have worked for it, what you bought. When the sum of a quarter is bigger than a first look, the first look is too cheap or comes too late.
