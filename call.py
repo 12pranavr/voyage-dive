@@ -256,7 +256,7 @@ class Call(threading.Thread):
         self.said, self.news, self.notes, self.told = collections.deque(maxlen=900), collections.deque(maxlen=12), [], {}     # (when, who, words), what happened since somebody asked, what the other side wants, and when each piece of advice was last given
         self.theirs, self.line, self.sum = collections.deque(maxlen=8), '', ''     # the last pieces of the other side, their sentence that has no end yet, and the last one when it ended in a sum that can go on
         self.advised = -999     # when the last advice arose. Whatever Claude is asked later knows these words too
-        self.moved = self.turned = self.floor = self.rose = self.fell = self.before = -999; self.latest, self.voice = '', False     # for finished(): when their words last changed, when they began this time, when its owner last said something real, when their voice last began and ended, when it began before that, their last words, and whether a voice is there now
+        self.moved = self.turned = self.floor = self.rose = self.fell = self.before = self.spoken = -999; self.latest, self.voice, self.quiet, self.slack = '', False, 0, 0     # for finished(): when their words last changed, when they began this time, when its owner last said something real, when their voice last began and ended, when it began before that, when its owner was last heard, also in the middle of a sentence, their last words, whether a voice is there now, how long it was quiet before that voice, and how much longer than others this client thinks between two sentences
         self.own, self.saying, self.past = False, '', NEVER     # whether Jarvis hears this call by itself, what they are saying right now, and up to where that has brought advice already
 
     @property
@@ -358,7 +358,7 @@ class Call(threading.Thread):
         """A voice begins over there, or has ended `ago` seconds ago. That comes from the sound itself, and so before the words. A cough or a chair without any word is no voice."""
         now = up()
         with self.pen:
-            if on and not self.voice: self.before, self.rose = self.rose, now
+            if on and not self.voice: self.quiet = self.silent(); self.before, self.rose = self.rose, now
             elif self.voice and not on:
                 if now - ago - self.rose > .4 or self.moved > self.rose: self.fell = now - ago
                 else: self.rose = self.before
@@ -368,19 +368,25 @@ class Call(threading.Thread):
         """Who has the word. The pen is held already."""
         now = up()
         if who == 'me':
-            if sum(w not in EMPTY for w in re.findall(r"[a-z0-9']+", text.lower())) > 2: self.floor = now     # not for a "yeah, okay" while they speak
+            if sum(w not in EMPTY for w in re.findall(r"[a-z0-9']+", text.lower())) > 2: self.floor = now; self.slack *= .85     # not for a "yeah, okay" while they speak
         elif re.findall(r'\w+', text.lower()) != re.findall(r'\w+', self.latest.lower()) or now - self.moved > 6:
+            over = self.quiet - pause(self.latest); self.quiet = 0
+            if 0 < over < 2.5 and max(self.floor, self.spoken) < self.moved: self.slack = min(1.6, max(self.slack, over + .4))     # it looked like the end, but they only thought, and went on by themself. So from now on there is more time
             if now - self.moved > 6 or self.floor > self.moved: self.turned = now
             self.moved, self.latest = now, text
         else: self.latest = text     # the same words, now with a full stop
 
+    def silent(self):
+        """For how many seconds they have said nothing."""
+        return up() - (self.fell if self.moved - self.fell < 2.4 else self.moved)
+
     def finished(self, early=0):
-        """Whether the other side has said all that they wanted to say, as far as anybody can know that: it has been quiet for as long as their last words need, see pause(). `early`: so many seconds before that is sure."""
+        """Whether the other side has said all that they wanted to say, as far as anybody can know that: it has been quiet for as long as their last words need, see pause(). `early`: so many seconds before that is sure. Below zero it waits longer."""
         with self.pen:
-            now = up(); still, need = now - self.moved, pause(self.latest) - early
+            now = up(); still, need = now - self.moved, pause(self.latest) + self.slack * (self.latest[-1:] != '?') - early
             if self.moved < 0 or self.floor > self.moved or still > need + 2.5: return True     # its owner has the word already, or what still sounds there is only a fan or music, because no word came for so long
             if self.voice or self.rose > self.moved and now - self.fell < 2.4: return False     # they speak, or did, and the words of that are still on the way
-            return still > (.7 if self.saying else .25) and (now - self.fell if self.moved - self.fell < 2.4 else still) > need
+            return still > (.7 if self.saying else .25) and self.silent() > need
 
     # ---- what it means
     def advise(self, when, text):

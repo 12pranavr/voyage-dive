@@ -16,7 +16,7 @@ d = importlib.util.module_from_spec(importlib.util.spec_from_loader('dive', load
 sys.path.insert(0, HERE)
 import clients
 from call import TACTICS, Call, Far, put_right
-from live import Live
+from live import LONGER, Live
 from mind import SOFT, STOPPED, TIPS, Mind, Quick, forget, light, named, remember, same, seen, stem, tokens
 KEPT = os.environ.get('JARVIS_KEPT') or d.HOME     # the tests keep their notes somewhere else
 LOG, IGNORED = KEPT + 'jarvis.log', KEPT + 'ignored.log'     # what it did, and what it heard but left alone. Both are short and stay on this Mac
@@ -1969,7 +1969,7 @@ class Jarvis:
         self.far = Far(self.call, lambda: d.Wire('calls.sock', 'Jarvis Calls'), HERE + '/Jarvis Calls.app'); self.far.names = SOLD + clients.names()[:40] + folks(); self.meets, self.phone, self.helped, self.begged = -9999, ('', -9999, ''), -9999, ''     # hears the other side of a call. When a Google Meet was last in front, which program has the microphone, since when and how that call is named, when they last asked for help in a call, and the call in which macOS was asked
         self.desk = clients.Desk(lambda orders, words: self.mind.once(orders, words), {k: t[1] for k, t in TACTICS.items() if k in ('price', 'discount', 'charge', 'deliver', 'more', 'time', 'others', 'decides', 'think', 'later', 'trust', 'budget')}, self.folder_told)     # the folder of the client that the next call, or this one, is with
         self.aide = Live(self.call, lambda: (self.brief(self.desk.here(self.call.file)) or ('', self.studio()))[1], self.redraw); self.aide.whose = lambda: self.desk.here(self.call.file)     # what to say to the client, by itself, with every new thing they say
-        self.telling, self.briefed, self.asked_for, self.titled, self.counted, self.told_of, self.freshened, self.hurry, self.placed, self.tipped = -99, None, '', '', 0, '', 0, 0, -99, ('', 0)     # until when they may be telling something about a client, which preparation the card shows, the call whose points it asked about, how the window of the last meeting was called, which answer of Claude in a call was shown last, for which client something was kept last, when the card of a call last got something new, until when its owner waits to see it change, when it last showed another answer, and which general one that was
+        self.telling, self.briefed, self.asked_for, self.titled, self.counted, self.told_of, self.freshened, self.hurry, self.placed, self.tipped, self.halted = -99, None, '', '', 0, '', 0, 0, -99, ('', 0), 0     # until when they may be telling something about a client, which preparation the card shows, the call whose points it asked about, how the window of the last meeting was called, which answer of Claude in a call was shown last, for which client something was kept last, when the card of a call last got something new, until when its owner waits to see it change, when it last showed another answer, which general one that was, and since when a new one waits because its owner speaks
         self.talked, self.flowed, self.byed = -99, -99, -99     # when somebody last told something longer, when it last said that Wispr Flow is writing, and when they last said goodbye
         self.wants = self.typing = self.esc = self.stepped = 0; self.tap = False     # when somebody asked for the field to type in, since when it is open, until when an Escape was only for it, and when the last step was given to the hands
         self.crowd, self.asks, self.worked, self.why, self.lately, self.tail, self.at_end = 0, 0, -9, '', collections.deque(maxlen=2), False, False     # until when it waits for its name, because others talk a lot, until when a question of Claude is open, when it last finished something, why the words are not for it, what was said just before a wish, whether heard words stand beside the sign, and whether the name came last
@@ -3460,6 +3460,8 @@ class Jarvis:
         While the client speaks the card stays as it is. When they have finished there is one answer to all of it, written by Claude (live.py). Only when that does not come, one of the general ones from call.py takes its place."""
         c, now = self.call, clock()
         if now - self.coached < .3: return
+        talks = now - self.changed < 1.5 and len(self.full.split()) > 1     # its owner speaks, or did a moment ago
+        if talks and now - self.changed < .6: c.spoken = now
         self.coached = now; mine = bool((front.what or {}).get('sales')); self.follows(now)
         if self.sales is False and self.spared and c.file != self.spared: self.sales, self.spared = None, ''     # that was for the call before
         if c.file and self.joined == c.file and (not c.on or c.own and not self.phone[0]): self.folder_asks()
@@ -3496,11 +3498,14 @@ class Jarvis:
         since = min(self.tip[1], c.turned); tip = self.tip if not live or live.judged < since else ('', 0)     # what Claude has thought about needs no general answer any more, also when it had nothing to add
         answer = live and (live.board.say or live.board.ask) and now - live.at < 150 and (not tip[0] or live.at >= since)     # but the words of Claude for an older question never stand there for a new one
         other = live.board.count != self.counted if answer else tip != self.tipped
-        if not wish and (not c.finished() or mine and other and now - self.placed < 5): return     # while they speak nothing changes on the card. It comes when they have finished, and then stays long enough to be read
-        self.due = False
+        if not wish:
+            if not c.finished(-LONGER if answer and live.going else 0): self.halted = 0; return     # while they speak nothing changes on the card. It comes when they have finished
+            if mine and other and now - self.placed < (5 if (live.question if answer else c.latest[-1:] == '?') else 8): return     # and then stays long enough to be read
+            if mine and other and talks and now - (self.halted or now) < 10: self.halted = self.halted or now; return     # perhaps its owner reads it out just now
+        self.due, self.halted = False, 0
         if other:     # never their words
             self.placed = now
-            if answer: self.counted = live.board.count; log('(call)', 'showed: what to say (Claude)', (live.took or 0) * 1000)
+            if answer: self.counted = live.board.count; log('(call)', 'showed: what to say (Claude)' + ', it waited longer because they were in the middle of something' * live.going, (live.took or 0) * 1000, min(c.silent(), 99) * 1000)
             else: self.tipped = tip; tip[0] and log('(call)', 'showed: ' + TACTICS[tip[0]][1])
         text = live.board.card(points) if answer else self.desk.during(points) if who and not tip[0] else sales(tip[0], points, self.desk.lines(tip[0]) if who else ())
         if text: draw({'a': 'card', 'title': f'Call with {who}' if who else 'Sales call', 'text': text, 'keep': True, 'sales': True, 'side': self.flank})

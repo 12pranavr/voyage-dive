@@ -8,7 +8,9 @@ ME, W = os.path.realpath(__file__), os.path.dirname(os.path.dirname(os.path.real
 ANSWERS = [(r'what else', ['answer She asks what else you can do', 'say We can add poster frames, a Kannada version and four reels every month.', 'ask Which of these would bring you more guests?', 'how Offer one extra thing, never all of them', 'point Extras | asks for more than the one film, reels are possible']),
     (r'what will you deliver', ['answer She asks what she gets for 50k', 'say For 50k you get one thirty second film, script and voice included, plus three short cuts.', 'ask Where will you show it first, on Instagram or on the wall?', 'how Suggestion, adjust: thirty seconds, three cuts, ten days', 'point Price | 50k told, she asks what is in it']),
     (r'15 ?k', ['answer Her budget is 15k', 'say With 15k we can start with one short film of fifteen seconds, with music.', 'ask Is that for one film or for the whole month?', 'how Never drop the price, make the offer smaller', 'point Budget | 15k, said it is all that she can spend now']),
-    (r'\bai video', ['answer She wants an AI video for the cafe', 'say Lovely, a short film that makes people taste your filter coffee.', 'ask What should people do after they have seen it?', 'how Let her tell about the place first', 'point Video | AI video for her cafe, shows the food and the garden'])]
+    (r'\bai video', ['answer She wants an AI video for the cafe', 'say Lovely, a short film that makes people taste your filter coffee.', 'ask What should people do after they have seen it?', 'how Let her tell about the place first', 'point Video | AI video for her cafe, shows the food and the garden']),
+    (r'yoga studio', ['more', 'answer They tell about their yoga studio', 'say That sounds like a calm place, tell me more about it.', 'ask Who comes to your classes?', 'point In video | yoga studio, small and quiet']),
+    (r'by friday', ['point Deadline | by Friday, it has to be ready then'])]
 NOUNS = 'terrace breakfast chef parking garden dessert waiters lanterns kitchen brunch balcony piano'.split()     # for all other sentences: one of these is in each of them
 def answers(text):
     """The lines for the last thing that the client said in this turn."""
@@ -175,7 +177,7 @@ class Rig:
         self.check(f'the lines of Claude are on the card: "{text}"', ok, f'missing {[l for l in own[:4] if l not in self.ofclaude(c, own)]} on {c!r}, Claude was asked {len(self.asked())} times')
         rows = [x for x in self.wire('line') if x['text'] in own and x['t'] > self.said]; first = next((at for at, x, _ in self.cards if rows and at >= rows[0]['t'] - .02 and self.ofclaude(x, own)), None)
         if rows and first:
-            late = first - max(rows[0]['t'], self.said + self.call.pause(text), max([at for at in before if at < first - .1], default=0) + 5); self.first.append(max(0, late))     # what stood there before stays for five seconds
+            late = first - max(rows[0]['t'], self.said + self.call.pause(text), max([at for at in before if at < first - .1], default=0) + (5 if text[-1] == '?' else 8)); self.first.append(max(0, late))     # what stood there before stays long enough to be read
             self.check(f'it is there soon after that: "{text}"', late < 1.4, f'{late:.2f} s after they had finished and Claude had begun'); self.instant.append(first - self.said)
         if ok:
             t = plain(c); places = [t.find(plain(' '.join(part(l).split()[:6]))) for l in own[:4]] + [t.find('their points') if 'their points' in t else len(t)]
@@ -215,7 +217,7 @@ def owner(r):
         if not text: r.me('The price will be 50k.'); r.spin(1); continue
         r.quick(text); c = r.slow(text); r.spin(.8); v = r.versions(r.said); r.check(f'one answer, not several versions: "{text}"', len(v) == 1, v); r.check(f'the answer of Claude stays: "{text}"', len(r.ofclaude(r.card, answers('them: ' + text))) == 4, repr(r.card))
     below = plain(re.split('Their points', r.card)[-1])
-    for l in [ls[-1] for _, ls in ANSWERS]: a, b = part(l).split(' | '); r.check(f'the point {a} is there with its detail', plain(a) in below and plain(b) in below, repr(r.card))
+    for l in [ls[-1] for _, ls in ANSWERS[:4]]: a, b = part(l).split(' | '); r.check(f'the point {a} is there with its detail', plain(a) in below and plain(b) in below, repr(r.card))
     r.check('the words of the owner went along', any('50k' in x['text'] for x in r.asked()), [x['text'] for x in r.asked()])
     n = len(r.asked()); r.check('a sentence is one question', n <= 6, f'{n} questions for 6 sentences')
 
@@ -249,6 +251,34 @@ def floor(r):
     """The owner begins to speak: then the other side has finished for certain. What stands there stays long enough to be read out."""
     r.begin().spin(1.2); r.them('My budget is'); r.spin(1); r.them('15k and'); r.spin(.4); r.me('Yes, that is a good start for us.'); r.check('the owner has the word, so the answer comes without a longer wait', r.spin(2.6, lambda: bool(r.versions())), repr(r.card)); shown = time.time()
     r.spin(.6); r.them('Can you show the terrace?'); r.spin(9, lambda: len(r.versions()) > 1); r.check('it stays for five seconds, whatever comes', time.time() - shown > 4.6, f'{time.time() - shown:.1f} s'); r.spin(1); was = r.card; r.me('Yes, we would open with the terrace in the morning light.'); r.spin(1.5); r.them('Hmm, okay.'); r.spin(1); r.me('And then we go into the kitchen and meet your chef.'); r.spin(2.5); r.check('while its owner reads it out nothing changes', r.card == was, r.card)
+
+@scene(22)
+def story(r):
+    """They tell about themselves, sentence by sentence. Claude sees that more is coming, so there is more time, and no answer to every sentence."""
+    r.begin().spin(1.2); r.me('Hi Meera, what do you need from us?'); r.spin(.4); r.them('We run a small yoga studio.'); start = r.said; r.spin(3.9); r.check('Claude has seen that they go on', r.line.going); r.check('almost four seconds after a whole sentence: it still waits', not r.cards, r.cards[:1])
+    r.them('And we want an AI video for it.'); own = answers('them: AI video'); ok = r.spin(9, lambda: len(r.ofclaude(r.card, own)) == 4); r.check('then the answer to all of it', ok, repr(r.card)); r.check('and only that one', len(r.versions(start)) == 1, r.versions(start)); r.spin(8.1 - (time.time() - r.said))
+    r.them('Our yoga studio is in Indiranagar.'); r.spin(9, lambda: 'yoga studio' in top(r.card)); late = time.time() - r.said; r.check('when nothing more comes the answer is there all the same', 3.9 < late < 6.6, f'{late:.1f} s'); r.facts['a story that does not go on'] = f'the answer came {late:.1f} s after the last word'
+
+@scene(18)
+def fits(r):
+    """An answer stands there, and they add a detail. The words stay as they are, and only the point comes."""
+    r.begin().spin(1.2); r.them(DELIVER); r.slow(DELIVER); r.spin(1); was = top(r.card); r.them('We need it by Friday.'); r.spin(7); r.check('the words to say stay', len(r.versions()) == 1 and top(r.card) == was, r.versions()); r.check('the point is there', 'by friday' in plain(r.card), repr(r.card))
+    r.how(first=.1, pace=.05); r.them('Can you show the terrace?'); r.spin(1.3); r.them('And it must be ready by Friday.'); ok = r.spin(9, lambda: len(r.ofclaude(r.card, answers('them: terrace'))) >= 2 or len(r.versions()) > 1); r.check('an answer that nobody has seen yet still comes, although only a detail followed', ok, repr(r.card)); r.spin(1); r.check('once', len(r.versions()) == 2, r.versions())
+
+@scene(20)
+def aloud(r):
+    """The owner reads the answer aloud. What is new waits until they pause, but not for ever."""
+    r.begin().spin(1.2); r.them(DELIVER); r.slow(DELIVER); r.spin(3); r.them('My budget is 15k.'); own, n, i = answers('them: 15k'), len(r.versions()), 0
+    while time.time() - r.said < 6.5: i += 1; r.J.full, r.J.changed = 'for 50k you get one thirty second film ' + 'and more ' * i, r.j.clock(); r.spin(.2)
+    r.check('while they read nothing changes', len(r.versions()) == n, r.versions()); end = time.time(); r.check('then it comes', r.spin(4, lambda: len(r.ofclaude(r.card, own)) == 4), repr(r.card)); r.facts['read aloud'] = f'the new answer came {time.time() - end:.1f} s after the last word of the owner'
+
+@scene(24)
+def pace(r):
+    """A client who thinks for a long time between two sentences. After the first time it knows."""
+    r.begin().spin(1.2); c = r.J.call
+    def says(text, rest): c.sounds(True); r.spin(.3); c.catches(text[:len(text) // 2]); r.spin(.5); c.sounds(False, .35); r.them(text); r.spin(rest)
+    says('We have a new terrace.', 2.9); says('People love the breakfast there.', .5); r.check('it has learned how long they think', .8 < c.slack <= 1.6, c.slack); r.spin(9, lambda: 'breakfast' in top(r.card)); r.check('the answer comes', 'breakfast' in top(r.card), repr(r.card)); r.spin(8.2); n = len(r.versions())
+    says('The garden is lovely too.', 2.7); r.check('the same pause changes nothing any more', len(r.versions()) == n, r.versions()); says('And the lanterns are new.', .1); r.spin(9, lambda: 'lanterns' in top(r.card)); r.check('and then one answer comes', len(r.versions()) == n + 1, r.versions()); was = c.slack; r.me('Lovely, we would begin with the lanterns.'); r.check('with every turn of the owner it forgets a little', 0 < c.slack < was, c.slack)
 
 @scene(18)
 def talks_on(r):
@@ -374,7 +404,7 @@ def nocall(r):
 @scene(12)
 def second(r):
     """One call after the other. Nothing of the first gets into the second, also when Claude was still writing."""
-    r.how(first=1.2); r.begin().spin(1.2); r.me('Hello Rohan from Tattva Gym.'); r.them('We need a film with the lanterns for our gym.'); r.spin(4, lambda: r.ofclaude(r.card)); r.them('Can you show the piano?'); r.spin(.4); r.hangs_up(); r.spin(.6); one = {x['pid'] for x in r.asked()}; mark = len(r.wire())
+    r.how(first=1.2); r.begin().spin(1.2); r.me('Hello Rohan from Tattva Gym.'); r.them('We need a film with the lanterns for our gym.'); r.spin(4, lambda: r.ofclaude(r.card)); r.them('Can you show the piano?'); r.spin(1); r.hangs_up(); r.spin(.6); one = {x['pid'] for x in r.asked()}; mark = len(r.wire())
     r.begin('https://meet.google.com/xyz-uvwx-rst'); k = len(r.cards); r.spin(1.5); r.quick(DELIVER); r.slow(DELIVER); r.spin(1); two = [x for x in r.wire()[mark:] if x['what'] == 'asked' and 'test of the line' not in x['text'].lower()]
     old = 'lantern', 'piano', 'tattva', 'rohan', 'gym'; r.check('what goes to Claude has nothing of the first call', two and not [w for w in old for x in two if w in x['text'].lower()], [x['text'] for x in two]); r.check('and that talk with Claude never knew the first call', two and not {x['pid'] for x in two} & one, 'the same program got both calls')
     bad = [c for _, c, _ in r.cards[k:] if any(w in c.lower() for w in old)]; r.check('the card has nothing of the first call', not bad, bad[:1])
@@ -451,7 +481,7 @@ def main():
         p = getattr(getattr(r.line, 'mind', None), 'p', None); p and p.kill(); sys.stdout.flush(); os._exit(0)
     names = [x for x in a if x in SCENES] or sorted(SCENES, key=lambda k: -SCENES[k][0]); base = tempfile.mkdtemp(prefix='live.'); began, todo, runs, out = time.time(), list(names), {}, {}
     while todo or runs:
-        while todo and len(runs) < 9: k = todo.pop(0); w = f'{base}/{k}'; os.makedirs(w); runs[k] = subprocess.Popen([sys.executable, '-B', ME, '--scene', k, w], stdin=subprocess.DEVNULL, stdout=open(w + '/printed.txt', 'w'), stderr=subprocess.STDOUT), time.time()
+        while todo and len(runs) < 11: k = todo.pop(0); w = f'{base}/{k}'; os.makedirs(w); runs[k] = subprocess.Popen([sys.executable, '-B', ME, '--scene', k, w], stdin=subprocess.DEVNULL, stdout=open(w + '/printed.txt', 'w'), stderr=subprocess.STDOUT), time.time()
         for k, (p, at) in list(runs.items()):
             if p.poll() is None and time.time() - at < 55: continue
             hung = p.poll() is None; p.kill(); del runs[k]
