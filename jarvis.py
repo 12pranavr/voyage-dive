@@ -1193,11 +1193,11 @@ MEET = re.compile(r"meet\.google\.com|\bGoogle Meet\b|^\W*Meet\b(?=\s*(?:$|[-\u2
 BROWSERS = re.compile(r'chrome|safari|webkit|firefox|mozilla|edgemac|brave|thebrowser|comet', re.I)     # they open the microphone for a call, but also for a lot of other things
 # In a call they speak to somebody else, so everything waits for the name. These few count without it, because all they do is draw something that only its owner sees.
 _SOON = r"(?:(?:please|can you|could you|will you|now|okay|ok|and|also|just|so|quickly|hey|wait|yes|yeah|no|uh+|u[hm]+|h?mm+|oh|well|right|actually)\b\W*)*"
-NOTED = re.compile(_SOON + r"(?:(?:make|take|add|write|put|keep|create)(?: (?:me|down|it|this|that|these|those|all|as|in|into|to|a|an|the|one|some|more|quick|small|little|few|my|their))* (?:notes?|points?)\b|(?:note|write|jot)(?: (?:it|this|that|these|those|all|the points?))? down\b|note (?:it|this|that|the points?)\b)"
+NOTED = re.compile(_SOON + r"(?:(?:make|take|add|write|put|keep|create)(?: (?:me|down|it|this|that|these|those|all|as|in|into|to|a|an|the|one|some|more|quick|small|little|few|my|their))* (?:notes?|points?)\b|(?:note|write|jot)(?: (?:it|this|that|these|those|all|the points?))? down\b|note (?:it|this|that|the points?)\b|note(?= (?:they|he|she|their|his|her|the (?:client|budget|date|price|deadline))\b))"
                    r"(?!\W*(?:(?:of|about|with) )?(?:my|our) (?:\w+ )?(?:number|name|address|e-?mail|mail|id|account|phone|website)\b|\W*and (?:send|share|mail|give)\b|(?:(?!\bthat\b).)*\b(?:to|in|into) (?:the|your|our) (?:contract|proposal|agreement|quotation|quote|invoice|deck|document|mail|file)\W*$)(?P<what>.*)", re.I | re.S)     # "write down my number" and "add more points to the proposal" are for the client
-SAY_NOW = re.compile(_SOON + r"(?:tell me |show me )?(?:what (?:should|do|shall|must|would) i (?:say|answer|reply|tell (?:him|her|them))|how (?:should|do|shall|can|must) i (?:answer|counter|handle|respond|reply|react)|what i should (?:say|answer|reply)|what should i ask|(?:what|how) to (?:say|answer|reply|respond)|help me(?: out)?|give me (?:a |the |some |an |one |more )?(?:tips?|lines?|tactics?))"
+SAY_NOW = re.compile(_SOON + r"(?:tell me |show me )?(?:what (?:should|do|shall|must|would) i (?:say|answer|reply|tell (?:him|her|them))|how (?:should|do|shall|can|must) i (?:answer|counter|handle|respond|reply|react)|what i should (?:say|answer|reply)|what should i ask|(?:what|how) to (?:say|answer|reply|respond)|help me(?: out)?|give me (?:a |the |some |an |one |more )?(?:tips?|lines?|tactics?)|any tips?)"
                      r"(?: (?:now|here|to|for|this|that|it|him|her|them|please|man|bro|quickly|back|in|on|the|a|call|with|about|right|next|one|client|prospect|customer|question|objection|again))*\W*", re.I)
-THEIR_POINTS = re.compile(_SOON + r"(?:show|give|display|pull up|let me see|bring(?: up)?)(?: me)?(?: (?:the|my|their|his|her|all|those|these|sales))* (?:points?|notes?)(?: (?:now|again|here|please|on|the|left|right|side|screen|back|up|of|call|this|man|bro))*\W*", re.I)
+THEIR_POINTS = re.compile(_SOON + r"(?:(?:show|give|display|pull up|let me see|bring(?: up)?)(?: me)?(?: (?:the|my|their|his|her|all|those|these|sales))* (?:points?|notes?)|what (?:do they|does (?:he|she|the client)) (?:want|need))(?: (?:now|again|here|please|on|the|left|right|side|screen|back|up|of|call|this|man|bro))*\W*", re.I)
 _ASIDE = r"\W*(?:(?:only|just|there|here) )?(?:on|at|to|in) (?:the |my )?(?P<side>left|right)\b(?: (?:side|hand|corner))?(?: of (?:the |my )?screen)?(?: only)?"
 SOLD = ['Voyage Filmmakers', 'reel', 'reels', 'lakh', 'lakhs', 'crore', 'crores', 'rupees', 'Diwali', 'Pongal', 'Sankranti', 'Ugadi', 'Instagram', 'YouTube', 'quotation', 'rate card', 'case study']     # what is often said in such a call, for the ears
 DRAWS = {'say', 'note', 'sketch', 'skip', 'look', 'more', 'doing'}     # and this is all that Claude may do then
@@ -3250,7 +3250,7 @@ class Jarvis:
     def begs(self):
         """macOS asks its owner once whether Jarvis may hear the other side. That is a click of their own, and no is an answer too."""
         def first():
-            if self.off or self.away or not self.looks.known: return False     # closed in the meantime, or nobody can tell yet who sees this screen. The call itself asks again
+            if self.off or self.away or not self.looks.known: self.begged = ''; return False     # closed in the meantime, or nobody can tell yet who sees this screen. Then it asks another time
             if self.looks.on: self.later(); return False     # a client must not see that question
             pill('no', 'May I hear the other side?', 'press Allow when your Mac asks'); self.hold = clock() + 9
         def ask():
@@ -3265,7 +3265,7 @@ class Jarvis:
             if (front.what or {}).get('sales'): draw({'a': 'clear', 'what': 'card'})
             pill('done', 'No sales help now', 'say “sales help” to have it back'); self.hold = clock() + 2.4; return
         self.due = True; pill('done', 'I am with you in the call 🤝'); self.hold = clock() + 2.4
-        if self.far.there() and self.far.leave != 'yes' and self.begged != 'help': self.begged = 'help'; self.begs()     # a good moment for macOS's question: before the call, and not in front of a client
+        if self.far.there() and self.far.leave != 'yes' and self.begged != 'help' and self.looks.known: self.begged = 'help'; self.begs()     # a good moment for macOS's question: before the call, and not in front of a client
         if not self.call.on: draw({'a': 'card', 'title': 'Sales call', 'text': '# Ready when you are\n- ' + ('Join the call | I hear the other side by myself' if self.far.there() else 'Start the notetaker of Wispr Flow | then I can follow the call') + '\n- What to say comes up by itself, on the left\n- Their points stay below it\n- Only you see them | I keep them out of the screen you share\n---\n- Or ask me now | “what do I say when it is too expensive?”', 'r': (self.eyes.now or {}).get('window')})
 
     def sided(self, low):
