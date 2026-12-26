@@ -26,8 +26,8 @@ Read the chapter before you write. Do not work from memory.
 
 | They want | Read | You give |
 |---|---|---|
-| to get ready for a call | call.md, clients.md, doubts.md | the first words, five questions, the offer, the likely doubts with answers, the next step |
-| to know what to say now | doubts.md | the exact words first, one or two sentences, then the question, then one hint on how to say it |
+| to get ready for a call | call.md, clients.md, people.md, doubts.md | the first words, five questions, the offer, the likely doubts with answers, the next step |
+| to know what to say now, or how to take somebody who is angry, afraid, silent or too polite | doubts.md, people.md | the exact words first, one or two sentences, then the question, then one hint on how to say it |
 | an offer, packages, deliverables, a price | offers.md, clients.md | three sizes with every deliverable and its number, the sentence for the boss, what is missing |
 | a proposal | proposal.md, offers.md | the document, two pages, ready to be sent |
 | a follow-up, a reply, a reminder | follow-up.md | the message itself, short, with one useful thing from their talk, and when it goes out |

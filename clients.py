@@ -419,7 +419,7 @@ class Desk(threading.Thread):
 
     def prepare(self, name, now):
         """Claude reads the folder once and writes what is needed in the call. So in the call itself everything is there at once, and nothing that the client says has to go anywhere for it."""
-        kinds = '\n'.join(f'{k}: {v}' for k, v in self.kinds.items()); answer = self.think(PREPARE.replace('{kinds}', kinds), f'The client: {name}\n{text(name, 30000, False)}\n\nThe studio:\n{studio(12000) or "no papers yet"}\n\nThe sales library:\n{library("call", "doubts", "offers", "clients")}')
+        kinds = '\n'.join(f'{k}: {v}' for k, v in self.kinds.items()); answer = self.think(PREPARE.replace('{kinds}', kinds), f'The client: {name}\n{text(name, 30000, False)}\n\nThe studio:\n{studio(12000) or "no papers yet"}\n\nThe sales library:\n{library("call", "doubts", "offers", "clients", "people")}')
         got = parsed(answer, {*PLAN, *self.kinds})
         if not got or not os.path.isdir(folder(name)): return False
         titles = {**PLAN, **self.kinds}
