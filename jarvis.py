@@ -481,9 +481,9 @@ def nearer(p, scan, said):
         hit = seen(p.code[5:], [i for i in (scan or {}).get('items', []) if i['label'].strip() and i['role'] not in ('text', 'menu', 'field', 'textarea', 'window button')])
         if hit and hit[0][0] >= .9: return hit[0][1]
     m = re.match(r'(?:open|show|play) (.+)', p.code); want = re.sub(r'^(?:.* )?(?:open|launch|start|go to|switch to|show(?: me)?|bring (?:back|up)|run|reopen|play)(?: up)?(?: the| my| me)* ', '', said.lower().strip(' .,!?')) if said else ''
-    full = m and key(m[1]) == key(want) and not p.code.startswith('play')
+    full = m and (key(m[1]) == key(want) or (key(ALIAS.get(want, '')) == key(m[1]) or len(key(want)) > 3 and key(m[1]).startswith(key(want))) and want not in ORDINARY and want != 'settings') and not p.code.startswith('play')     # "Chrome" and "Numbers" are as good as the whole name. "Settings" is also a button nearly everywhere
     if not m or not want or full and not (key(want) in ORDINARY and re.search(r'\bgo (?:back )?to\b|\b(?:my|the) \w+\W*$', said.lower())): return None     # "open messages" is the app, "go to my messages" the button that is there
-    return next((i for i in (scan or {}).get('items', []) if key(bare(i['label'])) == key(want) and i['role'] not in ('text', 'menu')[:2 if full else 1]), None)
+    return next((i for i in (scan or {}).get('items', []) if key(bare(i['label'])) == key(want) and (i['role'] != 'menu' or 'menu' in said.lower()) and i['role'] != 'text'), None)
 
 
 # A small command with more around it: "my eyes are dying man, dim the screen", "nah boring, next one", "take a screenshot before it goes". Only the harmless ones that can be taken back at once, and only when the rest is a reason and no other wish.
@@ -1705,8 +1705,8 @@ class Hand(threading.Thread):
             did, ok = re.sub(r' \(\d+ ms\)$', '', text.getvalue().strip().split('\n')[-1]) or 'done', True
         except Gone as e: did, ok = str(e), False; job['gone'] = str(e)
         except Ask as e: did, ok = str(e), True; job['rows'] = e.rows
-        except d.Stop as e: did, ok = str(e).split(': ', 1)[-1], False
-        except Exception as e: did, ok = f'{e}', False; self.left() or d.hands.drop()     # whatever it was, the next command must work
+        except d.Stop as e: did, ok = str(e).split(': ', 1)[-1], False; job['kind'] = '' if getattr(e, 'rule', '') else getattr(e, 'kind', '')
+        except Exception as e: did, ok, job['kind'] = f'{e}', False, 'FAILED'; self.left() or d.hands.drop()     # whatever it was, the next command must work
         finally:
             if isinstance(sys.stdout, Out): sys.stdout.own.text = None
             if not self.left():
@@ -2777,7 +2777,17 @@ class Jarvis:
             if now - since > 12 and (GRAVE.search(said) or CLOSING.match(said)): pill('awake', 'Claude is there again', 'say it once more?'); self.hold = now + 3; return
             print(f'{time.strftime("%H:%M:%S")} Claude is there again, so I do it now', flush=True); self.go(said, self.to_claude(said, True), 0)
 
-    def here(self, p, said=''): t = nearer(p, self.eyes.now, said); return self.make('click', t) if t else p
+    def here(self, p, said=''):
+        """The plan, or a press on what stands in the window with that name. When that cannot be pressed, the app or the page was meant after all."""
+        t = nearer(p, self.eyes.now, said)
+        if not t: return p
+        q = self.make('click', t); press_it = q.do
+        def do():
+            try: press_it()
+            except d.Trouble as e:
+                if e.kind != 'FAILED' or e.rule or p.code.startswith('play'): raise
+                p.do()
+        q.do = do; return q
 
     def make(self, kind, what):
         s = self.eyes.now
@@ -3386,6 +3396,9 @@ class Jarvis:
         if not ok and 'the owner said no' in did: log(job['said'], 'they said no, so it was left'); self.awake = now + 20; pill('done', 'Okay, I leave it'); self.hold = now + 1.1; return
         if not ok and re.search('the owner (?:moved the mouse|clicked|pressed a key)|you have the mouse', did):     # they took over
             log(job['said'], 'they took over: ' + did); self.awake = max(self.awake, now + AWAKE); pill('done', 'You have it', 'say go on, and I finish it'); self.hold = now + 2; return
+        if not ok and p.code != 'claude' and job.get('kind') == 'FAILED' and self.smart() and not Sight.off:     # a small command that did not work. Nobody should have to say it again: Claude sees the screen and finds another way
+            log(job['said'], f'{p.code} did not work ({did}), so Claude looks for another way'); how = f' (it was tried at once and without you as "{d.cut(p.code, 80)}", and that failed: {d.cut(did, 160)}. Do it another way, or say in one sentence why it cannot be done)'
+            return self.go(job['said'], Plan(does('claude', lambda: self.with_claude(job['said'], how)), closed='claude'), 0)
         if not ok: self.awake = max(self.awake, now + AWAKE)
         elif p.back and (job.get('called') or not self.room.has('dictation', after=1)): self.awake = max(self.awake, now + (NEAR_CLAUDE if job['behind'] else AWAKE))
         elif p.back: pass     # while somebody dictates only its name makes this time longer. Otherwise one sentence of a text would bring the next one along
