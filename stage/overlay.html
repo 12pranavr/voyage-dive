@@ -102,6 +102,9 @@ svg.ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointe
 /* The help in a call has groups, and small words behind a point. It is there as long as the call, so its letters are one step smaller, and so are those of an answer that would not fit. What is still too long fades out at the bottom. */
 #card h4{flex:none}#card .b{min-height:0;overflow:hidden}#card p.h{font-weight:700;margin-top:13px}#card p.h:first-child{margin-top:0}#card p small{margin-left:.45em;font-size:.82em;font-weight:520;opacity:.68}#card hr{border:0;height:1px;margin:14px 0 13px;background:currentColor;opacity:.16}
 #card:is(.call,.small) p{font-size:calc(18px*var(--k,1))}#card.small .row{font-size:calc(16px*var(--k,1))}#card .b.cut{-webkit-mask-image:linear-gradient(#000 calc(100% - 54px),transparent);mask-image:linear-gradient(#000 calc(100% - 54px),transparent)}
+/* In a call: the words to say have the letters of a line, not the quiet ones. New words come one by one. When it gets too long the space between the lines gives way first, then the oldest points, never the answer. */
+#card p.say small{margin-left:.32em;font-size:1em;font-weight:inherit;opacity:1}#card p u{text-decoration:none;opacity:0;animation:w .12s ease-out forwards}#card [hidden]{display:none!important}
+#card.tight p.i{margin-top:4px}#card.tight p.h{margin-top:7px}#card.tight p.h:first-child{margin-top:0}#card.tight hr{margin:8px 0 7px}
 /* on glass: an edge that catches the light, and quiet words dark enough for what may shine through */
 .glass :is(#card,.note,#say){background-image:linear-gradient(155deg,rgba(255,255,255,.30),rgba(255,255,255,0) 52%)}
 .glass #card{box-shadow:0 22px 60px rgba(20,8,2,.36),0 0 0 1px rgba(60,30,15,.09),0 0 0 1px rgba(255,255,255,.55) inset,0 1px 0 rgba(255,255,255,.6) inset}
@@ -432,19 +435,41 @@ function stand(q){
   busy();
 }
 // ---- the white card: an answer that grows while it is written, or a question with rows to press
-let cardTimer=0,cardRows=[],cardEnds=0,grows=false,lane=null;
+let cardTimer=0,cardRows=[],cardEnds=0,grows=false,lane=null,slide=null,born=0;
 /** Where something stands in the end, without the movement that brings it there, and whether it is there at all. */
-const stands=e=>[e.offsetLeft,e.offsetTop,e.offsetWidth,e.offsetHeight],shows=e=>e.classList.contains('on')&&!e.classList.contains('dot'),meet=([a,b,c,d],[x,y,w,h],m)=>a<x+w+m&&a+c>x-m&&b<y+h+m&&b+d>y-m;
+const stands=e=>[e.offsetLeft,e.offsetTop,e.offsetWidth,e===card&&runs(slide)?slide.to:e.offsetHeight],runs=a=>a?.playState==='running',shows=e=>e.classList.contains('on')&&!e.classList.contains('dot'),meet=([a,b,c,d],[x,y,w,h],m)=>a<x+w+m&&a+c>x-m&&b<y+h+m&&b+d>y-m;
+/** One line of its text. `like`: what it is about, so that the next line about the same can take its place. */
+function cardLine(s,side){
+  if(/^-{3,}$/.test(s))return Object.assign(document.createElement('hr'),{s:'---'});
+  const m=s.match(/^(#{1,6}|[-*•+]|\d+[.)])\s+(.*)/),[t,...rest]=m?m[2].split(' | '):[s],p=document.createElement('p'),w=document.createElement('span');w.textContent=t;if(m)p.className=m[1][0]==='#'?'h':'i';
+  if(rest.length){const e=document.createElement('small');e.textContent=rest.join(' · ');w.append(e);if(side&&/^(say|ask)$/i.test(t))p.classList.add('say')}
+  p.append(w);return Object.assign(p,{s,like:!m?'':m[1][0]==='#'?'#':rest.length?t:'',no:++born});
+}
+const texts=e=>{const a=[],w=document.createTreeWalker(e,4);while(w.nextNode())a.push(w.currentNode);return a},wordsOf=s=>s.match(/\S+\s*|\s+/g)||[],seenAt=e=>e.offsetTop+(runs(e.glide)?new DOMMatrixReadOnly(getComputedStyle(e).transform).m42:0);
+/** In a call the card changes every few seconds. A line that is the same stays the same element, so nothing happens to it. One about the same thing keeps the words that both begin with. All other words are written, one after the other, within half a second. Tells where every line stood. */
+function changeCard(b,fresh){
+  const old=[...b.children],left=new Set(old),was=new Map(old.filter(e=>!e.hidden).map(e=>[e,seenAt(e)])),part=(l,e)=>l.slice(0,l.indexOf(e)).some(e=>e.localName==='hr'),take=f=>{const e=old.find(e=>left.has(e)&&f(e));left.delete(e);return e},us=[],news=[];
+  const same=fresh.map(n=>take(e=>e.s===n.s)),list=fresh.map((n,i)=>same[i]||n);
+  fresh.forEach((n,i)=>{
+    if(same[i]||n.localName==='hr')return;const o=take(e=>e.className===n.className&&part(old,e)===part(fresh,n)&&(e.like?e.like===n.like:!n.like&&(n.s.startsWith(e.s)||e.s.startsWith(n.s)))),a=o?texts(o).flatMap(x=>wordsOf(x.data)):[];
+    if(was.has(o))was.set(n,was.get(o));let k=0,here=true;
+    for(const x of texts(n))x.replaceWith(...wordsOf(x.data).map(s=>{here=here&&a[k++]?.trim()===s.trim();if(here)return s;const u=document.createElement('u');u.textContent=s;us.push(u);return u}));if(!o)news.push(n)});
+  for(const e of old)if(!list.includes(e))e.remove();
+  let c=b.firstChild;for(const e of list)if(e===c)c=c.nextSibling;else b.insertBefore(e,c);
+  const gap=Math.min(26,310/us.length);us.forEach((u,i)=>u.style.animationDelay=Math.round(50+i*gap)+'ms');     // first the others make room
+  const dots=news.map(n=>n.animate([{opacity:0},{opacity:1}],{duration:120,delay:50+Math.max(0,us.indexOf(n.querySelector('u')))*gap,fill:'backwards'}));     // the point in front of a line comes with its first word
+  setTimeout(()=>{for(const a of dots)a.cancel();for(const u of us){const p=u.closest('p');u.replaceWith(u.textContent);p?.normalize()}},560);     // written, it is the same text as in a card that has just come
+  return was;
+}
 function showCard(q){
-  const lines=String(q.text||'').replace(/\*\*|__|`/g,'').split('\n').map(s=>s.trim()),b=card.querySelector('.b'),side=q.side||'';cardRows=q.rows||[];card.querySelector('h4').textContent=q.title||'';b.replaceChildren();
+  const lines=String(q.text||'').replace(/\*\*|__|`/g,'').split('\n').map(s=>s.trim()),b=card.querySelector('.b'),h=card.querySelector('h4'),side=q.side||'',title=q.title||'';
+  const goesOn=side&&card.classList.contains('on')&&side===card.dataset.side&&title===h.textContent&&!q.more&&!grows&&!q.rows&&!cardRows.length,from=goesOn?card.offsetHeight:0;cardRows=q.rows||[];h.textContent=title;
   if(q.more&&/^(?:#+|[-*•+]+|\d+[.)]?)$/.test(lines[lines.length-1]))lines.pop();     // of the last line there is no more than its mark yet
-  for(const s of lines){
-    if(!s)continue;if(/^-{3,}$/.test(s)){b.append(document.createElement('hr'));continue}
-    const m=s.match(/^(#{1,6}|[-*•+]|\d+[.)])\s+(.*)/),[t,...rest]=m?m[2].split(' | '):[s],p=document.createElement('p'),w=document.createElement('span');w.textContent=t;if(m)p.className=m[1][0]==='#'?'h':'i';
-    if(rest.length){const e=document.createElement('small');e.textContent=rest.join(' · ');w.append(e)}p.append(w);b.append(p)}
+  const fresh=lines.filter(Boolean).map(s=>cardLine(s,side)),was=goesOn?changeCard(b,fresh):b.replaceChildren(...fresh);
   cardRows.forEach((r,i)=>{const e=document.createElement('div'),n=document.createElement('b');e.className='row';e.dataset.i=i;n.textContent=i+1;e.append(n,document.createTextNode(r));b.append(e)});
   card.classList.toggle('call',!!q.sales);grows=!!q.more;
-  if(!card.classList.contains('on')||!q.more&&q.rows||side!==card.dataset.side){card.dataset.side=side;card.style.left=column(q.r&&q.r.length===4?q.r:null,side)+'px';card.classList.add('on');seatCard()}else seatCard(true);
+  if(!card.classList.contains('on')||!q.more&&q.rows||side!==card.dataset.side){card.dataset.side=side;card.style.left=column(q.r&&q.r.length===4?q.r:null,side)+'px';card.classList.add('on');seatCard()}else if(!goesOn)seatCard(true);
+  else seatCard(true,from,was);
   // A question is taken away by Jarvis itself, so it only goes by itself when that is forgotten. An answer that is still written gets its time anew with every word, and a minute more, in case the end of it never comes.
   cardEnds=q.keep?Infinity:performance.now()+(q.more?60000:0)+(cardRows.length?90000:Math.max(9000,3500+String(q.text||'').length*70));stay();zones();busy();
 }
@@ -454,14 +479,25 @@ function column(r,side){
   const lines=new Set([...things.querySelectorAll('.note')].map(n=>n.line)),drawn=pieces().filter(e=>!e.matches('.note')&&!lines.has(e)).map(rect).filter(d=>d[2]>0),free=x=>!drawn.some(d=>meet([x,92,w,H()*.72],d,6));
   return [x,end,20].find(free)??x;
 }
+/** What stays glides to its new place, together with the lower edge. The timer ends it also in a page that nobody sees, where every movement stands still. */
+const calm=(e,from,to)=>{const a=e.animate([from,to],{duration:200,easing:'cubic-bezier(.25,.8,.35,1)'});setTimeout(()=>{a.cancel();if(e===card)zones(true)},260);return a};
 /** It goes when its time is over. */
 function stay(){clearTimeout(cardTimer);if(cardEnds<Infinity)cardTimer=setTimeout(hideCard,cardEnds-performance.now())}
 /** Beside the sign and the field, and under them where they would lie on it. `still`: it may only go down, so that it does not jump with every word in the sign. An answer that would not fit gets smaller letters. Notes and the line about the work make room for it. */
-function seatCard(still){
-  if(!card.classList.contains('on'))return;const b=card.querySelector('.b'),much=()=>b.scrollHeight>b.clientHeight+1;
-  card.classList.remove('small');b.classList.remove('cut');if(much())card.classList.add('small');b.classList.toggle('cut',much());
+function seatCard(still,from=runs(slide)?card.offsetHeight:0,was){
+  if(!card.classList.contains('on'))return;const b=card.querySelector('.b'),much=()=>b.scrollHeight>b.clientHeight+1,all=[...b.children];
+  was??=new Map(all.filter(e=>runs(e.glide)).map(e=>[e,seenAt(e)]));slide?.cancel();for(const e of all)e.glide?.cancel();b.style.zoom=card.style.maxHeight='';for(const e of all)e.hidden=false;
   const x=card.offsetLeft,w=card.offsetWidth,under=(e,least)=>{const m=Math.max(e.offsetWidth,least)/2+12;return x<W()/2+m&&x+w>W()/2-m?e.offsetTop+e.offsetHeight+12:0};
-  card.style.top=Math.max(still?card.offsetTop:0,92,shows(jarvis)?under(jarvis,460):0,shows(ask)?under(ask,0):0)+'px';
+  const top=Math.max(still?card.offsetTop:0,92,shows(jarvis)?under(jarvis,460):0,shows(ask)?under(ask,0):0),low=H()-top-12;card.style.top=top+'px';if(low<H()*.76)card.style.maxHeight=Math.max(low,120)+'px';     // it ends on the screen
+  card.classList.remove('small','tight');b.classList.remove('cut');if(much())card.classList.add('small');
+  if(card.dataset.side&&much()){
+    card.classList.add('tight');const at=all.findIndex(e=>e.localName==='hr'||e.s==='# Their points'),rest=at<0?[]:all.slice(at),points=rest.filter(e=>e.matches('.i')).sort((a,b)=>a.no-b.no);
+    for(const e of points)if(much())e.hidden=true;if(points.every(e=>e.hidden))for(const e of rest)e.hidden=true;
+    for(let z=.94;much()&&z>.6;z-=.06)b.style.zoom=z;     // so long an answer never comes, but it would be read to its end
+  }
+  b.classList.toggle('cut',much());const to=card.offsetHeight;
+  if(from&&Math.abs(from-to)>1){slide=calm(card,{height:from+'px'},{height:to+'px'});slide.to=to}
+  for(const [e,y] of was){const d=y-e.offsetTop;if(e.isConnected&&!e.hidden&&Math.abs(d)>=1)e.glide=calm(e,{transform:`translateY(${d}px)`},{transform:'none'})}
   if(doing)seatTask();for(const n of things.querySelectorAll('.note:not(.out)'))if(meet(stands(n),room(),0))seatNote(n);
 }
 /** The place that the card needs: most of its column while it still grows. */

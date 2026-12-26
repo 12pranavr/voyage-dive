@@ -65,7 +65,7 @@ class Live(threading.Thread):
 
     def fresh(self):
         """Nothing of one call gets into the next."""
-        self.board.wipe(); self.wish = ''; self.seen, self.early, self.saying, self.grown, self.count, self.first, self.came = set(), '', '', 0, 0, 0, 0     # seen: rows that went to Claude. early: a sentence that went there before it was finished. grown: when the sentence they are in last grew. first, came: when the oldest and the newest row came that still wait
+        self.board.wipe(); self.wish = self.asks = ''; self.sorry = False; self.seen, self.early, self.saying, self.grown, self.count, self.first, self.came = set(), '', '', 0, 0, 0, 0     # seen: rows that went to Claude. early: a sentence that went there before it was finished. grown: when the sentence they are in last grew. first, came: when the oldest and the newest row came that still wait
         self.n, self.at, self.asked, self.gaps, self.missed, self.tried, self.took, self.known, self.covers = None, -999, 0, 0, False, False, None, set(), set()     # n: the question that is being answered. at: when the question was sent whose answer stands there. gaps: how many answers in a row were cut off before a word of them was there. took: seconds until the first line. known: notes of this Mac that Claude has made better ones of
 
     def run(self):
@@ -129,7 +129,7 @@ class Live(threading.Thread):
             if self.board.points: text += '\n\nTheir points so far:\n' + '\n'.join(f'{a} | {b}' for a, b in self.board.points.items())
         if wish: text += f'\n\nThe owner asks you: “{wish}” Write a new answer for this moment, also when nothing new was said.'
         about = self.brief() or ''; self.board.coming = None
-        self.n = self.mind.ask(text, None, True, self.who(), (about, about) if about else None); self.asked, self.took, self.missed, self.tried = now, None, False, again
+        self.n = self.mind.ask(text, None, True, self.who(), (about, about) if about else None); self.asked, self.took, self.missed, self.tried, self.asks = now, None, False, again, wish
         self.seen.update(rows); self.early, self.count, self.covers = half, 0, {n for n in notes if n[0] != 'Note'}
 
     # ---- and back
@@ -139,21 +139,28 @@ class Live(threading.Thread):
             n, line = m.lines.popleft()
             if n != self.n: continue
             if line is None:
-                if m.trouble and self.took is None: return self.fails(now)
-                if not m.trouble: self.known |= self.covers
+                if m.trouble and self.at != self.asked: return self.fails(now)     # it broke off before the words to say were there
+                if m.trouble: self.missed = True     # they are there, but not all points
+                else: self.known |= self.covers
                 self.n = None; self.shows(); continue
             if self.took is None: self.took = now - self.asked
             was = self.board.count
             if self.board.takes(line):
                 if self.board.count != was: self.at, self.gaps = self.asked, 0
                 self.shows()
-        if self.n is not None and m.calm(self.n)[0] > 12: self.fails(now)
+        if self.n is not None and m.calm(self.n)[0] > (12 if m.turns < 2 else 6): self.fails(now)     # the first answer of a new line takes longer
 
     def fails(self, now):
         """The line broke off or hangs: once more on a new one, which gets the whole call. After that it waits for the next thing they say."""
         self.n, self.missed = None, True
-        if not self.tried: self.mind.drop(False); self.ask([], '', list(self.call.notes), now, True)
+        if not self.tried: self.mind.drop(False); self.ask([], '', list(self.call.notes), now, True, self.asks)
+        elif self.asks: self.sorry = True     # its owner waits for this one
+
+    # Claude's names for what this Mac calls otherwise
+    ALIKE = {'when': 'deadline', 'wants': 'video', 'needs': 'video', 'length': 'video', 'language': 'video', 'style': 'video', 'where': 'use', 'audience': 'use', 'goal': 'use', 'problem': 'worry', 'next': 'next step', 'business': 'in video'}
 
     def rows(self, notes):
         """What stands under the answer: the points of Claude, and what this Mac noted since then by itself, because that is there at once."""
-        return list(self.board.points.items()) + [n for n in notes if n not in self.known and n[0] not in self.board.points]
+        its = list(self.board.points.items()); names = {a.lower() for a, _ in its}; there = set(words(' '.join(b for _, b in its)))
+        def covered(n): w = words(n[1]); return n[0].lower() in names or n in self.known and (self.ALIKE.get(n[0].lower()) in names or sum(x in there for x in w) * 3 >= 2 * len(w))     # Claude has it too, with more in it
+        return its + [n for n in notes if n[0] == 'Note' or not covered(n)]

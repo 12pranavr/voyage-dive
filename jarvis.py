@@ -1568,7 +1568,7 @@ def button(awake):
     except (d.Stop, OSError, ValueError): return False
 
 
-front.card, front.what, front.gone, front.guests = 0, None, -99, False     # since when a card is on the screen, and which, when one last went away by itself, and whether somebody else is on the line
+front.card, front.what, front.gone, front.shut, front.guests = 0, None, -99, -99, False     # since when a card is on the screen, and which, when one last went away by itself, when its owner last closed one, and whether somebody else is on the line
 def draw(cmd):
     if cmd['a'] == 'card':
         was = front.what or {}
@@ -1967,9 +1967,9 @@ class Jarvis:
         self.call, self.sales, self.met, self.joined, self.tip, self.due, self.coached, self.flank = Call(), None, '', '', ('', 0), False, 0, 'left'     # the call that is going on, whether to help in it (None: by itself in Google Meet), which one was seen there and which one was greeted, the last piece of advice, whether the card is to be drawn anew, when it last looked, and on which side its card stands
         self.spared, self.aided, self.door, self.doors = '', '', '', {}     # the call for which they wanted no help, the one that "sales help" was for, and which Google Meet was last in front, and in which call
         self.far = Far(self.call, lambda: d.Wire('calls.sock', 'Jarvis Calls'), HERE + '/Jarvis Calls.app'); self.far.names = SOLD + clients.names()[:40] + folks(); self.meets, self.phone, self.helped, self.begged = -9999, ('', -9999, ''), -9999, ''     # hears the other side of a call. When a Google Meet was last in front, which program has the microphone, since when and how that call is named, when they last asked for help in a call, and the call in which macOS was asked
-        self.desk = clients.Desk(lambda orders, words: self.mind.once(orders, words), {k: t[1] for k, t in TACTICS.items()}, self.folder_told)     # the folder of the client that the next call, or this one, is with
+        self.desk = clients.Desk(lambda orders, words: self.mind.once(orders, words), {k: t[1] for k, t in TACTICS.items() if k in ('price', 'discount', 'charge', 'deliver', 'more', 'time', 'others', 'decides', 'think', 'later', 'trust', 'budget')}, self.folder_told)     # the folder of the client that the next call, or this one, is with
         self.aide = Live(self.call, lambda: (self.brief(self.desk.here(self.call.file)) or ('', self.studio()))[1], self.redraw); self.aide.whose = lambda: self.desk.here(self.call.file)     # what to say to the client, by itself, with every new thing they say
-        self.telling, self.briefed, self.asked_for, self.titled, self.counted, self.told_of = -99, None, '', '', 0, ''     # until when they may be telling something about a client, which preparation the card shows, the call whose points it asked about, how the window of the last meeting was called, which answer of Claude in a call was shown last, and for which client something was kept last
+        self.telling, self.briefed, self.asked_for, self.titled, self.counted, self.told_of, self.freshened = -99, None, '', '', 0, '', 0     # until when they may be telling something about a client, which preparation the card shows, the call whose points it asked about, how the window of the last meeting was called, which answer of Claude in a call was shown last, for which client something was kept last, and when the card of a call last got something new
         self.talked, self.flowed, self.byed = -99, -99, -99     # when somebody last told something longer, when it last said that Wispr Flow is writing, and when they last said goodbye
         self.wants = self.typing = self.esc = self.stepped = 0; self.tap = False     # when somebody asked for the field to type in, since when it is open, until when an Escape was only for it, and when the last step was given to the hands
         self.crowd, self.asks, self.worked, self.why, self.lately, self.tail, self.at_end = 0, 0, -9, '', collections.deque(maxlen=2), False, False     # until when it waits for its name, because others talk a lot, until when a question of Claude is open, when it last finished something, why the words are not for it, what was said just before a wish, whether heard words stand beside the sign, and whether the name came last
@@ -3276,7 +3276,7 @@ class Jarvis:
         """Its own card goes away. In a call it comes back when there is something new."""
         self.offer, self.due, self.tip = [], False, ('', 0); job = self.hand.job
         if job and job.get('carded'): job['shut'] = True     # an answer that is still being written does not bring it back (card). The next answer, which is only thought about yet, still comes
-        draw({'a': 'clear', 'what': 'card'}); front.gone = clock() - 1     # "close it, close it, man" is said once too often, and for two seconds that is still about the card and not about the window behind it
+        draw({'a': 'clear', 'what': 'card'}); front.shut = clock(); front.gone = front.shut - 1     # "close it, close it, man" is said once too often, and for two seconds that is still about the card and not about the window behind it
         if not self.hand.busy(): pill('done', 'Closed'); self.hold = clock() + .9
 
     # ---- the folder of a client
@@ -3301,7 +3301,7 @@ class Jarvis:
         """The next call is with this client, or the one that they are on: its folder lies open, and what is known comes up."""
         c = self.call; ahead = bool(re.search(r"\b(?:next|after (?:this|that)|tomorrow|later|upcoming|prepar\w+|ready)\b", said, re.I)); on = c.on and self.joined == c.file and (not c.own or bool(self.phone[0])); this = bool(on or self.others_hear()) and not ahead; later = bool(on and ahead and self.desk.here(c.file))     # ahead: a call that is still to come, whatever is going on right now
         who = self.desk.take(name, c.file if on and this else '', later, new)
-        if not who: raise d.Trouble('FAILED', 'that is no name for a folder')
+        if not who: some = clients.alike(name); raise d.Trouble('FAILED', 'two clients fit that name: ' + ', '.join(some) + '. Ask which one' if len(some) > 1 else 'that is no name for a folder')
         if this and not on: self.sales, self.helped, self.far.given, self.aided = True, clock(), '', ''     # a call that it would leave alone, such as one in WhatsApp. Now it is clear that it is with a client
         n = self.desk.count(); self.telling = clock() + 60; self.awake = self.awake if on else max(self.awake, clock() + 25); self.far.names = SOLD + clients.names()[:40] + folks(); self.taught[2] = None
         pill('done', f'{"After this one" if later else "This call" if this else "Next call"}: {who} 📁', f'I know {n} things about them' if n > 1 else 'I know one thing about them' if n else 'a new folder. Tell me about them'); self.hold = clock() + 2.6
@@ -3318,7 +3318,9 @@ class Jarvis:
 
     def folder_keeps(self, name=''):
         """The points of the call go into the folder of its client, because their owner asked for that. Gives back the client."""
-        c = self.call; name and self.desk.whose.update({c.file: clients.known(name) or clients.make(name)})
+        c = self.call; own = name and (clients.known(name) or clients.make(name))
+        if name and not own: raise d.Trouble('FAILED', 'two clients fit that name: ' + ', '.join(clients.alike(name)) + '. Ask which one')
+        if own: self.desk.whose[c.file] = own
         if not c.notes and not (self.aide.file == c.file and self.aide.board.points): raise d.Trouble('FAILED', 'there are no points of a call')
         with c.pen: rows = self.aide.rows(c.notes) if self.aide.file == c.file else list(c.notes)
         who = self.desk.points(c.file, rows)
@@ -3358,7 +3360,9 @@ class Jarvis:
             if low == 'read': job['who'], job['client'] = own, f'read the folder of {own}'; job.setdefault('news', []).append(f'They said: "{" / ".join(list(self.owner)[-2:])}". The folder of {own} is here now.'); return job['client']
             if low == 'show': subprocess.run(['open', clients.folder(own)], check=True, timeout=20); pill('do', f'The folder of {own} 📁'); job['client'] = f'showed the folder of {own} in Finder'; return job['client']
             gone = clients.drop(own, what[7:]); job['client'] = f'took something out of the folder of {own}'; pill('do', f'Taken out: {gone}' if gone else 'I had nothing like that'); return f'took out of {own}: "{gone}"'
-        who = own or clients.make(name); was = who + clients.state(who)
+        who = own or clients.make(name)
+        if not who: raise d.Trouble('FAILED', 'two clients fit that name: ' + ', '.join(clients.alike(name)) + '. Ask which one')
+        was = who + clients.state(who)
         if re.fullmatch(r'F\d+(?:[ ,]+F\d+)*', what, re.I):
             fs = [self.files.get(int(n)) for n in re.findall(r'\d+', what)]
             if None in fs: raise d.Trouble('FAILED', 'no file has that number. Look for it with files first')
@@ -3419,7 +3423,7 @@ class Jarvis:
         threading.Thread(target=ask, daemon=True).start()
 
     def sells(self, on):
-        self.sales, self.spared = on, '' if on or not self.call.on else self.call.file
+        self.sales, self.spared = on, '' if on or not self.call.on else self.call.file; self.aide.open = self.aide.open and on     # from this moment on nothing of the call goes to Claude any more
         if on: self.helped, self.far.given, self.aided = clock(), '', ''
         if not on:
             if (front.what or {}).get('sales'): draw({'a': 'clear', 'what': 'card'})
@@ -3469,19 +3473,22 @@ class Jarvis:
             with c.pen: c.news.clear()     # advice for what was said minutes ago helps nobody
             return
         if self.joined != c.file:
-            self.joined = c.file; who = self.desk.joins(c.file, self.titled if now - self.meets < 60 else ''); self.due = self.due or bool(who)
+            self.joined, self.freshened = c.file, now; who = self.desk.joins(c.file, self.titled if now - self.meets < 60 else ''); self.due = self.due or bool(who)
             pill('awake', f'Call with {who} 📁' if who else 'I follow this call', 'with a client? Say “this call is with …”' if not who and clients.names() else f'tips come up on the {self.flank}' + (', and only you see them' if self.leaks is False else '')); self.hold = now + 5
         who = self.desk.here(c.file) if not c.own or self.phone[0] else ''
         if who:
             self.desk.lives()
-            if self.briefed != self.desk.of: self.briefed, self.due = self.desk.of, True     # what Claude prepared is there, or is newer
+            if self.briefed != self.desk.of: self.briefed, self.due, self.freshened = self.desk.of, True, now     # what Claude prepared is there, or is newer
+        if self.aide.sorry: self.aide.sorry = False; pill('no', 'Claude does not answer', 'the points are still there'); self.hold = now + 2.6
         with c.pen: news, points = list(c.news), list(c.notes); c.news.clear()
         live = self.aide if self.aide.file == c.file else None; points = live.rows(points) if live else points
         new = next((k for what, k in reversed(news) if what == 'advice'), '')
         if new: self.tip = (new, c.advised); log('(call)', 'showed: ' + TACTICS[new][1])     # never their words
         old = bool(self.tip[0]) and now - self.tip[1] > 75
         if old: self.tip = ('', 0)
-        self.due = self.due or bool(news) or old and mine     # what they closed stays closed until there is something new
+        self.due = self.due or bool(news) or old and mine
+        if news: self.freshened = now
+        if not front.card and front.shut > max(self.freshened, c.advised, live.asked if live else 0): self.due = False     # what they closed stays closed until there is something new. The rest of an answer that was on its way is not
         if not self.due or self.offer or self.asking or front.card and not mine and now - front.card < 12: return     # what they asked for is read first
         self.due, answer = False, live and (live.board.say or live.board.ask) and now - live.at < 150 and (not self.tip[0] or live.at >= self.tip[1])     # the words of Claude for just this moment go before the general ones, but never those for an older question
         if answer and live.board.count != self.counted: self.counted = live.board.count; log('(call)', 'showed: what to say (Claude)', (live.took or 0) * 1000)     # never their words
@@ -3832,7 +3839,7 @@ class Jarvis:
             tap = self.tap and self.held and not self.full and e.get('held', now - self.held) < TAP; self.held, self.let = 0, now if self.held and not tap else 0
             if tap: self.awake = max(self.awake, now + 15); self.field()
         elif ev == 'jarvis_card':     # the page took the card away by itself. What it says about the one before may arrive when the next one is there already
-            if not e.get('on') and now - front.card > .6: front.card, front.what, front.gone = 0, None, now if front.card else front.gone     # when they closed it themselves, the next "close it" is for the window
+            if not e.get('on') and now - front.card > .6: front.shut = now if front.card else front.shut; front.card, front.what, front.gone = 0, None, now if front.card else front.gone     # when they closed it themselves, the next "close it" is for the window
         elif self.off: pass
         elif ev == 'choice' and self.offer and e['i'] < len(self.offer): label, p = self.offer[e['i']]; self.ended = now; self.go(label, p, 0)
         elif ev == 'pick': self.ended = now; self.go(f'number {e["n"]}', Plan(does('pick', lambda: d.pick(e['n'], 'open', grace=900))), 0)
