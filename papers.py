@@ -107,7 +107,7 @@ THE FORM. Write only the document itself, nothing before and nothing after it:
 For NAME, COMPANY | today's date
 Two sentences, at most 45 words, for the one who decides: what they get, by when, what it costs, and the small first step if there is one.
 ## What you told us
-- 3 to 5 points of one line: their goal, their numbers, and what has to be right this time
+- 3 or 4 points of one line: their goal, their numbers, and what has to be right this time
 ## The first question, in at most eight of their own words
 One to three sentences that answer it.
 ## The idea
@@ -119,7 +119,7 @@ One to three sentences, at most 45 words: what one sees and feels in the film.
 | Ready | Fri 12 March | Fri 5 March |
 | Price | ... | ... |
 - In both: what is the same in all sizes, such as formats, music with licence, rounds of changes, final files
-- what has to be said about the money, one point for each thing
+- what has to be said about the money, one point for each thing, at most four points in all
 - We recommend ..., because ...
 ## The way there
 | When | What happens | What we need from you |
@@ -161,29 +161,31 @@ SIZES AND MONEY
 - For the film they can read how many, how long, the formats by their names, sound and music, and voice and language when somebody has said that. What is still open of this is settled together on a day in the plan ("We settle voice, language and kind of files with you"), and is no gap.
 - Rupees stand as ₹12 lakh, below one lakh as ₹60,000. The tax stands as the papers say. GST is an Indian tax: for a client in another country the price stands without it.
 - When the first step counts towards the rest, say how much is left to pay after it.
+- When a size is marked as recommended in the prices for this client, it is the one you recommend.
 - What was paid stays with the studio, for that work is done. Money back is never offered and never left open. If they can stop, say what they have paid by then and that nothing more is due. If they asked for their money back, begin with the most that they can lose, then say calmly that this pays for work that is done, and that the first step is small for this reason.
 - When the call named the sum with the tax in it, it stands there as well.
 - What can raise the price stands there only when it was talked about, or when the papers say that this very film needs it. Then it is a choice they make: what it is, what they get from it, the sum for the size you recommend, and the day on which they decide.
 - Where a price stands, no price range and no estimate is promised for later, only the firm quote.
-- The reason for what you recommend is about the film or the product, never about what somebody doubts, and it stands nowhere else.
+- The reason for what you recommend comes from what they want to reach, never from what somebody doubts, and it stands nowhere else.
 
 DAYS
 - Take them only from the list of working days. A day they named themselves, such as a meeting on a Saturday, stays as it is.
 - What the owner promised in the call about days holds, such as a week for the first look, ready in the first half of the month, or two weeks of air before the launch. The plan is built around it, and when it needs longer than the owner said, it says why.
 - Then count back from the day it has to be ready. How long a step takes stands in the papers. Work begins only when what comes before it is possible: the yes, the contract that we send, the files, their registration of a supplier.
 - When a first step comes before the film, the days of the film are counted after it, and the top of the page names the day that holds then.
-- One row for each day on which they see something, decide, send or pay something: 5 to 8 rows. Each payment stands on its day with its amount. Nothing about days on which only we work.
+- One row for each day on which they see something, decide, send or pay something: 5 to 7 rows. When something real is filmed, the plan says on which day, where, and what they bring. Each payment stands on its day with its amount. Nothing about days on which only we work.
 - For each thing that they approve the plan says when they see it and by when they answer: two working days when there is room, three or more for several people, one when the promised day needs it. Where they are likely to say no the first time, it also says when they see it again.
 - The plan holds every round of changes that is promised, with at least two working days of ours for each. Between their yes to the direction and the first cut lie at least five working days, unless the papers say less. When the calendar is too short for that, say so in one sentence, and which earlier yes would win the time.
 
 WHAT KEEPS THEM SAFE
-- Only what this client asked about or needs and what does not stand above: on which day they see what, and that nothing goes on before their yes, NDA, who answers and when, who steps in, rights. The last point is what is not included.
+- First what happens to their money when they say no: to the first step, and later to the first cut or the film, each time with the sum that they have paid by then, as the papers or the call have it. What stands above already is not told again. What happens when we are late stands there when the papers or the call say it.
+- Then only what this client asked about or needs: on which day they see what, and that nothing goes on before their yes, NDA, who answers and when, who steps in, rights. The last point is what is not included.
 
 READ BY OTHERS
 - Nothing in it embarrasses the person from the call. Leave out who is against it, who wants to see something first, who laughed or shouted, what was said about a boss or a colleague, their budget, what others quoted, and what they have not told their own people yet. What failed last time becomes what has to be right this time.
 
 WHEN YOU KNOW LITTLE, because there was no call and the folder has only a few lines: one page without any brackets, at most 420 words. The two sentences at the top answer what they wrote: they ask for the price, so the price; they say that they can do it themselves, so what is different with you; they ask for something that nobody can promise, so say that. Then only
-- What you get. Under the table one point with the days as an example: when their files are here on a day, they see the direction on a day, the first cut on a day, and it is ready on a day, no later than the papers promise. When they named an event, count back from it so that all is ready a week before, and say the last day to begin. You do not know their money, so recommend the small first step when there is one, and then the example begins with its days.
+- What you get. Under the table one point with the days as an example: when their files are here on a day, they see the direction on a day, the first cut on a day, and it is ready on a day, no later than the papers promise. When they named an event, count back from it so that all is ready a week before, and say the last day to begin. You do not know their money, so recommend the small first step when there is one and no other size is marked, and then the example begins with its days.
 - "## What we would ask you" with three or four single questions whose answers decide size, price and date
 - What keeps you safe with four points: what they approve, what happens when they say no to it, the rights as the papers have them, and what is not included or costs more for this very film
 - Already made, and Next step: a talk on a day they named or within three working days, and what they bring to it.
@@ -273,6 +275,7 @@ def proposal(think, name, call='', wish=''):
     try:
         with open(path, encoding='utf-8', errors='replace') as f: old = f.read(clients.MOST).strip()
     except OSError: old = ''
+    if not old and not prices.state(name) and not prices.fixed(): prices.suggest(think, name, call, wish)     # better a price with a yellow mark than an empty place for one
     price, open_ = prices.block(name), prices.loose(name, f'{wish}\n{prices.spoke(call)}')     # what the owner said aloud is a price
     now = today(); say = [f'Today is {DAYS[now.weekday()]}, {written(now)}. The working days that come:\n{ahead()}', f'The client: {name}\n{known(name) or "nothing is written down yet"}', f'The papers of the studio:\n{ours() or "no papers yet"}'] + [price] * bool(price)
     say.append(f'The call as it was written down:\n{clients.both(call.strip(), 60000)}' if call.strip() else 'No call was written down. Use only what stands above, and leave open what only a call could tell.')
@@ -305,7 +308,7 @@ def studio():
     return out
 
 
-TIGHT = re.compile(r'\b(?:Mr|Ms|Mrs|Dr|Sri|Smt)\. (?=\w)|\b(?:' + '|'.join(d[:3] for d in DAYS) + r')[a-z]*,? (?=\d)|[₹$€£] ?\d[\d.,]* (?:lakh|crore|thousand|million)\b|\d (?:lakh|crore|thousand|million|s|min|seconds|minutes|(?:' + '|'.join(m[:3] for m in MONTHS) + r')[a-z]*)\b|\+\d[\d ]{8,}\d')     # what no line may end in the middle of
+TIGHT = re.compile(r'\b(?:Mr|Ms|Mrs|Dr|Sri|Smt)\. (?=\w)|\b(?:' + '|'.join(d[:3] for d in DAYS) + r'),? (?=\d)|[₹$€£] ?\d[\d.,]* (?:lakh|crore|thousand|million)\b|\d (?:lakh|crore|thousand|million|s|min|seconds|minutes|(?:' + '|'.join(m[:3] for m in MONTHS) + r')[a-z]*)\b|\+\d[\d ]{8,}\d')     # what no line may end in the middle of
 def inline(t):
     """One piece of text as HTML: everything is escaped, what is missing is marked, and an address can be clicked."""
     t = re.sub(r"(^|[\s(\[“])'(?=\w)", r'\1‘', re.sub(r'(^|[\s(\[])"(?=\S)', r'\1“', t).replace('"', '”')).replace("'", '’'); t = TIGHT.sub(lambda m: m[0].replace(' ', '\u00a0'), t)

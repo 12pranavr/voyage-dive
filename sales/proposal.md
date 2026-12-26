@@ -6,21 +6,22 @@ A proposal sells nothing that was not sold in the call. It puts in writing what 
 
 1. **Title:** their thing, not ours, with their goal or their day. "The monsoon collection: in every shop window on 1 June". Under it: for whom, date.
 2. **Two sentences for the one who decides.** What they get, by when, what it costs, and how small the first step is. Whoever reads nothing else has read enough.
-3. **What you told us.** Goal, today, what has to be different this time, in their words, with their numbers. Three to five lines. Here they decide whether they go on reading.
-4. **The first question of the one who decides.** What happens with our money if it is not right? Why not a shoot like every year? You know it, because you asked for it in the call. It gets a heading of its own, in their words, and a straight answer with a number and a day.
+3. **What you told us.** Goal, today, what has to be different this time, in their words, with their numbers. Three or four lines. Here they decide whether they go on reading.
+4. **The first question of the one who decides.** What happens with our money if it is not right? Why not a shoot like every year? You know it, because you asked for it in the call. It gets a heading of its own, in their words but without what was only meant for you, and a straight answer with a number and a day.
 5. **The idea.** One to three sentences: what one sees and feels in the film. No finished script. You told them none yet? Then leave it out.
 6. **What you get.** Two or three sizes side by side, the biggest first. In the table stands only what differs, each with a number, then when it is ready, then the price. Under it all that is to say about the money. One size is recommended, with a reason out of the call. When only one makes sense, only that one.
 7. **The way there.** The days on which they see something, and what they have to send or decide by when.
 8. **What keeps you safe.** Only what they asked about: who sees what on which day, rights, NDA, who answers, who steps in. Last what is not included.
 9. **One proof** that is close to their case. Checkable, with where it can be seen. When it comes from another field, say so.
-10. **Next step.** The day you agreed on, and by when a yes keeps the plan: "We go through it on Tuesday at eleven. With your yes by Friday the 12th we start on Monday the 15th."
+10. **Next step.** The day you agreed on, and by when a yes keeps the plan: "We go through it on Tuesday at eleven. With your yes by Friday the 12th we start on Monday the 15th." No day was agreed? Then propose one as a question. A proposal without a day is the one that nobody answers.
 
 ## What makes them say yes
 
 - **Their fear has a day.** Not "you approve everything", but on which day they see what, by when they answer, and when they see it again if it is not right. One person needs two days for an answer, four people need a week.
-- **A no has a price.** "If it is not right after two rounds, you stop. You have paid [price] by then, and nothing more is due." What was paid stays with the studio, for the work is done. So the first step is small, and you say all of it before they ask.
+- **A no has a price.** "If it is not right after two rounds, you stop. You have paid [price] by then, and nothing more is due." What was paid stays with the studio, for the work is done. So the first step is small, and you say all of it before they ask. Say it for every step after which they pay, not only for the first: whoever has paid half wants to know what happens when the first cut is wrong.
+- **What happens when you are late.** Almost everybody asks it in the end, and almost no proposal says it. Decide it once for all your offers, in one sentence, and keep it in your papers.
 - **The sums are done.** What counts towards what, and how much is left to pay after the first step.
-- **A round of changes needs days.** Two rounds promised and one day in the plan is a promise that breaks.
+- **A round of changes needs days.** Two rounds promised and one day in the plan is a promise that breaks. And when something real is filmed, the plan names the day, the place and what they bring.
 - **What can make it dearer is a choice of theirs.** What it is, what they get from it, how much, and until which day they decide. Found on page two it looks hidden.
 - **How it is made stands on the first page.** That it is made with AI, and what people do in it. Whoever finds that later in a list thinks that you wanted to hide it.
 

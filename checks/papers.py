@@ -48,7 +48,7 @@ asked, answers = [], []
 def think(orders, words): asked.append((orders, words)); a = answers.pop(0) if answers else TEXT; return a(words) if callable(a) else a
 def fresh(*texts):
     shutil.rmtree(c.ROOT, ignore_errors=True); c._read.clear(); c.begin(); c.make(A); c.make(B); asked.clear(); answers[:] = texts
-    c.add(A, 'Meera Shah is the founder'); c.add(B, 'Suresh owns the gym'); c.write(c.STUDIO + 'Studio.txt', 'Name: Banyan "Street" Films\nContact: Arjun Das, +91 98450 00000\nWeb: banyan.example\n'); c.write(c.STUDIO + 'Packages and prices.txt', 'Ad set 2.4 lakh, all prices plus GST')
+    c.add(A, 'Meera Shah is the founder'); c.add(B, 'Suresh owns the gym'); c.write(c.STUDIO + 'Studio.txt', 'Name: Banyan "Street" Films\nContact: Arjun Das, +91 98450 00000\nWeb: banyan.example\n'); c.write(c.STUDIO + 'Packages and prices.txt', 'Ad set 2.4 lakh, the film 5.5 lakh, the launch 12 lakh, all prices plus GST')
 def there(name=A): return open(c.folder(name) + p.FILE, encoding='utf-8').read()
 def old(name=A): return sorted(os.listdir(c.folder(name) + 'Old')) if os.path.isdir(c.folder(name) + 'Old') else []
 

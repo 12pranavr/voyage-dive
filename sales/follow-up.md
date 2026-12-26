@@ -16,7 +16,7 @@ What you promised goes out today. That is the first proof of how you work. A pap
 
 ## What comes first
 
-1. **What you promised, on its day.** Once they have said yes, the messages carry the agreed steps, and nobody sells any more.
+1. **What you promised, on its day.** Once they have said yes, the messages carry the agreed steps, and nobody sells any more. What legal, purchasing or finance needs goes out first: the contract, the company papers, the invoice. These offices are slow, and most dates are lost there.
 2. **Their next fixed day.** What helps them there arrives before it, early enough to be used: the sentence for the boss, the thing to look at. A boss needs more than one day of notice. After the meeting comes what it brought, on the same day.
 3. **Something useful without you.** Small, doable this week, made for their thing. Early, while they still remember your voice.
 4. **The doubt.** Say the uncomfortable part first, with its number. Then the step at which they can check it.
@@ -45,7 +45,7 @@ WhatsApp: two to four short lines. E-mail: a subject with their thing in it and 
 
 Before you send it, ask yourself: what does this take off their shoulders? A worry, a question their boss is going to ask, a piece of work. If it is nothing, do not send it.
 
-A good question gets the answer that a good sentence does not get. It asks them as the one who knows best, is answered in three words, and changes what you do next: "Which bread do people ask for when it's sold out?" If you gave them something to try, ask what came out of it: "Did the second loaf pass?" Only a message that brings what they have been waiting for may do without. These only help you: "Is it a go?" "Did I miss anything?" "Is it signed?" "Is that the last open point?" And "Can you do it by Thursday?" is an errand, not a question.
+A good question gets the answer that a good sentence does not get. It grows out of what the message is about, asks them as the one who knows best, is answered in three words, and changes what you do next: "Which bread do people ask for when it's sold out?" If you gave them something to try, ask what came out of it: "Did the second loaf pass?" If none grows out of it, leave it out: a clever extra question at the end is worse than none. These only help you: "Is it a go?" "Did I miss anything?" "Is it signed?" "Is that the last open point?" And "Can you do it by Thursday?" is an errand, not a question.
 
 Write the way they talk. The same news sounds different to each of them:
 
@@ -57,9 +57,10 @@ Write the way they talk. The same news sounds different to each of them:
 
 > **To somebody who jokes:** Dev, the pigeon stays in the film, I've accepted my fate. You'll see him fly on Thursday the 14th. Will your brother be there, or does he still think it's a duck?
 
-**The message of the same day.** It decides more than all the others. Four things: what they wait for most, everything you promised (it is there, or it has a day and an hour), the next talk as an invitation, and one sentence they can carry to the one who decides. Not everything that was said.
+**The message of the same day.** It decides more than all the others. Five things: what they wait for most, everything you promised (it is there, or it has a day and an hour), one film of yours that is closest to their trade, the next talk as an invitation, and one sentence they can carry to the one who decides. The numbers are those of the call, to the letter. Not everything that was said.
 > Joseph, the contract is attached, and the pictures of the boat are with you on Friday the 15th before noon.
-> At 5 that day the three of us look at them together: [link]
+> We have no boat to show you yet. The nearest is a car in the rain: [link]. Watch the water run off the bonnet.
+> At 5 that Friday the three of us look at your pictures together: [link]
 > For your brother: "If the boat looks wrong in the pictures, we stop there, and it has cost us 20 thousand and no more."
 
 **After a meeting.** What came out of it, while it is warm, and what happens with it now. Not minutes, the next step: "The door with the scratch is the first thing we look at on Monday."

@@ -2,7 +2,7 @@
 
 ~/Jarvis/Clients/NAME/Price.txt     its owner may change it like any other text. Line 2 begins with "Suggested on" or "Confirmed on"
 ~/Jarvis/Clients/NAME/Old/          every earlier one, with the time it is from
-~/Jarvis/Our studio/Costs.txt       "Day rate: 8000", "Tools for a finished minute: 40000", "Surprises: 15", "Dollar: 85". What is missing is taken carefully, and the card says so
+~/Jarvis/Our studio/Costs.txt       "Day rate: 8000", "Tools for a finished minute: 40000", "Surprises: 15", "Dollar: 85", by hand or with tell(). What is missing is taken carefully, and the card says so
 
 Claude gives the pieces, every sum is done here. A suggestion is no price: only after the yes of its owner it is said or written as one. What a day costs and the lowest price are never for the client."""
 import datetime, re
@@ -17,6 +17,7 @@ UNIT = {'crore': 10 ** 7, 'cr': 10 ** 7, 'lakh': 10 ** 5, 'lac': 10 ** 5, 'milli
 WORD = {w: n for n, w in enumerate('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split())}
 WORD.update({w: n for n, w in zip(range(20, 100, 10), 'twenty thirty forty fifty sixty seventy eighty ninety'.split())}); _w = '|'.join(sorted(WORD, key=len, reverse=True))
 AMOUNT = re.compile(r'(?:(₹|\$|\brs\.?|\binr\b|\busd\b)\s*)?(?<![\d.,])(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(crores?|cr|lakhs?|lacs?|million|thousand|hundred|k)?(?![\w%]|[.,]\d)(?:\s+(\d+)\s*(thousand|hundred)\b)?(\s*(?:us )?dollars?\b|\s*rupees?\b)?', re.I)
+OTHER = re.compile(r'\+?\s*(?:(?!(?:for|to|from|by|per|with|and|or|but|if|so|then|when|in|at|on|is|are|was|an?|each|plus|because|that|which|we|you|they|it|i)\b)\w+\s+){0,2}?(?:views?|viewers?|followers?|subscribers?|people|visitors?|customers?|users?|members?|devotees?|dealers?|orders?|likes?|shares?|downloads?|impressions?|clicks?|bottles?|units?|pieces|copies|kilomet\w+|km|years?|times)\b', re.I)     # "4.3 million views" is no money, "2 lakh for 9 people" is
 
 
 def digits(text):
@@ -31,10 +32,10 @@ def spoke(call): return '\n'.join(l for l in call.split('\n') if l.startswith('m
 
 
 def amounts(text):
-    """Every sum of money in a text: how it is written, where that begins, the number, and whether it is in dollars. 45 seconds, 3 ads, 15 percent and the year 2027 are none."""
+    """Every sum of money in a text: how it is written, where that begins, the number, and whether it is in dollars. 45 seconds, 3 ads, 15 percent, the year 2027, a film in 4K and 4.3 million views are none."""
     for m in AMOUNT.finditer(text):
         of = lambda u: UNIT[re.sub(r's$', '', u.lower())]; dollars = bool(re.search(r'\$|usd|dollar', (m[1] or '') + (m[6] or ''), re.I)); n = float(m[2].replace(',', '')) * (of(m[3]) if m[3] else 1) + (int(m[4]) * of(m[5]) if m[4] else 0)
-        if not (m[1] or m[3] or m[6] or ',' in m[2]) and (n < 1000 or 1900 <= n <= 2100): continue
+        if not (m[1] or m[6]) and (not m[3] and ',' not in m[2] and (n < 1000 or 1900 <= n <= 2100) or m[3] == 'K' and re.fullmatch(r'\d\d?', m[2]) or OTHER.match(text, m.end())): continue
         if m[1] and not m[3] and n < 1000: more = re.match(r'\s*(?:to|or|-|–)\s*[₹$]?\s*\d+(?:\.\d+)?\s*(crore|cr|lakh|lac|thousand|k)', text[m.end():], re.I); n *= of(more[1]) if more else 1     # "₹3.12 to ₹3.84 lakh"
         low = re.search(r'(?<![\d.,₹$])(?<![₹$] )(\d+(?:\.\d+)?)\s*(?:to|or|-|–)\s*$', text[:m.start()]) if m[3] else None     # "4 to 12 lakh" are two
         if low: yield low[1], low.start(), round(float(low[1]) * of(m[3])), dollars
@@ -55,14 +56,18 @@ def up(n, abroad): s = step(n, abroad); return max(s, -int(-n // s) * s)
 
 KIND = {'day': ('Day rate', r'\bda(?:y|ily)\b', 500, 500000), 'tools': ('Tools for a finished minute', r'\btools?\b|\bminute\b', 0, 10 ** 7), 'surprises': ('Surprises', r'\bsurprises?\b|\bbuffer\b|\breserve\b', 0, 100), 'dollar': ('Dollar', r'\bdollars?\b', 20, 500)}
 def cost(text):
-    """Which of the four a line is about, and the number in it when it is a possible one."""
-    k = next((k for k in KIND if re.search(KIND[k][1], text, re.I)), ''); n = next((x[2] for x in amounts(text)), None); n = next((float(x.replace(',', '')) for x in re.findall(r'\d[\d,]*(?:\.\d+)?', text)), None) if n is None or k == 'dollar' else n
-    return (k, n) if k and n is not None and KIND[k][2] <= n <= KIND[k][3] else ('', 0)
+    """Which of the four a line is about, and the first number in it when it is a possible one. What it is about stands before the number: what comes after may speak of days and tools as well."""
+    k = next((k for part in (re.split(r'\d', text, 1)[0], text) for k in KIND if re.search(KIND[k][1], part, re.I)), ''); some = [float(x.replace(',', '')) for x in re.findall(r'\d[\d,]*(?:\.\d+)?', text)]
+    n = next((n for n in ([] if k in ('surprises', 'dollar') else [x[2] for x in amounts(text)]) + some if k and KIND[k][2] <= n <= KIND[k][3]), None); return ('', 0) if n is None else (k, n)
 
 
 def costs():
     """What a day, a finished minute and a surprise cost this studio, and which of these its owner has not said yet."""
-    own = dict(filter(lambda x: x[0], map(cost, clients.lines(clients.STUDIO + COSTS)))); return {**CAREFUL, **own}, [k for k in CAREFUL if k not in own]
+    own = {}
+    for l in clients.lines(clients.STUDIO + COSTS):
+        k, n = cost(l)
+        if k and (k not in own or l.strip().lower().startswith(KIND[k][0].lower())): own[k] = n     # the line that begins with these words counts more than a remark about them
+    return {**CAREFUL, **own}, [k for k in CAREFUL if k not in own]
 
 
 def tell(words):
@@ -93,7 +98,13 @@ def saved(name):
 
 def state(name):
     """'confirmed' only when its owner said yes, 'suggested' before that, '' without any price."""
-    text = saved(name); return '' if not sizes(text) else 'confirmed' if any(re.match(r'\W*confirmed\b', l, re.I) for l in text.split('\n')[1:4]) else 'suggested'
+    text = saved(name); return '' if not sizes(text) else 'confirmed' if agreed(text) else 'suggested'
+
+
+def agreed(text): return clients.agreed([l for l in text.split('\n') if l.strip()])     # one and the same sign everywhere: line 2 begins with "Confirmed on"
+
+
+def fixed(): return len({n for _, _, n, _ in amounts(papers.ours())}) > 2     # does the studio have prices in its papers?
 
 
 def line(text, begins):
@@ -105,7 +116,7 @@ def card(text):
     """At most 8 short lines, in the form that the cards on the screen have."""
     some = sizes(text)
     if not some: return ''
-    say, yes = next((l.strip() for l in text.partition('## Say it')[2].split('\n') if l.strip()), ''), re.match(r'\W*confirmed\b', (text.split('\n') + [''])[1], re.I); low, took = line(text, 'Never below'), line(text, 'My assumptions')
+    say, yes = next((l.strip() for l in text.partition('## Say it')[2].split('\n') if l.strip()), ''), agreed(text); low, took = line(text, 'Never below'), line(text, 'My assumptions')
     if len(say) > 150: head, end = say[:-1], next((i for _, i, _, _ in amounts(say)), len(say)); end = max((m.end() for m in re.finditer(r'[.!?] ', say[:end])), default=0); say = clients.cut(say[:end], max(40, 145 - len(say[end:]))) + ' ' + say[end:]     # the price has to be on it
     out = ['# ' + clients.cut(text.split('\n')[0].lstrip('# '), 70)] + [f'- {clients.cut(n, 40)}{", recommended" if best else ""} | {clients.cut(p, 60)}' for n, p, best in some[:3]]
     return '\n'.join(out + [f'- Never below | {clients.cut(low, 110)}'] * bool(low) + [f'- Say | {clients.cut(say, 170)}'] * bool(say) + [f'- I assumed | {clients.cut(took, 170)}'] * bool(took and not yes) + ['- Confirmed | it counts in calls and proposals' if yes else '- Only a suggestion | say yes, or what to change'])
@@ -234,6 +245,7 @@ def laid(name, x, some, now, rate, guessed, own, said, wish, call):
 
 
 # ---- the yes of its owner
+YES = re.compile(r'\b(?:yes|yeah|yep|ya|haan|han|ji|theek hai|thik hai|bilkul|ok(?:ay)?|sure|fine|good|great|perfect|right|correct|exactly|done|agreed?|confirm(?:ed)?|go ahead|take|do|use|keep|leave|looks?|sounds?|all|both|everything|that|this|these|those|them|it|its|is|are|the|prices?|i|we|me|my|to|as|with|like|now|then|so|and|please|thanks?|you|jarvis|they|stands?)\b', re.I)
 CHANGE = """The owner of a film studio changes prices by voice. You get the sizes with their prices as they are now, and the owner's words. Write one line for each size that changes, and nothing else:
 NAME | 400000      the new price in digits
 NAME | +20000      so much more, or -20000 so much less
@@ -250,7 +262,8 @@ def meant(change, some, think):
             if not named and len(sums) == 1: named = [next((a for a, _, best in some if best), some[0][0])]
             if len(named) != 1 or named[0] in out: out = {}; break
             out[named[0]] = str(n)
-        if out: return out
+        if out and set(in_(t[at:])) <= set(out): return out     # "the film 4 lakh, and the first look can go" is more than one price
+        out = {}
     for l in (think(CHANGE, '\n'.join(f'{n} | {p}' for n, p, _ in some) + f'\n\nThe words of the owner: {change}') or '').split('\n') if think else []:
         m = re.fullmatch(r'\W*(.+?)\s*\|\s*([+-]?[\d,]+(?:\.\d+)?%?|out)\W*', l, re.I); n = m and next((n for n, _, _ in some if n.lower() == m[1].strip().lower()), '')
         if n: out[n] = m[2].lower().replace(',', '')
@@ -261,6 +274,7 @@ def confirm(name, change='', think=None):
     """The yes of its owner. With a change ("make the film 4 lakh") the numbers are changed first. Gives back the text, and nothing when there is no price or nobody can be sure what the change means: then nothing is confirmed, and somebody has to ask."""
     name = clients.known(name); text = old = saved(name); some = list(rows(text)); change = re.sub(r'^\W*(?:(?:yes|yeah|yep|ok(?:ay)?|sure|fine|good|great|perfect|confirm(?:ed)?|take it|do it|please|but|and)\b\W*)+', '', change.strip(), flags=re.I)
     if not name or not some: return ''
+    if not re.search(r'\w', YES.sub('', change)): change = ''     # "yes, all good, take it"
     new = meant(change, [r[:3] for r in some], think) if change else {}
     if change and not new: return ''
     body = text.split('\n'); notes = []
@@ -277,11 +291,11 @@ def confirm(name, change='', think=None):
     if not any(b for _, _, b in left): i = next(i for i, l in enumerate(body) if ROW.fullmatch(l) and sizes('\n' + l)); body[i] = '*' + body[i].lstrip('* ')
     yes = f'Confirmed on {papers.written(papers.today())}'; i = next((i for i, l in enumerate(body[1:4], 1) if re.match(r'\W*(?:suggested|confirmed)\b', l, re.I)), 0)
     if not i: body.insert(1, yes); i = 1
-    elif notes or not re.match(r'\W*confirmed\b', body[i], re.I): body[i] = yes
+    elif notes or not agreed(text): body[i] = yes
     if notes: w = next((i for i, l in enumerate(body) if l.startswith('## Why')), len(body)); body[w + 1:w + 1] = notes if w < len(body) else ['', '## Why'] + notes
     text = '\n'.join(body).strip()
     if text != old: papers.keep(clients.folder(name) + FILE); clients.write(clients.folder(name) + FILE, text + '\n')
-    settle(name, notes); return text
+    settle(name, [number(p)[0] for _, p, _, _ in some]); return text
 
 
 # ---- for the proposal
@@ -291,8 +305,8 @@ def block(name):
 
 
 def made(some):
-    """Every sum that a proposal makes from these prices: each one, half of it, what is left after the smallest, and all of that with the tax."""
-    some = list(some); return {round(n * t) for a in some + [a - min(some) for a in some if a > min(some)] for n in (a, a / 2) for t in (1, 1.18)}
+    """Every sum that a proposal makes from these prices: each one and half of it, what is left after the smallest, half of that, what they have paid by then, and all of it with the tax."""
+    some = list(some); first = min(some, default=0); return {round(n * t) for a in some for n in (a, a / 2, a - first, (a - first) / 2, first + (a - first) / 2) for t in (1, 1.18) if n}
 
 
 def loose(name, said=''):
@@ -307,13 +321,13 @@ def bare(text, numbers):
 
 
 WAITS = re.compile(r'\[([^\]\n]*?),? not confirmed yet\]')
-def settle(name, changed):
-    """After the yes the brackets go from the prices in the proposal that is there already. When a price was changed, the sums that no longer hold keep theirs: then the proposal needs a new round."""
+def settle(name, before):
+    """After the yes the brackets go from the prices in the proposal that is there already. A sum that does not fit the confirmed prices, also one from before a change, stands in brackets: then the proposal needs a new round."""
     path = clients.folder(name) + papers.FILE; sure = made(number(p)[0] for _, p, _ in sizes(saved(name)))
     try:
         with open(path, encoding='utf-8', errors='replace') as f: old = f.read(clients.MOST)
     except OSError: return
-    new = WAITS.sub(lambda m: m[1] if not changed or all(n in sure for _, _, n, _ in amounts(m[1])) else m[0], old)
+    fits = lambda t: all(any(abs(n - s) <= s * .006 for s in sure) for _, _, n, _ in amounts(t)); new = marked(WAITS.sub(lambda m: m[1] if fits(m[1]) else m[0], old), {n for n in made(before) if not fits(grouped(n))})
     if new != old: papers.keep(path); clients.write(path, new)
 
 

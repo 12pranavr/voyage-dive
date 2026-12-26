@@ -35,9 +35,9 @@ Read the folder. Know four things: their problem in one sentence, the event that
 - "So the Arka has to be on screen by mid-February, last time the film came three weeks late, and the design head must not find one wrong wheel. Did I get that right?"
 - Done when they say yes, better "exactly". Not before that comes an offer.
 
-**6 How we would do it** (three minutes). Only what answers those problems, one piece for each, and at which point they see and approve it. One proof that is close to their case, never a list. Then let them talk: "Which part of that helps you most?"
+**6 How we would do it** (three minutes). Only what answers those problems, one piece for each, and at which point they see and approve it. One proof that is close to their case, never a list, and you show it instead of praising it: twenty seconds on the shared screen, then "What do you see?" Somebody who has seen nothing of yours goes silent later. Then let them talk: "Which part of that helps you most?"
 
-**7 Offer and price** (two minutes). The bigger one first, then the one that fits. One sentence each: what they get, by when. Then their goal, the number, and silence. See offers.md.
+**7 Offer and price** (two minutes). The bigger one first, then the one that fits. One sentence each: what they get, by when. Then their goal, the number, and silence. See offers.md. When they ask for the price earlier, at whatever minute: a number in your very next sentence, from-to if it has to be, and what moves it.
 
 **8 Doubts and next step** (the rest). Doubts one move at a time, see doubts.md. Three minutes before the end, whatever happened: a day and a time in both calendars, who joins, what they get before. Or a friendly no.
 
@@ -82,6 +82,7 @@ Loud enough, slow enough, words spoken to the end. Up at the end only when you w
 - The studio, the tools or the reel in the first minutes.
 - An offer before the problem was said back and confirmed.
 - Two questions in one breath, or a question that ignores the last answer.
+- A question about the price that gets no number.
 - Talking after the price: reasons, "is that okay?", a discount.
 - "But" after a doubt.
 - An argument that you win.

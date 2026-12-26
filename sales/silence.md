@@ -13,13 +13,13 @@ A good talk, a friendly goodbye, and then nothing. This chapter helps with three
 Go through the talk and put a mark at every line that is true.
 
 **Ours: we can change it**
-1. Something we had promised did not come, or not on its day.
+1. Something we had promised did not come, or not on its day, or with other numbers than in the call.
 2. No day and hour were fixed for the next talk.
 3. We never heard who has the last word, or that person had nothing from us in their hands: no picture of their own thing, no number, no sentence.
 4. Money was not spoken about before the paper went out.
 5. The price or the proposal went out as a file, and nobody looked at it together with them.
 6. The doubt that everybody could hear was not taken up. "It looks interesting" was good enough for us.
-7. Our proof was from another world: a car for somebody who sells creams.
+7. They have not seen any work of ours, or only from another world: a car for somebody who sells creams.
 8. We answered after a day or more.
 9. We made something for free before anything was agreed. They have what they wanted, and it is worth nothing to them, for it cost nothing.
 10. Our last message had no question in it, or three, or it could have gone to anybody.
@@ -33,6 +33,17 @@ Go through the talk and put a mark at every line that is true.
 4. They were never the right client.
 
 Two marks or more in the first list, or the very first line alone: it was us, and that is good news. Only marks in the second list: close it kindly, and ask better questions in the first five minutes next time. After ten silent ones count the marks: the line with the most of them is what you change first.
+
+## In writing it dies fastest
+
+Where people only write, nobody gets to know anybody. So with an enquiry, a mail, a chat:
+
+1. **Answer within the hour, at the latest on the same day,** even if it is only: "Got it. You have your answer at five."
+2. **First exactly what they asked for.** They ask for the price: a number, from-to, in your very next message, and what moves it. They ask for one example: one, the closest to their trade. No deck, no list of everything you can do.
+3. **By the second message a talk with a day:** "Fifteen minutes on Thursday at four, then you know the price and the date. Or Friday at eleven?"
+4. **Two questions before any work:** "Who else has to say yes?" and "By when must it be live?"
+5. **After the first idea in words nothing is free.** A small paid picture of their own thing, and the money comes off the price of the film. That costs them little and shows early who is serious.
+6. **The first two weeks count.** Put all your care into the third, the seventh and the fourteenth day: their own words, one new thing, one question. News about the studio brings nobody back.
 
 ## So that it does not happen: six things in every call
 

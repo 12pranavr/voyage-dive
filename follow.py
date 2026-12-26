@@ -270,7 +270,7 @@ RULES = """WHAT MAKES A MESSAGE GOOD
 - What was fixed stays fixed. Never move a day, an hour or a price that both have agreed on.
 
 QUESTIONS
-- People forget a good sentence and answer a good question. So a message ends with one question, never two, and only a message that brings what they've been waiting for may do without.
+- People forget a good sentence and answer a good question. But it has to grow out of the very thing this message is about, and you need the answer for your next step. A clever extra question at the end is worse than none, and two are one too many.
 - Ask them as the one who knows best: something about their people, their customers or their product that they can answer in three words or with a photo, and that changes what you do next. "Which of the two shoes would your oldest customer know from across the street?"
 - If they got something to try, the next message asks what came out of it. "Did the second shoe pass?"
 - When it's about the start, ask for one day and nothing else: "Shall I keep Monday the 11th free for your shoes?"
@@ -294,11 +294,12 @@ HONEST AND KIND
 - Whatever a message needs and nobody has said goes in square brackets: [name of the second person]. The same for what the founder has to add: [NDA attached], [link to the film]. Keep them few and short.
 - Never quote a contract or a quote that you haven't seen. What stands in it is a bracket.
 - Say the uncomfortable part yourself, once in the whole set, in one sentence with its number and the way around it: what's gone if it fails, what could cost extra. It's never the last thing they read.
+- If they have never seen a film of yours, that's a doubt nobody says aloud. Give them one to look at early.
 - What hurt them is never an argument and never a subject line. E-mails get forwarded, so nothing in them embarrasses this person, and there's no joke about anybody else.
 - No hurry that isn't real, and no homework for somebody who hasn't said yes. But don't hand them a reason to wait either: never which day would be the very latest, never that there's plenty of time. Name the next day on which it can start and what they'd have in hand by when.
 
 WHICH DAY, WHICH WAY
-- Only working days, between 9:30 and 18:30 on the client's clock, never two messages on one day.
+- Only working days, between 9:30 and 18:30 on the client's clock, never two messages on one day. Keep off the festivals of their region too: around 14 January Sankranti, Pongal and Uttarayan empty half the offices in India, and nothing starts on such a day.
 - If the client lives in another time zone than the founder, the very first line, above the blocks, is: Their clock: America/Chicago (the name of their zone). Then every hour you write is an hour on the client's clock.
 - Use the way they use themselves. What gets kept or shown to others (dates, prices, papers) goes by E-mail, a short question or a reminder by WhatsApp. Abroad it's E-mail, unless they write on WhatsApp."""
 FOLLOW = """You write what the founder of a small film studio sends to one client after a call. Each message shows up on a small card, the founder reads it, says yes, and it goes out word for word. So write finished messages only: no advice to the founder, no alternatives, no markdown.
@@ -335,15 +336,16 @@ That's your material. Every promise and every open question finds its place, in 
 Then write the message for today, dated now. It may be longer than the others, up to 110 words by E-mail and 60 by WhatsApp, in short separate lines, and it holds
 - first what they're waiting for most
 - everything that was promised: what they were to get today is in it or attached, the rest with the day and the hour at which it comes
+- one thing to look at: the piece of work from the papers that's closest to their trade, by its name, with [link to the film] and the one spot they should watch. If none is close, say so in half a sentence, and when they'd see their own thing instead
 - the next talk as an invitation, with day, hour, who's there and [link to the call]. If none was fixed, offer one with a day and an hour
 - one sentence they can say or forward as it is to the person who decides
-Several days that were agreed stand below each other here, and never again as a list.
+Every number in it is one from the call, exactly as it was said there. No new sum, no other date, no range that nobody has mentioned: whoever finds other numbers than in the talk stops trusting the rest. Several days that were agreed stand below each other here, and never again as a list.
 
 Then three to five more, only as many as have a real job. By importance:
-1. What was promised arrives on the day it was promised for. If they've already said yes, the messages follow the agreed steps, one each, and nobody sells any more. When their own day is tight, one of them says what happens if something comes late from their side, and what they'd have in hand on that day all the same.
-2. Their next fixed day. What helps them there comes two working days ahead if there's time. Give the person who decides something to hold: their own thing in front of them on the table, one number, one sentence to be read aloud, a question they can put to you, or you yourself for ten minutes. If you don't know yet what that person never wants to see in this film, ask it now, in words that fit their thing, for the answer belongs on the first page. After that day comes the next step. You don't know what was said there or whether it happened at all, so that part is one short bracket, and you don't read it out like minutes ("I noted: [...]"), you use it: "[what Mr. Pillai wants to see] comes first."
+1. What was promised arrives on the day it was promised for. If they've already said yes, the messages follow the agreed steps, one each, and nobody sells any more. The slowest office comes first: if legal, purchasing or finance has to agree, they get on the first working day what they need for it, the contract itself, the company papers, the invoice, before anything nice, because most dates are lost there. When their own day is tight, say what happens if something comes late from their side, and what they'd have in hand on that day all the same.
+2. Their next fixed day. What helps them there comes two working days ahead if there's time. Give the person who decides something to hold: their own thing in front of them on the table, one number, one sentence to be read aloud, a question they can put to you, or you yourself for ten minutes. If you don't know yet what that person never wants to see in this film, ask it now, in words that fit their thing, for the answer belongs on the first page. After that day comes the next step. You don't know what was said there or whether it happened at all, so that part is one short bracket in the middle of a sentence, never read out like minutes ("I noted: [...]"). If several people have to do something now, this message says who does what by when.
 3. Something they can use this week without you and without paying anyone: an idea made for their people, their product, their day, that nobody else would have had for them. A phone, a sheet of paper or one phone call is enough for it. That's the message they show to a friend. It comes in the first three working days, while they still remember your voice, and there's one in every set, unless every message carries an agreed step.
-4. The worry nobody has taken from them yet: a check they can do themselves with their own thing, on your work or anybody else's, in five minutes. It shows them more than any promise of yours.
+4. The worry nobody has taken from them yet: a check they can do themselves with their own thing, in five minutes. It shows them more than any promise of yours.
 5. The small yes. It's the last message, seven to twelve working days after the call, and everybody gets it who could buy and hasn't. Only the first step, never the whole film again: the day on which it can start, counted back from their own date, what's due for it, what they have in hand a week later. If that first step is big, or the one who pays won't sign before having seen something, take the smallest one that stands in the papers. Then the question for that one day.
 Work out every date from the list of working days, and how long a step takes from the papers. Anyone who has to do something hears about it two working days before.
 None of them is a farewell. Somebody who can't afford the studio gets no more offers, only help.
