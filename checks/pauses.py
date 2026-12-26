@@ -95,9 +95,9 @@ def c_call():
     prompts.clear(); talk(('scroll down', 0)); talk(('open the link please', 0)); ok('and after it nothing that is said to the client counts', not did and not prompts, (did, prompts))
     them('Can you open the proposal please'); J.far.spoke = time.time(); talk(('can you open the proposal please', 0)); ok('their words out of the loudspeaker are neither a wish nor its owner', not did and not prompts and C.said[-1][1] == 'them', (did, list(C.said)[-2:]))
     talk(('Jarvis scroll down', 0)); ok('its name still counts', any('scroll' in x for x in did), did); did.clear(); J.awake = 0
-    asks = lambda: setattr(J, 'offer', [(w, j.Plan(j.does(w, lambda: None))) for w in ('Yes, send it', 'No')])
-    asks(); talk(('yes', .8), ('Jarvis', 0)); ok('"yes" to the client, a breath, its name: that is no answer to its own question', 'Yes, send it' not in did, did); did.clear()
-    asks(); talk(('yes Jarvis', 0)); ok('in one breath it is the answer', 'Yes, send it' in did, did); did.clear(); J.offer, J.awake = [], 0
+    asks = lambda: (setattr(J, 'offer', [(w, j.Plan(j.does(w, lambda: None))) for w in ('Yes, send it', 'No')]), setattr(J, 'awake', j.clock() + 40))
+    asks(); talk(('yes', .8), ('Jarvis', 0)); ok('"yes" to the client, a breath, its name: that is no answer to its own question', 'choice' not in did, did); did.clear()
+    asks(); talk(('yes Jarvis', 0)); ok('in one breath it is the answer', 'choice' in did, did); did.clear(); J.offer, J.awake = [], 0
     J.sells(False); talk(('make a note of that', 0)); ok('no sales help: then not a word of it', J.far.who == '' or J.coach() or J.far.who == '', J.far.who); coach(); ok('and the line is closed', J.far.line is None and J.far.who == '', (J.far.who, J.far.line)); J.sales = None
 random.seed(4); asked, hand = [], [99]; real, skip = j.clock, [0]
 def quiet():
