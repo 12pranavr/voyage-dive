@@ -29,10 +29,9 @@ function ahead() {     // the working days of ten weeks, a week in a line. Claud
   return [...Array(10).keys()].map(week).filter(Boolean).join('\n');
 }
 const MONTH = MONTHS.map(m => m.slice(0, 3)).join('|'), DATE = new RegExp(`\\b(?:(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\\s+(?:the\\s+)?)?(?:(\\d{1,2})(?:st|nd|rd|th)?(?:\\s+of)?\\s+(${MONTH})[a-z]*\\.?|(${MONTH})[a-z]*\\.?\\s+(\\d{1,2})(?!\\d)(?:st|nd|rd|th)?)(?:,?\\s+(\\d{4}))?\\b`, 'gi');
-function dates(text) {     // every day that stands in a text. Without a year it is the next one of that name, as in papers.py
+function dates(text) {     // every day that stands in a text. Without a year it is the one between 100 days ago and 265 days ahead: in January the last December, and in December the next January
   return [...text.matchAll(DATE)].flatMap(m => {
-    const now = new Date(), n = +(m[2] || m[5]), month = MONTHS.findIndex(x => x.slice(0, 3).toLowerCase() === (m[3] || m[4]).toLowerCase()); let d = new Date(+m[6] || now.getFullYear(), month, n);
-    if (!m[6] && now - d >= 100 * 864e5) d = new Date(d.getFullYear() + 1, month, n);
+    const now = new Date(), y = +m[6] || now.getFullYear(), n = +(m[2] || m[5]), month = MONTHS.findIndex(x => x.slice(0, 3).toLowerCase() === (m[3] || m[4]).toLowerCase()), far = m[6] ? 0 : (new Date(y, month, n) - now) / 864e5, d = new Date(y + (far <= -100) - (far > 265), month, n);
     return d.getDate() === n ? [{ as: m[0], name: m[1], d }] : [];
   });
 }
@@ -129,10 +128,10 @@ function append(file, text) {     // at the end and in one go, for Jarvis or its
 const put = (file, text) => beside(file, text, t => fs.renameSync(t, file));
 function aside(file) {     // a copy of what is there goes into the folder Old, named by the time when it was last changed, as in papers.py. A copy, so that there is one at every moment
   const s = fs.lstatSync(file, { throwIfNoEntry: false }), { dir, name, ext } = path.parse(file); if (!s) return '';
-  make(dir + '/Old/');
+  make(dir + '/Old/'); const was = fs.readFileSync(file);     // not with copyFile: that one never ends when somebody makes the file shorter in this moment
   for (let n = 1; ; n++) {
     const t = s.mtime, to = `${name}, ${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())} ${two(t.getHours())}.${two(t.getMinutes())}${n > 1 ? ' ' + n : ''}${ext}`;
-    try { fs.copyFileSync(file, `${dir}/Old/${to}`, fs.constants.COPYFILE_EXCL); fs.utimesSync(`${dir}/Old/${to}`, s.atime, t); return ' The one before lies in the folder "Old" now.'; } catch (e) { if (e.code !== 'EEXIST') throw e; }
+    try { fs.writeFileSync(`${dir}/Old/${to}`, was, { mode: 0o600, flag: 'wx' }); fs.utimesSync(`${dir}/Old/${to}`, s.atime, t); return ' The one before lies in the folder "Old" now.'; } catch (e) { if (e.code !== 'EEXIST') throw e; }
   }
 }
 function alone(where, work) {     // the lock that follow.py takes on this folder (0x20 is O_EXLOCK on a Mac), so that no message is marked as sent while this writes
@@ -190,6 +189,10 @@ function sums(text) {     // every sum of money in a text: how it is written, wh
 const ROW = /^\s*(\*?)\s*(?:[-•]\s*)?(\*?)\s*([^\s:|#"“*][^:|#]{0,50}?)\s*:\s*([^|]*\d[^|]*?)\s*(?:\|\s*(.*?)\s*)?$/;
 const sizes = text => text.split(/^##/m)[0].split('\n').map((l, at) => ({ m: at && ROW.exec(l), at })).filter(({ m }) => m && !/^(?:never below|suggested|confirmed)\b/i.test(m[3]) && sums(m[4]).length).map(({ m, at }) => ({ name: m[3], price: m[4], best: !!(m[1] || m[2]), n: sums(m[4])[0].n, at }));
 const priced = some => some.map(s => `${s.name} ${s.price}${s.best ? ' (recommended)' : ''}`).join('; ');
+const the = name => /^the /i.test(name) ? 'the' + name.slice(3) : `the ${name[0].toLowerCase()}${name.slice(1)}`;     // inside a sentence
+function taxed(text) {     // the whole sums, for in the end a client asks what leaves the account
+  const some = sizes(text).filter(s => /gst/i.test(s.price) && !/\$|usd|dollar/i.test(s.price)); return some.length ? `\nThe whole sums, with 18 percent GST: ${some.map(s => `${money(Math.round(s.n * 118 / 100))} for ${the(s.name)}`).join(', ')}` : '';
+}
 const outOf = some => { const low = Math.min(...some); return new Set(some.flatMap(n => [n, n / 2, n - low, (n - low) / 2, (n + low) / 2]).flatMap(n => [n, n * 1.18]).map(n => Math.round(n)).filter(Boolean)); };     // every sum that a proposal makes from these prices: also the half, what is left after the smallest one, and with the tax
 const bare = (text, numbers) => sums(text.replace(/\[[^\]\n]*\]/g, m => '#'.repeat(m.length))).filter(a => numbers.has(a.n));     // such sums that stand there without brackets
 function loose(name) {     // the sums that nobody has confirmed. What stands in the papers of the studio is a price
@@ -199,8 +202,8 @@ function loose(name) {     // the sums that nobody has confirmed. What stands in
 function settle(name, price, before) {     // after the yes the brackets go from these prices in the proposal that is there. A sum that does not fit them, also one from before a change, stands in brackets
   const file = folder(name) + OFFER, old = whole(file), sure = [...outOf(sizes(price).map(p => p.n))], fits = t => sums(t).length > 0 && sums(t).every(a => sure.some(n => Math.abs(a.n - n) <= n * .006)), out = new Set([...outOf(before)].filter(n => !fits(money(n))));
   let text = old.replace(/\[([^\]\n]*?),? not confirmed yet\]/g, (all, t) => fits(t) ? t : all); for (const a of bare(text, out).reverse()) text = `${text.slice(0, a.at)}[${a.as}, not confirmed yet]${text.slice(a.at + a.as.length)}`;
-  if (text !== old) { aside(file); put(file, text); } const left = gaps(text).filter(g => g.endsWith('not confirmed yet'));
-  return [text !== old ? 'The proposal has these prices without brackets now, and the PDF is still the one from before.' : '', left.length ? `In the proposal does not fit any more: ${left.join('; ')}. Write it anew.` : ''].filter(Boolean).join(' ');
+  if (text !== old) { aside(file); put(file, text); } const left = gaps(text).filter(g => /not confirmed yet$/.test(g) && sums(g).length);
+  return [text !== old ? `The proposal has these prices without brackets now${pdf(name) && ', and its PDF is still the one from before'}.` : '', left.length ? `The proposal still has other sums in it: ${left.join('; ')}. Write it anew.` : ''].filter(Boolean).join(' ');
 }
 
 
@@ -300,7 +303,7 @@ const DO = {
     const { name } = whose(args, false), where = folder(name), s = sheet(40000), price = lines(where + PRICE), all = messages(name), over = new Date().setHours(0, 0, 0, 0);
     const some = (state, head) => { const m = all.filter(m => m.state === state).map(m => `${m.way} ${m.at || m.day ? when(m.at || m.day) : 'without a day'}${state === 'open' && m.day && m.day < over ? ' (its day is over)' : ''}`); return m.length ? ` ${head}: ${m.join('; ')}.` : ''; };
     s.add('Facts, the newest last:', lines(where + ABOUT).join('\n')); s.add('Points of earlier calls:', lines(where + CALLS).slice(-100).join('\n'));
-    s.add(`${agreed(price) ? 'Price for them, confirmed by the owner.' : 'Price for them, ONLY A SUGGESTION, never to be said as a price before the owner says yes.'} The costs and the lowest price are only for the owner, never for the client:`, price.join('\n'));
+    s.add(`${agreed(price) ? 'Price for them, confirmed by the owner.' : 'Price for them, ONLY A SUGGESTION, never to be said as a price before the owner says yes.'} The costs and the lowest price are only for the owner, never for the client:`, price.join('\n') + taxed(price.join('\n')));
     s.add(`The proposal that was written for them${pdf(name)}:`, read(where + OFFER).trim());
     s.add(`Messages after the call.${some('sent', 'Sent')}${some('open', 'Still open')}${some('left out', 'Left out')} The hours are those of this Mac:`, read(where + AFTER).trim());
     s.add('Prepared for the next call:', lines(where + READY).slice(1).join('\n'));
@@ -343,7 +346,7 @@ const DO = {
       if (/^[^\p{L}\p{N}_]*(?:suggested|confirmed)\b/iu.test(rows[i])) rows[i] = `Confirmed ${at}`; else rows.splice(1, 0, `Confirmed ${at}`);
       const text = rows.join('\n'), older = aside(file); put(file, text + '\n'); return `Confirmed for ${name}: ${priced(sizes(text))}. It counts in calls and proposals from now on.${older} ${settle(name, text, before)}`.trim();
     }
-    if (sure && !yes) bad(`The owner has confirmed another price for ${name}: ${priced(was)}. A suggestion does not take its place. Show the new one in the chat, and save it with confirmed_by_owner once the owner has said yes to it.`);
+    if (sure && !yes) bad(`The owner has confirmed another price for ${name}: ${priced(was) || 'read_client shows it'}. A suggestion does not take its place. Show the new one in the chat, and save it with confirmed_by_owner once the owner has said yes to it.`);
     if (given.length > 4) bad('Three sizes are enough, four are the most.');
     const abroad = String(args.dollars) === 'true', number = v => typeof v === 'string' ? sums(v)[0]?.n ?? Math.round(v.replace(/[,\s₹$]/g, '') || NaN) : typeof v === 'number' ? Math.round(v) : NaN, notes = [];
     const some = given.map((s, i) => {
@@ -351,14 +354,14 @@ const DO = {
       if (!size.name) bad(`Size ${i + 1} needs a short "name".`); if (!(size.n >= (abroad ? 1 : 1000))) bad(`The price of "${size.name}" has to be the whole number in digits, without tax, such as 380000.`); if (!(size.low >= 0)) bad(`"lowest" of "${size.name}" has to be a number.`);
       if (size.n < size.low) if (yes) notes.push(`Careful: ${size.name} lies under its lowest price, ${money(size.low, abroad)}.`); else bad(`${size.name} for ${money(size.n, abroad)} lies under its lowest price, ${money(size.low, abroad)}: there the studio pays to work. Take something out of it, or ask more.`);
       return size;
-    }).sort((a, b) => b.n - a.n), best = some.find(s => s.best) || some[some.length >> 1], the = n => /^the /i.test(n) ? 'the' + n.slice(3) : 'the ' + n[0].toLowerCase() + n.slice(1), said = v => `“${strip(line(v), ' "“”')}”`, part = (head, rows) => rows.length ? ['', `## ${head}`, ...rows] : [];
+    }).sort((a, b) => b.n - a.n), best = some.find(s => s.best) || some[some.length >> 1], said = v => `“${strip(line(v), ' "“”')}”`, part = (head, rows) => rows.length ? ['', `## ${head}`, ...rows] : [];
     const text = [`# Price for ${name}: ${strip(line(args.title), ' .:') || (/^#.*?: *(.+)/.exec(old) || [])[1] || 'the film'}`, yes ? `Confirmed ${at}` : `Suggested ${at}. It counts only after your yes`, '', ...some.map(s => `${s === best ? '*' : ''}${s.name}: ${money(s.n, abroad)}${abroad ? '' : ' plus GST'}${s.what && ' | ' + s.what}`), ...some.some(s => s.low) ? ['Never below: ' + some.filter(s => s.low).map(s => `${money(s.low, abroad)} for ${the(s.name)}`).join(', ')] : [],
       ...part('Why', list(args.why).map(t => '- ' + t)), ...part('Your lowest price', list(args.costs).map(t => '- ' + t)), ...part('Say it', [...line(args.say) ? [said(args.say)] : [], ...line(args.if_too_much) ? ['When it is too much: ' + said(args.if_too_much)] : []])].join('\n');
     const back = sizes(text); if (back.length !== some.length || back.some((b, i) => b.name !== some[i].name || b.n !== some[i].n) || new Set(some.map(s => s.name.toLowerCase())).size < some.length) bad('The names of the sizes have to be short, plain and different from each other, such as "Complete launch", "The film", "First look".');
     if (text.split('\n').some(l => SECRET.test(l))) bad('Passwords, codes, card, account and ID numbers never go into a folder.');
     if (old === text) return `Exactly this price is kept for ${name} already.`;
-    make(folder(name)); const older = aside(file); put(file, text + '\n');
-    if (yes) notes.push(settle(name, text, before));
+    make(folder(name)); const older = aside(file), lost = [['the lowest prices', 'Never below'], ['the reasons', '## Why'], ['the costs', '## Your lowest price'], ['the sentence to say', '## Say it']].filter(([, t]) => old.includes('\n' + t) && !text.includes('\n' + t)).map(([t]) => t); put(file, text + '\n');
+    if (yes) notes.push(settle(name, text, before)); if (lost.length) notes.push(`Not in it any more: ${join(lost)}. Send it once more with them, as far as they still hold.`);
     return [`${yes ? 'Confirmed' : 'Saved as a suggestion'} for ${name}${fresh ? ', in a new folder' : ''}: ${priced(back)}.${older}`, ...notes, yes ? 'It counts in calls and proposals from now on.' : 'It is no price yet, and the client does not hear it before the owner has said yes. Ask the owner now. After a clear yes, call this again with only the client and confirmed_by_owner.'].filter(Boolean).join(' ');
   },
   save_proposal(args) {
@@ -417,7 +420,7 @@ const TOOLS = [
   tool('read_client', 'Read the folder of a client', 'Everything that Jarvis has about one client: facts, earlier calls, the price and whether the owner has confirmed it, the proposal, messages sent and open, documents. Read it before you prepare, write or work out anything for this client, or when the owner asks about them. Never use it for another client.', { client: CLIENT }, ['client'], true),
   tool('read_studio', "Read the studio's papers", "The studio's own papers as one text: prices, packages, how it works, films it has made. Read them before any offer, price, proposal or message, because prices and proof come only from here.", { costs: { type: 'boolean', description: 'Also what a day costs the studio. Only to work out a price with the owner, never to show it in a text for a client' } }, [], true),
   tool('sales_library', 'Read the sales library', 'How to sell, one chapter for each task. Use it whenever the owner gets ready for a call, needs an offer, a price, a proposal, a follow-up, a reply or the right words for a client, asks why a client went silent, or wants to practise. Read SKILL first, then the chapters it names for the task, then read_client and read_studio. Only then write.', { chapter: many({ type: 'string', ...CHAPTERS.length && { enum: CHAPTERS } }, 'One or several. Without it you get the list') }, [], true),
-  tool('save_client_facts', 'Save facts about a client', 'Keeps facts about a client where Jarvis uses them live in calls. Use it whenever the owner wants something from this chat remembered for a client, a lead or a call: "save this for my call with Tattva Gym", "put this into Jarvis", "remember that their budget is 15k". Take the useful things out of the chat yourself, each as one short line with its numbers and names: who they are, what they want, budget, dates, who decides, worries, what was offered or agreed. Only what was really said. Longer texts go into save_client_document, prices of the studio into save_studio_info.', { client: CLIENT, facts: many(say(`Up to ${LONG} characters`), 'One fact in each, such as "Budget is about 15k for the first video"'), new: NEW }, ['client', 'facts']),
+  tool('save_client_facts', 'Save facts about a client', 'Keeps facts about a client where Jarvis uses them live in calls. Use it whenever the owner wants something from this chat remembered for a client, a lead or a call: "save this for my call with Tattva Gym", "put this into Jarvis", "remember that their budget is 15k". Take the useful things out of the chat yourself, each as one short line with its numbers and names: who they are, what they want, budget, dates, who decides, worries, what was offered or agreed. Only what was really said. Longer texts go into save_client_document, prices of the studio into save_studio_info.', { client: CLIENT, facts: many(say(`Up to ${LONG} characters`), 'One fact in each, such as "Budget is about 15k for the first video". The day is put in front by itself'), new: NEW }, ['client', 'facts']),
   tool('save_client_document', 'Save a document for a client', 'Keeps a longer text as a file in the folder of a client: a brief, a script, research about their business, an e-mail or a chat, notes of a meeting. Single things that matter in a call, such as budget, dates or worries, go into save_client_facts too. A price, a proposal and messages have tools of their own.', { client: CLIENT, title: say('A short name, such as "Brief for three reels". It becomes the name of the file'), text: say('The whole text, as plain text'), new: NEW }, ['client', 'title', 'text']),
   tool('save_price', 'Save the price for a client', 'Keeps the price for one client, in up to three sizes. It is only a suggestion until the owner says yes to it: then call it again with only client and confirmed_by_owner. Read the chapter pricing first.', {
     client: CLIENT, title: say('What it is about, such as "the serum film"'),

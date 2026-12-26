@@ -334,7 +334,7 @@ def settle(name, before):
     try:
         with open(path, encoding='utf-8', errors='replace') as f: old = f.read(clients.MOST)
     except OSError: return
-    fits = lambda t: all(any(abs(n - s) <= s * .006 for s in sure) for _, _, n, _ in amounts(t)); new = marked(WAITS.sub(lambda m: m[1] if fits(m[1]) else m[0], old), {n for n in made(before) if not fits(grouped(n))})
+    fits = lambda t: all(any(abs(n - s) <= s * .006 for s in sure) for _, _, n, _ in amounts(t)); new = marked(WAITS.sub(lambda m: m[1] if any(amounts(m[1])) and fits(m[1]) else m[0], old), {n for n in made(before) if not fits(grouped(n))})
     if new != old: papers.keep(path); clients.write(path, new)
 
 

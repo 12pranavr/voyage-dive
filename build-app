@@ -20,7 +20,7 @@ jarvis) name=Jarvis; exe=Jarvis; app="Jarvis.app"; held=1;;
 calls) name=Calls; exe=Calls; bin=JarvisCalls; app="Jarvis Calls.app"; held=1;;
 brain) mkdir -p bin; swiftc -O Sources/Brain/main.swift -o bin/brain.new && mv bin/brain.new bin/brain && echo 'Built bin/brain'; exit;;
 reader) mkdir -p bin; swiftc -O Sources/Reader/main.swift -o bin/reader.new && mv bin/reader.new bin/reader && echo 'Built bin/reader'; exit;;
-claude) rm -f "Jarvis for Claude.mcpb"; (cd claude-app && zip -q -X -r "../Jarvis for Claude.mcpb" manifest.json server icon.png) && echo 'Packed "Jarvis for Claude.mcpb"'; exit;;
+claude) python3 claude-app/pack.py; exit;;
 start)     # It lies outside of Downloads, so that macOS can start it before its owner has said yes to that folder.
     app="$HOME/Library/Application Support/VoyageDive/Jarvis Start.app"; new="build/new/Jarvis Start.app"
     if [ -d "$app" ] && [ "$2" != again ]; then echo "$app is there already. A new build loses the yes for its folders, and macOS asks again. If that is meant: ./build-app start again"; exit 1; fi

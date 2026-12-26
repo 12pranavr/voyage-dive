@@ -31,10 +31,12 @@ DATE = re.compile(rf'\b{_day}(?:(\d{{1,2}})(?:st|nd|rd|th)?(?:\s+of)?\s+{_month}
 def dates(text):
     """Every day that stands in a text: how it is written, its weekday when one is there, and which day it is. Without a year it is the next one of that name."""
     for m in DATE.finditer(text):
-        w, month, year = m[1], [x[:3].lower() for x in MONTHS].index((m[3] or m[4]).lower()) + 1, int(m[6] or today().year)
-        try: d = datetime.date(year, month, int(m[2] or m[5])); d = d if m[6] or (today() - d).days < 100 else d.replace(year=year + 1)
-        except ValueError: continue
-        yield m[0], (w or '').capitalize(), d
+        w, month, now = m[1], [x[:3].lower() for x in MONTHS].index((m[3] or m[4]).lower()) + 1, today(); d = None
+        for year in [int(m[6])] if m[6] else range(now.year - 1, now.year + 2):     # in January "28 December" is the one of last week, not the next one
+            try: d = datetime.date(year, month, int(m[2] or m[5]))
+            except ValueError: continue
+            if m[6] or (now - d).days < 100: break
+        if d: yield m[0], (w or '').capitalize(), d
 
 
 # ---- reading the text
