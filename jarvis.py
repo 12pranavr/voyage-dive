@@ -2353,7 +2353,7 @@ class Jarvis:
         only = job.get('only'); v = View(self.eyes, sight(said, self.eyes.now), INCALL if only else ''); rows = self.found(said, 8, .7) if filey else []
         if v.s.get('name') == 'Finder' and re.search(r'\b(?:this|that|it)\b', said, re.I): job['this'] = bare((v.below() or {}).get('label')); rows = self.pointed(job['this'], v.s.get('title')) or rows     # the file they point at
         head = (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"' + self.also(job.get('span'))) + self.before(job) + ('' if Sight.off else self.eyes.story(not self.mind.turns)) + ('\nYour last drawing still lies on their screen, though it is not in the picture. sketch more goes on with it, sketch clear takes it away.' if self.ink else '') + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '') + self.talk(said)
-        job['call'] = bool(self.talk(said))     # what was said on a call goes along with this one. Then neither the answer nor what was drawn is written down
+        job['call'] = bool(self.talk(said) or self.others_hear())     # what was said on a call goes along with this one, or somebody is on the line. Then neither the question nor the answer nor what was drawn is written down
         while tries < (9 if len(acts) < 6 else 30):     # a big task, such as tidying a whole board, may take longer as long as it gets on
             tries += 1; again = failed = idles = blank = turned = False; did = len(acts); last = '', ''; self.mind.version, self.mind.ai = d.hands.version, d.hands.ai
             try: n = self.mind.ask(head + ('\n' + v.text() + self.guide(v) if v else ''), v.file if v else None, tries > 1)
@@ -3456,7 +3456,7 @@ class Jarvis:
         if p.code == 'claude' and not getattr(p, 'only', False): self.near = near if clock() < near and not self.named else clock() + (.6 if self.others_hear() else 2.5)     # what follows right away belongs to it. In a call the next words are soon for the client. But not for ever: what only counted because of that does not make the next words count
         if len(self.hand.waiting) >= 6: log(said, 'NOT DONE: too much is waiting already'); pill('no', 'One moment, I am still busy', 'say it again after this'); self.hold = clock() + 1.6; return
         pill('hear' if loose else 'think' if p.code == 'claude' else 'do', said[0].upper() + said[1:], 'Claude Opus 5.6' if p.code == 'claude' and not loose else ''); self.answer['on'] = False
-        self.hand.give({'said': said, 'p': p, 'ended': ended, 'behind': (self.eyes.now or {}).get('behind'), 'longer': longer, 'called': self.named or typed, 'cut': cut, 'span': span})
+        self.hand.give({'said': said, 'p': p, 'ended': ended, 'behind': (self.eyes.now or {}).get('behind'), 'longer': longer, 'called': self.named or typed, 'cut': cut, 'span': span, 'guests': p.code == 'claude' and self.others_hear()})
 
     def takes(self, j, said, p, span=None):
         """New words while Claude works on something. What only adds to it goes along with its next look, and small commands are done in between, so nothing is broken off. False when the new words must end it."""
@@ -3498,7 +3498,8 @@ class Jarvis:
 
     def result(self, job):
         p, ok, did, now = job['p'], job['ok'], job['did'], clock()
-        if job.get('off') and not ok: return None if job.get('went on') else log(job['said'], 'stopped before it was done')
+        logged = '(call)' if job.get('call') or job.get('guests') or p.code == 'sales tip' and self.call.on else job['said']     # what goes into the log. With somebody on the line never the words that Claude got
+        if job.get('off') and not ok: return None if job.get('went on') else log(logged, 'stopped before it was done')
         if job.get('hung') and not ok: did = 'that did not answer any more'
         if job.get('gone'):
             was = self.awake; self.without(job['said'], job['gone'], job.get('acted'))
@@ -3511,27 +3512,27 @@ class Jarvis:
             if now >= self.other and now - self.hey > 90 and not self.room.has('claude', after=30): self.missed = (now, job['said'])     # so that "Jarvis" or "that was for you" brings it back
         if ok and not job.get('skip'): self.last = now; self.shy = self.crowd = 0; self.skips.clear()
         if ok and p.code != 'claude' and not job.get('rows'): self.did = now, job['said'], did
-        if getattr(self, 'shut', False): self.shut = False; log(job['said'], 'closed, as its owner wished'); return self.sleep()
+        if getattr(self, 'shut', False): self.shut = False; log(logged, 'closed, as its owner wished'); return self.sleep()
         if job.get('skip'):
             self.near = 0; self.hold = now
             if job.get('called'): pill('no', 'I did not get that', job['said'][:60]); self.hold = now + 1.6     # who called it by its name never gets silence
-            return log(job['said'] if job.get('called') else '(talk)', 'not for me, says Claude')
+            return log(logged if job.get('called') else '(talk)', 'not for me, says Claude')
         if not ok and p.code == 'close' and 'do not touch Claude' in did: did, job['rows'] = LEAVE, self.leavings()     # that window is never closed, so "close" can only mean Jarvis itself
         if job.get('rows') is not None:     # a question of Claude, with answers to press
-            self.offer = job['rows']; self.awake = max(self.awake, now + 40); self.hold = now + 1.6; self.near = 0; pill('no', 'Your turn', self.ways('say it, or click')); log(job['said'], f'asked: {did} {[r[0] for r in job["rows"]]}')
+            self.offer = job['rows']; self.awake = max(self.awake, now + 40); self.hold = now + 1.6; self.near = 0; pill('no', 'Your turn', self.ways('say it, or click')); log(logged, 'asked back' if logged == '(call)' else f'asked: {did} {[r[0] for r in job["rows"]]}')
             return draw({'a': 'card', 'title': 'Jarvis' if did == LEAVE else (self.eyes.now or {}).get('name', ''), 'text': did, 'rows': [r[0] for r in self.offer], 'r': (self.eyes.now or {}).get('window')})
-        if not ok and 'the owner said no' in did: log(job['said'], 'they said no, so it was left'); self.awake = now + 20; pill('done', 'Okay, I leave it'); self.hold = now + 1.1; return
+        if not ok and 'the owner said no' in did: log(logged, 'they said no, so it was left'); self.awake = now + 20; pill('done', 'Okay, I leave it'); self.hold = now + 1.1; return
         if not ok and re.search('the owner (?:moved the mouse|clicked|pressed a key)|you have the mouse', did):     # they took over
-            log(job['said'], 'they took over: ' + did); self.awake = max(self.awake, now + AWAKE); pill('done', 'You have it', 'say go on, and I finish it'); self.hold = now + 2; return
+            log(logged, 'they took over: ' + did); self.awake = max(self.awake, now + AWAKE); pill('done', 'You have it', 'say go on, and I finish it'); self.hold = now + 2; return
         if not ok and p.code != 'claude' and job.get('kind') == 'FAILED' and self.smart() and not Sight.off:     # a small command that did not work. Nobody should have to say it again: Claude sees the screen and finds another way
-            log(job['said'], f'{p.code} did not work ({did}), so Claude looks for another way'); how = f' (it was tried at once and without you as "{d.cut(p.code, 80)}", and that failed: {d.cut(did, 160)}. Do it another way, or say in one sentence why it cannot be done)'
+            log(logged, f'{p.code} did not work ({did}), so Claude looks for another way'); how = f' (it was tried at once and without you as "{d.cut(p.code, 80)}", and that failed: {d.cut(did, 160)}. Do it another way, or say in one sentence why it cannot be done)'
             return self.go(job['said'], Plan(does('claude', lambda: self.with_claude(job['said'], how)), closed='claude'), 0)
         if not ok and not getattr(p, 'only', False): self.awake = max(self.awake, now + AWAKE)
         elif p.back and (job.get('called') or not self.room.has('dictation', after=1)): self.awake = max(self.awake, now + (NEAR_CLAUDE if job['behind'] else AWAKE))
         elif p.back: pass     # while somebody dictates only its name makes this time longer. Otherwise one sentence of a text would bring the next one along
         else: self.awake = 0
-        log('(call)' if job.get('call') or p.code == 'sales tip' and self.call.on else job['said'], (did if ok else 'NOT DONE: ' + did) + ('' if p.sure == 1 else f' (Claude, first line after {(job.get("first", now) - job["began"]) * 1000:.0f} ms)' if p.code == 'claude' else f' (guessed: {p.code}, {p.sure:.2f})'), (job['end'] - job['ended']) * 1000, (job['began'] - job['ended']) * 1000)
-        if len(job.get('acts') or []) > 1 and not job.get('call'): log(job['said'], '   steps: ' + ' / '.join(d.cut(a, 70) for a in job['acts']))
+        log(logged, (did if ok else 'NOT DONE: ' + did) + ('' if p.sure == 1 else f' (Claude, first line after {(job.get("first", now) - job["began"]) * 1000:.0f} ms)' if p.code == 'claude' else f' (guessed: {p.code}, {p.sure:.2f})'), (job['end'] - job['ended']) * 1000, (job['began'] - job['ended']) * 1000)
+        if len(job.get('acts') or []) > 1 and not job.get('call'): log(logged, '   steps: ' + ' / '.join(d.cut(a, 70) for a in job['acts']))
         if ok and did.startswith('answered: '): did = 'Here'
         pill('done' if ok else 'no', d.cut(did[0].upper() + did[1:], 90), f'{job["end"] - job["ended"]:.1f} s' if ok else ''); self.hold = now + (1.1 if ok else 2.2); self.moved = now + 1
         if p.code.startswith('show'): self.tidy = now + 6
