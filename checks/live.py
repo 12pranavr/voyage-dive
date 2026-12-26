@@ -25,6 +25,11 @@ ODD = ['Sure! Here is something you could tell them:', '', '**Answer:** somethin
 def program(where):
     """Plays Claude's program: the same lines in and out as mind.py knows them. how.json in its folder says how it behaves, and wire.ndjson gets everything that arrives and leaves."""
     if 'auth' in sys.argv: return print(json.dumps({'loggedIn': True}))
+    sys.path.insert(0, W); from call import pause
+    def half(text): last = [l.strip()[5:] for l in text.split('\n') if l.strip().lower().startswith('them:')]; return ['more'] * bool(last and pause(last[-1]) > 3)     # as the real one it sees when a sentence is not over
+    def recalls(text):     # and it remembers what it was asked before it was cut off
+        its = answers(text); had = cut[0] if 'broke off and nobody saw it' in text else ''; before = answers(had) if had and not [l for l in its if l[:4] == 'say '] else []; return before + its if [l for l in before if l[:4] == 'say '] else its
+    cut = ['']
     pid, out, pen, q, gone, stop, now, bell = os.getpid(), threading.Lock(), threading.Lock(), collections.deque(), set(), threading.Event(), [], threading.Event()
     def note(what, **m):
         with pen, open(where + '/wire.ndjson', 'a') as o: o.write(json.dumps({'t': time.time(), 'pid': pid, 'what': what, **m}) + '\n')
@@ -50,7 +55,7 @@ def program(where):
                 if mode == 'dies': note('dies', n=n); os._exit(3)
                 if mode == 'mute': wait(999)
                 if mode == 'limit': say(type='result', subtype='success', is_error=True, result="You've hit your limit \u00b7 resets 3pm"); [life(u, 'completed') for u in now]; note('ends', n=n); now.clear(); continue
-                lines = ODD + answers(text) if mode == 'odd' else ['skip'] if 'test of the line' in text.lower() else [l for l in answers(text) if mode != 'bare' or l[:5] != 'point']; sent, done, whole = '', 0, '\n'.join(lines) + ('\n' if mode == 'ends' else '')
+                lines = ODD + answers(text) if mode == 'odd' else ['skip'] if 'test of the line' in text.lower() else half(text) + [l for l in recalls(text) if mode != 'bare' or l[:5] != 'point']; sent, done, whole = '', 0, '\n'.join(lines) + ('\n' if mode == 'ends' else '')
                 if mode == 'half': whole = whole[:whole.index('\nsay ') + 24]
                 if not stop.is_set(): say(type='stream_event', event={'type': 'message_start'}); say(type='stream_event', event={'type': 'content_block_start', 'index': 0, 'content_block': {'type': 'text', 'text': ''}})
                 while len(sent) < len(whole) and not stop.is_set():
@@ -58,6 +63,7 @@ def program(where):
                     while sent.count('\n') > done: note('line', n=n, text=lines[done]); done += 1     # a line is there with its end, which comes together with the next one
                     time.sleep(h.get('pace', .006))
                 if mode == 'half': note('dies', n=n); os._exit(3)
+                cut[0] = cut[0] + '\n' + text if stop.is_set() else ''
                 if stop.is_set(): say(type='result', subtype='error_during_execution', is_error=True); [life(u, 'cancelled') for u in now]; note('stopped', n=n); now.clear(); continue
                 say(type='stream_event', event={'type': 'content_block_stop', 'index': 0}); done < len(lines) and note('line', n=n, text=lines[done])
                 say(type='stream_event', event={'type': 'message_stop'}); say(type='assistant', message={'role': 'assistant', 'content': [{'type': 'text', 'text': whole}]}); say(type='result', subtype='success', is_error=False, result=whole, total_cost_usd=0.01 * n); [life(u, 'completed') for u in now]; note('ends', n=n); now.clear()
@@ -166,9 +172,11 @@ class Rig:
             if say and say != was: was = say; at >= since and out.append((round(at - since, 2), say[:90]))
         return out
 
+    def need(self, text): p = self.call.pause(text); return min(p, self.call.THROUGH if p < 3 else 2.6)     # so long it has to be quiet after this when Claude takes it for the end
+
     def quick(self, text):
         """The client says this and stops. As long as nobody can know whether more is coming, nothing changes on the card."""
-        was, n = self.card, len(self.cards); self.them(text); self.spin(self.call.pause(text) - .15); new = [c for _, c, _ in self.cards[n:] if c != was]; self.check(f'nothing changes before they have finished: "{text}"', not new, new[:1])
+        was, n = self.card, len(self.cards); self.them(text); self.spin(self.need(text) - .15); new = [c for _, c, _ in self.cards[n:] if c != was]; self.check(f'nothing changes before they have finished: "{text}"', not new, new[:1])
 
     def slow(self, text, most=10):
         """Then the lines of Claude come, once, in this order: title, Say, Ask, How, and below them the points."""
@@ -177,7 +185,7 @@ class Rig:
         self.check(f'the lines of Claude are on the card: "{text}"', ok, f'missing {[l for l in own[:4] if l not in self.ofclaude(c, own)]} on {c!r}, Claude was asked {len(self.asked())} times')
         rows = [x for x in self.wire('line') if x['text'] in own and x['t'] > self.said]; first = next((at for at, x, _ in self.cards if rows and at >= rows[0]['t'] - .02 and self.ofclaude(x, own)), None)
         if rows and first:
-            late = first - max(rows[0]['t'], self.said + self.call.pause(text), max([at for at in before if at < first - .1], default=0) + (5 if text[-1] == '?' else 8)); self.first.append(max(0, late))     # what stood there before stays long enough to be read
+            late = first - max(rows[0]['t'], self.said + self.need(text), max([at for at in before if at < first - .1], default=0) + (5 if text[-1] == '?' else 8)); self.first.append(max(0, late))     # what stood there before stays long enough to be read
             self.check(f'it is there soon after that: "{text}"', late < 1.4, f'{late:.2f} s after they had finished and Claude had begun'); self.instant.append(first - self.said)
         if ok:
             t = plain(c); places = [t.find(plain(' '.join(part(l).split()[:6]))) for l in own[:4]] + [t.find('their points') if 'their points' in t else len(t)]
@@ -255,9 +263,9 @@ def floor(r):
 @scene(22)
 def story(r):
     """They tell about themselves, sentence by sentence. Claude sees that more is coming, so there is more time, and no answer to every sentence."""
-    r.begin().spin(1.2); r.me('Hi Meera, what do you need from us?'); r.spin(.4); r.them('We run a small yoga studio.'); start = r.said; r.spin(3.9); r.check('Claude has seen that they go on', r.line.going); r.check('almost four seconds after a whole sentence: it still waits', not r.cards, r.cards[:1])
+    r.begin().spin(1.2); r.me('Hi Meera, what do you need from us?'); r.spin(.4); r.them('We run a small yoga studio.'); start = r.said; r.spin(3.4); r.check('Claude has seen that they go on', r.line.going); r.check('more than three seconds after a whole sentence: it still waits', not r.cards, r.cards[:1])
     r.them('And we want an AI video for it.'); own = answers('them: AI video'); ok = r.spin(9, lambda: len(r.ofclaude(r.card, own)) == 4); r.check('then the answer to all of it', ok, repr(r.card)); r.check('and only that one', len(r.versions(start)) == 1, r.versions(start)); r.spin(8.1 - (time.time() - r.said))
-    r.them('Our yoga studio is in Indiranagar.'); r.spin(9, lambda: 'yoga studio' in top(r.card)); late = time.time() - r.said; r.check('when nothing more comes the answer is there all the same', 3.9 < late < 6.6, f'{late:.1f} s'); r.facts['a story that does not go on'] = f'the answer came {late:.1f} s after the last word'
+    r.them('Our yoga studio is in Indiranagar.'); r.spin(9, lambda: 'yoga studio' in top(r.card)); late = time.time() - r.said; r.check('when nothing more comes the answer is there all the same', 3.6 < late < 5.6, f'{late:.1f} s'); r.facts['a story that does not go on'] = f'the answer came {late:.1f} s after the last word'
 
 @scene(18)
 def fits(r):
@@ -277,8 +285,8 @@ def pace(r):
     """A client who thinks for a long time between two sentences. After the first time it knows."""
     r.begin().spin(1.2); c = r.J.call
     def says(text, rest): c.sounds(True); r.spin(.3); c.catches(text[:len(text) // 2]); r.spin(.5); c.sounds(False, .35); r.them(text); r.spin(rest)
-    says('We have a new terrace.', 2.9); says('People love the breakfast there.', .5); r.check('it has learned how long they think', .8 < c.slack <= 1.6, c.slack); r.spin(9, lambda: 'breakfast' in top(r.card)); r.check('the answer comes', 'breakfast' in top(r.card), repr(r.card)); r.spin(8.2); n = len(r.versions())
-    says('The garden is lovely too.', 2.7); r.check('the same pause changes nothing any more', len(r.versions()) == n, r.versions()); says('And the lanterns are new.', .1); r.spin(9, lambda: 'lanterns' in top(r.card)); r.check('and then one answer comes', len(r.versions()) == n + 1, r.versions()); was = c.slack; r.me('Lovely, we would begin with the lanterns.'); r.check('with every turn of the owner it forgets a little', 0 < c.slack < was, c.slack)
+    says('We have a new terrace.', 2.9); says('People love the breakfast there.', .5); r.check('it has learned how long they think', .5 < c.slack <= .8, c.slack); r.spin(9, lambda: 'breakfast' in top(r.card)); r.check('the answer comes', 'breakfast' in top(r.card), repr(r.card)); r.spin(8.2); n = len(r.versions())
+    says('The garden is lovely too.', 1.9); r.check('the same pause changes nothing any more', len(r.versions()) == n, r.versions()); says('And the lanterns are new.', .1); r.spin(9, lambda: 'lanterns' in top(r.card)); r.check('and then one answer comes', len(r.versions()) == n + 1, r.versions()); was = c.slack; r.me('Lovely, we would begin with the lanterns.'); r.check('with every turn of the owner it forgets a little', 0 < c.slack < was, c.slack)
 
 @scene(18)
 def talks_on(r):
@@ -304,7 +312,7 @@ def ten(r):
         if x['what'] == 'asked' and 'test of the line' not in x['text'].lower(): n += 1; ids.add((x['pid'], x['id']))
         if x['what'] in ('ends', 'stopped', 'dies'): ids.clear()
         most = max(most, len(ids))
-    r.facts['ten sentences in ten seconds'] = f'{n} questions, never more than {most} at the same time'; r.check('never many questions at once', most <= 2, f'{most} at the same time'); r.check('not a question for each sentence', n < 10, f'{n} questions')
+    r.facts['ten sentences in ten seconds'] = f'{n} questions, never more than {most} at the same time'; r.check('never many questions at once', most <= 2, f'{most} at the same time'); stopped = len(r.wire('stopped')); r.check('what nobody needs any more is not written to its end', stopped >= n - 3, f'{stopped} of {n} were stopped')
     seen = ' '.join(x['text'] for x in r.asked()); r.check('Claude got every sentence', all(plain(s) in plain(seen) for s in said), [s for s in said if plain(s) not in plain(seen)]); r.check('nothing changes before the end', not [1 for t, _, _ in r.cards if t < start + 10], r.cards[:1]); r.check('and then there is one answer', len(r.versions()) == 1, r.versions())
     twice = [s for s in said if plain(seen).count(plain(s)) > 1 and len({x['pid'] for x in r.asked()}) < 2]; r.check('no sentence went there twice', not twice, twice)
 

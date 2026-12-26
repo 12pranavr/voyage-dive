@@ -231,6 +231,7 @@ def put_right(text):
 
 
 NEVER = -10 ** 6
+THROUGH = 1.8     # after so many seconds without a sound the answer to a sentence comes that Claude takes for the last one
 up = lambda: time.clock_gettime(time.CLOCK_UPTIME_RAW)
 EMPTY = set('okay ok hmm hm mm mhm uh um ah oh right yeah haan ha acha achha accha hello hi hey so and well sir madam bro'.split())     # with nothing but these somebody has said nothing yet
 # After these words more is coming, also with a full stop behind them, because the ears set one at every breath. After the second ones only without it
@@ -370,8 +371,8 @@ class Call(threading.Thread):
         if who == 'me':
             if sum(w not in EMPTY for w in re.findall(r"[a-z0-9']+", text.lower())) > 2: self.floor = now; self.slack *= .85     # not for a "yeah, okay" while they speak
         elif re.findall(r'\w+', text.lower()) != re.findall(r'\w+', self.latest.lower()) or now - self.moved > 6:
-            over = self.quiet - pause(self.latest); self.quiet = 0
-            if 0 < over < 2.5 and max(self.floor, self.spoken) < self.moved: self.slack = min(1.6, max(self.slack, over + .4))     # it looked like the end, but they only thought, and went on by themself. So from now on there is more time
+            need = pause(self.latest); over = self.quiet - (min(need, THROUGH) if need < 3 else need); self.quiet = 0
+            if 0 < over < 2.5 and max(self.floor, self.spoken) < self.moved: self.slack = min(.8, max(self.slack, over + .3))     # it looked like the end, but they only thought, and went on by themself. So from now on there is more time
             if now - self.moved > 6 or self.floor > self.moved: self.turned = now
             self.moved, self.latest = now, text
         else: self.latest = text     # the same words, now with a full stop
@@ -380,13 +381,23 @@ class Call(threading.Thread):
         """For how many seconds they have said nothing."""
         return up() - (self.fell if self.moved - self.fell < 2.4 else self.moved)
 
-    def finished(self, early=0):
-        """Whether the other side has said all that they wanted to say, as far as anybody can know that: it has been quiet for as long as their last words need, see pause(). `early`: so many seconds before that is sure. Below zero it waits longer."""
+    def rests(self):
+        """Whether they have stopped for a moment. Nobody knows yet whether that is the end. But Claude begins to think about it now, so its answer is there when it is, and when they go on nobody has seen it."""
         with self.pen:
-            now = up(); still, need = now - self.moved, pause(self.latest) + self.slack * (self.latest[-1:] != '?') - early
+            now = up(); still = now - self.moved
+            if self.moved < 0 or self.floor > self.moved or still > 4: return True
+            if self.voice or self.rose > self.moved and now - self.fell < 2.4: return False
+            return still > (.5 if self.saying else .1) and self.silent() > (.4 if pause(self.latest) < 3 else 1.1)
+
+    def finished(self, sees=None):
+        """Whether the other side has said all that they wanted to say, as far as anybody can know that: it has been quiet for as long as their last words need, see pause(). `sees`: what Claude thinks, who understands them. True: they are in the middle of something. False: they are through."""
+        with self.pen:
+            now = up(); still, need = now - self.moved, pause(self.latest)
+            if sees is False: need = min(need, THROUGH if need < 3 else 2.6)
+            need = max(need + self.slack * (self.latest[-1:] != '?'), 3.8 if sees else 0)
             if self.moved < 0 or self.floor > self.moved or still > need + 2.5: return True     # its owner has the word already, or what still sounds there is only a fan or music, because no word came for so long
             if self.voice or self.rose > self.moved and now - self.fell < 2.4: return False     # they speak, or did, and the words of that are still on the way
-            return still > (.7 if self.saying else .25) and self.silent() > need
+            return still > (.5 if self.saying else .1) and self.silent() > need
 
     # ---- what it means
     def advise(self, when, text):

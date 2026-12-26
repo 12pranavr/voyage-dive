@@ -16,7 +16,7 @@ d = importlib.util.module_from_spec(importlib.util.spec_from_loader('dive', load
 sys.path.insert(0, HERE)
 import clients
 from call import TACTICS, Call, Far, put_right
-from live import LONGER, Live
+from live import Live
 from mind import SOFT, STOPPED, TIPS, Mind, Quick, forget, light, named, remember, same, seen, stem, tokens
 KEPT = os.environ.get('JARVIS_KEPT') or d.HOME     # the tests keep their notes somewhere else
 LOG, IGNORED = KEPT + 'jarvis.log', KEPT + 'ignored.log'     # what it did, and what it heard but left alone. Both are short and stay on this Mac
@@ -3459,8 +3459,8 @@ class Jarvis:
         """In a call the card says what to answer in the moment it is needed, and under it what the other side wants, in their words. It comes by itself, so nobody has to speak to Jarvis while a client listens.
         While the client speaks the card stays as it is. When they have finished there is one answer to all of it, written by Claude (live.py). Only when that does not come, one of the general ones from call.py takes its place."""
         c, now = self.call, clock()
-        if now - self.coached < .3: return
-        talks = now - self.changed < 1.5 and len(self.full.split()) > 1     # its owner speaks, or did a moment ago
+        if now - self.coached < (.1 if self.aide.n is not None else .3): return     # more often while Claude writes, because somebody waits for it
+        talks = now - self.changed < 1.5 and len(self.full.split()) > 1 and not self.far.theirs(self.full)     # its owner speaks, or did a moment ago
         if talks and now - self.changed < .6: c.spoken = now
         self.coached = now; mine = bool((front.what or {}).get('sales')); self.follows(now)
         if self.sales is False and self.spared and c.file != self.spared: self.sales, self.spared = None, ''     # that was for the call before
@@ -3498,14 +3498,14 @@ class Jarvis:
         since = min(self.tip[1], c.turned); tip = self.tip if not live or live.judged < since else ('', 0)     # what Claude has thought about needs no general answer any more, also when it had nothing to add
         answer = live and (live.board.say or live.board.ask) and now - live.at < 150 and (not tip[0] or live.at >= since)     # but the words of Claude for an older question never stand there for a new one
         other = live.board.count != self.counted if answer else tip != self.tipped
-        if not wish:
-            if not c.finished(-LONGER if answer and live.going else 0): self.halted = 0; return     # while they speak nothing changes on the card. It comes when they have finished
-            if mine and other and now - self.placed < (5 if (live.question if answer else c.latest[-1:] == '?') else 8): return     # and then stays long enough to be read
+        if not wish and (other or not answer or now - self.placed > 4):     # the lines of an answer that has just appeared come one after the other
+            if not c.finished(live.sees() if live else None): self.halted = 0; return     # while they speak nothing changes on the card. It comes when they have finished
+            if mine and other and c.spoken < self.placed + 1 and now - self.placed < (5 if (live.question if answer else c.latest[-1:] == '?') else 8): return     # and then stays long enough to be read, unless its owner has said something since
             if mine and other and talks and now - (self.halted or now) < 10: self.halted = self.halted or now; return     # perhaps its owner reads it out just now
         self.due, self.halted = False, 0
         if other:     # never their words
             self.placed = now
-            if answer: self.counted = live.board.count; log('(call)', 'showed: what to say (Claude)' + ', it waited longer because they were in the middle of something' * live.going, (live.took or 0) * 1000, min(c.silent(), 99) * 1000)
+            if answer: self.counted = live.shown = live.board.count; log('(call)', 'showed: what to say (Claude)' + ', it waited longer because they were in the middle of something' * live.going, (live.took or 0) * 1000, min(c.silent(), 99) * 1000)
             else: self.tipped = tip; tip[0] and log('(call)', 'showed: ' + TACTICS[tip[0]][1])
         text = live.board.card(points) if answer else self.desk.during(points) if who and not tip[0] else sales(tip[0], points, self.desk.lines(tip[0]) if who else ())
         if text: draw({'a': 'card', 'title': f'Call with {who}' if who else 'Sales call', 'text': text, 'keep': True, 'sales': True, 'side': self.flank})

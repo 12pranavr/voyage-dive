@@ -9,9 +9,7 @@ ORDERS = os.path.dirname(os.path.abspath(__file__)) + '/live.txt'
 ROW = re.compile(r'[\s>*•-]*\b(answer|say|ask|how|point|gone|ok)\b(?:\s*[:|]\s*|\s+|$)(.*)', re.I)
 MOST = 10     # so many points fit under an answer
 STAYS = re.compile(r'budget|price|decid|deadline|video|film|reel|worr|note', re.I)     # these go last when it gets too many
-EARLY = .8     # so many seconds before it is sure that they have finished Claude begins to write
-LATE = 5     # and after so many without a word of it, there is an answer of this Mac
-LONGER = 2.2     # so many more it waits when Claude sees that they are in the middle of something
+LATE = 4     # after so many seconds without a word of Claude there is an answer of this Mac
 
 
 def bare(text): return ' '.join(text.split()).strip(' "“”*`')
@@ -63,7 +61,7 @@ class Live(threading.Thread):
 
     def fresh(self):
         """Nothing of one call gets into the next."""
-        self.board.wipe(); self.wish = self.asks = ''; self.sorry = False; self.seen, self.early, self.waits, self.whole, self.said, self.judged, self.going, self.question = set(), '', False, False, 0, -999, False, False     # seen: rows that went to Claude. early: a sentence that went there before it was finished. waits: they said something that Claude does not know yet. whole: all words of the answer are there, what follows are points. said: when its first words came. judged: when the last question was sent to which Claude has said all, and be it that there is nothing to add. going: Claude sees that they have not said all yet. question: they asked something in it, so the answer must not wait for long
+        self.board.wipe(); self.wish = self.asks = ''; self.sorry = False; self.seen, self.early, self.waits, self.whole, self.judged, self.going, self.question, self.shown = set(), '', False, False, -999, False, False, -1     # seen: rows that went to Claude. early: a sentence that went there before it was finished. waits: they said something that Claude does not know yet. whole: all words of the answer are there, what follows are points. judged: when the last question was sent to which Claude has said all, and be it that there is nothing to add. going: Claude sees that they have not said all yet. question: they asked something in it, so the answer must not wait for long. shown: which answer stands on the card
         self.n, self.at, self.asked, self.gaps, self.missed, self.tried, self.took, self.known, self.covers = None, -999, 0, 0, False, False, None, set(), set()     # n: the question that is being answered. at: when the question was sent whose answer stands there. gaps: how many answers in a row were cut off before a word of them was there. took: seconds until the first line. known: notes of this Mac that Claude has made better ones of
 
     def run(self):
@@ -102,11 +100,15 @@ class Live(threading.Thread):
         if not self.mind.signed or self.mind.trouble: return False
         if self.waits: return now - self.call.moved < 8
         if self.n is None: return False
-        return not self.whole and now - self.asked < LATE if self.at != self.asked else not self.whole and now - self.said < .7
+        return self.at != self.asked and not self.whole and now - self.asked < LATE
+
+    def sees(self):
+        """What Claude thinks about their last words. True: they are in the middle of something. False: they are through. None: it does not know yet."""
+        return None if self.waits or self.asked not in (self.at, self.judged) else self.going
 
     # ---- to Claude
     def sends(self, rows, saying, notes, now):
-        """What is new goes there when they seem to have finished, a moment before that is sure, so that the answer is there in time. When they go on after all, nobody has seen that one, and it goes there once more with the rest."""
+        """What is new goes there as soon as they stop for a moment, so that the answer is there when they turn out to have finished. When they go on after all, nobody has seen that one, and it goes there once more with the rest."""
         if self.early and any(r[1] == 'them' for r in rows):     # the sentence that went there half finished is complete now. It only goes once more when something came to it
             r = next(r for r in rows if r[1] == 'them'); had = words(self.early); new = [w for w in words(r[2]) if w not in had and w not in EMPTY]; self.early = ''
             if not new or len(new) < 3 and self.at == self.asked and not re.search(r'\d', ' '.join(new)): self.seen.add(r); rows.remove(r)
@@ -116,7 +118,10 @@ class Live(threading.Thread):
             return self.ask(rows, saying, notes, now, wish=said)
         half = saying if saying and not self.early and len(words(saying)) > 2 else ''
         self.waits = bool(set(words(' '.join([r[2] for r in rows if r[1] == 'them'] + [half]))) - EMPTY)
-        if not self.waits or not self.call.finished(EARLY): return
+        if not self.waits: return
+        if not self.call.rests():     # they go on. So nobody needs what it writes about the first half, unless that stands on the card already, and the line is free for the whole
+            if self.n is not None and not (self.at == self.asked and self.shown == self.board.count): self.mind.hush(); self.n, self.missed = None, True
+            return
         if self.n is not None:     # it still writes about what came before that. The new one goes first, but not again and again, or nothing would ever come
             if self.took is None and self.gaps > 1: return
             self.gaps += self.at != self.asked; self.missed = True
@@ -148,7 +153,7 @@ class Live(threading.Thread):
             if line.strip(' .:*').lower() == 'more': self.going = True; continue
             was = self.board.count; self.whole = self.whole or bool(re.match(r'\W*(?:point|gone)\b', line, re.I))
             if self.board.takes(line):
-                if self.board.count != was: self.at, self.gaps, self.said = self.asked, 0, now
+                if self.board.count != was: self.at, self.gaps = self.asked, 0
                 self.shows()
         if self.n is not None and m.calm(self.n)[0] > (12 if m.turns < 2 else 6): self.fails(now)     # the first answer of a new line takes longer
 
