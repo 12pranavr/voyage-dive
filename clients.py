@@ -8,14 +8,14 @@
 ~/Jarvis/Next call.txt                    whose folder lies open. Jarvis writes it, and so does the Claude app (claude-app/)
 
 All of it stays on this Mac and outside of this project. To Claude goes only the folder that is needed right now."""
-import collections, difflib, functools, hashlib, os, re, shutil, subprocess, threading, time
+import collections, difflib, functools, hashlib, os, re, shutil, stat, subprocess, threading, time, unicodedata
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 ROOT = os.environ.get('JARVIS_CLIENTS') or (os.environ['JARVIS_KEPT'] + 'Jarvis/' if os.environ.get('JARVIS_KEPT') else os.path.expanduser('~/Jarvis/'))     # the tests keep theirs somewhere else
 CLIENTS, STUDIO, NEXT = ROOT + 'Clients/', ROOT + 'Our studio/', ROOT + 'Next call.txt'
 ABOUT, CALLS, READY = 'About.txt', 'Calls.txt', 'For the call.txt'
 KNOW, ASK = 'Keep in mind', 'Ask them'     # the first two parts of what Claude prepares. The others are called like the advice in call.py
-SECRET = re.compile(r'(?:\d[ -]?){13,}|\b(?:password|passcode|otp|cvv|card number|account number|aadhaar|security code)\b', re.I)     # never kept
+SECRET = re.compile(r'(?:\d[ -]?){13,}|\b\d{4}([ .–-])\d{4}\1\d{4}\1\d{1,7}\b|\b(?:pass ?(?:words?|codes?|phrase)|otps?|cvv|cvc|(?:card|account|a/c|pan|passport) (?:number|no)|aadhaa?r|security code|(?:atm|upi|card|debit|credit) pin)\b', re.I)     # never kept. "PAN India" and the pin code of a town are fine
 LOCK = threading.RLock()
 
 
@@ -35,17 +35,17 @@ def begin():
 # ---- names
 def clean(name):
     """A name that can be a folder: no path, nothing hidden, not too long. What was heard in small letters gets big ones."""
-    name = ' '.join(re.sub(r'[/\\:"“”\x00-\x1f]', ' ', str(name)).split()).strip(". '")[:60].strip()
+    name = ' '.join(re.sub(r'[/\\:"“”\x00-\x1f]', ' ', unicodedata.normalize('NFC', str(name))).split()).strip(". '")[:60].strip()
     if not re.search(r'\w', name): return ''
     return re.sub(r'(?<![\w\'’])[a-z]', lambda m: m[0].upper(), name) if name == name.lower() else name
 
 
 def names():
-    try: return sorted(n for n in os.listdir(CLIENTS) if not n.startswith('.') and os.path.isdir(CLIENTS + n) and not os.path.islink(CLIENTS + n))
+    try: return sorted(unicodedata.normalize('NFC', n) for n in os.listdir(CLIENTS) if not n.startswith('.') and os.path.isdir(CLIENTS + n) and not os.path.islink(CLIENTS + n))
     except OSError: return []
 
 
-def folder(name): return CLIENTS + name + '/'
+def folder(name): return CLIENTS + (name or '.nobody') + '/'     # without a name it would be the folder with all of them in it
 
 
 ALIKE = [('que', 'k'), ('ph', 'f'), ('th', 't'), ('dh', 'd'), ('bh', 'b'), ('gh', 'g'), ('kh', 'k'), ('jh', 'j'), ('ck', 'k'), ('sh', 's'), ('ch', 'c'), ('ee', 'i'), ('oo', 'u'), ('ou', 'u'), ('w', 'v'), ('z', 's'), ('y', 'i'), ('q', 'k'), ('x', 'ks')]
@@ -55,7 +55,7 @@ def sounds(name):
     out = []
     for w in re.findall(r"[^\W_]+", name.lower().replace("'s", ' ').replace('’s', ' ')):
         if w in SMALL: continue
-        w = re.sub(r'g(?=[eiy])', 'j', w)
+        w = re.sub(r'(?<=[aeo])w$', '', re.sub(r'g(?=[eiy])', 'j', w))     # nobody hears the w in "row", so "row hand" is Rohan
         for a, b in ALIKE: w = w.replace(a, b)
         out.append(re.sub(r'(.)\1+', r'\1', w))
     return out
@@ -68,8 +68,8 @@ def near(a, b): return difflib.SequenceMatcher(None, a, b, False).ratio()
 def fits(want, own):
     """How well every word of what was heard is found in this name, from 0 to 1. "Tattva" is enough for Tattva Gym, but "Vikas Motors" is not Vikram Motors."""
     if not want or not own: return 0
-    whole = near(''.join(want), ''.join(own)); part = min(max(near(w, o) for o in own) for w in want)
-    return max(whole if whole >= .9 else 0, (.96 if len(''.join(want)) > 3 else .7) * part)
+    a, b = ''.join(want), ''.join(own); whole = near(a, b) if re.findall(r'\d+', a) == re.findall(r'\d+', b) else 0; part = min(max(near(w, o) for o in own) for w in want)
+    return max(whole if whole >= (.9 if len(want) != len(own) else .97) else 0, (.96 if len(''.join(want)) > 3 else .7) * part)
 
 
 def find(said):
@@ -80,16 +80,21 @@ def find(said):
 
 def known(name):
     """The folder with this name. Claude knows the list, so a name that only looks similar is somebody else. The same words spelled a little differently, or a part of one name only, are the same client."""
+    hits = alike(name); return hits[0] if len(hits) == 1 else ''
+
+
+def alike(name):
+    """Every folder that this name can mean. With two of them somebody has to ask."""
     plain, all_ = lambda s: re.sub(r'[\W_]+', '', s.lower()), names(); want = sounds(name)
     for same in (lambda n: plain(n) == plain(name), lambda n: sounds(n) == want, lambda n: len(''.join(want)) > 3 and set(want) <= set(sounds(n))):
         hits = [n for n in all_ if want and same(n)]
-        if hits: return hits[0] if len(hits) == 1 else ''
-    return ''
+        if hits: return hits
+    return []
 
 
 def within(title):
     """The one client whose whole name stands in the title of a window, such as "Meet - Tattva Gym and Voyage"."""
-    words = ' ' + ' '.join(re.findall(r'\w+', title.lower())) + ' '; hits = [n for n in names() if len(n) > 3 and ' ' + ' '.join(re.findall(r'\w+', n.lower())) + ' ' in words]
+    words = ' ' + ' '.join(re.findall(r'\w+', title.lower())) + ' '; own = lambda n: ' ' + ' '.join(re.findall(r'\w+', n.lower())) + ' '; hits = [n for n in names() if len(n) > 3 and own(n).strip() not in ('meet', 'zoom', 'call', 'google', 'meeting', 'google meet') and own(n) in words]; hits = [n for n in hits if not any(own(n) != own(m) and own(n) in own(m) for m in hits)]     # with "Tattva" and "Tattva Gym" the longer one
     return hits[0] if len(hits) == 1 else ''
 
 
@@ -100,9 +105,13 @@ def listed():
 
 # ---- what stands in a folder
 def write(path, text):
-    os.makedirs(os.path.dirname(path), 0o700, exist_ok=True)
-    with os.fdopen(os.open(path + '.new', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w') as o: o.write(text)
-    os.replace(path + '.new', path)
+    os.makedirs(os.path.dirname(path), 0o700, exist_ok=True); new = f'{path}.{os.getpid()}-{threading.get_ident()}.new'     # two that write at once never share it
+    try:
+        with os.fdopen(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w', encoding='utf-8', errors='replace') as o: o.write(text)
+        os.replace(new, path)
+    except OSError:
+        if os.path.exists(new): os.remove(new)
+        raise
 
 
 def append(path, text):
@@ -111,11 +120,13 @@ def append(path, text):
     try:
         with open(path, 'rb') as f: f.seek(-1, 2); gap = '' if f.read(1) == b'\n' else '\n'
     except OSError: pass
-    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600), 'w') as o: o.write(gap + text)
+    with LOCK, os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600), 'w', encoding='utf-8', errors='replace') as o: o.write(gap + text)
 
 
+MOST = 2000000     # a file that long was not written by hand
 def lines(path):
-    try: return [l for l in open(path, errors='replace').read().split('\n') if l.strip()]
+    try:
+        with open(path, encoding='utf-8', errors='replace') as f: return [l for l in f.read(MOST).split('\n') if l.strip()]
     except OSError: return []
 
 
@@ -124,16 +135,17 @@ def today(): return time.strftime('%d %b %Y').lstrip('0')
 def facts(name): return [DAY.sub('', l).strip() for l in lines(folder(name) + ABOUT)]
 
 
-def make(name):
-    """The folder of this client, a new one when there is none yet. Gives back its name."""
+def make(name, new=False):
+    """The folder of this client, a new one when there is none yet. Gives back its name, and nothing when two clients can be meant: then somebody has to ask. `new`: they said that it is a new one."""
     name = clean(name); old = name and next((n for n in names() if n.lower() == name.lower()), '')
+    if name and not old and not new and len(alike(name)) > 1: return ''
     if name and not old: os.makedirs(folder(name), 0o700, exist_ok=True)
     return old or name
 
 
 def add(name, text):
     """Keeps one fact about this client. Gives back what was kept, nothing for a password or a card number."""
-    text = ' '.join(str(text).split())[:300].strip(' -•')
+    text = cut(' '.join(str(text).split()).strip(' -•'), 400)
     if not text or SECRET.search(text): return ''
     with LOCK:
         name = make(name)
@@ -141,16 +153,20 @@ def add(name, text):
     return text if name else ''
 
 
+LITTLE = set(sounds('they their them he she his her it its is are was has have had that this these those what about fact line client to for with in on and or not no do does'))
 def drop(name, text):
-    """The line that is closest to these words goes."""
+    """The line that is closest to these words goes, when most of them stand in it. "They like blue" does not take away "They want 3 reels"."""
     with LOCK:
-        rows, want = lines(folder(name) + ABOUT), set(sounds(text)); best = max(rows, key=lambda l: (len(want & set(sounds(DAY.sub('', l)))), near(DAY.sub('', l).lower(), text.lower())), default='')
-        if not want & set(sounds(DAY.sub('', best))): return ''
+        rows, want = lines(folder(name) + ABOUT), set(sounds(text)); want = want - LITTLE or want
+        if sum(map(len, rows)) > MOST * .9: return ''     # it was not read to its end, so it is not written either
+        best = max(rows, key=lambda l: (len(want & set(sounds(DAY.sub('', l)))), near(DAY.sub('', l).lower(), text.lower())), default='')
+        if not want or len(want & set(sounds(DAY.sub('', best)))) * 2 <= len(want): return ''
         rows.remove(best); write(folder(name) + ABOUT, '\n'.join(rows) + '\n' if rows else ''); return DAY.sub('', best)
 
 
 def called(name, points):
-    """The points of a call, for its owner asked to keep them."""
+    """The points of a call, for its owner asked to keep them. A card number that was said in it is not kept either."""
+    points = [(a, b) for a, b in points if not SECRET.search(f'{a} {b}')]
     if points: append(folder(name) + CALLS, f'{today()}, {time.strftime("%H:%M")}\n' + ''.join(f'- {a}: {b}\n' for a, b in points))
 
 
@@ -160,28 +176,46 @@ def words(path, wait=True):
     """The text of a file, read with what macOS has. None: this kind cannot be read. Without `wait` one that takes long is only read when that was done before, and until then it is False."""
     kind = os.path.splitext(path)[1].lower()
     if kind not in PLAIN | WORDY | SEEN: return None
-    try: s = os.stat(path); k = s.st_mtime, s.st_size
+    try: s = os.stat(path); k = s.st_mtime, s.st_size, s.st_ctime     # the last one changes with its rights
     except OSError: return ''
     if _read.get(path, (0,))[0] == k: return _read[path][1]
     if not wait and kind not in PLAIN: return False
     try:
-        if kind in PLAIN: text = open(path, errors='replace').read(80000)
+        if kind in PLAIN:
+            with open(path, encoding='utf-8', errors='replace') as f: text = f.read(80000)
         else: text = subprocess.run(['/usr/bin/textutil', '-convert', 'txt', '-stdout', '-noload', path] if kind in WORDY else [HERE + '/bin/reader', path], capture_output=True, timeout=60).stdout.decode('utf-8', 'replace')[:80000]
     except (OSError, subprocess.SubprocessError): text = ''
     text = re.sub(r'[ \t]+', ' ', re.sub(r'\s*\n\s*', '\n', text.replace('\x00', ''))).strip(); _read[path] = k, text; return text
 
 
+def own(n): return n.lower() in (ABOUT.lower(), CALLS.lower(), READY.lower())     # what Jarvis writes in there itself
 def files(where):
-    """What its owner or the Claude app put there, the newest first. Nothing hidden, no links, two folders deep."""
+    """What its owner or the Claude app put there, the newest first. Nothing hidden, no links, two folders deep, and nothing in a folder called Old."""
     out = []
     for root, dirs, some in os.walk(where):
-        dirs[:] = [x for x in dirs if not x.startswith('.')] if root[len(where):].count('/') < 1 else []
+        dirs[:] = [x for x in dirs if not x.startswith('.') and x != 'Old'] if root[len(where):].count('/') < 1 else []
         for n in some:
             p = os.path.join(root, n)
-            if n.startswith('.') or n.endswith('.new') or os.path.islink(p) or root.rstrip('/') == where.rstrip('/') and n in (ABOUT, CALLS, READY): continue
-            try: out.append((os.path.getmtime(p), p))
+            if n.startswith(('.', '~$')) or n.endswith('.new') or where != STUDIO and root.rstrip('/') == where.rstrip('/') and own(n): continue     # an About.txt of the studio is a paper like any other
+            try: s = os.lstat(p); stat.S_ISREG(s.st_mode) and out.append((s.st_mtime, p))
             except OSError: pass
     return [p for _, p in sorted(out, reverse=True)][:40]
+
+
+def both(text, most):
+    """The beginning and the end of a long one, for the price of an offer and the last words of a chat stand at the end."""
+    if len(text) <= most: return text
+    end = text[-int(most * .4):]; return cut(text[:int(most * .6)] + ' ', int(most * .6)).rstrip(' …') + '\n[…]\n' + end.split('\n' if '\n' in end[:200] else ' ', 1)[-1]
+
+
+def last(rows, most, first=0):
+    """The newest lines, as many whole ones as there is room for, and the first few, which say who that is. Half a line can be a wrong price."""
+    head, tail = [cut(l, 400) for l in rows[:first]], []; most -= sum(len(l) + 1 for l in head)
+    for l in reversed(rows[first:]):
+        l = cut(l, 400); most -= len(l) + 1
+        if most < 0: break
+        tail.insert(0, l)
+    return '\n'.join(head + tail)
 
 
 def cut(text, most): return text if len(text) <= most else text[:max(0, most)].rsplit(' ', 1)[0] + ' …'
@@ -194,7 +228,7 @@ def papers(where, most, each, wait=True):
         t, n = words(p, wait), p[len(where):].lstrip('/')
         if t is False: late.append(n); continue
         if not t or most < 120: blind.append(n); continue
-        t = cut(t, min(each, most)); most -= len(t); out.append(f'File "{n}":\n{t}')
+        t = both(t, min(each, most)); most -= len(t); out.append(f'File "{n}":\n{t}')
     if late: out.append('Still being read: ' + ', '.join(late[:12]))
     if blind: out.append('Also there, not shown: ' + ', '.join(blind[:12]))
     return '\n'.join(out)
@@ -202,9 +236,9 @@ def papers(where, most, each, wait=True):
 
 def text(name, most=7000, prepared=True, wait=True):
     """All that is known about this client, the most useful first."""
-    out, where = [], folder(name); about, calls, ready = '\n'.join(lines(where + ABOUT)[-80:]), '\n'.join(lines(where + CALLS)[-50:]), '\n'.join(lines(where + READY)[1:]) if prepared else ''
-    if about: out.append('Facts, the newest last:\n' + about[-int(most * .4):])
-    if calls: out.append('Points of earlier calls:\n' + calls[-int(most * .2):])
+    out, where = [], folder(name); about, calls, ready = last(lines(where + ABOUT), int(most * .4), 3), last(lines(where + CALLS)[-50:], int(most * .2)), '\n'.join(lines(where + READY)[1:]) if prepared else ''
+    if about: out.append('Facts, each with the day when it was written down, the newest last:\n' + about)
+    if calls: out.append('Points of earlier calls:\n' + calls)
     if ready: out.append('Prepared for the next call:\n' + cut(ready, int(most * .25)))
     more = papers(where, most - sum(map(len, out)), max(1200, most // 4), wait)
     return '\n'.join(out + [more] if more else out)
@@ -223,15 +257,16 @@ def state(name):
     """A short sign for everything that the preparation is made of. Another one as soon as a file comes, goes or is changed. Empty: there is nothing yet."""
     own = [p for p in (folder(name) + ABOUT, folder(name) + CALLS) if lines(p)] + files(folder(name)); rows = []
     for p in own + files(STUDIO) if own else []:
-        try: s = os.stat(p); rows.append(f'{p[len(ROOT):]} {s.st_size} {s.st_mtime:.0f}')
+        try: s = os.stat(p); rows.append(f'{p[len(ROOT):]} {s.st_size} {s.st_mtime_ns}')
         except OSError: pass
     return hashlib.sha1('\n'.join(sorted(rows)).encode()).hexdigest()[:8] if rows else ''
 
 
 def put(name, path):
     """A copy of this file into the folder of a client. One that is there already with this name stays."""
+    if not name: raise OSError('no client')
     where, (stem, kind) = folder(name), os.path.splitext(os.path.basename(path)); to = where + stem + kind; n = 2
-    while os.path.exists(to): to = f'{where}{stem} {n}{kind}'; n += 1
+    while os.path.exists(to) or own(os.path.basename(to)): to = f'{where}{stem} {n}{kind}'; n += 1
     shutil.copy2(path, to); return os.path.basename(to)
 
 
@@ -251,19 +286,22 @@ def parsed(answer, kinds):
     """The lines of Claude, by kind. Anything that has another form is left out."""
     out = {}
     for l in (answer or '').split('\n'):
-        m = re.match(r'\s*-?\s*([a-z ]{2,12}?)\s*\|\s*(\S.*)', l)
-        if m and m[1] in kinds and len(out.setdefault(m[1], [])) < (4 if m[1] == 'know' else 3): out[m[1]].append(' '.join(m[2].replace('|', ',').split())[:110])
+        m = re.match(r'\s*-?\s*([a-z ]{2,12}?)\s*\|\s*(\S.*)', l.replace('*', ''), re.I); k = m[1].lower() if m else ''
+        if k in kinds and len(out.setdefault(k, [])) < (4 if k == 'know' else 3): out[k].append(cut(' '.join(m[2].replace('|', ',').split()), 110))
     return {k: v for k, v in out.items() if v}
+
+
+def sign(call): return hashlib.sha1(call.encode('utf-8', 'replace')).hexdigest()[:8] if call and call != 'before' else ''     # a short name for a call, for the file NEXT
 
 
 class Desk(threading.Thread):
     """The folder that lies open: the client of the next call, or of the one that is going on.
     think: gives Claude's answer to (orders, words). kinds: what a client can say, and what that is called. tells: is called when the Claude app, or its owner, opened another folder."""
-    QUIET, LAST = 20, 2400     # after so many seconds without a change something new is prepared, and so long after a call its folder stays open
+    QUIET, LAST, WAITS = 20, 2400, 86400     # after so many seconds without a change something new is prepared, so long after a call its folder stays open, and so long it waits for a call that never comes
     def __init__(self, think=None, kinds=(), tells=lambda name: None):
         super().__init__(daemon=True); self.think, self.kinds, self.tells, self.open, self.pen = think, dict(kinds), tells, False, threading.RLock()     # pen: only one at a time changes which folder lies open
         self.name, self.call, self.then, self.seen, self.said, self.out = '', '', '', 0, None, ''     # the client, the call that the folder is open for ('' while that is still to come), the client of the call after it, when that call was last on, what this wrote into NEXT, and a call that is with somebody else
-        self.whose, self.saved = collections.OrderedDict(), {}     # which client each call was with, and which points of a call were kept
+        self.whose, self.saved, self.kept, self.old, self.since = collections.OrderedDict(), {}, {}, '', 0     # which client each call was with, which points of a call were kept, and for whom, the call that was on before this program began, and since when that folder waits
         self.ready, self.of, self.mark, self.busy, self.tried = {}, ('', 0), ('', 0), False, ('', 0)     # what is prepared, from which file, since when the folder is as it is, whether Claude writes right now, and what it was last asked about, and when
         try: begin(); self.load()
         except OSError: pass
@@ -271,26 +309,28 @@ class Desk(threading.Thread):
     # -- which client
     def load(self):
         """What stands in NEXT: the name, whether that call has begun, and who comes after it."""
-        rows = lines(NEXT); self.said = '\n'.join(rows); was, name = self.name, known(rows[0]) if rows else ''; on = any(l.startswith('Call: ') for l in rows[1:])
+        rows = lines(NEXT); self.said = '\n'.join(rows); was, name = self.name, known(rows[0]) if rows else ''; on = next((l for l in rows[1:] if l.startswith('Call: ')), '')
+        if rows and not name: self.said = None     # its folder may still be on the way. It looks again
         self.then = next((known(l[6:]) for l in rows[1:] if l.startswith('Then: ')), '')
         if name and name == was and self.call and on: return     # only who comes after it is new
-        self.name, self.call = name, 'before' if name and on else ''
-        try: self.seen = os.path.getmtime(NEXT) if self.call else 0
-        except OSError: self.seen = 0
+        self.name, self.call, self.old = name, 'before' if name and on else '', (re.findall(r'\((\w{8})\)', on) or [''])[0]; self.out = next((l[5:] for l in rows[1:] if l.startswith('Not: ')), self.out)
+        try: self.since = os.path.getmtime(NEXT); self.seen = self.since if self.call else 0
+        except OSError: self.seen = self.since = 0
         self.learn()
 
     def keep(self):
-        rows = [self.name] + [f'Call: {today()}, {time.strftime("%H:%M")}'] * bool(self.call) + [f'Then: {self.then}'] * bool(self.then) if self.name else []; self.said = '\n'.join(rows)
+        call = self.old if self.call == 'before' else sign(self.call)     # which call that is, so that after a new start the next one does not get this folder
+        rows = [self.name] + [f'Call: {today()}, {time.strftime("%H:%M")} ({call})'] * bool(self.call) + [f'Then: {self.then}'] * bool(self.then) + [f'Not: {self.out}'] * bool(self.out) if self.name else []; self.said, self.since = '\n'.join(rows), time.time()
         try: write(NEXT, self.said + '\n') if rows else os.path.exists(NEXT) and os.remove(NEXT)
-        except OSError: pass
+        except OSError: self.said = '\n'.join(lines(NEXT))     # a full disk. What stands there is old, and must not win over what they said
 
     def take(self, name, call='', later=False, new=False):
         """The next call is with this client, or the one that is on (call), or the one after that (later). Gives back the name as the folder has it."""
         with self.pen:
-            name = make(name if new else known(name) or name)
+            name = make(name, True) if new else known(name) or make(name)
             if not name: return ''
-            if later: self.then = name
-            else: self.name, self.call, self.seen, self.out = name, call, time.time(), ''; call and self.belongs(call)
+            if later and self.name: self.then = name
+            else: self.name, self.call, self.seen, self.then = name, call, time.time(), '' if self.then == name else self.then; self.out = '' if sign(call) == self.out else self.out; call and self.belongs(call)
             self.keep(); self.learn(); return name
 
     def belongs(self, call):
@@ -304,15 +344,16 @@ class Desk(threading.Thread):
     def skip(self, call=''):
         """The call that is on is with somebody else. The client still has theirs to come."""
         with self.pen:
-            if call: self.out = call; self.whose.pop(call, None)
+            if call: self.out = sign(call); self.whose.pop(call, None)
             if self.name: self.call = ''; self.keep()
 
     def joins(self, call, title=''):
         """A call begins, and the open folder is for it. When it lay open for the call before, it is closed, because nobody said that it is the same client again. Gives back the client."""
         with self.pen:
-            if call == self.out: return ''
-            if self.call and call != self.call and not (self.call == 'before' and time.time() - self.seen < 600): self.away()
-            by = within(title)
+            if sign(call) == self.out: return ''
+            again = self.call == 'before' and (sign(call) == self.old or '/' not in call and time.time() - self.seen < 150)     # the same call, after this program was started anew. One that it hears by itself has another name by then
+            if self.call and call != self.call and not again: self.away()
+            by = within(title) if call != self.call else ''     # what they said about this call counts more than its title
             if by and by != self.name: self.then = self.name or self.then; self.name = by     # the name in the title of the meeting is surer
             if self.name and call != self.call: self.call, self.seen = call, time.time(); self.belongs(call); self.keep(); self.learn()
             return self.name
@@ -324,13 +365,16 @@ class Desk(threading.Thread):
             try: os.utime(NEXT)
             except OSError: pass
 
-    def waits(self, call): return bool(self.name) and self.call in ('', 'before', call) and call != self.out     # whether this call can be the one with the open client
+    def waits(self, call): return bool(self.name) and self.call in ('', 'before', call) and sign(call) != self.out     # whether this call can be the one with the open client
     def here(self, call): return self.name if self.name and call and self.call == call else ''
     def by(self, call): return self.whose.get(call, '')     # the client of that call, also when another folder lies open by now
 
     # -- what is ready for them
     def learn(self):
-        """Reads what was prepared, when that is new."""
+        """Reads what was prepared, when that is new. Nobody opens another folder meanwhile, or the lines of one client would stand under the name of the other."""
+        with self.pen: self.learns()
+
+    def learns(self):
         path = folder(self.name) + READY if self.name else ''
         try: at = os.path.getmtime(path) if path else 0
         except OSError: at = 0
@@ -341,9 +385,9 @@ class Desk(threading.Thread):
             elif part and l.strip(' -•'): out.setdefault(part, []).append(l.strip(' -•')[:110])
         self.ready, self.of = {k: v[:4] for k, v in out.items()}, (self.name, at)
 
-    def made(self):
+    def made(self, name):
         """For which state of the folder that was written."""
-        m = re.search(r'\((\w{8})\)', (lines(folder(self.name) + READY) or [''])[0]); return m[1] if m else ''
+        m = re.search(r'\((\w{8})\)', (lines(folder(name) + READY) or [''])[0]); return m[1] if m else ''
 
     def prepare(self, name, now):
         """Claude reads the folder once and writes what is needed in the call. So in the call itself everything is there at once, and nothing that the client says has to go anywhere for it."""
@@ -362,14 +406,15 @@ class Desk(threading.Thread):
                 self.load(); news = self.then if self.then not in ('', was[1]) else self.name if self.name != was[0] else ''
         if news: self.tells(news)
         if self.name and not os.path.isdir(folder(self.name)): self.away()     # they threw it away
-        if self.call and now - self.seen > self.LAST: self.away()
-        if not self.name: return
-        self.learn(); sign = state(self.name)
-        if (self.name, sign) != self.mark[0]: self.mark = ((self.name, sign), now); threading.Thread(target=read, args=(self.name,), daemon=True).start()
-        if not sign or not self.think or self.busy or sign == self.made() or self.tried[0] == sign and now - self.tried[1] < 600 or now - self.mark[1] < (3 if self.call else self.QUIET) or now - self.tried[1] < 40: return     # they may still be telling something
-        self.busy, self.tried, name = True, (sign, now), self.name
+        if self.name and now - (self.seen if self.call else self.since) > (self.LAST if self.call else self.WAITS): self.away()
+        name = self.name     # they may open another one while this looks
+        if not name: return
+        self.learn(); at = state(name)
+        if (name, at) != self.mark[0]: self.mark = ((name, at), now); threading.Thread(target=read, args=(name,), daemon=True).start()
+        if not at or not self.think or self.busy or at == self.made(name) or self.tried[0] == at and now - self.tried[1] < 600 or now - self.mark[1] < (3 if self.call else self.QUIET) or now - self.tried[1] < 40: return     # they may still be telling something
+        self.busy, self.tried = True, (at, now)
         def run():
-            try: self.prepare(name, sign)
+            try: self.prepare(name, at)
             except Exception as e: print(f'{time.strftime("%H:%M:%S")} the client folder: nothing was prepared, {type(e).__name__}', flush=True)
             finally: self.busy = False
         threading.Thread(target=run, daemon=True).start()
@@ -382,9 +427,11 @@ class Desk(threading.Thread):
 
     def points(self, call, rows):
         """The points of a call go into the folder of its client, for its owner asked for that. Only what is not there yet. Gives back the name, nothing when nobody knows whose call that was."""
-        name, had = self.by(call), self.saved.setdefault(call, [])
-        if name: called(name, [r for r in rows if r not in had]); had += [r for r in rows if r not in had]
-        return name
+        with self.pen:
+            name = self.by(call)
+            if name and self.kept.get(call, name) != name: self.saved.pop(call, None)     # they were kept for the wrong one before
+            if name: had = self.saved.setdefault(call, []); new = [r for r in rows if r not in had]; called(name, new); had += new; self.kept[call] = name
+            return name
 
     # -- for the card
     def lines(self, kind): return self.ready.get(kind) or ()

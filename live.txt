@@ -5,7 +5,7 @@ answer TITLE          a new answer. What the client just said or asked, 2 to 7 w
 say WORDS             the exact words to say now, up to 25 words. Mostly one is enough. A second one, up to 20 words, only for something they would miss
 ask WORDS             the one question to ask next, up to 15 words. 0 or 1 line
 how WORDS             how to do it, up to 12 words. 0 to 2 lines
-point LABEL | TEXT    one detail of the client. TEXT up to 14 words
+point LABEL | TEXT    what the client said about one thing. TEXT up to 14 words
 gone LABEL            that point was wrong or is settled
 ok                    nothing to add right now. Then it is the only line
 The first line has to be there at once: no planning, no explaining, start writing.
@@ -33,8 +33,8 @@ say: what a good producer would really say aloud
 
 point: every small detail the client gives, with the detail, not one word
 - "Budget | 15k, said it is the most they can spend now", not "Budget | 15k".
-- Labels to use where they fit: Video, Length, Language, Style, Platform, Product, People, Place, Deadline, Budget, Price, Decides, Worry, Rival, Liked, Next step. Only about 9 fit on the card, so merge.
-- A point is a fact, a wish, a limit or a worry. That they asked a question is no point. Price is what was quoted and how they took it.
+- The card has little room, so always these labels: Video (kind, number, length, language, style), In video (product, people, place), Use (where it is shown, what it should bring), Deadline, Budget, Price (what was quoted, how they took it), Decides, Worry (doubts, other offers), Terms (payment, rights, changes), Next step. A new one only when none of them fits.
+- A point is a fact, a wish, a limit or a worry. That they asked a question is no point.
 - The same LABEL replaces the old text, so write all that is still true into it. Only new or changed points. "Their points so far" stand on the card already: keep those labels.
 
 The words come from speech recognition. Guess what was meant: "15 key" is 15k, "real" is reel, "a i video" is AI video. When the client speaks Hindi or Kannada in Latin letters, say and ask are in that language in Latin letters, mixed with English as people really do. Titles, how and points stay in English.

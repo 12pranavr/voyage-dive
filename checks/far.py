@@ -88,7 +88,7 @@ for said, want in (('show me the points', True), ('show me their notes again', T
 # ---- one function at a time: what a sentence in a call turns into, and what macOS is asked
 from types import SimpleNamespace as S
 def told(said, on=True, tip=('', 0), sales=None, smart=True, there='call', called=False):
-    me = S(call=S(on=on, own=True, recent=lambda: True), room=S(has=lambda *a, **k: there), guests=lambda: there, offer=[], asking=None, sales=sales, tip=tip, smart=lambda: smart); me.tip_for = lambda x: jarvis.Jarvis.tip_for(me, x)
+    me = S(call=S(on=on, own=True, recent=lambda: True), room=S(has=lambda *a, **k: there), guests=lambda: there, offer=[], asking=None, sales=sales, tip=tip, smart=lambda: smart, about_client=lambda low, talk: None, aide=S(open=False)); me.tip_for = lambda x: jarvis.Jarvis.tip_for(me, x)
     p = jarvis.Jarvis.in_call(me, said, jarvis.POLITE.sub('', said.lower().strip(' .,!?')), called); return p and (p.code, bool(getattr(p, 'only', False)), p.back)
 fresh = ('price', jarvis.clock())
 for said, how, want in (('what should I say now', {}, ('claude', True, False)), ('what should I say now', {'tip': fresh}, ('sales tip', False, False)), ('if he says it is too expensive what should I say', {}, ('sales tip', False, False)), ('make a note that they need four reels', {}, ('note it', False, False)),
@@ -127,9 +127,10 @@ f.event({'ev': 'voice', 'on': True}, 'c 1'); at[0] += 60; a = f.here(); f.event(
 import ast
 def twice(tree):
     for body, what in [(tree.body, '')] + [(c.body, c.name + '.') for c in ast.walk(tree) if isinstance(c, ast.ClassDef)]:
-        names = [n.name for n in body if isinstance(n, (ast.FunctionDef, ast.ClassDef))] + [t.id for n in body if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call) and getattr(n.value.func, 'attr', '') == 'compile' for t in n.targets if isinstance(t, ast.Name)]
+        names = [n.name for n in body if isinstance(n, (ast.FunctionDef, ast.ClassDef))] + [t.id for n in body if isinstance(n, ast.Assign) for a in n.targets for t in ast.walk(a) if isinstance(t, ast.Name) and isinstance(t.ctx, ast.Store) and not t.id.startswith('_') and t.id not in {x.id for x in ast.walk(n.value) if isinstance(x, ast.Name)}]
         yield from (what + n for n in names if names.count(n) > 1)
-check('no name is given twice', [n for file in ('jarvis.py', 'call.py', 'mind.py') for n in twice(ast.parse(open(os.path.join(sys.path[0], file)).read()))], [])
+        yield from (what + n for n in sorted({a.attr for f in body if what and isinstance(f, ast.FunctionDef) for a in ast.walk(f) if isinstance(a, ast.Attribute) and isinstance(a.ctx, ast.Store) and isinstance(a.value, ast.Name) and a.value.id == 'self'} & {f.name for f in body if isinstance(f, ast.FunctionDef)}))
+check('no name is given twice', [n for file in ('jarvis.py', 'call.py', 'mind.py', 'live.py', 'clients.py') for n in twice(ast.parse(open(os.path.join(sys.path[0], file)).read()))], [])
 
 # ---- the small app gets stuck, or belongs to another Jarvis
 def follows(acts, mine=True, still=15):

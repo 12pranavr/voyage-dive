@@ -308,7 +308,7 @@ class Mind:
             p = subprocess.Popen(self.program + ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--model', MODEL, '--effort', EFFORT, '--tools', '',
                 '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--no-chrome', '--system-prompt', self.system()], cwd=HOME, env=self.env(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
             with self.key: self.p, self.ids, self.off, self.at, self.tells, self.part, self.begun = p, {}, {}, None, False, '', False; self.open.clear()
-            self.turns, self.used, self.talk, self.made = 0, time.time(), 0, (self.web, self.version, self.ai); self.told.clear(); self.knows, self.gave, self.names = '', None, clients.listed(); threading.Thread(target=self.read, args=(p,), daemon=True).start()
+            self.turns, self.used, self.talk, self.made = 0, time.time(), 0, (self.web, self.version, self.ai); self.told.clear(); self.knows, self.gave, self.names = self.knows if self.past else '', None, clients.listed(); threading.Thread(target=self.read, args=(p,), daemon=True).start()
             # The very first answer is slow. So a word nobody waits for goes ahead of it. When somebody does wait, their own question is the first one.
             if ahead: self.send(-1, [{'type': 'text', 'text': 'This is only a test of the line. Write skip.'}])
 

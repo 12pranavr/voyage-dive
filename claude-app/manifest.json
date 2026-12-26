@@ -1,0 +1,24 @@
+{
+  "manifest_version": "0.3",
+  "name": "jarvis",
+  "display_name": "Jarvis",
+  "version": "1.0.0",
+  "description": "Puts what a chat knows about a client into Jarvis's folders, so that Jarvis can help in the call.",
+  "long_description": "Jarvis is the voice helper on this Mac. In a call with a client it shows what to say. With this extension a normal chat in Claude can fill the folders Jarvis uses for that: facts and documents for each client, the studio's own prices and packages, and who the next call is with.\n\nSay it in your own words: \"Save this for my call with Tattva Gym\", \"What do we know about Blue Lotus Cafe?\", \"These are our prices\", \"Prepare my next call\".\n\nEverything stays on this Mac, in the folder Jarvis in your home folder. Passwords and card numbers are never kept, and nothing can be deleted from here.",
+  "author": { "name": "Voyage Filmmakers" },
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": { "command": "node", "args": ["${__dirname}/server/index.js"] }
+  },
+  "tools": [
+    { "name": "list_clients", "description": "The clients Jarvis has a folder for, and who the next call is with" },
+    { "name": "read_client", "description": "Everything that is kept about one client" },
+    { "name": "save_client_facts", "description": "Keeps facts about a client, one in a line" },
+    { "name": "save_client_document", "description": "Keeps a longer text, such as a brief or a proposal, in the folder of a client" },
+    { "name": "save_studio_info", "description": "Keeps the studio's own prices, packages and offers, used in every call" },
+    { "name": "prepare_call", "description": "Tells Jarvis which client the next call is with" }
+  ],
+  "compatibility": { "platforms": ["darwin"] }
+}

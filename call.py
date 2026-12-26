@@ -1,5 +1,5 @@
 """Helps its owner in a sales call. The small app Jarvis Calls hears what the program of the call plays and gives only words, see Far. When it may not, and the notetaker of Wispr Flow runs, that app writes down on this Mac who says what, and this reads along.
-Nothing of a call is written to a file or sent away. What to answer to "too expensive" and the like stands in this file, so it is on the screen in the moment it is needed."""
+Nothing of a call is written to a file. What goes to Claude while it is on stands in live.py. What to answer to "too expensive" and the like stands in this file, so it is on the screen in the moment it is needed."""
 import collections, difflib, glob, json, os, re, threading, time
 
 MEETINGS = os.path.expanduser('~/Library/Application Support/Wispr Flow/meetings/')
@@ -136,6 +136,7 @@ class Call(threading.Thread):
         self.till = {}     # up to when each side was heard, so that no line counts twice, however the file is written
         self.said, self.news, self.notes, self.told = collections.deque(maxlen=900), collections.deque(maxlen=12), [], {}     # (when, who, words), what happened since somebody asked, what the other side wants, and when each piece of advice was last given
         self.theirs, self.line, self.sum = collections.deque(maxlen=8), '', ''     # the last pieces of the other side, their sentence that has no end yet, and the last one when it ended in a sum that can go on
+        self.advised = -999     # when the last advice arose. Whatever Claude is asked later knows these words too
         self.own, self.saying, self.past = False, '', NEVER     # whether Jarvis hears this call by itself, what they are saying right now, and up to where that has brought advice already
 
     @property
@@ -240,7 +241,7 @@ class Call(threading.Thread):
         for kind, (what, *_) in TACTICS.items():
             if when - self.told.get(kind, -999) < 100 or kind == 'ready' and (text[-1:] == '…' or when - self.began < 300): continue     # whoever is ready can wait for the end of the sentence, "let's do it" may go on with "next year"
             m = next((m for m in what.finditer(both) if m.end() > own and m.start() - own >= self.past and not OWN.search(both, 0, m.start())), None)
-            if m: self.told[kind] = when; self.past = m.end() - own; self.news.append(('advice', kind)); break
+            if m: self.told[kind] = when; self.past = m.end() - own; self.news.append(('advice', kind)); self.advised = time.clock_gettime(time.CLOCK_UPTIME_RAW); break
 
     def hears(self, when, who, text, start=0):
         """One more piece of the talk. The pieces of Flow are only a few words long, so they are read together with the ones just before."""
