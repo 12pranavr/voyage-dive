@@ -1912,7 +1912,7 @@ class Jarvis:
         self.unanswered, self.offered = [0, 0], 0     # how often nobody answered whether something was for it, and until when that question stays
         self.hunts, self.hunted, self.files, self.away, self.glanced, self.filmed = {}, 0, {}, False, 0, -999     # files that were found, by number, whether the Mac is locked, when that was last looked at, and when a film of the screen was ended
         self.readings = collections.deque(maxlen=8)     # the last pages that Claude got as a whole. An address in them may be there to talk it into something
-        self.levels, self.louder, self.sounded, self.piece = collections.deque(maxlen=90), -99, -99, 0     # how loud it was in the last seconds, when something last rose above that, when the ears last told it, and how long the voice of this moment has gone on
+        self.levels, self.louder, self.sounded, self.piece, self.over = collections.deque(maxlen=90), -99, -99, 0, -999     # how loud it was in the last seconds, when something last rose above that, when the ears last told it, how long the voice of this moment has gone on, and when the ears last started over
         self.eyes.free = lambda: idle() > 1.5 and not self.hand.busy() and not self.full and not self.talking(clock()) and not self.asking
         self.taught = [0, 0, None]     # when the ears last learned names, from which look, and which
         self.dead, self.noted = 0, -600     # since when the microphone gives nothing at all, and when that was last written down
@@ -1973,7 +1973,7 @@ class Jarvis:
 
     def event(self, e):
         kind = e.get('ev'); self.alive, self.patience = clock(), 6
-        if kind == 'words': self.mute, self.calls, self.piece = 0, 0, 0; self.words(e)
+        if kind == 'words': self.mute = self.piece = 0; self.calls *= clock() - self.over < 600; self.words(e)     # ears that hear words are not stuck. So what made them start over a while ago was no wish either
         elif kind == 'spoken': self.spoken, self.over = e['t'], clock() if self.tape else 0     # a recording ended. It may be one that another program plays to the ears
         elif kind == 'voice':
             if self.speaking and self.since and clock() - self.sounded > 1: self.mute += e['t'] - self.since     # how long somebody spoke without any word arriving. Mostly sound() counts that
@@ -3575,11 +3575,11 @@ class Jarvis:
         elif self.deaf >= 2: self.open_ears()
 
     def listens(self):
-        """A voice for a long time, and not one word of it: then the ears have got stuck, and start over. Until they are open again more than a second is lost, so neither typing nor a fan may do that, and it waits longer every time."""
+        """A voice for a long time, and not one word of it: then the ears have got stuck, and start over. Until they are open again more than a second is lost, and mostly it was only music or talk far away. So neither typing nor a fan may do that, it happens in a pause, and it waits longer every time, for ten minutes also when words came in between."""
         now = clock(); told = now - self.sounded < 1; mute = self.mute + (self.piece * (self.piece > 1) if told else now - self.since if self.speaking and self.since else 0)
         if told and idle() < 2.5: self.mute = self.piece = 0; return     # a hand on the keys or the mouse: that is what it hears
-        if mute < 5 * 3 ** min(self.calls, 5) or self.hand.busy(): return
-        self.calls += 1; self.mute, self.piece, self.since = 0, 0, now if self.speaking else 0; self.levels.clear(); print(f'{time.strftime("%H:%M:%S")} a voice for {mute:.0f} s and no word, so the ears start over', flush=True); self.ears.ask(op='tune', wait=5)
+        if mute < 8 * 3 ** min(self.calls, 5) or self.hand.busy() or mute < 40 and (now - self.louder < .7 if told else self.speaking): return
+        self.calls += 1; self.over = now; self.mute, self.piece, self.since = 0, 0, now if self.speaking else 0; self.levels.clear(); print(f'{time.strftime("%H:%M:%S")} a voice for {mute:.0f} s and no word, so the ears start over', flush=True); self.ears.ask(op='tune', wait=5)
         if self.calls == 1 and now >= self.hold and not self.offer and not (self.eyes.now or {}).get('behind') and not self.room.has('call', 'dictation', 'recording'): pill('awake', 'I heard you, but no words came', 'say it once more?'); self.hold = now + 2.6     # silence would look as if it did not listen
 
     def sleep(self):
