@@ -319,7 +319,7 @@ def wants(r):
 @scene(13)
 def closed(r):
     """The owner closes the card."""
-    r.how(first=.5, pace=.02); r.begin().spin(1.2); r.quick(DELIVER); r.J.unshow(); k = len(r.cards); r.spin(3.5); back = [c for _, c, _ in r.cards[k:] if c]; r.check('closed before the first line of Claude: it stays closed', not back, f'it came back {len(back)} times by itself, first with {back[0]!r}' if back else '')
+    r.how(first=.6, pace=.02); r.begin().spin(1.2); r.quick(DELIVER); r.spin(.3); r.J.unshow(); k = len(r.cards); r.spin(3.5); back = [c for _, c, _ in r.cards[k:] if c]; r.check('closed before the first line of Claude: it stays closed', not back, f'it came back {len(back)} times by itself, first with {back[0]!r}' if back else '')
     r.J.unshow(); r.spin(.4); r.them('Can you show the terrace?'); r.spin(4, lambda: r.ofclaude(r.card, answers('them: terrace')[1:2])); r.J.unshow(); k = len(r.cards); r.spin(3); back = [c for _, c, _ in r.cards[k:] if c]; r.check('closed in the middle of the lines: it stays closed', not back, f'it came back {len(back)} times by itself' if back else '')
     k = len(r.cards); r.them('Can you show the garden?'); r.spin(3); r.facts['closed'] = 'with the next thing that they say it ' + ('is back' if any(c for _, c, _ in r.cards[k:]) else 'stays closed')
 
@@ -433,7 +433,7 @@ def main():
     for k in names:
         for what, more in out[k]['bad']: bad += 1; print(f'BAD  {k}: {what}\n       {more[:700]}')
         if loud: print(f'     {k}: {out[k]["good"]} right')
-    if loud or bad: [print(f'     {a}: {b}') for o in out.values() for a, b in o['facts'].items()]
+    if loud: [print(f'     {a}: {b}') for o in out.values() for a, b in o['facts'].items()]
     of = lambda x: f'median {x[len(x) // 2]:.2f} s, worst {x[-1]:.2f} s ({len(x)} times)' if x else 'none came'; print('kept:', base) if os.environ.get('LIVE_KEEP') else shutil.rmtree(base, ignore_errors=True)
     print(f'{"all fine" if not bad else str(bad) + " BAD"}, {good} right, {len(names)} calls in {time.time() - began:.0f} s. From a sentence to the instant answer: {of(instant)}. From the first line of Claude to the card: {of(first)}'); sys.exit(bool(bad))
 if __name__ == '__main__': main()
