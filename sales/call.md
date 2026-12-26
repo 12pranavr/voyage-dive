@@ -1,0 +1,90 @@
+# The call
+
+Thirty minutes, one line from the first hello to the next date. The order is always the same. The words never are: every question grows out of what they said last.
+
+## Before (three minutes)
+
+Read the folder. Know four things: their problem in one sentence, the event that sets the date, who probably decides, the doubt that will come. Open one thing of theirs: their last film, their product page, their ad. Know the first sentence and the price by heart.
+
+## The eight steps
+
+**1 Open** (one minute). Say how the half hour runs and that a no is fine. No weather, no thanks for their precious time, nothing about the studio.
+- "Good to meet you, Meera. I'd ask you a few questions first, then I tell you honestly if we can help, and at the end we decide the next step. Okay?"
+- Done when they say yes.
+
+**2 Why** (two minutes). What made them answer, and why now.
+- "You wrote back within a day. What made you answer?"
+- "What did you hope would come out of this half hour?"
+- Done when there is one reason in their own words. "Just looking" is no reason: ask once more, with a smile.
+
+**3 Find out** (ten to twelve minutes, the longest part). Goal, today, what stands in the way. In this order, because wishes are easier to talk about than trouble.
+- Goal: "If this film does its job, what is different for you afterwards?" Then the number or the date in it.
+- Today: "And how does that look right now?" In the same measure, so that both of you see the gap.
+- In the way: "What has stopped you so far?" "What did you try, and what came out of it?"
+- One step deeper every time: "What happened there?" "Since when?" "What did that cost you?" The first answer is hardly ever the real one.
+- Then the next one: "And besides that, what else does not work the way you want?" One problem they can solve alone. Two or three they cannot.
+- A feeling word, such as pressure, embarrassed, tired: say only that word back and wait.
+- Done when two or three problems have a number, a date or a person in them, and they have said themselves why it matters now.
+
+**4 Conditions** (two minutes, best in passing). The day it has to be live, who else has to like it, what money is planned. After the price each of these is an objection. Before it, it is only information.
+- "When must it be live, and what happens on that day?"
+- "Who else has to like this before you can say yes?"
+- "Is there already money planned for it? Roughly which size?" When they hesitate, offer three sizes to choose from.
+
+**5 Say it back** (one minute). Goal, today, what stands in the way, in their words. One or two sentences.
+- "So the Arka has to be on screen by mid-February, last time the film came three weeks late, and the design head must not find one wrong wheel. Did I get that right?"
+- Done when they say yes, better "exactly". Not before that comes an offer.
+
+**6 How we would do it** (three minutes). Only what answers those problems, one piece for each, and at which point they see and approve it. One proof that is close to their case, never a list. Then let them talk: "Which part of that helps you most?"
+
+**7 Offer and price** (two minutes). The bigger one first, then the one that fits. One sentence each: what they get, by when. Then their goal, the number, and silence. See offers.md.
+
+**8 Doubts and next step** (the rest). Doubts one move at a time, see doubts.md. Three minutes before the end, whatever happened: a day and a time in both calendars, who joins, what they get before. Or a friendly no.
+
+## Three things that carry everything
+
+- **One question at a time.** Take a word from their last answer into the next question. Then stay silent, even if it feels long.
+- **Never leave a vague answer standing.** "We want something premium." "When you say premium, which film do you see?" What stays vague at the start comes back as "let me think about it" at the end.
+- **They should talk more than you.** What they say themselves, they believe.
+
+## Words that tell you something
+
+| They say | It means | You |
+|---|---|---|
+| "at least", "would be happy with" | they plan for the minimum and will buy the minimum | "And if it goes really well, what would it be?" |
+| "we tried that once" | they are afraid it fails again | ask what went wrong, write it down, come back to it in the offer |
+| "eventually", "some day" | nothing pushes them | "What happens until then if nothing changes?" |
+| "nice", "looks good" | politeness | "Which part of it would help you?" |
+| "we" and "they" instead of "I" | somebody else decides | "Who has the last word on this?" |
+| "just a video" | the problem is not said yet | "What made you think of a video now?" |
+
+## Voice
+
+One hint of two or three words is enough. It says what the voice does, not what to feel.
+
+| Moment | Voice |
+|---|---|
+| Hello, the first minute | warm, a smile |
+| Their product, their idea | brighter, quicker |
+| Asking about a problem | soft and slow |
+| When they have told you something hard | quiet, leave room |
+| A feeling word, an unclear answer | puzzled |
+| Saying it back | calm, slowly |
+| The price | even, then silent |
+| Accepting a doubt | slowly, then stop |
+| Answering a doubt | begin low, get firmer |
+| Their date is close | clear, a little quicker |
+
+Loud enough, slow enough, words spoken to the end. Up at the end only when you want an answer. The higher the price, the calmer.
+
+## What loses a call
+
+- The studio, the tools or the reel in the first minutes.
+- An offer before the problem was said back and confirmed.
+- Two questions in one breath, or a question that ignores the last answer.
+- Talking after the price: reasons, "is that okay?", a discount.
+- "But" after a doubt.
+- An argument that you win.
+- Trade words: render, prompt, model, pipeline.
+- "I'll send you something" without a day to go through it.
+- The one who decides comes up only after the price.
