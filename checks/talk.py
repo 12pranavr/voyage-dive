@@ -7,7 +7,7 @@ spec = importlib.util.spec_from_file_location('jarvis', 'jarvis.py'); j = import
 did, shows, logs, notes, bad = [], [], [], [], 0; T = lambda: j.clock(); asked, wrote, marks, spent, over = [], [], [], 0, 0     # for the table: when Claude was asked, every line it wrote and when, when notes came, what it had cost before this scene, and when the scene was over
 class Mind(j.Mind):
     def ask(self, *a, **k): asked.append(T()); return super().ask(*a, **k)
-    def put(self, line): self.open and self.open[0] > 0 and line and wrote.append((T(), line)); super().put(line)
+    def put(self, p, n, line): p is self.p and n in self.open and n > 0 and line and wrote.append((T(), line)); super().put(p, n, line)
 j.Mind = Mind
 def note(name): return lambda *a, **k: (did.append((T(), re.sub(' +', ' ', name + ' ' + ' '.join(str(x) for x in a if not isinstance(x, (list, dict))) + ' ' + ' '.join('“' + x['label'] + '”' for x in a if isinstance(x, dict) and 'label' in x)).strip())), print('did ' + name), scenes_after(name, a))[1]
 def scenes_after(name, a):
