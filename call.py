@@ -19,14 +19,14 @@ TACTICS = {
               'Say: “Great. Shall we start on Monday?”', 'Fix three things: the date, the first payment, who answers for them'),
     'others': (r"\b(?:another|other|different|existing|current|cheaper) (?:agency|agencies|vendors?|studios?|freelancers?|production house|quotes?|editors?)\b|(?<!\bthe )(?<!\bour )\b(?:another|other|different) compan(?:y|ies)\b|\balready (?:working with|work with|tied up|signed)\b|\balready (?:\w+ ){0,3}(?:agency|agencies|vendor|freelancer|editor|videographer)\b|\balready have (?:someone|somebody|a (?:team|guy|person))\b|\bhave (?:our|my) own (?:team|editor|guy|people|videographer|person)\b|(?<!\byou a )\bfreelancers?\b|\bin ?-?house (?:team|editor|guy|person)\b|\b(?:someone|somebody) else (?:is (?:doing|giving|making|offering|charging)|does|for|who)\b|\bothers (?:are )?(?:charg|giv|offer|quot)\w*|\bmy (?:nephew|cousin|friend|brother|son|daughter)\b[^.?!]{0,12} (?:edits?|shoots?|makes? (?:videos?|reels?)|does (?:it|this|videos?|reels?))\b|\bwhy should (?:we|i) (?:choose|pick|hire|take|go with) you\b|\bwhat makes you (?:different|better|special)\b|\bhow are you (?:different|better)\b|\bcomparing\b|\bcheaper (?:elsewhere|somewhere|option|than you)\b", 'They look at somebody else',
                'Never talk badly about them', 'Ask: “What do you like there? What is missing?”', 'Show the film of yours that is closest to their work', 'Offer one test video, then they compare'),
-    'discount': (rf"(?<!\bour )\bdiscounts?\b|(?<!\bour )\b(?:best|final|last) (?:price|rate|offer)\b|\bnegotia(?:ble|te|tion)\b|\b(?:lower|reduce|decrease|cut|bring down|adjust|match) (?:the |your |this |that |their )?{_PRICE}\b|\b(?:best|lowest|least|minimum) (?:that )?you can (?:do|go|give|offer)\b|\bround (?:it |this )?(?:off|down)\b|\b(?:reduce|lower|bring) it (?:down|to|a (?:bit|little))\b|\b(?:anything|something) (?:about|on) (?:the |your )?{_PRICE}\b|\byou (?:do|make|give|offer)\b[^.?!]{{0,25}} (?:cheaper|for free|better (?:price|rate|deal|offer)|(?:for|in|at) (?:rs\.? ?|₹ ?)?[\w,.]+(?: \w+)? ?(?:k|thousand|lakhs?|rupees))\b|\b{_PRICE} (?:down|lower|kam|kadime)\b|\b(?:do|make) it (?:for|in) less\b|\bcome down(?: (?:a (?:bit|little)|little|more|further|on (?:the|your) {_PRICE}|to (?:rs\.? ?|₹ ?)?[\w,.]+(?: \w+)? ?(?:k|thousand|lakhs?))\b|{_END})|\b(?:kam|kadime) (?:kar|maa?d|ho sak|ho jaa?y|nah?in? ho|aagutt)\w*", 'They want it cheaper',
+    'discount': (rf"(?<!\bour )\bdiscounts?\b|(?<!\bour )\b(?:best|final|last) (?:price|rate|offer)\b|\bnegotia(?:ble|te|tion)\b|\b(?:lower|reduce|decrease|cut|bring down|adjust|match) (?:the |your |this |that |their )?{_PRICE}\b|\b(?:best|lowest|least|minimum) (?:that )?you can (?:do|go|give|offer)\b|\bround (?:it |this )?(?:off|down)\b|\b(?:reduce|lower|bring) it (?:down|to|a (?:bit|little))\b|\b(?:anything|something) (?:about|on) (?:the |your )?{_PRICE}\b|\byou (?:do|make|give|offer)\b[^.?!]{{0,25}} (?:cheaper|for free|better (?:price|rate|deal|offer)|(?:for|in|at) (?:rs\.? ?|₹ ?)?[\w,.]+(?: \w+)? ?(?:k|thousand|lakhs?|rupees))\b|\b{_PRICE} (?:down|lower|kam|kadime)\b|\b(?:do|make) it (?:for|in) less\b|\bcome down(?: (?:a (?:bit|little)|little|more|further|on (?:the|your) {_PRICE}|to (?:rs\.? ?|₹ ?)?(?:\d[\d,]{{3,}}|[\w,.]+(?: \w+)? ?(?:k|thousand|lakhs?|rupees)))\b|{_END})|\b(?:kam|kadime) (?:kar|maa?d|ho sak|ho jaa?y|nah?in? ho|aagutt)\w*", 'They want it cheaper',
                  'Never just cut. Trade', 'Say: “I can do that if we take one video out.”', 'Then stay quiet and let them answer'),
-    'price': (rf"{_NOT}\b(?:expensive|costly|pricey|overpriced|m[ae]h[ae]?ng[aei]|dubaari)\b|(?<!\bour )\b(?:{_PRICE}|\d ?k|thousand|lakhs?|rupees)(?:'s| is| are| was| seems?| looks?| feels?| sounds?)? {_SO}(?:higher|high|much|big|steep)\b|\bon the higher side\b|\b(?:it|that|this)(?:'s| is) {_SO}(?:too (?:much|high)\b|high(?= for\b|[.,?!]|$)|(?:lot|big amount|huge amount)(?= of money| for\b|[.,?!]|$))|\bso much for (?:one|a|this|just)\b|\bexpect\w*\b[^.?!]{{0,20}} (?:so|that|this) much\b|\b(?:more than|above) (?:what )?(?:we|i) (?:had |have )?(?:planned|thought|expected|in mind)\b|\bover budget\b|\ba bit much\b|\btoo steep\b|\b(?:out of|over|above|beyond|not in|not within) {_MY} budget\b|\b(?:can'?t|cannot|can not|couldn'?t) (?:afford|(?:spend|pay|give) (?:that|this|so) much)\b"
+    'price': (rf"{_NOT}\b(?:expensive|costly|pricey|overpriced|m[ae]h[ae]?ng[aei]|dubaari)\b|(?<!\bour )\b(?:{_PRICE}|\d ?k|thousand|lakhs?|rupees)(?:'s| is| are| was| seems?| looks?| feels?| sounds?)? {_SO}(?:higher|high|much|big|steep)\b|\bon the higher side\b|(?:\b(?:is|was|that'?s|it'?s|sounds like|seems)(?: \w+)? a lot of money\b)|(?:^|[.?!] )(?:(?:oh|no|hmm?|hum|okay|sorry|sir|way|far|a bit|little|still)\b[, ]*)*too (?:much|high)(?= ?(?:[.?!,]|$|for (?:us|me)\b|sir\b|man\b|bro\b))|\b(?:it|that|this)(?:'s| is| was) {_SO}(?:too (?:much|high)\b(?! (?:work|time|effort|detail|information|trouble)\b|…)|high(?= for\b|[.,?!]|$)|(?:lot|big amount|huge amount)(?= of money| for\b|[.,?!]|$))|\bso much for (?:one|a|this|just)\b|\bexpect\w*\b[^.?!]{{0,20}} (?:so|that|this) much\b|\b(?:more than|above) (?:what )?(?:we|i) (?:had |have )?(?:planned|thought|expected|in mind)\b|\bover budget\b|\ba bit much\b|\btoo steep\b|\b(?:out of|over|above|beyond|not in|not within) {_MY} budget\b|\b(?:can'?t|cannot|can not|couldn'?t) (?:afford|(?:spend|pay|give) (?:that|this|so) much)\b"
               r"|\b(?:no|not|don'?t have|do not have|limited|tight|less|small|low) (?:(?:that|the|a|enough|so|this|much|any|kind|of) ){0,4}(?:budget|money|funds)\b|\b(?:budget|money|funds) (?:is|are|was) (?:(?:very|too|a|bit|little|quite|really|so) ){0,3}(?:low|less|tight|small|limited|not (?:that|so) (?:much|big|high))\b|\b(?:zyada|jaa?sti) (?:hai|ho gay|ho rah|lag|ide|aa[yg])\w*", 'They said: too expensive',
               'Stay calm. No discount yet', 'Say: “I hear you. Too much compared to what?”', 'Ask: “What is one new client worth to you?”', 'Then offer less for less | never the same for less'),
     'charge': (rf"\bhow much (?:do (?:you|we|i) (?:charge|take|ask|want|have to|need to)|does (?:it|this|that|the|one|an?)|will|would|is|are|for|it)\b|\bwhat(?:'s| is| are| will be| would be) (?:the |your )?(?:(?:total|final|approximate|rough|exact) )?{_PRICE}\b|\bwhat (?:do|does|did|will|would)\b[^.?!]{{0,25}} (?:cost|charge)\b|\bhow do you (?:charge|price|bill)\b|\bwhat (?:packages?|plans?|rates?) (?:do|are)\b|\b(?:tell|give)(?: (?:me|us))? (?:(?:the|your|an?|rough|approximate|ballpark|total|exact) ){{0,3}}(?:{_PRICE}|estimate|figure)\b|\bkitna (?:hai|hoga|lagega|charge|paisa)\b|\beshtu (?:aagut\w+|charge|ide|duddu)\b|\b(?:kitna|eshtu){_END}|\bkitne (?:ka|mein|me)\b|\b(?:price|rate|cost|charges?|bele) (?:kya|kitna|eshtu|enu|yenu)\b", 'They ask for the price',
                'First ask: “What should the film do for you?”', 'Then one number, calm | no “just”, no “only”', 'Say what is in it, then stop talking'),
-    'decides': (rf"(?:{_ASK}|\b(?:run (?:it|this) by|show (?:it|this) to)) {_MY} {_WHO}\b|\bnot (?:my|the only one) (?:decision|call|who decides)\b|\bnot the decision ?-?maker\b|\b(?:have|need) to (?:ask|check with|talk to) (?:him|her|them)\b|\bdecision (?:is|lies) with\b|\b(?:discuss|check|talk|decide) (?:it |this |that )?internally\b|\b{_WHO} (?:has|have|needs?|will have) to (?:decide|approve|see|agree)\b|\b{_WHO} (?:will )?(?:decides?|approves?|takes? (?:(?:the|all|these|such|final) ){{1,2}}(?:calls?|decisions?))\b|\bneeds? (?:an )?approval\b", 'Somebody else decides',
+    'decides': (rf"(?:{_ASK}|\b(?:run (?:it|this) by|show (?:it|this) to)) {_MY} {_WHO}\b|\bnot (?:my|the only one) (?:decision|call|who decides)\b|\bnot the decision ?-?maker\b|\b(?:can'?t|cannot|can not) decide (?:(?:this|it|that|anything) )?(?:alone|(?:by )?myself|on my own)\b|\b(?:have|need) to (?:ask|check with|talk to) (?:him|her|them)\b|\bdecision (?:is|lies) with\b|\b(?:discuss|check|talk|decide) (?:it |this |that )?internally\b|\b{_WHO} (?:has|have|needs?|will have) to (?:decide|approve|see|agree)\b|\b{_WHO} (?:will )?(?:decides?|approves?|takes? (?:(?:the|all|these|such|final) ){{1,2}}(?:calls?|decisions?))\b|\bneeds? (?:an )?approval\b", 'Somebody else decides',
                 'Say: “Makes sense. What will they ask first?”', 'Offer a short call with both of them', 'Give them three points to take along'),
     'think': (r"(?<!\byou )(?<!\bwere )\b(?:think|thinking) (?:about|over|on) (?:it|this|that)\b|\b(?:let (?:me|us)|(?:need|have|want) to|will|we'll|i'll) think(?= (?:over|it|and)\b|[.?!]|$)|\b(?:get|call you) back(?= to you\b| (?:by|on|tomorrow)\b|[.,?!]|$)|\b(?:will|'ll|and) revert\b|\blet you know\b(?! (?:the|which|where|our|my)\b|…)|(?<!\bpeople )(?<!\bthey )\b(?:need|give (?:me|us)) (?:some|a little|little|more|a few) (?:time|days)\b|\bgive (?:me|us) (?:two|three|a couple of|\d) days\b|\bsleep on it\b|\bsome thought\b|\b(?:we'll|we will) see(?=[.?!]|$)|\bnot (?:so |very |really |100 percent )?(?:sure|convinced)\b(?! (?:if|whether)(?: (?:you|my)\b|…)|…)", 'They want to think about it',
               'Say: “Sure. What exactly do you want to think about?”', 'Price, trust or timing? | solve that one now', 'Fix the next call: a day and a time'),
@@ -59,13 +59,15 @@ _DAY = r"(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|feb
 _EVERY = r"(?: (?:a|per|every|each) (?:week|month|day|year))?"
 _MANY = rf"{_NUM}(?: (?:or|to) {_NUM})? (?:(?!(?:per|an?|for|each|every|of|and)\b)[a-z]+ )?(?:reels?|videos?|films?|ads?|posts?|shoots?|episodes?|shorts?|campaigns?)"
 # What is worth a note: a word for it, and what has to be said. Only the words of the other side get onto the card, never something that was made up from them.
-FACTS = [('Budget', re.compile(rf"(?:\b(?:rs|inr)\.? ?|[₹$] ?)\d[\d,.]*(?: ?{_UNIT}\b)?(?: {_MONEY}\b)?{_PER}|\b(?:{_SUM}(?: ?{_UNIT})?(?: to | or | and |-))?{_SUM} ?{_UNIT}\b(?:(?: and)? {_NUM}(?:[ -]{_NUM})? ?(?:thousand|k)\b)?(?: {_MONEY}\b)?{_COUNTED}{_PER}"
-                                rf"|\b{_NUM}(?: {_NUM})?(?: ?(?:{_UNIT}|hundred))? {_MONEY}\b{_PER}|\b(?:\d{{1,2}},\d{{2}},\d{{3}}|\d{{1,3}},\d{{3}}|\d{{5}})\b{_COUNTED}{_PER}", re.I)),
+FACTS = [('Budget', re.compile(rf"(?:\b(?:rs|inr)\.? ?|[₹$] ?)\d[\d,.]*(?: ?{_UNIT}\b)?(?: {_MONEY}\b)?{_PER}|\b(?:{_SUM}(?: ?{_UNIT})?(?: to | or | and |-))?{_SUM} ?{_UNIT}\b(?:,? (?:and )?(?:\d{{1,2}},?\d{{3}}|{_NUM}(?:[ -]{_NUM})? ?(?:thousand|k))\b)?(?: {_MONEY}\b)?{_COUNTED}{_PER}"
+                                rf"|\b(?:{_NUM} (?:to|or) )?(?:\d{{1,2}},\d{{2}},\d{{3}}|\d{{1,3}},\d{{3}}|\d{{5}})\b(?: {_MONEY}\b)?{_COUNTED}{_PER}|\b{_NUM}(?: {_NUM})?(?: ?(?:{_UNIT}|hundred))? {_MONEY}\b{_PER}", re.I)),
          ('Wants', re.compile(rf"\b{_MANY}{_EVERY}(?:(?:,| and|, and| plus) {_MANY}{_EVERY})*\b", re.I)),
          ('Problem', re.compile(r"\b(?:(?:our|my|the|main|biggest|only) (?:problem|issue|challenge|pain point) (?:is|was)|we(?:'re| are)?(?= (?:\w+ )?(?:struggling|facing|not getting|not happy|(?:don'?t|do not|didn'?t) get)\b)) (?P<x>.+)", re.I)),
          ('Needs', re.compile(r"(?<!\bdo )(?<!\bif )\b(?:we|i)(?:'re| are| am|'m)? (?:(?:also|really|just|mainly|basically|actually|only|now) )*(?:need|want|require|looking for|planning(?: for| on)?|would like)(?: to (?:have|get|make|do|see|create|shoot|show))?(?: (?:some|a|an|the))? (?!(?:to )?(?:ask|say|know|think|tell|check|talk|speak|discuss|thank)\b|(?:it|this|that|you|(?:some |more |a little )?time)\b)(?P<x>.+)", re.I)),
          ('When', re.compile(rf"\b(?:by|before|until|till|from|end of|after|on|in|for)(?: the)?(?: (?:next|this|coming|end of|first|second|last|week of))*(?: the)? {_DAY}\b(?: \d+)?|\b(?:by|before|until|till|from|after|on|around)(?: the)? \d{{1,2}}(?:(?:st|nd|rd|th)\b(?: of)?(?: {_DAY}\b)?| {_DAY}\b)|\b(?:in|within)(?: the next)? {_NUM}(?: (?:to|or) {_NUM})? (?:days?|weeks?|months?)\b|\b{_DAY} (?:ke pehle|se pehle|tak|munche)\b|\bnext {_DAY}\b|\bthis (?:week|weekend|month)\b(?! (?:is|was|has)\b)|\b(?:day after )?tomorrow\b|\bas soon as possible\b|\basap\b", re.I)),
          ('Decides', re.compile(rf"{_ASK} (?P<x>{_MY} {_WHO})\b|\b{_MY} {_WHO}(?= (?:has to |have to |needs? to |will )?(?:decide|approve|take the (?:final )?(?:call|decision))s?\b)", re.I))]
+NO = re.compile(r"\bnot(?: \w+)? ?$", re.I)     # "not two lakhs" is no budget, "not more than two lakhs" is one
+DEAR = re.compile(r"\b(?:expensive|costly|too (?:much|high)|a lot of money)\b", re.I)     # nor is a sum that is too much for them
 # Words before it that make it something else: their turnover, a telephone number, films that are there already, a day in the past
 ELSE = {k: re.compile(rf"\b(?:{v})\b[^.,?!]{{0,18}}$", re.I) for k, v in {'Budget': 'agency|agencies|studio|freelancer|others|else|they (?:are|ask|charge|take|quoted)|turnover|revenue|sales|rent|salary|salaries|profit|loan|number|code|we did|we made|earn', 'Wants': 'saw|seen|watched|posted|made|did|done|shot|liked|tried|first|last|those|these', 'When': 'opened|started|launched|founded|began|moved|was|were|did'}.items()}
 _FILLER = re.compile(r"^(?:(?:uh|um|like|so|and|but|you know|basically|actually|something|maybe|i mean|that|to|for|about|of|okay|ok|yeah|right|just)\b[ ,]*)+", re.I)
@@ -82,23 +84,41 @@ def plain(text):
     return set(re.findall(r"[\w,.₹]+", text.lower())) - set('a an the per every each of for and by in on to week month year day their'.split())
 
 
+def six(notes):
+    """The card has room for six. An older day goes first. What they want, their budget, who decides and what its owner noted stay as long as possible."""
+    while len(notes) > 6:
+        w = [n[0] for n in notes]; i = w.index('When') if w.count('When') > 1 else next((w.index(x) for x in ('Needs', 'When', 'Problem', 'Wants', 'Budget') if x in w[:-1]), 0); notes = notes[:i] + notes[i + 1:]
+    return notes
+
+
 def notes(sentence):
     """What of one sentence is worth a note: (word for it, their words)."""
     out = []
     for word, what in FACTS:
-        m = next((m for m in what.finditer(sentence) if word not in ELSE or not ELSE[word].search(sentence, 0, m.start())), None)
-        if not m: continue
-        text = short('x' in what.groupindex and m['x'] or m[0])
+        found = [m for m in what.finditer(sentence) if not (word in ELSE and ELSE[word].search(sentence, 0, m.start()) or word == 'Budget' and NO.search(sentence, 0, m.start()))]
+        if not found or word == 'Budget' and DEAR.search(sentence) and 'budget' not in sentence.lower(): continue
+        m = found[-1 if word == 'Budget' else 0]     # "two lakhs, no, two and a half lakhs"
+        text = short(', '.join(m[0] for m in found[:3]), 12) if word == 'Wants' else short('x' in what.groupindex and m['x'] or m[0])
         if len(text) > 2 and not (word == 'Needs' and any(w == 'Wants' for w, _ in out)): out.append((word, re.sub(r'\b(?:my|our)\b', 'their', text, flags=re.I)))
     return out
 
 
+ONES = dict(zip('one two three four five six seven eight nine ten'.split(), '1 2 3 4 5 6 7 8 9 10'.split())); _ONE = '|'.join(ONES)
 # The ears for a call know Indian English, but not every word that is said here. These they write wrong again and again.
 MISHEARD = [(re.compile(a, re.I), b) for a, b in (
+    (r"\b(you|we|i|they|do|is|are|can|will|to|for|the|a|an|and|of|in|it|my|our|your|need|want|have)(?: \1\b)+", r'\1'),     # "how much do you you charge"
+    (rf"\b({_ONE})\.(\d)\b", lambda m: f'{ONES[m[1].lower()]}.{m[2]}'), (rf"\b(half an?|half|\d+(?:\.\d+)?|{_ONE}) (?:lag|lack|lac|lagh)\b(?! (?:of|in|time|behind|between))", r'\1 lakh'), (rf"\b(\d+(?:\.\d+)?|{_ONE}) (?:blacks|laxs)\b", r'\1 lakhs'),
     (r"\blax\b(?= (?:per|a|for|every|each|only|total|budget)\b|[.,?!]|$)", 'lakhs'), (r"\b(half|\d+|one|two|three|four|five|six|seven|eight|nine|ten|few|some) (?:lax|lacks|lags)\b", r'\1 lakhs'),
     (r"\b(after|before|by|until|till|around|for) the valley\b", r'\1 Diwali'),
     (r"\b(?<!\byou )(?<!\bwhat we )(need|want|make|do|get|give us|give me|take|about|around|only|at least|minimum) for ((?:short |long |small )?(?:reels?|videos?|films?|ads?|posts?|shorts?))\b", r'\1 four \2'),
     (r"\b(\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|few|some|more) (?:(?:reals?|rails)(?= (?:per|a|every|each|for|and)\b)|(?:wheels|deals)(?= (?:per|a|every|each) (?:week|month)\b))", r'\1 reels'))]
+# Nobody ends a sentence with these words or with a bare small number. The ears set a full stop at every breath.
+OPEN = re.compile(r"\b(?:a|an|the|my|our|your|their|to|for|of|with|and|or|but|is|are|was|be|around|about|roughly|maybe|like|ask|have|has|need|want|kind|sort|by|before|after|until|in|on|at|from|than|only|just|not|don'?t|can'?t|we|i|you|they|so|because|if|per|every)\.?$", re.I)
+SUMS, REST, WHOLE, PART = re.compile(r"\b(?:lakhs?|thousand)[.,]?$", re.I), re.compile(r"(?:and )?(?:\d{1,2},?\d{3}|[a-z0-9]+(?:[ -][a-z0-9]+)? ?(?:thousand|k))\b", re.I), re.compile(rf"\b(\d|1\d|{_ONE})\.?$", re.I), re.compile(r"\d\d? (?=(?:lakhs?|crores?)\b)", re.I)
+def joined(before, text):
+    """Two pieces of one side as one text, without the full stop that was only a breath."""
+    if not (OPEN.search(before) or SUMS.search(before) and REST.match(text)): return (before + ' ' + text).strip()
+    return (before.rstrip(' .') + ' ' + (text if re.match(r"I\b", text) else text[:1].lower() + text[1:])).strip()
 def put_right(text):
     for a, b in MISHEARD: text = a.sub(b, text)
     return text
@@ -115,7 +135,7 @@ class Call(threading.Thread):
         self.file, self.at, self.node, self.changed, self.began = '', 0, 0, -999, 0     # which notes, how far they were read, and when something was last added
         self.till = {}     # up to when each side was heard, so that no line counts twice, however the file is written
         self.said, self.news, self.notes, self.told = collections.deque(maxlen=900), collections.deque(maxlen=12), [], {}     # (when, who, words), what happened since somebody asked, what the other side wants, and when each piece of advice was last given
-        self.theirs, self.line = collections.deque(maxlen=8), ''     # the last pieces of the other side, and their sentence that has no end yet
+        self.theirs, self.line, self.sum = collections.deque(maxlen=8), '', ''     # the last pieces of the other side, their sentence that has no end yet, and the last one when it ended in a sum that can go on
         self.own, self.saying, self.past = False, '', NEVER     # whether Jarvis hears this call by itself, what they are saying right now, and up to where that has brought advice already
 
     @property
@@ -181,13 +201,19 @@ class Call(threading.Thread):
 
     def lives(self):
         """It is still going on, also when nobody says anything."""
-        if self.own: self.changed = time.time()
+        if not self.own: return
+        self.changed = time.time()
+        with self.pen:
+            if self.line and not self.saying and self.theirs and self.changed - self.theirs[-1][0] > 3: self.ends()     # nothing came behind it, so that was the end
 
     def adds(self, who, text, start=0, sure=1):
         """Somebody has said this. Of a language that they do not know, the ears make some English words and are not sure of them. So nothing of that becomes a note."""
         text, now = put_right(text), time.time()
         with self.pen:
             if not self.own: return
+            last = self.theirs[-1] if who == 'them' and self.theirs else (0, ''); m = WHOLE.search(last[1])
+            if m and now - last[0] < 4 and PART.match(text):     # "one point five lakhs" comes as "One." and "5 lakhs"
+                text = ONES.get(m[1].lower(), m[1]) + '.' + text; self.theirs[-1] = last[0], last[1][:m.start()].strip(); self.line = WHOLE.sub('', self.line).strip()
             self.changed = now; self.said.append((now, who, text))
             if who == 'them': self.saying = ''
             if who == 'me' or sure >= .62: self.hears(now, who, text, start)
@@ -202,16 +228,18 @@ class Call(threading.Thread):
         """A note that its owner wants. Without words of their own it is what the other side said last. Gives back what was noted."""
         with self.pen:
             text = ' '.join(text.split()[:14]) or short(self.saying or next((t for _, who, t in reversed(self.said) if who == 'them'), ''), 12)
-            if text: self.notes = ([n for n in self.notes if n[1].lower() != text.lower()] + [('Note', text)])[-6:]; self.news.append(('note', 'Note'))
+            if text: self.notes = six([n for n in self.notes if n[1].lower() != text.lower()] + [('Note', text)]); self.news.append(('note', 'Note'))
             return text
 
     # ---- what it means
     def advise(self, when, text):
         """What to do about what they just said. While a sentence still grows, only what comes behind the last advice brings a new one, so the card does not jump."""
-        before = ' '.join(t for w, t in self.theirs if when - w < 12); both = (before + ' ' + text).strip(); own = len(both) - len(text)
+        before = ''
+        for w, t in self.theirs: before = joined(before, t) if when - w < 12 else before
+        both = joined(before, text); own = len(both) - len(text)
         for kind, (what, *_) in TACTICS.items():
             if when - self.told.get(kind, -999) < 100 or kind == 'ready' and (text[-1:] == '…' or when - self.began < 300): continue     # whoever is ready can wait for the end of the sentence, "let's do it" may go on with "next year"
-            m = next((m for m in what.finditer(both) if m.end() > len(before) and m.start() - own >= self.past and not OWN.search(both, 0, m.start())), None)
+            m = next((m for m in what.finditer(both) if m.end() > own and m.start() - own >= self.past and not OWN.search(both, 0, m.start())), None)
             if m: self.told[kind] = when; self.past = m.end() - own; self.news.append(('advice', kind)); break
 
     def hears(self, when, who, text, start=0):
@@ -221,8 +249,8 @@ class Call(threading.Thread):
             return self.ends()
         self.advise(when, text)
         if self.theirs and start and start - self.theirs[-1][0] > 1.6: self.ends()     # a pause ends a sentence as well
-        self.theirs.append((when, text)); self.past = NEVER; self.line = (self.line + ' ' + text).strip()
-        if text[-1] in '.?!' or len(self.line.split()) > 34: self.ends()
+        self.theirs.append((when, text)); self.past = NEVER; self.line = joined(self.sum if REST.match(text) and not self.line else self.line, text); self.sum = ''     # "one lakh.", a breath, "50,000 rupees"
+        if text[-1] in '.?!' and not (OPEN.search(self.line) or WHOLE.search(self.line)) or len(self.line.split()) > 34: line = self.line; self.ends(); self.sum = line if SUMS.search(line) else ''     # "I have to ask." waits for "My partner first." lives() ends it when nothing comes
 
     def ends(self):
         """A sentence of the other side is complete: what of it is worth a note?"""
@@ -231,7 +259,7 @@ class Call(threading.Thread):
             new = plain(text); old = next((n for n in self.notes if n[0] == word and (word == 'Decides' or word == 'Budget' and (' per ' in n[1]) == (' per ' in text) or len(new & plain(n[1])) * 2 >= max(1, len(new)))), None)     # said once more, perhaps better
             if old and (old[1].lower() == text.lower() or (new <= plain(old[1]) if word in ('Budget', 'Wants', 'When') else len(old[1]) >= len(text))): continue     # of a budget, a number and a day the last word counts
             if old: self.notes[self.notes.index(old)] = (word, text)
-            else: self.notes = (self.notes + [(word, text)])[-6:]
+            else: self.notes = six(self.notes + [(word, text)])
             self.news.append(('note', word))
 
     def text(self, most=2400):
@@ -257,7 +285,7 @@ class Far(threading.Thread):
     def __init__(self, call, wire, app):
         super().__init__(daemon=True); self.call, self.wire, self.app = call, wire, app     # wire: makes a line to that app. app: where it lies
         self.who, self.name, self.line, self.names, self.given = '', '', None, [], ''     # the program of the call, which call that is, the line while it hears, words that it should know, and the call that it left to Flow
-        self.leave, self.state, self.speaks, self.spoke, self.asked, self.wrong, self.heard, self.doubted, self.last = '', {}, False, 0, False, '', '', 0, (None, False)     # what macOS says about its permission, what the app last told about itself, whether they speak, when that last changed, whether macOS's question is there, the last trouble, the call of which something was heard, and how often it had doubts
+        self.leave, self.state, self.speaks, self.spoke, self.asked, self.wrong, self.heard, self.doubted, self.last, self.began, self.wrote = '', {}, False, 0, False, '', '', 0, (None, False), 0, 0     # what macOS says about its permission, what the app last told about itself, whether they speak, when that last changed, whether macOS's question is there, the last trouble, the call of which something was heard, how often it had doubts, the last answer of theirs(), when they last began to speak, and when a word of them last came
         self.deaf, self.mark, self.anew, self.still = 0, 0, 0, 15     # for how many seconds they have spoken without a single word coming, from when that counts, when the engine was last started again for it, and after how many seconds without any sign the app counts as stuck
 
     def there(self): return os.path.isdir(self.app)
@@ -271,13 +299,18 @@ class Far(threading.Thread):
         if w: w.cut()
 
     def run(self):
+        broke = 0
         while True:
+            w, was = None, (self.who, self.name)
             if self.who and self.there():
                 try: self.follow(self.who, self.name)
                 except Exception as e: self.who and self.tells(f'{type(e).__name__}: {str(e)[:120]}')     # an app that ended, or does not answer. It is tried again in a moment
                 w, self.line, self.speaks = self.line, None, False
-                if w: w.drop()
-            time.sleep(15 if self.who and self.leave == 'no' else 1.5 if self.who else .3)
+                if w:
+                    w.drop(); half = self.call.saying
+                    if half: self.call.adds('them', half, 0, .7)     # what was heard of a sentence that broke off is not lost
+            time.sleep(15 if self.who and self.leave == 'no' else .05 if (self.who, self.name) != was or w and time.time() - broke > 10 else 1.5 if self.who else .3)     # it heard until now: at once again, but not over and over
+            if w: broke = time.time()
 
     def tells(self, what):
         """For whoever looks for a fault later. Never a word of the talk."""
@@ -303,6 +336,7 @@ class Far(threading.Thread):
             if not mine: self.given = name; w.drop(); return self.tells('it gives those words only to the Jarvis that Jarvis Start runs, and that is not this one. So I read what Flow writes')
             if self.leave in ('no', 'not asked'): w.drop(); return self.tells('no permission for the sound yet')
             names = [str(p.get('name') or '') for p in w.ask(op='programs', wait=5).get('programs') or []]
+            if (who, name) != (self.who, self.name): return w.drop()     # closed in the meantime: then it does not even begin to hear
             w.ask(op='names', names=self.names[:300], wait=5); w.ask(op='listen', wait=5, **{'apps': begin(who, names), 'not': self.NOT})
         except Exception: w.drop(); raise
         if (who, name) != (self.who, self.name): return w.drop()     # it was over before it began
@@ -311,9 +345,9 @@ class Far(threading.Thread):
             e = w.line(.5); self.call.lives()
             if not self.call.own: self.given = name; return self.tells('Flow hears it and I do not, so I read what Flow writes')
             if isinstance(e, dict): sign = time.time(); self.event(e, name)
-            elif time.time() - sign > self.still: self.does('quit'); return self.tells('it was stuck, so it starts again')     # it says how it is every five seconds
+            elif time.time() - sign > self.still: self.does('quit'); time.sleep(1.5); return self.tells('it was stuck, so it starts again')     # it says how it is every five seconds
             if self.unheard() > 25 and time.time() - self.anew > 180: self.anew = self.mark = time.time(); self.deaf = 0; self.tells('they speak and no words come, so its engine starts again'); self.does('again')
-            if self.heard != name and self.doubted < 3 and time.time() - since > 25 * (self.doubted + 1): self.doubted += 1; self.doubts()
+            if self.heard != name and self.doubted < 3 and time.time() - since > 25 * (self.doubted + 1): self.doubted += 1; threading.Thread(target=self.doubts, daemon=True).start()     # it takes more than three seconds, and what they say in them must not wait
 
     def does(self, op, **q):
         """One request on a line of its own, because the other one only brings what is heard."""
@@ -329,15 +363,16 @@ class Far(threading.Thread):
         if kind == 'words':
             text, sure = ' '.join(str(e.get('text') or '').split()), e.get('sure', -1)
             if not text: return
-            self.deaf, self.mark = 0, time.time()
+            self.deaf, self.mark = 0, time.time(); self.wrote = self.mark
             if self.heard != name: self.heard = name; self.tells('the first words of the other side are there')
             if e.get('final'): self.call.adds('them', text, e.get('from') or 0, sure if sure >= 0 else 1)
             else: self.call.catches(text)
         elif kind == 'voice':
             if self.speaks and not e.get('on'): self.deaf = self.unheard()
+            if e.get('on') and not self.speaks: self.began = time.time()
             self.speaks, self.spoke = bool(e.get('on')), time.time()
         elif kind == 'state':
-            self.state = e; self.tells(('hears ' + (e.get('way') or 'nothing yet') if e.get('on') else 'waits for its program') + (', it plays' if e.get('plays') else ', it plays nothing') + (', sound comes' if e.get('flows') else ', no sound comes') + f', {e.get("rate", 0):.0f} Hz' + (f', opened {e["opens"]} times' if e.get('opens', 0) > 1 else '') + (', ' + str(e['trouble'])[:90] if e.get('trouble') else ''))
+            self.state = e; self.speaks = self.speaks and bool(e.get('on')); self.tells(('hears ' + (e.get('way') or 'nothing yet') if e.get('on') else 'waits for its program') + (', it plays' if e.get('plays') else ', it plays nothing') + (', sound comes' if e.get('flows') else ', no sound comes') + f', {e.get("rate", 0):.0f} Hz' + (f', opened {e["opens"]} times' if e.get('opens', 0) > 1 else '') + (', ' + str(e['trouble'])[:90] if e.get('trouble') else ''))
 
     def doubts(self):
         """Not a word so far. Is it quiet over there, or does it listen in the wrong place? When the Mac plays something and the program of the call seems silent, it listens to everything from now on."""
@@ -349,6 +384,8 @@ class Far(threading.Thread):
         w.drop()
 
     def close_by(self): return bool(self.line) and (self.speaks or time.time() - self.spoke < 1.2)     # they speak, or did a moment ago
+
+    def late(self): return bool(self.line) and self.wrote < self.began and (self.speaks or time.time() - self.spoke < 2.8)     # they speak, and not one word of it is there yet. So nobody knows whether what is heard are their words
 
     def theirs(self, said):
         """Whether these words only came out of the loudspeaker, because the other side has just said the same. The ears of Jarvis leave out what the Mac plays, but not always all of it. What a client says is never a wish or a yes."""

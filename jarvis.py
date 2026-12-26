@@ -1189,14 +1189,15 @@ ON_CALL = re.compile(r"\b(?:what|how) (?:should|can|do|shall|could|must) (?:i|we
                      r"|\bwhat (?:did|do|does|is|was|were|are|has|have) (?:he|she|they|the (?:other (?:side|person)|client|prospect|customer|guy|lady|man|woman)) (?:say|said|saying|want|wants|wanted|need|needs|ask|asked|asking|mean|means|meant|think|thinks|tell|told|offer|offered|agree|agreed)\b"
                      r"|\bdid (?:he|she|they|the (?:client|prospect|customer)) (?:say|want|ask|mention|agree|tell|give|name)\b"
                      r"|\b(?:notes?|summary|points?|summari[sz]e|recap)\b[^.?!]{0,40}\b" + _THE_CALL + r"|\b(?:what|how|who)\b[^.?!]{0,40}\b(?:in|on|from|during|about|was|did) " + _THE_CALL + r"|\b(?:write|draft|mail|email|message)\b[^.?!]{0,40}\b(?:about|from|after) " + _THE_CALL, re.I)     # only then Claude gets what was said on the call. "Close the meeting" is no question about it
-MEET = re.compile(r"meet\.google\.com|\bGoogle Meet\b|^\W*Meet\b", re.I)
+MEET = re.compile(r"meet\.google\.com|\bGoogle Meet\b|^\W*Meet\b(?=\s*(?:$|[-\u2013\u2014:|]))", re.I)     # "Meet \u2013 abc", but not a film called "Meet the new camera"
 BROWSERS = re.compile(r'chrome|safari|webkit|firefox|mozilla|edgemac|brave|thebrowser|comet', re.I)     # they open the microphone for a call, but also for a lot of other things
 # In a call they speak to somebody else, so everything waits for the name. These few count without it, because all they do is draw something that only its owner sees.
-_SOON = r"(?:(?:please|can you|could you|will you|now|okay|ok|and|also|just|so|quickly|hey|wait|yes|yeah|no)\b\W*)*"
-NOTED = re.compile(_SOON + r"(?:(?:make|take|add|write|put|keep|create)(?: (?:me|down|it|this|that|these|those|all|as|in|into|to|a|an|the|one|some|more|quick|small|little|few|my|your|their))* (?:notes?|points?)\b|(?:note|write|jot)(?: (?:it|this|that|these|those|all|the points?))? down\b|note (?:it|this|that|the points?)\b)(?P<what>.*)", re.I | re.S)
-SAY_NOW = re.compile(_SOON + r"(?:tell me |show me )?(?:what (?:should|do|shall|must|would) i (?:say|answer|reply|tell (?:him|her|them))|how (?:should|do|shall|can|must) i (?:answer|counter|handle|respond|reply|react)|what to (?:say|answer|reply)|help me(?: out)?|give me (?:a |the |some |an |one |more )?(?:tips?|answers?|lines?|ideas?|tactics?))"
+_SOON = r"(?:(?:please|can you|could you|will you|now|okay|ok|and|also|just|so|quickly|hey|wait|yes|yeah|no|uh+|u[hm]+|h?mm+|oh|well|right|actually)\b\W*)*"
+NOTED = re.compile(_SOON + r"(?:(?:make|take|add|write|put|keep|create)(?: (?:me|down|it|this|that|these|those|all|as|in|into|to|a|an|the|one|some|more|quick|small|little|few|my|their))* (?:notes?|points?)\b|(?:note|write|jot)(?: (?:it|this|that|these|those|all|the points?))? down\b|note (?:it|this|that|the points?)\b)"
+                   r"(?!\W*(?:(?:of|about|with) )?(?:my|our) (?:\w+ )?(?:number|name|address|e-?mail|mail|id|account|phone|website)\b|\W*and (?:send|share|mail|give)\b|(?:(?!\bthat\b).)*\b(?:to|in|into) (?:the|your|our) (?:contract|proposal|agreement|quotation|quote|invoice|deck|document|mail|file)\W*$)(?P<what>.*)", re.I | re.S)     # "write down my number" and "add more points to the proposal" are for the client
+SAY_NOW = re.compile(_SOON + r"(?:tell me |show me )?(?:what (?:should|do|shall|must|would) i (?:say|answer|reply|tell (?:him|her|them))|how (?:should|do|shall|can|must) i (?:answer|counter|handle|respond|reply|react)|what i should (?:say|answer|reply)|what should i ask|(?:what|how) to (?:say|answer|reply|respond)|help me(?: out)?|give me (?:a |the |some |an |one |more )?(?:tips?|lines?|tactics?))"
                      r"(?: (?:now|here|to|for|this|that|it|him|her|them|please|man|bro|quickly|back|in|on|the|a|call|with|about|right|next|one|client|prospect|customer|question|objection|again))*\W*", re.I)
-THEIR_POINTS = re.compile(_SOON + r"(?:show|give|bring(?: up)?)(?: me)?(?: (?:the|my|their|his|her|all|those|these|your|sales))* (?:points?|notes?)(?: (?:now|again|here|please|on|the|left|right|side|screen|back|up|of|call|this|man|bro))*\W*", re.I)
+THEIR_POINTS = re.compile(_SOON + r"(?:show|give|display|pull up|let me see|bring(?: up)?)(?: me)?(?: (?:the|my|their|his|her|all|those|these|sales))* (?:points?|notes?)(?: (?:now|again|here|please|on|the|left|right|side|screen|back|up|of|call|this|man|bro))*\W*", re.I)
 _ASIDE = r"\W*(?:(?:only|just|there|here) )?(?:on|at|to|in) (?:the |my )?(?P<side>left|right)\b(?: (?:side|hand|corner))?(?: of (?:the |my )?screen)?(?: only)?"
 SOLD = ['Voyage Filmmakers', 'reel', 'reels', 'lakh', 'lakhs', 'crore', 'crores', 'rupees', 'Diwali', 'Pongal', 'Sankranti', 'Ugadi', 'Instagram', 'YouTube', 'quotation', 'rate card', 'case study']     # what is often said in such a call, for the ears
 DRAWS = {'say', 'note', 'sketch', 'skip', 'look', 'more', 'doing'}     # and this is all that Claude may do then
@@ -1786,6 +1787,9 @@ HANGS = 3.2     # how long a step of a plain command may, when the next one wait
 TAP = .35     # Control and Space let go sooner than that, and nothing said meanwhile: then they want to type
 LATELY = 300     # how long after that it also closes, types and presses keys without its name
 TASK = re.compile(r"\W*\w+ (?:down|up|the|this|that|these|those|it|me|my|all|every|to|into|for|back)\b \w", re.I)     # "scroll down and let me know", behind its name. But not "scroll feature is nice"
+ASKED = re.compile(r"\b(?:let me (?:know|see|hear)|(?:tell|show|give|read|send|explain|bring)(?: (?:it|this|that|them))?(?: to)? me|for me|to me|please)\b", re.I)     # said to it, and not about it
+INTRO = re.compile(r"(?:^|\b(?:this|here|it|that)(?:'s| is| was) )(?:my|your|the|our)\W*$", re.I)     # "so this is my Jarvis", and then what it shall do
+STATED = re.compile(r"\b(?:is|was|are|were|has|had|got|gets|took|takes|went|goes|came|feature|button|by (?:it|him|her)self|this (?:week|month|year|morning|evening))\b", re.I)     # "the Jarvis set up was very easy"
 TO_YOU = re.compile(r"\W*(?:are|can|could|do|did|will|would|have) (?:you|u)\b", re.I)     # "Jarvis, are you there": nobody talks about it like that
 ELSEWHERE = 20     # how long somebody who said "Hey Claude" is taken to go on talking with Claude
 HANGING = re.compile(r"(?:^|\b(?:and|then|or|but|to|on|in|for|from|with|of|into|by|about|called|the|a|an|my|your|his|her|its|this|these|some|can you|i want|four|two|three)\W+)$|^\W*(?:(?:now|then|and|so|okay|please|can you) )*(?:open|play|show|show me|find|search|type|write|click|press|put|move|make|go|take|tell me|give me|send|search for|look for|close|create|i want|i want to|can you)\W*$|\b(?:and|then|or|to|on|in|for|from|with|of|into|by|about|called|the|a|an|my|your|some)\W*$", re.I)
@@ -1922,7 +1926,7 @@ class Jarvis:
         self.drawn, self.inked = 0, -999; self.taste = chosen(); self.j_at = self.veiled = self.kept_out = -99; self.seeing = True; SIGNS.beat = lambda: [self.guard(), self.mark(), self.rim()]; MARKS.beat = lambda: [self.guard()]
         self.looks, self.private, self.guarded, self.leaks, self.shared = Onlookers(), False, -999, None, ''     # who else sees this screen, whether its signs are kept out of their picture, when that was last needed, whether they were found in a picture all the same (None: not looked yet), and which program shares the screen now
         self.call, self.sales, self.met, self.joined, self.tip, self.due, self.coached, self.flank = Call(), None, '', '', ('', 0), False, 0, 'left'     # the call that is going on, whether to help in it (None: by itself in Google Meet), which one was seen there and which one was greeted, the last piece of advice, whether the card is to be drawn anew, when it last looked, and on which side its card stands
-        self.spared = ''     # the call for which they wanted no help
+        self.spared, self.aided, self.door, self.doors = '', '', '', {}     # the call for which they wanted no help, the one that "sales help" was for, and which Google Meet was last in front, and in which call
         self.far = Far(self.call, lambda: d.Wire('calls.sock', 'Jarvis Calls'), HERE + '/Jarvis Calls.app'); self.far.names = SOLD + folks(); self.meets, self.phone, self.helped, self.begged = -9999, ('', -9999, ''), -9999, ''     # hears the other side of a call. When a Google Meet was last in front, which program has the microphone, since when and how that call is named, when they last asked for help in a call, and the call in which macOS was asked
         self.talked, self.flowed = -99, -99     # when somebody last told something longer, and when it last said that Wispr Flow is writing
         self.wants = self.typing = self.esc = self.stepped = 0; self.tap = False     # when somebody asked for the field to type in, since when it is open, until when an Escape was only for it, and when the last step was given to the hands
@@ -2016,9 +2020,9 @@ class Jarvis:
         begins = COMING.match(said.strip()); task = re.sub(r'^\W*(?:(?:first|firstly|number one|to begin|to start)(?: (?:of all|with|one|task|the))*\W+(?:is )?)?', '', said.strip()[begins.end():], flags=re.I) if begins else ''
         if len(task.split()) > 1: said = task     # "I will give you some tasks, first open Chrome"
         low, now = POLITE.sub('', said.lower().strip(' .,!?')), clock(); talk = called or self.stay or now < self.awake or self.hand.busy() or self.touches(said); free = talk or now - self.last < LATELY; self.why = ''
-        if self.hand.busy() and HALT.fullmatch(said.strip()) and (now >= self.other or 'stop' in low): return Plan(does('stop', lambda: d.page({'a': 'clear'})), back=False)
+        if self.hand.busy() and HALT.fullmatch(said.strip()) and (now >= self.other and (called or not self.others_hear()) or 'stop' in low): return Plan(does('stop', lambda: d.page({'a': 'clear'})), back=False)
         if UNWATCH.fullmatch(low) and not Sight.off and (talk or re.search(r'\b(?:screen|display|eyes)\b', low)): return Plan(does('eyes closed', lambda: self.watches(False)), back=False)     # that one counts whoever else is listening
-        p = self.in_call(said, low)
+        p = self.in_call(said, low, called)
         if p: return p
         if not called: self.why = self.elsewhere(said)
         if self.why: return None
@@ -2144,7 +2148,7 @@ class Jarvis:
         def yes(): self.unanswered = [0, 0]; self.with_claude(said)
         def ask():
             now = clock(); self.unanswered = [self.unanswered[0] + 1, now]; self.offer = [(f'Yes, tell {who}', Plan(does('claude', yes), closed='claude')), ('No', Plan(does('leave it', lambda: print('left it')), back=False))]; self.offered = now + 9; self.hold = now + 1.2
-            pill('no', f'Shall I tell {who}?', 'say yes, or click'); draw({'a': 'card', 'title': '', 'text': f'“{d.cut(said, 90)}”', 'rows': [r[0] for r in self.offer], 'r': (self.eyes.now or {}).get('window')}); log(said, f'asked: Shall I tell {who}?')
+            pill('no', f'Shall I tell {who}?', self.ways('say yes, or click')); draw({'a': 'card', 'title': '', 'text': f'“{d.cut(said, 90)}”', 'rows': [r[0] for r in self.offer], 'r': (self.eyes.now or {}).get('window')}); log(said, f'asked: Shall I tell {who}?')
         p = Plan(does('ask', ask), closed='claude'); p.sure, p.loose = .9, True; return p
 
     def nagged(self): n, at = self.unanswered; return n > 1 and clock() - at < (900 if n < 4 else 3600)     # nobody answered its small questions lately
@@ -2161,7 +2165,7 @@ class Jarvis:
         if why not in UNSURE or 'Claude' in why or not 2 <= len(said.split()) < 10 or REMARK.fullmatch(said.strip()) or PEOPLE.match(said) or self.nagged() or now < max(self.shy, self.crowd) or front.card or self.offer or self.hand.busy() or not self.smart() or self.room.has('claude', after=30): return False
         def yes(): self.unanswered = [0, 0]; self.with_claude(said, ', and said yes when you asked whether that was for you. Maybe some of it was heard wrong or is missing. If you can guess what they want, do it, otherwise ask with choose')
         self.unanswered = [self.unanswered[0] + 1, now]; self.offer = [('Yes, that was for you', Plan(does('claude', yes), closed='claude')), ('No', Plan(does('leave it', lambda: print('left it')), back=False))]; self.offered = now + 8; self.hold = now + 1.2
-        pill('no', 'Was that for me?', 'say yes, or click'); draw({'a': 'card', 'title': '', 'text': f'“{d.cut(said, 90)}”', 'rows': [r[0] for r in self.offer], 'r': (self.eyes.now or {}).get('window')}); log(said, 'asked: Was that for me?'); return True
+        pill('no', 'Was that for me?', self.ways('say yes, or click')); draw({'a': 'card', 'title': '', 'text': f'“{d.cut(said, 90)}”', 'rows': [r[0] for r in self.offer], 'r': (self.eyes.now or {}).get('window')}); log(said, 'asked: Was that for me?'); return True
 
     def again(self):
         """What it had left alone was for it after all: they called it by its name right after it, or complained."""
@@ -2184,8 +2188,8 @@ class Jarvis:
         """Why these words belong to another program that hears them too. The name always gets through."""
         now, s = clock(), self.eyes.now or {}; near = now < self.awake; low = POLITE.sub('', said.lower().strip(' .,!?'))
         if (front.card or now - front.gone < 3) and unshows(low) or self.sided(low): return ''     # its own card, or one that went away while they said it. Never the window behind it
-        guest = self.room.has('call', 'recording', 'assistant')
-        if guest and not (near and (self.offer or (complete(said) if self.call.on or guest == 'call' else REQUEST.match(said)))): return Room.SAYS[guest] + ', so it waits for its name'     # "so what do you want" is for the client
+        guest = self.guests()
+        if guest and not (near and guest != 'call' and not self.call.on and (self.offer or REQUEST.match(said))): return Room.SAYS[guest] + ', so it waits for its name'     # in front of a client also "yes", "next one" or "play it again" right after a wish, or while a question is open, is for the client
         if not self.room.has('dictation', after=1): return ''
         # Wispr Flow writes down what is said, often for minutes, and they speak to Jarvis in between. A clear command that stands alone is for it, and right after it did something every wish is. In front of Claude, in a chat and in a long text the words are for those.
         if s.get('behind') or not self.eyes.now: return 'they dictate a text'     # with closed eyes nobody knows where it goes
@@ -2196,11 +2200,12 @@ class Jarvis:
         if near and not chat and now - self.talked > 8 and (REQUEST.match(said) or front.card and WISH.search(said) and len(low.split()) < 12): return ''
         return 'they dictate a text'
 
-    def in_call(self, said, low):
+    def in_call(self, said, low, called=False):
         """A note, their points, or what to say now: for these nobody has to say the name in front of a client."""
         if not self.call.on or self.offer or self.asking or self.sales is False: return None
+        if self.call.own and not (self.room.has('call', after=3) if called else self.guests()): return None     # they have hung up. "Jarvis, make a note" is for their own notes again
         m = NOTED.fullmatch(said.strip())
-        if m and len(said.split()) < 40: what, side = worded(m['what']); return Plan(does('note it', lambda: self.marks(what, side)), closed=None if what else False, back=False)
+        if m and len(said.split()) < 40: what, side = worded(m['what']); return Plan(does('note it', lambda: self.marks(what, side)), closed=None if what or re.search(r'(?:notes?|points?)(?: that)?\W*$', said, re.I) else False, back=False)
         if THEIR_POINTS.fullmatch(low): return Plan(does('their points', lambda: self.pointers()), closed=False, back=False)
         now_ = SAY_NOW.fullmatch(low); kind = self.tip_for(said) if CLIENT.search(low) else self.tip[0] if now_ and clock() - self.tip[1] < 75 else ''     # "if he says it is too expensive, what should I say", or what they need right now
         if kind: return Plan(does('sales tip', lambda: self.tips(kind)), closed=False, back=False)     # that is known here, so it is there at once
@@ -2909,7 +2914,7 @@ class Jarvis:
         self.hold = clock() + 1.6; self.awake = max(self.awake, clock() + 20)
         if not rows and clock() < self.alone: log(said, 'not understood without Claude'); return self.absent()
         if not rows: pill('no', 'I did not get that', said[:60]); return log(said, 'not understood')
-        self.offer = rows[:3]; pill('no', 'Which one?', 'say the number, or click'); log(said, 'asked back: ' + ', '.join(r[0] for r in self.offer))
+        self.offer = rows[:3]; pill('no', 'Which one?', self.ways('say the number, or click')); log(said, 'asked back: ' + ', '.join(r[0] for r in self.offer))
         draw({'a': 'card', 'title': f'“{d.cut(said, 60)}”', 'text': 'Did you mean', 'rows': [r[0] for r in self.offer], 'r': (self.eyes.now or {}).get('window')})
 
     # ---- deciding when
@@ -2935,8 +2940,9 @@ class Jarvis:
         n = len(before.split()); anew = bool(n and name and n < len(self.heard) and self.heard[n][2] - self.heard[n - 1][2] > .95)     # after a clear pause the name begins something new, whatever was said before
         own = '' if anew else re.sub(START, '', before + ' ', flags=re.I).strip(); hails = bool(name and re.match(r'(?:hey|hi|hello|yo)\b', name[0], re.I))
         hails = hails or bool(name and not said and (REQUEST.match(before) or re.search(r'\bthat\W*$', before)))     # "turn it on, Jarvis", "not like that, Jarvis"
-        about = bool(name and (QUOTED.search(own and before) or ABOUT.match(said) or BESIDE.match(said) and (own or not self.smart()) and not hails or not hails and LEAD.search(own and before) and not TO_YOU.match(said) and not (said and (plan(said) or self.smart() and TASK.match(said) and REQUEST.match(said)))))     # somebody only talks about it: "so Jarvis is ready"
+        about = bool(name and (QUOTED.search(own and before) or ABOUT.match(said) or BESIDE.match(said) and (own or not self.smart()) and not hails or not hails and LEAD.search(own and before) and not TO_YOU.match(said) and not (said and (plan(said) or self.smart() and TASK.match(said) and REQUEST.match(said) and (ASKED.search(said) or INTRO.search(before) and not STATED.search(said))))))     # somebody only talks about it: "so Jarvis is ready"
         self.at_end = bool(name and not said and before and len(before.split()) < 25 and not about and not CLAUDE.match(before))
+        if self.at_end and self.others_hear() and (self.heard[n][2] - self.heard[n - 1][2] > .5 or not REQUEST.match(before)): self.at_end = False     # "we send you the contract tomorrow", a breath, "Jarvis": that was for the client, and the wish comes now
         if self.at_end: said = before     # "open Notes, Jarvis"
         called = bool(name) or now < self.near; first = len(self.heard) - len(said.split()) if name and said != before else 0
         if not name and self.full and now < self.other and (now - self.hey < 120 or self.room.has('claude')): self.other = max(self.other, now + ELSEWHERE * .6)     # they go on talking with Claude, though not for ever
@@ -2984,7 +2990,7 @@ class Jarvis:
         if p and p.code != 'claude' and CLOSING.match(said): slow = breath(said); need, hush, most = max(need, slow), max(hush, slow), max(most, slow + .7)     # "close", a breath, "all the tabs except the video": what is closed too early is gone
         if soft: need = max(need, .55)     # the next word can take that long
         if not called and self.room.has('dictation', after=1): slow = .5 if now < self.awake else .9; need, hush, most = max(need, slow), max(hush, slow), max(most, 2.4)     # perhaps they dictate, and the text goes on
-        if self.far.close_by(): need, most = max(need, 1.1), max(most, 2.6)     # the other side speaks as well. Then it waits until it knows that these are not their words
+        if self.far.close_by() or self.far.late(): need, most = max(need, 2.8 if self.far.late() else 1.1), max(most, 2.8)     # the other side speaks as well. Then it waits until it knows that these are not their words
         if p and (still >= need and quiet >= hush or still > most): return self.go(said, p)
         if called and not (self.at_end and still < .7):
             part = self.early(first, now, p)
@@ -2993,6 +2999,14 @@ class Jarvis:
             if called: self.ask_back(said)
             else: why = self.why or 'not understood'; self.unheard(self.full, why); self.was(self.full.strip(), why)
             self.done()
+
+    def ways(self, usual):
+        """How a question of Jarvis can be answered. In front of a client "yes" and "the second one" are for them, so there it takes the name or a click."""
+        return 'say “Jarvis” first, or click' if self.others_hear() else usual
+
+    def guests(self):
+        """Who else hears what they say. A call whose program lets go of the microphone for a moment, because of a headset or a mute, is still a call."""
+        return self.room.has('call', 'recording', 'assistant') or ('call' if self.far.line else '')
 
     def others_hear(self):
         """Whether what they say now is most likely for the other side of a call."""
@@ -3213,16 +3227,20 @@ class Jarvis:
         """Whether it has to hear the other side of a call by itself: in a Google Meet always, in any other call only when they asked for help in it. A call with the family is nobody's business."""
         s = self.eyes.now or {}
         if MEET.search(s.get('url') or '') or MEET.search(s.get('title') or ''): self.meets = now
+        m = re.search(r'meet\.google\.com/(\w{3}-\w{4}-\w{3})', s.get('url') or ''); self.door = m[1] if m else self.door
         who = self.room.who.get('call', '') if self.room.has('call', after=45) else ''; was, since, name = self.phone
         if who and who != was:
-            again = was == '' and now - since < 600 and name.startswith(who + ' '); self.phone = (who, now, name if again else f'{who} {time.time():.0f}')     # back within ten minutes: the same call
+            again = was == '' and now - since < (600 if self.doors.get(name) else 90) and name.startswith(who + ' ') and self.doors.get(name, '') in ('', self.door); self.phone = (who, now, name if again else f'{who} {time.time():.0f}')     # back within ten minutes: the same call, when it is the same Meet. Of others nobody knows that
             if not again and self.sales is False and self.spared: self.sales, self.spared = None, ''     # that was for the call before
         elif not who and was: self.phone = ('', now, name)
         who, since, name = self.phone
-        wanted = who and self.sales is not False and self.far.given != name and (self.sales and self.helped > since - 900 or bool(BROWSERS.search(who)) and self.meets > since - 150)
+        meet = bool(BROWSERS.search(who)) and self.meets > since - 20; helped = self.sales and self.helped > since - 900 and self.aided in ('', name)     # "sales help" is for one call. The next one can be with the family
+        wanted = who and self.sales is not False and self.far.given != name and (helped or meet)
+        if who and meet and now - self.meets < 1: self.doors = {name: self.door}
+        if wanted and helped: self.aided = name
         self.far.wants(who if wanted else '', name)
         if wanted and self.far.leave == 'not asked' and self.begged != name:
-            if not self.looks.on: self.begged = name; self.begs()
+            if not self.looks.on: self.begged = name if self.looks.known else self.begged; self.looks.known and self.begs()
             elif self.begged != name + ' shared': self.begged = name + ' shared'; self.later()
 
     def later(self): pill('no', 'I cannot hear them yet', 'stop sharing for a moment, then your Mac asks you'); self.hold = clock() + 6
@@ -3230,16 +3248,17 @@ class Jarvis:
     def begs(self):
         """macOS asks its owner once whether Jarvis may hear the other side. That is a click of their own, and no is an answer too."""
         def first():
+            if self.off or self.away or not self.looks.known: return False     # closed in the meantime, or nobody can tell yet who sees this screen. The call itself asks again
             if self.looks.on: self.later(); return False     # a client must not see that question
             pill('no', 'May I hear the other side?', 'press Allow when your Mac asks'); self.hold = clock() + 9
         def ask():
             new, yes = self.far.asks(first), self.far.leave == 'yes'
-            if new or self.far.leave == 'no': pill('done' if yes else 'no', *(('Now I hear them too 👂', 'what to say comes up by itself') if yes else ('I may not hear the other side', 'System Settings, Privacy, Screen & System Audio Recording'))); self.hold = clock() + 4
+            if (new or self.far.leave == 'no') and not (self.off or self.away): pill('done' if yes else 'no', *(('Now I hear them too 👂', 'what to say comes up by itself') if yes else ('I may not hear the other side', 'System Settings, Privacy, Screen & System Audio Recording'))); self.hold = clock() + 4
         threading.Thread(target=ask, daemon=True).start()
 
     def sells(self, on):
         self.sales, self.spared = on, '' if on or not self.call.on else self.call.file
-        if on: self.helped, self.far.given = clock(), ''
+        if on: self.helped, self.far.given, self.aided = clock(), '', ''
         if not on:
             if (front.what or {}).get('sales'): draw({'a': 'clear', 'what': 'card'})
             pill('done', 'No sales help now', 'say “sales help” to have it back'); self.hold = clock() + 2.4; return
@@ -3393,7 +3412,7 @@ class Jarvis:
         if now < self.hold or self.answer['on'] or self.off: return
         if self.typing: self.hint = max(self.hint, now + 1)     # it stays big while somebody types below it
         if self.offer and now >= max(self.awake, self.offered): self.offer = []; draw({'a': 'clear', 'what': 'card'})
-        guest = self.room.has('call', 'recording', 'assistant')
+        guest = self.guests()
         if guest != self.guest: self.guest = guest; self.hint = max(self.hint, now + 5) if guest else self.hint
         if self.always and now >= self.crowd and not guest or self.stay or now < self.awake:
             if shown and shown[0] != 'awake': self.moved = now
@@ -3422,7 +3441,7 @@ class Jarvis:
         if self.tidy and not loose: self.tidy = min(self.tidy, clock() + .7)
         if re.match(r'open |url |search|play |chat |place |close|minimi|windows back|bigger', p.code) and not loose: self.drift()
         if self.hand.busy() and (self.asking or self.hand.since() > 3 or turn): cut = not self.asking; self.hand.stop('new' if cut else 'instead')     # the owner has moved on, or adds something
-        if p.code == 'claude' and not getattr(p, 'only', False): self.near = near if clock() < near and not self.named else clock() + 2.5     # what follows right away belongs to it. But not for ever: what only counted because of that does not make the next words count
+        if p.code == 'claude' and not getattr(p, 'only', False): self.near = near if clock() < near and not self.named else clock() + (.6 if self.others_hear() else 2.5)     # what follows right away belongs to it. In a call the next words are soon for the client. But not for ever: what only counted because of that does not make the next words count
         if len(self.hand.waiting) >= 6: log(said, 'NOT DONE: too much is waiting already'); pill('no', 'One moment, I am still busy', 'say it again after this'); self.hold = clock() + 1.6; return
         pill('hear' if loose else 'think' if p.code == 'claude' else 'do', said[0].upper() + said[1:], 'Claude Opus 5.6' if p.code == 'claude' and not loose else ''); self.answer['on'] = False
         self.hand.give({'said': said, 'p': p, 'ended': ended, 'behind': (self.eyes.now or {}).get('behind'), 'longer': longer, 'called': self.named or typed, 'cut': cut, 'span': span})
@@ -3486,7 +3505,7 @@ class Jarvis:
             return log(job['said'] if job.get('called') else '(talk)', 'not for me, says Claude')
         if not ok and p.code == 'close' and 'do not touch Claude' in did: did, job['rows'] = LEAVE, self.ways()     # that window is never closed, so "close" can only mean Jarvis itself
         if job.get('rows') is not None:     # a question of Claude, with answers to press
-            self.offer = job['rows']; self.awake = max(self.awake, now + 40); self.hold = now + 1.6; self.near = 0; pill('no', 'Your turn', 'say it, or click'); log(job['said'], f'asked: {did} {[r[0] for r in job["rows"]]}')
+            self.offer = job['rows']; self.awake = max(self.awake, now + 40); self.hold = now + 1.6; self.near = 0; pill('no', 'Your turn', self.ways('say it, or click')); log(job['said'], f'asked: {did} {[r[0] for r in job["rows"]]}')
             return draw({'a': 'card', 'title': 'Jarvis' if did == LEAVE else (self.eyes.now or {}).get('name', ''), 'text': did, 'rows': [r[0] for r in self.offer], 'r': (self.eyes.now or {}).get('window')})
         if not ok and 'the owner said no' in did: log(job['said'], 'they said no, so it was left'); self.awake = now + 20; pill('done', 'Okay, I leave it'); self.hold = now + 1.1; return
         if not ok and re.search('the owner (?:moved the mouse|clicked|pressed a key)|you have the mouse', did):     # they took over
@@ -3498,7 +3517,7 @@ class Jarvis:
         elif p.back and (job.get('called') or not self.room.has('dictation', after=1)): self.awake = max(self.awake, now + (NEAR_CLAUDE if job['behind'] else AWAKE))
         elif p.back: pass     # while somebody dictates only its name makes this time longer. Otherwise one sentence of a text would bring the next one along
         else: self.awake = 0
-        log(job['said'], (did if ok else 'NOT DONE: ' + did) + ('' if p.sure == 1 else f' (Claude, first line after {(job.get("first", now) - job["began"]) * 1000:.0f} ms)' if p.code == 'claude' else f' (guessed: {p.code}, {p.sure:.2f})'), (job['end'] - job['ended']) * 1000, (job['began'] - job['ended']) * 1000)
+        log('(call)' if job.get('call') or p.code == 'sales tip' and self.call.on else job['said'], (did if ok else 'NOT DONE: ' + did) + ('' if p.sure == 1 else f' (Claude, first line after {(job.get("first", now) - job["began"]) * 1000:.0f} ms)' if p.code == 'claude' else f' (guessed: {p.code}, {p.sure:.2f})'), (job['end'] - job['ended']) * 1000, (job['began'] - job['ended']) * 1000)
         if len(job.get('acts') or []) > 1 and not job.get('call'): log(job['said'], '   steps: ' + ' / '.join(d.cut(a, 70) for a in job['acts']))
         if ok and did.startswith('answered: '): did = 'Here'
         pill('done' if ok else 'no', d.cut(did[0].upper() + did[1:], 90), f'{job["end"] - job["ended"]:.1f} s' if ok else ''); self.hold = now + (1.1 if ok else 2.2); self.moved = now + 1
