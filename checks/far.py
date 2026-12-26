@@ -101,6 +101,22 @@ class Line:
     def drop(self): pass
 for name, first, may, want in (('never asked, nobody looks', 'not asked', None, (True, 'yes', ['hello', 'ask', 'quit'])), ('never asked, they share the screen', 'not asked', False, (False, 'not asked', ['hello'])), ('allowed already', 'yes', None, (False, 'yes', ['hello'])), ('they said no before', 'no', None, (False, 'no', ['hello']))):
     w = Line(first); f = call.Far(c, lambda: w, d); f.there = lambda: True; f.tells = lambda what: None; new = f.asks(lambda: may); check('the question of macOS: ' + name, (new, f.leave, w.ops), want)
+# ---- the line breaks in the middle of a sentence: once more at once, but not over and over
+k = call.Call(folder=tempfile.mkdtemp() + '/'); f = call.Far(k, None, d); f.tells, f.there, begun = lambda what: None, lambda: True, []
+class Breaks:
+    def __init__(self): self.n = 0
+    def ask(self, wait=9, op='', **q): op == 'listen' and begun.append(time.time()); return {'leave': 'yes', 'mine': True, 'programs': []}
+    def line(self, wait):
+        self.n += 1
+        if len(begun) == 1 and self.n == 1: return {'ev': 'words', 'text': 'We have a budget of two', 'final': False}
+        if len(begun) < 3: raise OSError('gone')
+        time.sleep(wait)
+    def drop(self): pass
+    cut = drop
+f.wire = Breaks; f.start(); f.wants('com.example.call', 'com.example.call 9'); end = time.time() + 5
+while len(begun) < 3 and time.time() < end: time.sleep(.02)
+f.wants(''); check('a line that breaks is there again at once, the next time a little later', len(begun) == 3 and begun[1] - begun[0] < .4 and begun[2] - begun[1] > 1.2); check('and half a sentence is not lost', [t for _, w, t in k.said if w == 'them'], ['We have a budget of two'])
+
 # ---- the small app gets stuck, or belongs to another Jarvis
 def follows(acts, mine=True, still=15):
     """One call with a played app. `acts` gets the listener and gives one thing after the other that the app says. None: it says nothing."""
