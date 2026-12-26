@@ -282,7 +282,7 @@ final class Ears: @unchecked Sendable {
                 do {
                     if long { for try await r in speech.results { self?.got(r.text, r.isFinal, r.range, funnel) } }
                     else { for try await r in dictation.results { self?.got(r.text, r.isFinal, r.range, funnel) } }
-                } catch { self?.trouble = error.localizedDescription }
+                } catch { if let self, self.lock.withLock({ self.turn == id && self.analyzer != nil }) { self.trouble = error.localizedDescription } }     // ended on purpose is no trouble
                 if let self, self.lock.withLock({ self.turn == id && self.analyzer != nil && !self.filed }) { self.later(2); self.stop() }     // it ended by itself. The pulse starts a new one
             }
             if stale || lock.withLock({ nobody(live) }) || live && Self.closed { return stop() }     // whoever listened went away in the meantime

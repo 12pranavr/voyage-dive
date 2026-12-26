@@ -1215,6 +1215,7 @@ LEAVE = 'Close me? Then I see and hear nothing until you click me.'
 _BYE = r"(?:ok(?:ay)?|alright|good ?night|good ?bye|bye|see you(?: (?:later|tomorrow|soon))?|thanks|thank you|that(?:'s| is) (?:all|it|enough)|enough|done|now|so|and|then|please|just|man|bro|jarvis|you can|for (?:now|today|tonight))"
 SHUT = re.compile(rf"(?:{_BYE}\W+)*(?:close|shut|quit|turn|switch|exit|power)(?: (?:off|down))? (?:yourself|jarvis|your (?:ears|eyes and ears|ears and eyes))(?:\W+(?:off|down|completely|{_BYE}))*")     # also "good night, close yourself"
 SLEEPS = re.compile(rf"(?:{_BYE}\W+)*(?:close (?:it|yourself|this|that)(?: and)?\W+)?(?:go (?:back )?to (?:sleep|bed)|sleep(?: well)?|take (?:a |some )?rest)(?:\W+{_BYE})*")     # asleep only the J in the menu bar is left
+BYE = re.compile(r"(?:(?:ok(?:ay)?|alright|good ?night|thanks|thank you|now|so|and|then|man|bro)\W+)*(?:good ?bye|bye)(?:\W+(?:good ?bye|bye|jarvis|now|man|bro|for (?:now|today)|see you(?: (?:later|tomorrow|soon))?))*")     # the first one clears the screen. Who says it once more, or says it with the name, wants it asleep
 PARTS = re.compile(r"\b(?:good ?night|good ?bye|bye|close|shut|quit|exit|leave|off|go|done|enough|stop|sleep|rest|later|tomorrow|see you|band|bandh|so ?ja\w*|mucch?\w*|hogu)\b", re.I)     # without one of these words Claude cannot close it
 KEEPS = re.compile(r"\b(?:remember|from now on|always|never|every time|whenever|next time|(?:like|as) (?:this|that|before)|(?:don'?t|do not) (?:need|want)|keep (?:it|this|that|them|these|those|the|my|all)|make sure|should (?:be|stay|have|come|not)|don'?t forget|forget|call (?:me|him|her|it|them)|name is|i (?:like|love|prefer|hate|don'?t like|am|live|work)|i'?m|is my|are my|we are|means?)\b", re.I)     # only then something is remembered for good
 REQUEST = re.compile(START + r"(?:and |then |also )*(?:i (?:want|need|would like|wanna)|let me (?:see|hear|have)|open|go|take|show|launch|start|bring|switch|put|run|check|edit|play|give|pull|move|click|press|tap|close|scroll|find|search|look|type|write|make|create|draw|select|choose|pick|delete|remove|copy|paste|mute|read|tell me|explain|describe|summari[sz]e|translate|turn|set|add|change|zoom|pause|save|send|mark|what|who|which|where|how|why|when|is there|are there|is this|is that|can you|could you|organi[sz]e|arrange|sort|group|tidy|clean|minimi[sz]e|maximi[sz]e|hide|drag|post|upload|download|reply|answer|compare|count|rename|fix|help me|do (?:a |one |some )?(?:search|thing)|go on|continue|next|previous|stop|start|remember|forget|from now on|share|record|mail|e-?mail|text|message|call|fill|crop|cut|trim|resize|import|export|render|highlight|mark|circle|reload|refresh|undo|redo|overlay|attach|merge|combine|blur|rotate|flip|center|align|insert|schedule|book|order|buy|remind|note|calculate|convert|google|block|empty|compress|zip|unzip|extract|restart|reboot|shut (?:it |the |this )?|eject|print|scan|lock|log (?:me )?out|sign (?:me )?out|repeat|do (?:it|this|that|the same|both)|new (?:board|note|slide|folder|project|page|file|tab|chat|post|mail|timeline|layer|document)|improve|rewrite|shorten|expand|correct|proofread|colou?r|paint|shift|swap|replace|split|connect|follow|like|unlike|subscribe|invite|forward|star|pin|archive|unmute|skip|rewind|collapse|duplicate|enlarge|shrink|reduce|increase|lower|raise|finish|complete|prepare|plan|build|design|generate|imagine|try|use|keep|get|let'?s|please|help)\b", re.I)
@@ -1928,7 +1929,7 @@ class Jarvis:
         self.call, self.sales, self.met, self.joined, self.tip, self.due, self.coached, self.flank = Call(), None, '', '', ('', 0), False, 0, 'left'     # the call that is going on, whether to help in it (None: by itself in Google Meet), which one was seen there and which one was greeted, the last piece of advice, whether the card is to be drawn anew, when it last looked, and on which side its card stands
         self.spared, self.aided, self.door, self.doors = '', '', '', {}     # the call for which they wanted no help, the one that "sales help" was for, and which Google Meet was last in front, and in which call
         self.far = Far(self.call, lambda: d.Wire('calls.sock', 'Jarvis Calls'), HERE + '/Jarvis Calls.app'); self.far.names = SOLD + folks(); self.meets, self.phone, self.helped, self.begged = -9999, ('', -9999, ''), -9999, ''     # hears the other side of a call. When a Google Meet was last in front, which program has the microphone, since when and how that call is named, when they last asked for help in a call, and the call in which macOS was asked
-        self.talked, self.flowed = -99, -99     # when somebody last told something longer, and when it last said that Wispr Flow is writing
+        self.talked, self.flowed, self.byed = -99, -99, -99     # when somebody last told something longer, when it last said that Wispr Flow is writing, and when they last said goodbye
         self.wants = self.typing = self.esc = self.stepped = 0; self.tap = False     # when somebody asked for the field to type in, since when it is open, until when an Escape was only for it, and when the last step was given to the hands
         self.crowd, self.asks, self.worked, self.why, self.lately, self.tail, self.at_end = 0, 0, -9, '', collections.deque(maxlen=2), False, False     # until when it waits for its name, because others talk a lot, until when a question of Claude is open, when it last finished something, why the words are not for it, what was said just before a wish, whether heard words stand beside the sign, and whether the name came last
 
@@ -2037,7 +2038,7 @@ class Jarvis:
             n = number(low) or next((k + 1 for k, w in enumerate(('first', 'second', 'third')) if re.search(rf'\b{w}\b', low)), None)
             if n and n <= len(self.offer): return Plan(self.offer[n - 1][1].do if self.offer[n - 1][1].code == 'claude' else does('choice', self.offer[n - 1][1].do))
         if re.fullmatch(r'(?:stay awake|wake up|keep (?:on )?listening|always listen|do not sleep|don.t sleep|listen all the time|listen (?:to me )?(?:always|without (?:your|the) name))', low): return Plan(does('stay awake', lambda: self.keep(True)))
-        if talk and SLEEPS.fullmatch(low): return Plan(does('close Jarvis', lambda: setattr(self, 'shut', True)), back=False)
+        if talk and SLEEPS.fullmatch(low) or BYE.fullmatch(low) and (called or now - self.byed < 15): return Plan(does('close Jarvis', lambda: setattr(self, 'shut', True)), back=False)
         if free and re.fullmatch(r'(?:stop listening(?: to everything)?|(?:only )?(?:listen )?(?:only )?when i (?:call|say) (?:you|your name)|wait for your name)', low): return Plan(does('sleep', lambda: self.keep(False)), back=False)
         if REWATCH.fullmatch(low) and not CAN_IT.search(said) and (Sight.off and (talk or re.search(r'\b(?:screen|display|eyes)\b', low)) or talk and ALWAYS.search(low)): return Plan(does('eyes open', lambda: self.watches(True)), back=False)
         if talk and SHUT.fullmatch(low): return Plan(does('close Jarvis', lambda: setattr(self, 'shut', True)), back=False)
@@ -2245,6 +2246,7 @@ class Jarvis:
         said = said.strip(); self.why = ''
         if len(said.split()) > 11: self.talked = clock()     # they tell something longer. A few words right behind it are hardly a command
         if not said or 'with Claude' in why or 'dictate' in why: return
+        if why == 'only a remark' and clock() < self.awake and BYE.fullmatch(said.lower().strip(' .,!?')): self.byed = clock()
         if self.far.line: self.call.adds('me', said)     # what they say to the other side. It stays in the memory of this program
         if why in UNSURE or why == 'one word alone' and not REMARK.fullmatch(said): self.missed = (clock(), said)
         if why == 'no wish in it': self.lately.append((clock(), said))
@@ -3471,6 +3473,7 @@ class Jarvis:
         if inking: draw({'a': 'lift'}); self.inked = clock()
         for what in ('tags', 'rings', 'say', 'task', 'card', 'keys', 'me') if keeps else (None,): draw({'a': 'clear', **({'what': what} if what else {})})
         if not keeps: self.ink = 0
+        if BYE.fullmatch(said.lower().strip(' .,!?')): self.byed = clock()
         self.tidy = 0; pill('done', 'Stopped' if had else 'Okay'); self.hold = clock() + 1; log(said, 'stopped' if had else 'cleared the screen')
 
     def finished(self, job):

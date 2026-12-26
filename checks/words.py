@@ -20,6 +20,8 @@ for s in ('close yourself', 'close jarvis', 'close your eyes and ears', 'close y
 for s in ('good night close yourself', "that's all close yourself", 'okay now turn yourself off', 'thank you jarvis close yourself'): ok(f'closes all of it, with a goodbye: {s}', bool(j.SHUT.fullmatch(P(s))))
 for s in ('go to sleep', 'sleep', 'okay close it and sleep', 'good night go to sleep now'): ok(f'asleep is the small J: {s}', bool(j.SLEEPS.fullmatch(P(s))))
 for s in ('i will sleep now', 'he went to sleep', 'sleep mode', 'put the mac to sleep', 'wait for your name'): ok(f'nobody sleeps: {s}', not j.SLEEPS.fullmatch(P(s)))
+for s in ('bye', 'okay bye', 'good bye', 'okay thank you bye', 'bye jarvis', 'bye see you tomorrow'): ok(f'said twice or with the name it sleeps: {s}', bool(j.BYE.fullmatch(s)))
+for s in ('say bye to him', 'type bye', 'bye bye birdie', 'okay', 'thank you', 'good night'): ok(f'no goodbye: {s}', not j.BYE.fullmatch(s))
 for s in ('do not close yourself', 'good night', 'how do i close jarvis', 'close yourself in the room', 'now close it'): ok(f'does not close it: {s}', not j.SHUT.fullmatch(P(s)))
 # who sees the screen: the list of macOS, in both of its forms
 o = j.Onlookers(); lines = lambda *l: [o.read(x) for x in l] and o.on
