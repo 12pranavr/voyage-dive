@@ -10,7 +10,7 @@ to_page = j.draw     # the real way of the signs to the page
 def draw(c): j.front.card = j.clock() if c['a'] == 'card' else 0 if c['a'] == 'clear' and c.get('what', 'all') in ('all', 'card') else j.front.card; shows.append((j.clock(), c))
 j.draw = draw; j.log = lambda *a: logs.append(str(a[1])); j.files = lambda words, most=12: []; j.locked = lambda: False; j.speak = lambda w: spoken.append(w); d.hands.cut = lambda: (setattr(d.hands, 'shut', True), cuts.append(j.clock()))
 class View:
-    def __init__(self, eyes, forward=False): self.s, self.file, self.open, self.behind = {'name': 'Milanote', 'items': []}, None, [], False
+    def __init__(self, eyes, forward=False, blind=""): self.s, self.file, self.open, self.behind = {'name': 'Milanote', 'items': []}, None, [], False
     def text(self, most=0): return 'IN FRONT: Milanote'
 real_view, j.View = j.View, View
 class Claude:
