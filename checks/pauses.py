@@ -70,6 +70,9 @@ def c_chrome():
         J.eyes.now = {**J.eyes.now}; rows('skip'); t = talk((said, 0),); show(said + ', and things in the window are called the same', t, did == [want]); g['rest'](); when.clear(); prompts.clear()
     row = [{'n': 1, 'role': 'row', 'label': 'Numbers', 'rect': [0, 0, 9, 9]}, {'n': 2, 'role': 'button', 'label': 'YouTube', 'rect': [0, 0, 9, 9]}]; near = lambda code, said: j.nearer(j.Plan(None, code=code), {'items': row}, said)
     ok = near('open Numbers Creator Studio', 'open numbers') is None and near('open www.youtube.com', 'open youtube') == row[1]; print('ok ' if ok else 'BAD', 'the short name of an app is the app, the name of a site can be the button that is there')
+    form = [{'n': 1, 'role': 'button', 'label': 'Continue to next step', 'rect': [0, 0, 9, 9]}, {'n': 2, 'role': 'link', 'label': 'Next', 'rect': [0, 0, 9, 9]}]; two = form + [{'n': 3, 'role': 'button', 'label': 'Next', 'rect': [0, 0, 9, 9]}]; plan = j.Plan(None, code='media next')
+    ok = j.nearer(plan, {'items': form}, 'okay next') == form[0] and not j.nearer(plan, {'items': form}, 'next song') and not j.nearer(plan, {'items': form[1:]}, 'next') and j.suits(plan, 'next', {'items': form}) is plan and j.suits(plan, 'next', {'items': two}) is None and j.suits(plan, 'next song', {'items': two}) is plan
+    print('ok ' if ok else 'BAD', 'next is the button in a form, and the next song when there is none')
     J.eyes.now = real
 def c_fails():
     def act(p):

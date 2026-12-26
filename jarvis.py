@@ -475,8 +475,17 @@ def mention(said):
     return None, False
 
 
+def onward(code, said, scan):
+    """The buttons called Next or Previous in the window in front. In a form "next" is that one, and not the next song."""
+    if code not in ('media next', 'media previous') or re.search(r'\b(?:songs?|tracks?|music|videos?|gaana|gane|haadu|skip|change)\b', said, re.I): return []
+    way = 'next' if code.endswith('next') else 'prev(?:ious)?'
+    return [i for i in (scan or {}).get('items', []) if i['role'] == 'button' and re.fullmatch(rf'(?:(?:continue|go) to )?(?:the )?{way}(?: (?:step|page|question|slide|section))?(?: ?\([^()]*\))?\W*', bare(i['label']), re.I)]
+
+
 def nearer(p, scan, said):
     """"Open the settings" means the button in front of its owner, when there is one with exactly that name, and the app only when it is called by its full name."""
+    there = onward(p.code, said, scan)
+    if there: return there[0]
     if p.code.startswith('play ') and p.code[5:].strip():
         hit = seen(p.code[5:], [i for i in (scan or {}).get('items', []) if i['label'].strip() and i['role'] not in ('text', 'menu', 'field', 'textarea', 'window button')])
         if hit and hit[0][0] >= .9: return hit[0][1]
@@ -566,6 +575,7 @@ def suits(p, said, s):
     if c in ('media louder', 'media quieter', 'media mute'): return None if cuts and has('it|its|this|that|them|clip|track|music|voice|audio') and not has('mac|speakers?') else p
     if c == 'media play' and FINDS.search(front) and re.match(r'(?:play|start)\b', POLITE.sub('', low)) and has('video|film|movie|clip|recording'): return None     # the one in the chat or in the folder, and not whatever was played last
     if c == 'media play': return p if has('music|songs?') or not (cuts or works) else Plan(step('key space'), closed=p.closed) if cuts else None
+    if c in ('media next', 'media previous') and onward(c, said, s): return p if len(onward(c, said, s)) == 1 else None     # that button is pressed, see nearer(). Of several only Claude can tell which one
     if c in ('media next', 'media previous'): return None if (works or cuts or re.search(r'finder|photos|preview', front, re.I)) and not has('songs?|music') or has('skip') and 'youtube' in site and not has('songs?|track|music|video') else p
     if c in ('key cmd =', 'key cmd -') and LETTERS.search(name): return None     # there these keys change the size of the letters
     if c.startswith(('place ', 'corner ')) or c in ('bigger', 'key cmd =', 'key cmd -'): return None if works and has('make|put|move|place|get') and not has('window|screen|app|everything') else p
