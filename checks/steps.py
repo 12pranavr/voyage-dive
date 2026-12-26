@@ -7,7 +7,7 @@ import chrome
 
 class Claude:
     """Plays the lines that are next in the script. {Mango} is the number of the thing with that name in the list it got, {@Mango} its place in the picture. A line may be a function that gets the question."""
-    signed = web = True; trouble = part = apps = ''; cost = asked = version = turns = 0; p = None
+    signed = web = True; trouble = part = apps = ''; cost = asked = version = turns = good = 0; p = None
     def __init__(self): self.lines, self.past, self.script, self.told, self.asks, self.wait, self.gap, self.n, self.off = collections.deque(), collections.deque(maxlen=6), collections.deque(), set(), [], .3, .02, 0, 0
 
     def fill(self, line, words):
@@ -30,6 +30,10 @@ class Claude:
         return n
 
     def hush(self): self.off = self.n
+    def writing(self, n): return self.part
+    def calm(self, n): return 0, True
+    def again(self, n): return False
+    def drop(self, ahead=True): pass
     def rest(self): pass
     def check(self): return True
 

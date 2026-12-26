@@ -1,5 +1,5 @@
 """What Jarvis thinks with. Quick works on this Mac only: closeness of meaning and short answers. Mind is Claude Opus 5.6, once the owner has signed in."""
-import base64, collections, difflib, hashlib, json, os, re, subprocess, threading, time
+import base64, collections, difflib, hashlib, json, os, re, subprocess, threading, time, uuid
 import numpy as np
 
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -277,6 +277,8 @@ class Mind:
         self.program, self.p, self.lines, self.part, self.turns, self.serial, self.trouble = program or [CLAUDE], None, collections.deque(), '', 0, 0, ''
         self.signed, self.web, self.pen, self.past, self.used, self.open, self.cost, self.asked = False, False, threading.RLock(), collections.deque(maxlen=6), time.time(), collections.deque(), 0, 0; self.talk, self.apps, self.told = 0, 'the usual ones', set()     # told: apps whose commands it knows already in this talk
         self.version, self.ai, self.made = 0, False, None     # which Voyage Advance there is, whether it can work in ChatGPT and Claude, and for which hands the talk that is open was made
+        self.key, self.ids, self.off, self.at, self.tells = threading.Lock(), {}, {}, None, False     # key: only for the moment in which one of these changes, never while something is sent. ids: the name of every question on this line, and its number. off: what was called off, and when. at: which one is being answered right now, and tells: whether Claude's program says so
+        self.last, self.heard, self.begun, self.good = None, 0, False, 0     # the last question, to ask it once more on a new line. When its answer gave a sign of life, and whether it has begun. When an answer last came to a good end
 
     @property
     def busy(self): return bool(self.open)
@@ -291,35 +293,57 @@ class Mind:
 
     def env(self): return {k: v for k, v in os.environ.items() if not k.startswith(('CLAUDE', 'ANTHROPIC'))}
 
-    def start(self):
+    def start(self, ahead=True):
+        """A new line. `ahead`: nobody waits for it yet."""
         with self.pen:
-            self.p = subprocess.Popen(self.program + ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--model', MODEL, '--effort', EFFORT, '--tools', '',
+            p = subprocess.Popen(self.program + ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--model', MODEL, '--effort', EFFORT, '--tools', '',
                 '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--no-chrome', '--system-prompt', orders(self.version, self.ai).replace('{browser}', WEB[self.web]).replace('{apps}', self.apps).replace('{about}', about())], cwd=HOME, env=self.env(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
-            self.turns, self.used, self.talk, self.made = 0, time.time(), 0, (self.web, self.version, self.ai); self.told.clear(); self.open.clear(); self.part = ''; threading.Thread(target=self.read, args=(self.p,), daemon=True).start()
-            # The very first answer is slow. So a word nobody waits for goes ahead of it.
-            self.open.append(-1); self.write({'type': 'user', 'message': {'role': 'user', 'content': [{'type': 'text', 'text': 'This is only a test of the line. Write skip.'}]}})
+            with self.key: self.p, self.ids, self.off, self.at, self.tells, self.part, self.begun = p, {}, {}, None, False, '', False; self.open.clear()
+            self.turns, self.used, self.talk, self.made = 0, time.time(), 0, (self.web, self.version, self.ai); self.told.clear(); threading.Thread(target=self.read, args=(p,), daemon=True).start()
+            # The very first answer is slow. So a word nobody waits for goes ahead of it. When somebody does wait, their own question is the first one.
+            if ahead: self.send(-1, [{'type': 'text', 'text': 'This is only a test of the line. Write skip.'}])
 
-    def put(self, line):
-        if self.open: self.lines.append((self.open[0], line))
+    def turning(self):
+        """Which question is being answered. Claude's program says so itself. One that does not say it works them off in turn."""
+        try: return self.at if self.tells else self.open[0]
+        except IndexError: return None
+
+    def put(self, p, n, line):
+        """One line of the answer n, or None for its end. Nothing arrives any more from a line that was given up."""
+        with self.key:
+            if p is not self.p or n not in self.open: return
+            self.lines.append((n, line))
+            if line is None: self.open.remove(n)
 
     def read(self, p):
-        """Every line belongs to the oldest question that has no end yet."""
+        """Nothing is counted here. Two questions that wait at the same time get one answer together, and who counts the answers is wrong from then on: every line went to the question before, and Jarvis heard everything and did nothing.
+        So a line belongs to the question that Claude's program names."""
         for l in p.stdout:
             try: m = json.loads(l)
             except ValueError: continue
             if p is not self.p: return
-            if m.get('type') == 'stream_event':
-                e = m['event']
-                if e.get('type') == 'content_block_delta' and e['delta'].get('type') == 'text_delta':
+            what, n = m.get('type'), self.turning()
+            if what == 'command_lifecycle':
+                n, how = self.ids.get(m.get('command_uuid')), m.get('state')
+                if n is None: continue
+                self.tells = True
+                if how == 'started': self.at, self.part, self.begun = n, '', False
+                elif how in ('completed', 'cancelled'): self.put(p, n, None)
+            elif what == 'stream_event':
+                e = m['event']; self.heard = time.time()
+                if e.get('type') == 'message_start': self.begun = True
+                elif e.get('type') == 'content_block_delta' and e['delta'].get('type') == 'text_delta':
                     self.part += e['delta']['text']
-                    while '\n' in self.part: one, self.part = self.part.split('\n', 1); self.put(one)
-                elif e.get('type') == 'content_block_stop' and self.part.strip(): one, self.part = self.part, ''; self.put(one)
-            elif m.get('type') == 'result':
-                if self.part.strip(): self.put(self.part)
+                    while '\n' in self.part: one, self.part = self.part.split('\n', 1); self.put(p, n, one)
+                elif e.get('type') == 'content_block_stop' and self.part.strip(): one, self.part = self.part, ''; self.put(p, n, one)
+            elif what == 'result':
+                if self.part.strip(): self.put(p, n, self.part)
                 self.part = ''; now = m.get('total_cost_usd') or 0; self.cost += max(0, now - self.talk); self.talk = now; self.asked += 1     # it counts the whole talk
-                if m.get('is_error') and len(self.open) < 2: self.trouble = str(m.get('result') or m.get('subtype'))[:200]     # an end that was asked for is no trouble
-                self.put(None); self.open and self.open.popleft()
-        if p is self.p:
+                if not m.get('is_error'): self.good = time.time()
+                elif n is not None and n not in self.off: self.trouble = str(m.get('result') or m.get('subtype'))[:200]     # an end that was asked for is no trouble
+                self.put(p, n, None)
+        with self.key:
+            if p is not self.p: return
             self.p = None
             if self.open: self.trouble = self.trouble or 'the line to Claude broke off'; self.lines.append((self.serial, None)); self.open.clear()
 
@@ -328,43 +352,68 @@ class Mind:
         if not p: raise OSError('Claude is not there')
         p.stdin.write(json.dumps(m) + '\n'); p.stdin.flush()
 
+    def send(self, n, content):
+        """One question, with a name of its own."""
+        u = str(uuid.uuid4())
+        with self.key: self.ids[u] = n; self.open.append(n)
+        self.write({'type': 'user', 'uuid': u, 'message': {'role': 'user', 'content': content}})
+
     def writing(self, n):
         """The line of this answer that is not finished yet."""
-        return self.part if self.open and self.open[0] == n else ''
+        return self.part if self.turning() == n else ''
+
+    def calm(self, n):
+        """For how many seconds nothing has come for the answer n, and whether it has begun at all."""
+        its = self.turning() == n; return time.time() - max(self.used, self.heard if its else 0), its and self.begun
 
     def hush(self):
-        """Ends what is being written. The talk so far stays."""
+        """Ends what is being written, and takes back what still waits for its turn. The talk so far stays."""
         with self.pen:
-            if self.open and self.p:
-                try: self.write({'type': 'control_request', 'request_id': f'end{self.serial}', 'request': {'subtype': 'interrupt'}})
-                except (OSError, ValueError): self.p = None
+            with self.key: left = [(u, n) for u, n in self.ids.items() if n in self.open and n not in self.off]; self.off.update((n, time.time()) for _, n in left)
+            if not left or not self.p: return     # nothing is called off twice
+            try:
+                for u, n in left:
+                    if n != self.at: self.write({'type': 'control_request', 'request_id': f'back{n}', 'request': {'subtype': 'cancel_async_message', 'message_uuid': u}})
+                self.write({'type': 'control_request', 'request_id': f'end{self.serial}', 'request': {'subtype': 'interrupt'}})
+            except (OSError, ValueError): self.p = None
 
     def ask(self, words, picture=None, stay=False):
         """Sends one turn. The lines that come back carry the number this returns. `stay`: the same talk goes on, whatever its length, because lines of it are still to be done."""
         with self.pen:
-            self.hush()
-            if not stay and (len(self.open) > 2 or self.turns >= 24 or self.made != (self.web, self.version, self.ai)): self.drop()     # a long talk makes every answer slower, and one that was made for other hands knows the wrong things
-            if not self.p or self.p.poll() is not None: self.start()
-            if self.turns == 0 and self.past: words = 'Before this: ' + ' / '.join(self.past) + '\n\n' + words
-            c = [{'type': 'text', 'text': words}]
+            self.hush(); stuck = any(time.time() - t > 3 for n, t in list(self.off.items()) if n in self.open)     # it does not even let go of what was called off
+            if stuck or not stay and (len(self.open) > 2 or self.turns >= 24 or self.made != (self.web, self.version, self.ai)): self.drop(False)     # a long talk makes every answer slower, and one that was made for other hands knows the wrong things
+            if not self.p or self.p.poll() is not None: self.start(False)
             image = lambda raw: {'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/jpeg', 'data': base64.b64encode(raw).decode()}}
-            if isinstance(picture, list): c[:0] = [x for k, raw in enumerate(picture, 1) for x in ({'type': 'text', 'text': f'Picture {k}:'}, image(raw))]     # several at once, already light
-            elif picture: c.insert(0, image(light(picture)))
-            self.trouble, self.used = '', time.time(); self.turns += 1; self.serial += 1; self.open.append(self.serial)
-            try: self.write({'type': 'user', 'message': {'role': 'user', 'content': c}})
-            except (OSError, ValueError): self.start(); self.lines.clear(); self.open.append(self.serial); self.write({'type': 'user', 'message': {'role': 'user', 'content': c}})
+            if isinstance(picture, list): seen = [x for k, raw in enumerate(picture, 1) for x in ({'type': 'text', 'text': f'Picture {k}:'}, image(raw))]     # several at once, already light
+            else: seen = [image(light(picture))] if picture else []
+            self.trouble, self.used = '', time.time(); self.serial += 1; self.last = self.serial, words, seen
+            try: self.post(*self.last)
+            except (OSError, ValueError): self.drop(False); self.post(*self.last)
             return self.serial
 
-    def drop(self):
+    def post(self, n, words, seen):
+        if self.turns == 0 and self.past: words = 'Before this: ' + ' / '.join(self.past) + '\n\n' + words
+        self.turns += 1; self.send(n, seen + [{'type': 'text', 'text': words}])
+
+    def again(self, n):
+        """The line hangs or broke off: the same question goes down a new one and keeps its number, so whoever waits for the answer only waits a little longer. False when there is nothing to ask again."""
+        with self.pen:
+            if not self.last or self.last[0] != n: return False
+            try: self.drop(False); self.trouble, self.used = '', time.time(); self.post(*self.last); return True
+            except (OSError, ValueError): return False
+
+    def drop(self, ahead=True):
         """A new talk. It knows in short what came before."""
         with self.pen:
-            p, self.p = self.p, None; self.open.clear(); self.lines.clear(); self.part = ''
+            with self.key: p, self.p = self.p, None; self.open.clear(); self.lines.clear(); self.part = ''
             if p: p.kill()
-            self.start()
+            self.start(ahead)
 
     def rest(self):
-        """In a quiet moment: a long or old talk is replaced by a new one, so that nobody has to wait for that later."""
+        """In a quiet moment: a long or old talk is replaced by a new one, so that nobody has to wait for that later. And a line that has hung for long is not kept either."""
         with self.pen:
+            still = time.time() - max(self.used, self.heard)
             if not self.p or self.p.poll() is not None: self.start()
-            elif not self.open and self.made != (self.web, self.version, self.ai): self.drop()
-            elif not self.open and self.turns and (self.turns >= 12 and time.time() - self.used > 90 or time.time() - self.used > 1500): self.drop()
+            elif self.open: still > 40 and self.drop()
+            elif self.made != (self.web, self.version, self.ai): self.drop()
+            elif self.turns >= 16 and still > 20 or self.turns >= 10 and still > 90 or self.turns and still > 1500: self.drop()

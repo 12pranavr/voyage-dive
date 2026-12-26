@@ -15,7 +15,7 @@ class View:
 real_view, j.View = j.View, View
 class Claude:
     """Plays the lines that are next in the script, 0.3 s after it was asked."""
-    signed = web = True; trouble = part = apps = ''; cost = asked = n = 0; told = set(); pen, p = threading.Lock(), None
+    signed = web = True; trouble = part = apps = ''; cost = asked = n = good = turns = version = 0; told = set(); pen, p = threading.Lock(), None
     def __init__(self): self.lines, self.past, self.script = collections.deque(), collections.deque(maxlen=6), collections.deque()
     def ask(self, words, picture=None, stay=False):
         self.n += 1; prompts.append(words); n, rows = self.n, self.script.popleft() if self.script else ['skip']
@@ -25,6 +25,10 @@ class Claude:
             self.lines.append((n, None))
         threading.Thread(target=play, daemon=True).start(); return n
     def hush(self): self.lines.clear()
+    def writing(self, n): return self.part
+    def calm(self, n): return 0, True
+    def again(self, n): return False
+    def drop(self, ahead=True): pass
     def rest(self): pass
     def check(self): return True
     wait = .3
