@@ -9,7 +9,7 @@ import Speech
 struct Tune {
     var apps: [String] = []          // whose sound: how the name begins that macOS gives a program ("com.google.Chrome"), or a piece of its path ("/zoom.us.app/"). None: everything this Mac plays
     var not: [String] = []           // and whose sound never, when it is everything
-    var ways = ["apps wait", "apps clock wait", "apps", "all wait", "all clock wait"]     // see Tap. The next one is tried when one gives nothing
+    var ways = ["apps", "apps clock", "apps clock wait", "all", "all clock"]     // see Tap. The next one is tried when one gives nothing
     var first = 4.0                  // so many seconds a way may stay without a single piece of sound, while the program plays
     var mute = 0.0                   // and so many with nothing but silence in it. 0: silence is no reason
     var locale = "en_IN", talk = true     // the engine for long talks, which gives whole sentences, or the one for dictation
@@ -18,6 +18,7 @@ struct Tune {
     var pad = 1.0                    // then this much silence goes in at once: the engine works in blocks, and a full block gives the last words now
     var gate = 2.5                   // how much louder than the rest a voice is
     var least = 0.002                // and at least this loud
+    var patience = 20.0              // so many seconds macOS may take to let go of the sound
     mutating func take(_ q: [String: Any]) {
         if let v = q["apps"] as? [String] { apps = v }
         if let v = q["not"] as? [String] { not = v }
@@ -31,6 +32,7 @@ struct Tune {
         if let v = q["pad"] as? Double { pad = v }
         if let v = q["gate"] as? Double { gate = v }
         if let v = q["least"] as? Double { least = v }
+        if let v = q["patience"] as? Double { patience = min(30, max(3, v)) }
     }
 }
 
@@ -50,6 +52,19 @@ enum Leave {
 
     static var state: String { find("TCCAccessPreflight", Look.self).map { [0: "yes", 1: "no"][$0(service, nil)] ?? "not asked" } ?? "unknown" }
     static func ask(_ done: @escaping (Bool) -> Void) { if let f = find("TCCAccessRequest", Ask.self) { f(service, nil, done) } else { done(false) } }
+}
+
+/// What the other side of a call says is only for the Jarvis that its own starter runs. macOS gave the leave for the sound to this app, and no other program should get those words without a leave of its own.
+/// The signature of that starter is sealed into this app when it is built. Others may play a recording into it and read that, for tests.
+enum Owner {
+    private static let need = Bundle.main.object(forInfoDictionaryKey: "JarvisStart") as? String
+    static func knows(_ pid: pid_t) -> Bool {
+        var i = proc_bsdinfo(), code: SecCode?, rule: SecRequirement?; let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        guard let need, pid > 1, proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &i, size) == size, i.pbi_ppid > 1,
+              SecRequirementCreateWithString(need as CFString, [], &rule) == errSecSuccess, let rule,
+              SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributePid: Int(i.pbi_ppid)] as CFDictionary, [], &code) == errSecSuccess, let code else { return false }
+        return SecCodeCheckValidity(code, [], rule) == errSecSuccess
+    }
 }
 
 // MARK: - The programs that play something
@@ -89,28 +104,31 @@ final class Tap: @unchecked Sendable {
     private(set) var rate = 0.0
     private var tap = AudioObjectID(kAudioObjectUnknown), box = AudioObjectID(kAudioObjectUnknown), run: AudioDeviceIOProcID?
     static let queue = DispatchQueue(label: "calls.sound", qos: .userInteractive)     // one for all of them, so that nothing comes from two sides at once. Never stop one from here: macOS would wait for itself
+    static var patience = 20.0
+    private final class Flag: @unchecked Sendable { var off = false }
+    private let flag = Flag()
     static var output: AudioObjectID { number(system, kAudioHardwarePropertyDefaultOutputDevice) }
 
     init(_ way: String) { self.way = way; device = Tap.output }
 
     /// `got` gets the samples, how many for each channel, how many channels and how many samples a second. `failed` comes later, from another thread.
     func start(_ ids: [AudioObjectID], not: [AudioObjectID], got: @escaping (UnsafePointer<Float>, Int, Int, Double) -> Void, failed: @escaping (String) -> Void) throws {
-        let d = way.hasPrefix("all") ? CATapDescription(monoGlobalTapButExcludeProcesses: not) : CATapDescription(monoMixdownOfProcesses: ids), id = UUID()
+        let d = way.contains("stereo") ? (way.hasPrefix("all") ? CATapDescription(stereoGlobalTapButExcludeProcesses: not) : CATapDescription(stereoMixdownOfProcesses: ids)) : way.hasPrefix("all") ? CATapDescription(monoGlobalTapButExcludeProcesses: not) : CATapDescription(monoMixdownOfProcesses: ids), id = UUID()
         d.name = "Jarvis Calls"; d.uuid = id; d.isPrivate = true; d.muteBehavior = .unmuted
         try check(AudioHardwareCreateProcessTap(d, &tap), "macOS gives me none of that sound")
         guard let f = shape(), f.mFormatID == kAudioFormatLinearPCM, f.mFormatFlags & kAudioFormatFlagIsFloat != 0, f.mBitsPerChannel == 32, f.mSampleRate > 0 else { throw Trouble("that sound has a form I do not know") }
         let rate = f.mSampleRate; self.rate = rate
         var what: [String: Any] = [kAudioAggregateDeviceNameKey: "Jarvis Calls", kAudioAggregateDeviceUIDKey: "in.voyage.calls." + UUID().uuidString, kAudioAggregateDeviceIsPrivateKey: true, kAudioAggregateDeviceIsStackedKey: false,
-                                   kAudioAggregateDeviceTapAutoStartKey: way.contains("wait"), kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: id.uuidString, kAudioSubTapDriftCompensationKey: true]]]
+                                   kAudioAggregateDeviceTapAutoStartKey: way.contains("wait"), kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: id.uuidString, kAudioSubTapDriftCompensationKey: !way.contains("free")]]]
         if way.contains("clock") {
             let uid = words(device, kAudioDevicePropertyDeviceUID)
             guard !uid.isEmpty, many(device, kAudioDevicePropertyStreams, kAudioObjectPropertyScopeInput).isEmpty else { throw Trouble("this output has a microphone in it, and that is not for me") }
             what[kAudioAggregateDeviceMainSubDeviceKey] = uid; what[kAudioAggregateDeviceSubDeviceListKey] = [[kAudioSubDeviceUIDKey: uid]]
         }
         try check(AudioHardwareCreateAggregateDevice(what as CFDictionary, &box), "macOS cannot connect that sound")
-        try check(AudioDeviceCreateIOProcIDWithBlock(&run, box, Tap.queue) { _, input, _, _, _ in
+        try check(AudioDeviceCreateIOProcIDWithBlock(&run, box, Tap.queue) { [flag] _, input, _, _, _ in
             // The last one is that of the tap. An output device without a microphone has none of its own.
-            guard let b = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input)).last, let p = b.mData, b.mNumberChannels > 0 else { return }
+            guard !flag.off, let b = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input)).last, let p = b.mData, b.mNumberChannels > 0 else { return }
             let n = Int(b.mDataByteSize) / 4 / Int(b.mNumberChannels); if n > 0 { got(p.assumingMemoryBound(to: Float.self), n, Int(b.mNumberChannels), rate) }
         }, "macOS cannot read that sound")
         // With "wait" macOS may keep this call until the first sound comes. So it has a thread of its own, and nobody waits with it.
@@ -121,10 +139,11 @@ final class Tap: @unchecked Sendable {
     var old: Bool { Tap.output != device || shape()?.mSampleRate != rate }
 
     /// After this nothing is heard any more, whatever happens: when macOS does not let go of the sound within three seconds, the whole app ends, and with it everything it had open.
-    func stop() {
+    func stop(_ limit: Double = 3) {
         let (tap, box, run) = (self.tap, self.box, self.run), done = DispatchSemaphore(value: 0)
         self.run = nil; self.box = AudioObjectID(kAudioObjectUnknown); self.tap = AudioObjectID(kAudioObjectUnknown)
         guard tap != kAudioObjectUnknown || box != kAudioObjectUnknown else { return }
+        Tap.queue.async { [flag] in flag.off = true }
         Thread.detachNewThread {
             if box != kAudioObjectUnknown {
                 if let run { AudioDeviceStop(box, run); AudioDeviceDestroyIOProcID(box, run) }
@@ -133,7 +152,7 @@ final class Tap: @unchecked Sendable {
             if tap != kAudioObjectUnknown { AudioHardwareDestroyProcessTap(tap) }
             done.signal()
         }
-        if done.wait(timeout: .now() + 3) == .timedOut { NSLog("Jarvis Calls: macOS did not let go of the sound, so I end myself"); _exit(1) }
+        DispatchQueue.global().asyncAfter(deadline: .now() + limit) { if done.wait(timeout: .now()) == .timedOut { NSLog("Jarvis Calls: macOS did not let go of the sound, so I end myself"); _exit(1) } }
     }
 }
 
@@ -141,21 +160,23 @@ final class Tap: @unchecked Sendable {
 
 /// Turns that sound into what the speech engine wants, and keeps an eye on when somebody speaks. Everything here happens on Tap.queue.
 final class Funnel: @unchecked Sendable {
-    let format: AVAudioFormat, feed: AsyncStream<AnalyzerInput>.Continuation
+    let format: AVAudioFormat, feed: AsyncStream<AnalyzerInput>.Continuation, live: Bool
     var tune: Tune, say: ([String: Any]) -> Void = { _ in }
     private var mono: AVAudioFormat?, change: AVAudioConverter?
     private(set) var last = 0.0, sound = 0.0, heard = 0.0, loudest = 0.0     // when something came, when it was more than silence, how many seconds of that there were, and how loud it was since somebody asked
     private var room = 0.004, voice = 0.0, speaking = false
     private var fed = 0.0, marks: [(Double, Double)] = []; private let lock = NSLock()     // how much the engine has got, and when that was
+    private(set) var lost = 0.0; var spoken = 0.0
+    var pace: Double { right }
     private var since = 0.0, frames = 0, told = 0.0, right = 0.0, maybe = 0.0
 
-    init(format: AVAudioFormat, feed: AsyncStream<AnalyzerInput>.Continuation, tune: Tune) { self.format = format; self.feed = feed; self.tune = tune }
+    init(format: AVAudioFormat, feed: AsyncStream<AnalyzerInput>.Continuation, tune: Tune, live: Bool) { self.format = format; self.feed = feed; self.tune = tune; self.live = live }
 
     /// The time of day at this place in the engine's own time, which has extra silence in it.
-    func when(_ t: Double) -> Double { lock.withLock { let m = marks.first { $0.0 >= t } ?? marks.last; return m.map { $0.1 - max(0, $0.0 - t) } ?? epoch() } }
+    func when(_ t: Double) -> Double { lock.withLock { guard let i = marks.firstIndex(where: { $0.0 >= t }) else { return marks.last?.1 ?? epoch() }; let at = marks[i].1 - (marks[i].0 - t); return i > 0 ? max(marks[i - 1].1, at) : at } }
 
     private func give(_ b: AVAudioPCMBuffer) {
-        feed.yield(AnalyzerInput(buffer: b))
+        if case .dropped(let old) = feed.yield(AnalyzerInput(buffer: b)) { let s = Double(old.buffer.frameLength) / format.sampleRate; lock.withLock { fed -= s; lost += s } }
         lock.withLock { fed += Double(b.frameLength) / format.sampleRate; if fed - (marks.last?.0 ?? -1) > 0.09 { marks.append((fed, epoch())); if marks.count > 1500 { marks.removeFirst(500) } } }
     }
     /// macOS says how fast the sound comes. With some headphones it is wrong by half or double, and then every voice would be a giant or a mouse. So the samples are counted as well.
@@ -203,8 +224,9 @@ final class Funnel: @unchecked Sendable {
 /// and nothing is stored: the words go down a private line that only this Mac user can open, and are forgotten. The sound itself never leaves this app.
 final class Ears: @unchecked Sendable {
     private let lock = NSLock(), work = DispatchQueue(label: "calls.work", qos: .userInitiated), post = DispatchQueue(label: "calls.post", qos: .userInitiated)
-    private var peers: [ObjectIdentifier: Peer] = [:], names: [String] = [], tune = Tune(), left = CACurrentMediaTime()
+    private var peers: [ObjectIdentifier: (line: Peer, mine: Bool)] = [:], names: [String] = [], tune = Tune(), left = CACurrentMediaTime()
     private var funnel: Funnel?, analyzer: SpeechAnalyzer?, busy = false, turn = 0, filed = false, rest = 0.0, why = ""     // rest: not before this moment again
+    private var began = 0.0, closing = 0.0, opens = 0, probe: Tap?
     private var tap: Tap?, held: Set<AudioObjectID> = [], way = 0, tries = 0, pause = 0.0, playing = false, since = 0.0, waits = 0.0, told = "", toldAt = 0.0     // only used on `work`. waits: since when its program is there and plays nothing
     var trouble: String { get { lock.withLock { why } } set { lock.withLock { why = newValue } } }
 
@@ -215,13 +237,16 @@ final class Ears: @unchecked Sendable {
     /// What its owner closed stays closed, whoever asks.
     static var closed: Bool { FileManager.default.fileExists(atPath: Line.folder.appendingPathComponent("jarvis.closed").path) }
 
-    func tell(_ d: [String: Any]) { post.async { for p in self.lock.withLock({ Array(self.peers.values) }) { p.send(d) } } }
-    func add(_ p: Peer) { lock.withLock { peers[ObjectIdentifier(p)] = p }; Task { await self.start() } }
-    func remove(_ p: Peer) { if lock.withLock({ peers[ObjectIdentifier(p)] = nil; left = CACurrentMediaTime(); return peers.isEmpty }) { stop() } }
+    /// `live`: it comes from a real call, and so only Jarvis itself gets it.
+    func tell(_ d: [String: Any], live: Bool = false) { post.async { for p in self.lock.withLock({ Array(self.peers.values) }) where p.mine || !live { p.line.send(d) } } }
+    func add(_ p: Peer, mine: Bool) { lock.withLock { peers[ObjectIdentifier(p)] = (p, mine) }; Task { await self.start() } }
+    func remove(_ p: Peer) { if lock.withLock({ peers[ObjectIdentifier(p)] = nil; left = CACurrentMediaTime(); return !peers.values.contains { $0.mine || filed } }) { stop() } }
+    /// Whether nobody is there any more for whom it may listen.
+    private func nobody(_ live: Bool) -> Bool { !peers.values.contains { $0.mine || !live } }     // the lock is held already
     func set(_ q: [String: Any]) {
         let (engine, sound) = lock.withLock {
-            let old = tune; tune.take(q); let new = tune; Tap.queue.async { [funnel] in funnel?.tune = new }
-            return (old.locale != new.locale || old.talk != new.talk || old.fast != new.fast, old.apps != new.apps || old.not != new.not || old.ways != new.ways)
+            let old = tune; tune.take(q); let new = tune; Tap.patience = new.patience; Tap.queue.async { [funnel] in funnel?.tune = new }
+            return (old.locale != new.locale || old.talk != new.talk || old.fast != new.fast, old.apps != new.apps || old.not != new.not || old.ways != new.ways || q["ways"] != nil)
         }
         if engine { stop() } else if sound { work.async { self.way = 0; self.tries = 0; self.pause = 0; self.shut(); self.look() } }     // an engine that stopped is started again by the pulse
     }
@@ -232,7 +257,7 @@ final class Ears: @unchecked Sendable {
     /// `files` are for tests: recordings take the place of the call, at the speed they were spoken. Then no sound of this Mac is used at all.
     func start(files: [URL] = []) async {
         let live = files.isEmpty
-        guard !live || !Self.closed, lock.withLock({ if analyzer != nil || busy || peers.isEmpty || live && CACurrentMediaTime() < rest { return false }; busy = true; return true }) else { return }
+        guard !live || !Self.closed, lock.withLock({ if analyzer != nil || busy || nobody(live) || live && CACurrentMediaTime() < rest { return false }; busy = true; began = CACurrentMediaTime(); return true }) else { return }
         defer { lock.withLock { busy = false } }
         if live, ["no", "not asked"].contains(Leave.state) { return later(1.5) }     // never brings up macOS's question by itself
         let tune = lock.withLock { self.tune }
@@ -248,10 +273,11 @@ final class Ears: @unchecked Sendable {
             guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [words]) else { throw Trouble("no speech for \(tune.locale)") }
             let a = SpeechAnalyzer(modules: [words], options: .init(priority: .userInitiated, modelRetention: .processLifetime))
             try await a.setContext(context()); try await a.prepareToAnalyze(in: format)
-            let (stream, feed) = AsyncStream<AnalyzerInput>.makeStream(bufferingPolicy: .bufferingNewest(3000)), funnel = Funnel(format: format, feed: feed, tune: tune)
-            funnel.say = { [weak self] in self?.tell($0) }
+            let (stream, feed) = AsyncStream<AnalyzerInput>.makeStream(bufferingPolicy: .bufferingNewest(3000)), funnel = Funnel(format: format, feed: feed, tune: tune, live: live)
+            funnel.say = { [weak self] in self?.tell($0, live: live) }
             try await a.start(inputSequence: stream)
-            let id = lock.withLock { turn += 1; analyzer = a; self.funnel = funnel; filed = !live; why = ""; return turn }
+            let id = lock.withLock { turn += 1; analyzer = a; self.funnel = funnel; filed = !live; why = ""; funnel.tune = self.tune; return turn }
+            let stale = lock.withLock { self.tune.locale != tune.locale || self.tune.talk != tune.talk || self.tune.fast != tune.fast }
             Task { [weak self] in
                 do {
                     if long { for try await r in speech.results { self?.got(r.text, r.isFinal, r.range, funnel) } }
@@ -259,8 +285,9 @@ final class Ears: @unchecked Sendable {
                 } catch { self?.trouble = error.localizedDescription }
                 if let self, self.lock.withLock({ self.turn == id && self.analyzer != nil && !self.filed }) { self.later(2); self.stop() }     // it ended by itself. The pulse starts a new one
             }
-            if lock.withLock({ peers.isEmpty }) || live && Self.closed { return stop() }     // whoever listened went away in the meantime
-            if live { work.async { self.way = 0; self.tries = 0; self.pause = 0; self.look() } } else { try await play(files, into: funnel, id); stop() }
+            if stale || lock.withLock({ nobody(live) }) || live && Self.closed { return stop() }     // whoever listened went away in the meantime
+            try? await a.setContext(context())
+            if live { work.async { self.way = 0; self.tries = 0; self.pause = 0; self.waits = 0; self.look() } } else { try await play(files, into: funnel, id); stop() }
         } catch { trouble = error.localizedDescription; later(4); if on { stop() } else { tell(["ev": "state", "on": false, "trouble": trouble]) } }
     }
     private func later(_ s: Double) { lock.withLock { rest = max(rest, CACurrentMediaTime() + s) } }
@@ -286,14 +313,17 @@ final class Ears: @unchecked Sendable {
     }
     private func got(_ text: AttributedString, _ final: Bool, _ range: CMTimeRange, _ f: Funnel) {
         let t = String(text.characters); if t.trimmingCharacters(in: .whitespaces).isEmpty { return }
+        f.spoken = CACurrentMediaTime()
         let sure = text.runs.compactMap { $0.transcriptionConfidence }     // of a language it does not know it makes English words, and is not sure of them
-        tell(["ev": "words", "text": t, "final": final, "from": f.when(range.start.seconds), "to": f.when(range.end.seconds), "t": epoch(), "sure": sure.isEmpty ? -1 : sure.reduce(0, +) / Double(sure.count)])
+        tell(["ev": "words", "text": t, "final": final, "from": f.when(range.start.seconds), "to": f.when(range.end.seconds), "t": epoch(), "sure": sure.isEmpty ? -1 : sure.reduce(0, +) / Double(sure.count)], live: f.live)
     }
 
     // ---- which sound, all on `work`
-    private func shut() { tap?.stop(); tap = nil }
+    private func shut() { tap?.stop(on ? Tap.patience : 3); tap = nil; if !on || Self.closed { probe?.stop(); probe = nil } }
     private func open(_ tune: Tune, _ all: [Program], _ ids: Set<AudioObjectID>, _ funnel: Funnel) {
-        shut(); held = ids; let t = Tap(tune.ways[way % tune.ways.count]); tap = t
+        shut(); guard on, !Self.closed else { return }
+        guard !["no", "not asked"].contains(Leave.state) else { trouble = "macOS does not allow it any more"; return stop() }
+        opens += 1; held = ids; let w = tune.ways[way % tune.ways.count], t = Tap(playing ? w : w.replacingOccurrences(of: "wait", with: "")); tap = t
         do {
             try t.start(Array(ids), not: Array(ids), got: { p, n, c, rate in funnel.pour(p, n, c, rate: rate) }, failed: { [weak self, weak t] why in
                 guard let self else { return }
@@ -302,7 +332,7 @@ final class Ears: @unchecked Sendable {
             trouble = ""
         } catch { trouble = error.localizedDescription; next(tune) }
     }
-    private func next(_ tune: Tune) { shut(); way += 1; tries += 1; if tries % tune.ways.count == 0 { pause = CACurrentMediaTime() + 3 } }     // after one round through all of them it takes its time
+    private func next(_ tune: Tune, same: Bool = false) { shut(); if same { return }; way += 1; tries += 1; if tries % tune.ways.count == 0 { pause = CACurrentMediaTime() + 3 } }     // after one round through all of them it takes its time
 
     /// Twice a second: whether the sound still comes, from the right programs and in the right form. When a way gives nothing although the program plays, the next one is tried.
     func look() {
@@ -318,14 +348,14 @@ final class Ears: @unchecked Sendable {
         let (last, sound, heard) = Tap.queue.sync { if funnel.last > 0, now - funnel.last > 0.6 { funnel.rest(now) }; return (funnel.last, funnel.sound, funnel.heard) }
         if let t = tap {
             if ids.isEmpty, !everything { shut() }
-            else if t.old || !ids.subtracting(held).isEmpty { open(tune, all, ids, funnel) }     // one that went away is no reason: it just says nothing any more
-            else if plays, now - max(t.born, last, since) > tune.first { next(tune) }
+            else if t.old && now - t.born > 1.5 || !ids.subtracting(held).isEmpty { shut(); if plays { open(tune, all, ids, funnel) } }     // one that went away is no reason: it just says nothing any more
+            else if plays, now - max(t.born, last, since) > tune.first { next(tune, same: last > t.born) }
             else if plays, tune.mute > 0, now - max(t.born, sound, since) > tune.mute { next(tune) }
         } else if there, now >= pause, plays || now - waits > 20 { open(tune, all, ids, funnel) }     // macOS keeps the start until the program plays, and one that is kept can hardly be ended. So it begins with the sound, and only when nobody ever says that it plays, without that
         let state = "\(tap?.way ?? "none") \(plays) \(heard > 0) \(trouble)"
         if state != told || now - toldAt > 5 {
             told = state; toldAt = now
-            tell(["ev": "state", "on": tap != nil, "way": tap?.way ?? "", "plays": plays, "flows": last > 0 && now - last < 1, "heard": heard, "rate": tap?.rate ?? 0, "programs": ids.count, "tries": tries, "trouble": trouble])
+            tell(["ev": "state", "on": tap != nil, "way": tap?.way ?? "", "plays": plays, "flows": last > 0 && now - last < 1, "heard": heard, "rate": tap?.rate ?? 0, "programs": ids.count, "tries": tries, "trouble": trouble, "opens": opens, "right": funnel.pace, "lost": funnel.lost, "quiet": funnel.spoken > 0 ? now - funnel.spoken : -1, "out": words(Tap.output, kAudioObjectPropertyName), "kind": Int(number(Tap.output, kAudioDevicePropertyTransportType))], live: true)
         }
     }
 
@@ -334,22 +364,24 @@ final class Ears: @unchecked Sendable {
         let (tune, funnel, live) = lock.withLock { (self.tune, self.funnel, analyzer != nil && !filed) }
         guard live, let funnel else { return done(["error": "FAILED", "why": "I do not listen now"]) }
         work.async {
-            let t = Tap(way), box = Loud()
+            guard self.on, !Self.closed, !["no", "not asked"].contains(Leave.state) else { return done(["error": "FAILED", "why": "I do not listen now"]) }
+            let t = Tap(way), box = Loud(); self.probe?.stop(); self.probe = t
             do { try t.start([], not: Program.all().filter { $0.fits(tune.not) }.map(\.id), got: { p, n, c, _ in box.add(p, n * c) }, failed: { _ in }) } catch { t.stop(); return done(["error": "FAILED", "why": error.localizedDescription]) }
             Tap.queue.sync { _ = funnel.fresh() }
-            self.work.asyncAfter(deadline: .now() + min(5, max(0.5, seconds))) { let (a, b) = Tap.queue.sync { (box.most, funnel.fresh()) }; t.stop(); done(["ok": true, "all": a, "apps": b]) }
+            self.work.asyncAfter(deadline: .now() + min(5, max(0.5, seconds))) { let (a, b) = Tap.queue.sync { (box.most, funnel.fresh()) }; t.stop(Tap.patience); done(["ok": true, "all": a, "apps": b]) }
         }
     }
 
     func stop() {
-        let (f, a) = lock.withLock { let r = (funnel, analyzer); funnel = nil; analyzer = nil; filed = false; return r }
-        work.async { self.shut() }; f?.feed.finish()
+        let (f, a) = lock.withLock { let r = (funnel, analyzer); funnel = nil; analyzer = nil; filed = false; if closing == 0 { closing = CACurrentMediaTime() }; return r }
+        work.async { self.shut(); self.lock.withLock { self.closing = 0 } }; f?.feed.finish()
         if let a { Task { await a.cancelAndFinishNow() }; tell(["ev": "state", "on": false, "trouble": trouble]) }
     }
+    func again() { lock.withLock { rest = 0 }; stop() }     // the pulse starts it again
     /// Twice a second.
-    func pulse() { if on { work.async { self.look() } } else if lock.withLock({ !peers.isEmpty }) { Task { await start() } } }
+    func pulse() { if lock.withLock({ closing > 0 && CACurrentMediaTime() - closing > 8 }) { _exit(1) }; if on { work.async { self.look() } } else if lock.withLock({ !peers.isEmpty }) { Task { await start() } } }
 
-    var hello: [String: Any] { let f = lock.withLock { funnel }, heard = Tap.queue.sync { f?.heard ?? 0 }; return ["ok": true, "version": 1, "leave": Leave.state, "on": on, "heard": heard, "trouble": trouble] }
+    var hello: [String: Any] { let f = lock.withLock { funnel }, heard = Tap.queue.sync { f?.heard ?? 0 }; let starts = lock.withLock { busy ? CACurrentMediaTime() - began : 0 }; return ["ok": true, "version": 2, "starts": starts, "macos": ProcessInfo.processInfo.operatingSystemVersionString, "leave": Leave.state, "on": on, "heard": heard, "trouble": trouble] }
 }
 final class Loud: @unchecked Sendable { var most = 0.0; func add(_ p: UnsafePointer<Float>, _ n: Int) { var s: Float = 0; for i in 0..<n { s += p[i] * p[i] }; if n > 0 { most = max(most, Double((s / Float(n)).squareRoot())) } } }
 
@@ -363,7 +395,7 @@ let ears = Ears()
         let line = Line("calls.sock") { p in
             while let q = p.next() {
                 switch q["op"] as? String {
-                case "hello": ears.wanted(); p.send(ears.hello)
+                case "hello": ears.wanted(); var h = ears.hello; h["mine"] = Owner.knows(pid_t(q["pid"] as? Int ?? Int(p.pid))); p.send(h)     // pid: to try that out with a running Jarvis
                 case "ask":     // only when Jarvis asks for it, and Jarvis only does that with its owner's word. The answer is a click on macOS's own question
                     DispatchQueue.main.async { self.asked += 1; NSApp.activate() }
                     Leave.ask { yes in p.send(["ok": true, "leave": yes ? "yes" : Leave.state]); DispatchQueue.main.async { self.asked -= 1 } }
@@ -371,8 +403,9 @@ let ears = Ears()
                 case "tune": ears.set(q); p.send(["ok": true])
                 case "programs": p.send(["ok": true, "programs": Program.all().map { ["name": $0.name, "plays": $0.plays] }])
                 case "compare": ears.compare(q["seconds"] as? Double ?? 2, q["way"] as? String ?? "all") { p.send($0) }
-                case "listen": ears.set(q); p.send(["ok": true, "leave": Leave.state]); ears.add(p); while p.next() != nil {}; ears.remove(p); return
+                case "listen": let mine = Owner.knows(p.pid); ears.set(q); p.send(["ok": true, "leave": Leave.state, "mine": mine]); ears.add(p, mine: mine); while p.next() != nil {}; ears.remove(p); return
                 case "hear": let f = (q["files"] as? [String] ?? []).map { URL(fileURLWithPath: $0) }; if !f.isEmpty { ears.hear(f) }; p.send(["ok": true])
+                case "again": ears.again(); p.send(["ok": true])
                 case "quit": p.send(["ok": true]); DispatchQueue.main.async { NSApp.terminate(nil) }
                 default: p.send(["error": "FAILED", "why": "I do not know that request"])
                 }

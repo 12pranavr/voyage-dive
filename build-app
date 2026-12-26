@@ -6,10 +6,11 @@
 # ./build-app start     builds "Jarvis Start.app", which starts Jarvis together with this Mac. It holds the yes for three folders, so it is built once and then left alone. See tools/at-login.sh
 # ./build-app brain     builds bin/brain: closeness of meaning and short answers, with what Apple built in. It has no permission.
 # Apps with switches are only replaced with a second word: ./build-app advance again. The old one is kept in build/old.
+# Jarvis Calls gives the words of a call only to the Jarvis that Jarvis Start runs, and knows that one by its signature. So ./build-app start comes first.
 # The hands know the ears by their signature. After a new Jarvis.app build the hands once more. Another place for it: JARVIS_APP=/path/Jarvis.app ./build-app advance
 set -e
 cd "$(dirname "$0")"
-bin=""; held=""; ears=""
+bin=""; held=""; ears=""; owner=""
 case "$1" in
 advance) name=Advance; exe=VoyageHands; bin=VoyageAdvance; app="Voyage Advance.app"; held=1;;
 stage) name=Stage; exe=VoyageStage; app="Voyage Stage.app";;
@@ -30,6 +31,11 @@ if [ "$1" = advance ]; then
     ears=$(codesign -d -r- "$jarvis" 2>/dev/null | sed -n 's/^.*designated => //p')
     if [ -z "$ears" ]; then echo "I cannot read the signature of $jarvis, so nothing was built and nothing was changed. Without it a spoken yes would never count. Say where the app is: JARVIS_APP=/path/Jarvis.app ./build-app $*"; exit 1; fi
 fi
+if [ "$1" = calls ]; then
+    start="$HOME/Library/Application Support/VoyageDive/Jarvis Start.app"
+    owner=$(codesign -d -r- "$start" 2>/dev/null | sed -n 's/^.*designated => //p')
+    if [ -z "$owner" ]; then echo "I cannot read the signature of $start, so nothing was built and nothing was changed. Without it the app would give the words of a call to nobody. First: ./build-app start"; exit 1; fi
+fi
 log=$(mktemp)
 # Without this check an old build could be packed when the new one failed.
 if ! swift build -c release --product $exe >"$log" 2>&1; then grep -E "error" "$log"; rm "$log"; exit 1; fi
@@ -41,6 +47,7 @@ mkdir -p "$new/Contents/MacOS" "$new/Contents/Resources"
 cp "$(swift build -c release --show-bin-path)/$exe" "$new/Contents/MacOS/${bin:-$exe}"
 cp "Support/$name.plist" "$new/Contents/Info.plist"
 if [ -n "$ears" ]; then plutil -insert VoyageEars -string "$ears" "$new/Contents/Info.plist"; fi
+if [ -n "$owner" ]; then plutil -insert JarvisStart -string "$owner" "$new/Contents/Info.plist"; fi
 cp LICENSE NOTICES.md "$new/Contents/Resources/"
 if [ -d "Resources/$name" ]; then cp -R "Resources/$name/" "$new/Contents/Resources/"; fi
 rights="Support/$name.entitlements"

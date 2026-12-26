@@ -238,6 +238,7 @@ class Far(threading.Thread):
         super().__init__(daemon=True); self.call, self.wire, self.app = call, wire, app     # wire: makes a line to that app. app: where it lies
         self.who, self.name, self.line, self.names, self.given = '', '', None, [], ''     # the program of the call, which call that is, the line while it hears, words that it should know, and the call that it left to Flow
         self.leave, self.state, self.speaks, self.spoke, self.asked, self.wrong, self.heard, self.doubted, self.last = '', {}, False, 0, False, '', '', 0, (None, False)     # what macOS says about its permission, what the app last told about itself, whether they speak, when that last changed, whether macOS's question is there, the last trouble, the call of which something was heard, and how often it had doubts
+        self.deaf, self.mark, self.anew, self.still = 0, 0, 0, 15     # for how many seconds they have spoken without a single word coming, from when that counts, when the engine was last started again for it, and after how many seconds without any sign the app counts as stuck
 
     def there(self): return os.path.isdir(self.app)
 
@@ -268,44 +269,62 @@ class Far(threading.Thread):
         self.asked, w, new = True, self.wire(), False
         try:
             self.leave = w.ask(op='hello', wait=5).get('leave', '')
-            if self.leave == 'not asked' and first() is not False: new = True; self.tells('macOS asks its owner for the sound'); self.leave = w.ask(op='ask', wait=600).get('leave', ''); self.tells('the sound is ' + {'yes': 'allowed'}.get(self.leave, 'not allowed'))
+            if self.leave == 'not asked' and first() is not False: new = True; self.tells('macOS asks its owner for the sound'); self.leave = w.ask(op='ask', wait=600).get('leave', ''); self.tells('the sound is ' + {'yes': 'allowed'}.get(self.leave, 'not allowed')); self.leave == 'yes' and w.ask(op='quit', wait=5)     # begun afresh, the yes counts for certain
         except Exception as e: self.tells(f'macOS was not asked, {type(e).__name__}')
         w.drop(); self.asked = False; return new
 
     def follow(self, who, name):
         w = self.wire()
         try:
-            self.leave = w.ask(op='hello', wait=5).get('leave', '')
-            if self.leave in ('no', 'not asked'): return self.tells('no permission for the sound yet')
+            for i in range(3):
+                h = w.ask(op='hello', wait=5); self.leave, mine = h.get('leave', ''), h.get('mine', True)
+                if mine: break
+                time.sleep(.3)
+            if not mine: self.given = name; w.drop(); return self.tells('it gives those words only to the Jarvis that Jarvis Start runs, and that is not this one. So I read what Flow writes')
+            if self.leave in ('no', 'not asked'): w.drop(); return self.tells('no permission for the sound yet')
             names = [str(p.get('name') or '') for p in w.ask(op='programs', wait=5).get('programs') or []]
             w.ask(op='names', names=self.names[:300], wait=5); w.ask(op='listen', wait=5, **{'apps': begin(who, names), 'not': self.NOT})
         except Exception: w.drop(); raise
         if (who, name) != (self.who, self.name): return w.drop()     # it was over before it began
-        self.line, self.doubted = w, 0; self.call.begins(name); since = time.time()
+        self.line, self.doubted, self.deaf = w, 0, 0; self.call.begins(name); since = sign = time.time()
         while (who, name) == (self.who, self.name) and self.line is w:
             e = w.line(.5); self.call.lives()
             if not self.call.own: self.given = name; return self.tells('Flow hears it and I do not, so I read what Flow writes')
-            if isinstance(e, dict): self.event(e, name)
+            if isinstance(e, dict): sign = time.time(); self.event(e, name)
+            elif time.time() - sign > self.still: self.does('quit'); return self.tells('it was stuck, so it starts again')     # it says how it is every five seconds
+            if self.unheard() > 25 and time.time() - self.anew > 180: self.anew = self.mark = time.time(); self.deaf = 0; self.tells('they speak and no words come, so its engine starts again'); self.does('again')
             if self.heard != name and self.doubted < 3 and time.time() - since > 25 * (self.doubted + 1): self.doubted += 1; self.doubts()
+
+    def does(self, op, **q):
+        """One request on a line of its own, because the other one only brings what is heard."""
+        w = self.wire()
+        try: return w.ask(op=op, wait=5, **q)
+        except Exception as e: self.tells(f'{op} did not work, {type(e).__name__}'); return {}
+        finally: w.drop()
+
+    def unheard(self): return self.deaf + (time.time() - max(self.mark, self.spoke) if self.speaks else 0)     # so many seconds of speaking without a word of it
 
     def event(self, e, name):
         kind = e.get('ev')
         if kind == 'words':
             text, sure = ' '.join(str(e.get('text') or '').split()), e.get('sure', -1)
             if not text: return
+            self.deaf, self.mark = 0, time.time()
             if self.heard != name: self.heard = name; self.tells('the first words of the other side are there')
             if e.get('final'): self.call.adds('them', text, e.get('from') or 0, sure if sure >= 0 else 1)
             else: self.call.catches(text)
-        elif kind == 'voice': self.speaks, self.spoke = bool(e.get('on')), time.time()
+        elif kind == 'voice':
+            if self.speaks and not e.get('on'): self.deaf = self.unheard()
+            self.speaks, self.spoke = bool(e.get('on')), time.time()
         elif kind == 'state':
-            self.state = e; self.tells(('hears ' + (e.get('way') or 'nothing yet') if e.get('on') else 'waits for its program') + (', it plays' if e.get('plays') else ', it plays nothing') + (', sound comes' if e.get('flows') else ', no sound comes') + f', {e.get("rate", 0):.0f} Hz' + (', ' + str(e['trouble'])[:90] if e.get('trouble') else ''))
+            self.state = e; self.tells(('hears ' + (e.get('way') or 'nothing yet') if e.get('on') else 'waits for its program') + (', it plays' if e.get('plays') else ', it plays nothing') + (', sound comes' if e.get('flows') else ', no sound comes') + f', {e.get("rate", 0):.0f} Hz' + (f', opened {e["opens"]} times' if e.get('opens', 0) > 1 else '') + (', ' + str(e['trouble'])[:90] if e.get('trouble') else ''))
 
     def doubts(self):
         """Not a word so far. Is it quiet over there, or does it listen in the wrong place? When the Mac plays something and the program of the call seems silent, it listens to everything from now on."""
         w = self.wire()
         try:
             r = w.ask(op='compare', seconds=3, wait=9); a, b = r.get('all') or 0, r.get('apps') or 0; self.tells(f'not a word yet. Loudness of everything {a:.4f}, of its program {b:.4f}')
-            if a > .003 and b < .0004: w.ask(op='tune', ways=['all wait', 'all clock wait', 'all'], wait=5)
+            if a > .003 and b < .0004: w.ask(op='tune', ways=['all', 'all clock'], wait=5)
         except Exception as e: self.tells(f'could not compare, {type(e).__name__}')
         w.drop()
 

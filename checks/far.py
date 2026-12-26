@@ -68,8 +68,27 @@ class Line:
     def __init__(self, first, then='yes'): self.leave, self.then, self.ops = first, then, []
     def ask(self, wait=9, **q): self.ops.append(q['op']); self.leave = self.then if q['op'] == 'ask' else self.leave; return {'leave': self.leave}
     def drop(self): pass
-for name, first, may, want in (('never asked, nobody looks', 'not asked', None, (True, 'yes', ['hello', 'ask'])), ('never asked, they share the screen', 'not asked', False, (False, 'not asked', ['hello'])), ('allowed already', 'yes', None, (False, 'yes', ['hello'])), ('they said no before', 'no', None, (False, 'no', ['hello']))):
+for name, first, may, want in (('never asked, nobody looks', 'not asked', None, (True, 'yes', ['hello', 'ask', 'quit'])), ('never asked, they share the screen', 'not asked', False, (False, 'not asked', ['hello'])), ('allowed already', 'yes', None, (False, 'yes', ['hello'])), ('they said no before', 'no', None, (False, 'no', ['hello']))):
     w = Line(first); f = call.Far(c, lambda: w, d); f.there = lambda: True; f.tells = lambda what: None; new = f.asks(lambda: may); check('the question of macOS: ' + name, (new, f.leave, w.ops), want)
+# ---- the small app gets stuck, or belongs to another Jarvis
+def follows(acts, mine=True, still=15):
+    """One call with a played app. `acts` gets the listener and gives one thing after the other that the app says. None: it says nothing."""
+    k = call.Call(folder=tempfile.mkdtemp() + '/'); f = call.Far(k, None, d); f.who, f.name, f.still, f.tells, ops = 'com.example.call', 'com.example.call 9', still, lambda what: None, []; says = acts(f)
+    class App:
+        def ask(self, wait=9, op='', **q): ops.append(op); return {'leave': 'yes', 'mine': mine, 'programs': []}
+        def line(self, wait):
+            try: return next(says)
+            except StopIteration: f.who = ''
+        def drop(self): pass
+        cut = drop
+    f.wire = App; f.follow(f.who, f.name); return ops[ops.index('listen') + 1:] if 'listen' in ops else ops, f.given == f.name, k.own
+speak, words, wait = {'ev': 'voice', 'on': True}, {'ev': 'words', 'text': 'Hello there.', 'final': True, 'sure': .9}, lambda f, s: (setattr(f, 'spoke', f.spoke - s), setattr(f, 'mark', f.mark - s))
+def calm(f): yield {'ev': 'state', 'on': True}; yield speak; yield words; wait(f, 30); yield words; yield {'ev': 'voice', 'on': False}; yield None
+def deaf(f): yield speak; wait(f, 15); yield {'ev': 'voice', 'on': False}; yield speak; wait(f, 15); yield None; yield {'ev': 'voice', 'on': False}; yield speak; wait(f, 60); yield None
+def mute(f): yield {'ev': 'state', 'on': True}; yield None; yield None
+for what, acts, how, want in (('all is well', calm, {}, ([], False, True)), ('they speak and no words come: the engine starts again, once', deaf, {}, (['again'], False, True)), ('it says nothing any more: it is started again', mute, {'still': 0}, (['quit'], False, True)),
+                              ('it knows only another Jarvis: Flow is read', calm, {'mine': False}, (['hello'] * 3, True, False))): check('the small app: ' + what, follows(acts, **how), want)
+
 for said, want in (('scroll down and let me know which is the most viewed video', True), ('play the first song', True), ('tell me which one is the best', True), ('open the second one', True), ('scroll feature is nice', False), ('close button does not work', False), ('open source version', False), ('show and tell', False), ('is really good', False), ('works for me too', False)):
     check('behind "your Jarvis": ' + said, bool(jarvis.TASK.match(said) and jarvis.REQUEST.match(said)), want)
 print('all fine' if not bad else f'{bad} BAD'); sys.exit(bool(bad))
