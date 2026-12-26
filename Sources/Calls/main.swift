@@ -211,6 +211,7 @@ final class Ears: @unchecked Sendable {
     var on: Bool { lock.withLock { analyzer != nil } }
     /// For how many seconds nobody has wanted anything from it.
     var alone: Double { lock.withLock { peers.isEmpty ? CACurrentMediaTime() - left : 0 } }
+    func wanted() { lock.withLock { left = CACurrentMediaTime() } }     // somebody is there, though perhaps macOS's leave is still missing
     /// What its owner closed stays closed, whoever asks.
     static var closed: Bool { FileManager.default.fileExists(atPath: Line.folder.appendingPathComponent("jarvis.closed").path) }
 
@@ -362,7 +363,7 @@ let ears = Ears()
         let line = Line("calls.sock") { p in
             while let q = p.next() {
                 switch q["op"] as? String {
-                case "hello": p.send(ears.hello)
+                case "hello": ears.wanted(); p.send(ears.hello)
                 case "ask":     // only when Jarvis asks for it, and Jarvis only does that with its owner's word. The answer is a click on macOS's own question
                     DispatchQueue.main.async { self.asked += 1; NSApp.activate() }
                     Leave.ask { yes in p.send(["ok": true, "leave": yes ? "yes" : Leave.state]); DispatchQueue.main.async { self.asked -= 1 } }
