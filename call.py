@@ -8,51 +8,66 @@ _SO = r"(?:(?:a|way|very|too|really|quite|so|bit|little|just|also|pretty|still|s
 _PRICE = r"(?:price|pricing|prices|rates?|costs?|quote|quotation|offer|amount|charges|fees?|package)"
 _WHO = r"(?:boss|partners?|wife|husband|father|dad|brother|mother|family|team|manager|directors?|md|ceo|owner|management|co-?founders?|founders?|board|marketing (?:team|head|manager)|head|seniors?)"
 
+_END = r"(?=[.,?!]|$)"     # nothing more comes in this thought. Behind a sentence that still grows stands a …, so such a point waits for the next word
+_GO = rf"(?:start|begin)(?: (?:from|on|this|next week|immediately|right away|soon|work|after (?:that|this)|the (?:work|project|shoot))\b| with (?:\w+ ){{1,3}}(?:reels?|videos?|films?|package|shoot|project)\b|{_END})"
+_ASK = r"(?<!\byou can )(?<!\bplease )\b(?:ask|check with|talk to|speak (?:to|with)|consult(?: with)?|convince|discuss (?:it |this |that )?with|confirm with)"
+_NOT = r"(?<!\ban )(?<!\bnot )(?<!\bnot so )(?<!\bnot that )(?<!\bnot too )(?<!\bnot very )(?<!\blook )(?<!\blooks )"     # "an expensive camera", "not so expensive"
+
 # What the other side says, how that is called on the card, and what to do about it. The first one that fits counts. Every point has to be read in a second, while somebody is waiting for an answer.
 TACTICS = {
-    'ready': (rf"\b(?:when|how) (?:can|do|shall|should|will|could) (?:we|you|i) (?:start|begin|proceed|go ahead|book|pay)\b|\bwhat(?:'s| is| are) the next steps?\b|\b(?:let'?s|we can|can we|we want to|i want to) (?:do it|start|go ahead|proceed|begin|sign)\b|\b(?:send|share)(?: (?:me|us))? (?:the |your )?(?:invoice|contract|agreement|bank details|payment (?:link|details))\b", 'They are ready. Stop selling',
+    'ready': (rf"\b(?:when|how soon|how|where) (?:can|do|shall|should|will|could) (?:we|you|i) (?:{_GO}|proceed|go ahead|book{_END}|pay|sign)\b|\bwhat(?:'s| is| are) the next steps?\b|\b(?:let(?:'?s| us)|we can|can we|shall we|we want to|i want to|(?:we|i)(?:'re|'m| are| am) ready to) (?:do it(?: then)?{_END}|{_GO}|go ahead|proceed|sign)\b|\bcan you {_GO}|\bgo with you{_END}|\b(?:send|share)(?: (?:me|us))? (?:the |your )?(?:invoice|contract|agreement|bank details|payment (?:link|details))\b", 'They are ready. Stop selling',
               'Say: “Great. Shall we start on Monday?”', 'Fix three things: the date, the first payment, who answers for them'),
-    'others': (r"\b(?:another|other|different|existing|current|cheaper) (?:agency|agencies|vendors?|company|companies|studios?|freelancers?|production house|quotes?|editors?)\b|\balready (?:have|working with|work with|using|tied up|signed)\b|\bin ?-?house (?:team|editor|guy|person)\b|\b(?:someone|somebody) else (?:is|does|for|who|at)\b|\bcomparing\b|\bcheaper (?:elsewhere|somewhere|option|than you)\b", 'They look at somebody else',
+    'others': (r"\b(?:another|other|different|existing|current|cheaper) (?:agency|agencies|vendors?|studios?|freelancers?|production house|quotes?|editors?)\b|(?<!\bthe )(?<!\bour )\b(?:another|other|different) compan(?:y|ies)\b|\balready (?:working with|work with|tied up|signed)\b|\balready (?:\w+ ){0,3}(?:agency|agencies|vendor|freelancer|editor|videographer)\b|\balready have (?:someone|somebody|a (?:team|guy|person))\b|\bhave (?:our|my) own (?:team|editor|guy|people|videographer|person)\b|(?<!\byou a )\bfreelancers?\b|\bin ?-?house (?:team|editor|guy|person)\b|\b(?:someone|somebody) else (?:is (?:doing|giving|making|offering|charging)|does|for|who)\b|\bothers (?:are )?(?:charg|giv|offer|quot)\w*|\bmy (?:nephew|cousin|friend|brother|son|daughter)\b[^.?!]{0,12} (?:edits?|shoots?|makes? (?:videos?|reels?)|does (?:it|this|videos?|reels?))\b|\bwhy should (?:we|i) (?:choose|pick|hire|take|go with) you\b|\bwhat makes you (?:different|better|special)\b|\bhow are you (?:different|better)\b|\bcomparing\b|\bcheaper (?:elsewhere|somewhere|option|than you)\b", 'They look at somebody else',
                'Never talk badly about them', 'Ask: “What do you like there? What is missing?”', 'Show the film of yours that is closest to their work', 'Offer one test video, then they compare'),
-    'discount': (rf"\bdiscounts?\b|\b(?:best|final|last) (?:price|rate|offer)\b|\bnegotia\w+|\b(?:lower|reduce|decrease|cut|bring down) (?:the |your |this |that )?{_PRICE}\b|\b{_PRICE} (?:down|lower|kam|kadime)\b|\b(?:do|make) it (?:for|in) less\b|\bcome down\b|\b(?:kam|kadime) (?:kar|maa?d)\w*", 'They want it cheaper',
+    'discount': (rf"(?<!\bour )\bdiscounts?\b|(?<!\bour )\b(?:best|final|last) (?:price|rate|offer)\b|\bnegotia(?:ble|te|tion)\b|\b(?:lower|reduce|decrease|cut|bring down|adjust|match) (?:the |your |this |that |their )?{_PRICE}\b|\b(?:best|lowest|least|minimum) (?:that )?you can (?:do|go|give|offer)\b|\bround (?:it |this )?(?:off|down)\b|\b(?:reduce|lower|bring) it (?:down|to|a (?:bit|little))\b|\b(?:anything|something) (?:about|on) (?:the |your )?{_PRICE}\b|\byou (?:do|make|give|offer)\b[^.?!]{{0,25}} (?:cheaper|for free|better (?:price|rate|deal|offer)|(?:for|in|at) (?:rs\.? ?|₹ ?)?[\w,.]+(?: \w+)? ?(?:k|thousand|lakhs?|rupees))\b|\b{_PRICE} (?:down|lower|kam|kadime)\b|\b(?:do|make) it (?:for|in) less\b|\bcome down(?: (?:a (?:bit|little)|little|more|further|on (?:the|your) {_PRICE}|to (?:rs\.? ?|₹ ?)?[\w,.]+(?: \w+)? ?(?:k|thousand|lakhs?))\b|{_END})|\b(?:kam|kadime) (?:kar|maa?d|ho sak|ho jaa?y|nah?in? ho|aagutt)\w*", 'They want it cheaper',
                  'Never just cut. Trade', 'Say: “I can do that if we take one video out.”', 'Then stay quiet and let them answer'),
-    'price': (rf"\b(?:expensive|costly|pricey|overpriced|meh[ae]nga|mahanga|dubaari)\b|\b{_PRICE}(?:'s| is| are| was| seems?| looks?| feels?| sounds?)? {_SO}(?:high|much|big|steep)\b|\b(?:it|that|this)(?:'s| is) {_SO}too (?:much|high)\b|\b(?:out of|over|above|beyond|not in|not within) {_MY} budget\b|\b(?:can'?t|cannot|can not|couldn'?t) afford\b"
-              r"|\b(?:no|not|don'?t have|do not have|limited|tight|less) (?:(?:that|the|a|enough|so|this|much|any|kind|of) ){0,4}(?:budget|money|funds)\b|\bbudget (?:is|was) (?:(?:very|too|a|bit|little|quite) ){0,3}(?:low|less|tight|small|limited)\b|\b(?:zyada|jaa?sti) (?:hai|ho|lag|ide|aa)\w*", 'They said: too expensive',
+    'price': (rf"{_NOT}\b(?:expensive|costly|pricey|overpriced|m[ae]h[ae]?ng[aei]|dubaari)\b|(?<!\bour )\b(?:{_PRICE}|\d ?k|thousand|lakhs?|rupees)(?:'s| is| are| was| seems?| looks?| feels?| sounds?)? {_SO}(?:higher|high|much|big|steep)\b|\bon the higher side\b|\b(?:it|that|this)(?:'s| is) {_SO}(?:too (?:much|high)\b|high(?= for\b|[.,?!]|$)|(?:lot|big amount|huge amount)(?= of money| for\b|[.,?!]|$))|\bso much for (?:one|a|this|just)\b|\bexpect\w*\b[^.?!]{{0,20}} (?:so|that|this) much\b|\b(?:more than|above) (?:what )?(?:we|i) (?:had |have )?(?:planned|thought|expected|in mind)\b|\bover budget\b|\ba bit much\b|\btoo steep\b|\b(?:out of|over|above|beyond|not in|not within) {_MY} budget\b|\b(?:can'?t|cannot|can not|couldn'?t) (?:afford|(?:spend|pay|give) (?:that|this|so) much)\b"
+              r"|\b(?:no|not|don'?t have|do not have|limited|tight|less|small|low) (?:(?:that|the|a|enough|so|this|much|any|kind|of) ){0,4}(?:budget|money|funds)\b|\b(?:budget|money|funds) (?:is|are|was) (?:(?:very|too|a|bit|little|quite|really|so) ){0,3}(?:low|less|tight|small|limited|not (?:that|so) (?:much|big|high))\b|\b(?:zyada|jaa?sti) (?:hai|ho gay|ho rah|lag|ide|aa[yg])\w*", 'They said: too expensive',
               'Stay calm. No discount yet', 'Say: “I hear you. Too much compared to what?”', 'Ask: “What is one new client worth to you?”', 'Then offer less for less | never the same for less'),
-    'charge': (rf"\bhow much (?:do|does|will|would|is|are|for|it|you)\b|\bwhat(?:'s| is| are| will be| would be) (?:the |your )?(?:(?:total|final|approximate|rough|exact) )?{_PRICE}\b|\bwhat do you charge\b|\bkitna (?:hai|hoga|lagega|charge|paisa)\b|\beshtu (?:aagut\w+|charge|ide|duddu)\b", 'They ask for the price',
+    'charge': (rf"\bhow much (?:do (?:you|we|i) (?:charge|take|ask|want|have to|need to)|does (?:it|this|that|the|one|an?)|will|would|is|are|for|it)\b|\bwhat(?:'s| is| are| will be| would be) (?:the |your )?(?:(?:total|final|approximate|rough|exact) )?{_PRICE}\b|\bwhat (?:do|does|did|will|would)\b[^.?!]{{0,25}} (?:cost|charge)\b|\bhow do you (?:charge|price|bill)\b|\bwhat (?:packages?|plans?|rates?) (?:do|are)\b|\b(?:tell|give)(?: (?:me|us))? (?:(?:the|your|an?|rough|approximate|ballpark|total|exact) ){{0,3}}(?:{_PRICE}|estimate|figure)\b|\bkitna (?:hai|hoga|lagega|charge|paisa)\b|\beshtu (?:aagut\w+|charge|ide|duddu)\b|\b(?:kitna|eshtu){_END}|\bkitne (?:ka|mein|me)\b|\b(?:price|rate|cost|charges?|bele) (?:kya|kitna|eshtu|enu|yenu)\b", 'They ask for the price',
                'First ask: “What should the film do for you?”', 'Then one number, calm | no “just”, no “only”', 'Say what is in it, then stop talking'),
-    'decides': (rf"\b(?:ask|check with|talk to|speak (?:to|with)|discuss (?:it |this |that )?with|run (?:it|this) by|confirm with|show (?:it|this) to) {_MY} {_WHO}\b|\bnot (?:my|the only one) (?:decision|call|who decides)\b|\b{_WHO} (?:has|have|needs?|will have) to (?:decide|approve|see|agree)\b|\bneeds? (?:an )?approval\b", 'Somebody else decides',
+    'decides': (rf"(?:{_ASK}|\b(?:run (?:it|this) by|show (?:it|this) to)) {_MY} {_WHO}\b|\bnot (?:my|the only one) (?:decision|call|who decides)\b|\bnot the decision ?-?maker\b|\b(?:have|need) to (?:ask|check with|talk to) (?:him|her|them)\b|\bdecision (?:is|lies) with\b|\b(?:discuss|check|talk|decide) (?:it |this |that )?internally\b|\b{_WHO} (?:has|have|needs?|will have) to (?:decide|approve|see|agree)\b|\b{_WHO} (?:will )?(?:decides?|approves?|takes? (?:(?:the|all|these|such|final) ){{1,2}}(?:calls?|decisions?))\b|\bneeds? (?:an )?approval\b", 'Somebody else decides',
                 'Say: “Makes sense. What will they ask first?”', 'Offer a short call with both of them', 'Give them three points to take along'),
-    'think': (r"\b(?:think|thinking) (?:about|over|on) (?:it|this|that)\b|\blet (?:me|us) think\b|\bget back to you\b|\blet you know\b|\b(?:need|give (?:me|us)) (?:some|a little|little|more|a few) (?:time|days)\b|\bsleep on it\b|\bnot (?:so |very |really |100 percent )?(?:sure|convinced)\b", 'They want to think about it',
+    'think': (r"(?<!\byou )(?<!\bwere )\b(?:think|thinking) (?:about|over|on) (?:it|this|that)\b|\b(?:let (?:me|us)|(?:need|have|want) to|will|we'll|i'll) think(?= (?:over|it|and)\b|[.?!]|$)|\b(?:get|call you) back(?= to you\b| (?:by|on|tomorrow)\b|[.,?!]|$)|\b(?:will|'ll|and) revert\b|\blet you know\b(?! (?:the|which|where|our|my)\b|…)|(?<!\bpeople )(?<!\bthey )\b(?:need|give (?:me|us)) (?:some|a little|little|more|a few) (?:time|days)\b|\bgive (?:me|us) (?:two|three|a couple of|\d) days\b|\bsleep on it\b|\bsome thought\b|\b(?:we'll|we will) see(?=[.?!]|$)|\bnot (?:so |very |really |100 percent )?(?:sure|convinced)\b(?! (?:if|whether)(?: (?:you|my)\b|…)|…)", 'They want to think about it',
               'Say: “Sure. What exactly do you want to think about?”', 'Price, trust or timing? | solve that one now', 'Fix the next call: a day and a time'),
-    'later': (r"\bnot (?:right )?now\b|\bnot at the moment\b|\bnot the right time\b|\bon hold\b|\b(?:let'?s|maybe|may be|we can|we'll|we will|can we|could we)\b[^.?!]{0,30}\b(?:later|next (?:month|quarter|year)|after (?:the )?(?:diwali|pongal|sankranti|ugadi|holi|new year|festival|season|launch))\b|\b(?:too|very|so|really) busy\b", 'They say: not now',
+    'later': (r"\bnot (?:right )?now\b|\bnot at the moment\b|\bnot the right time\b|\bon hold\b|\bnext (?:month|quarter|year) maybe\b|\b(?:let'?s|let us|maybe|may be|can we|could we|(?<!\byou can )call (?:me|us)|(?:we can|we'll|we will|i'll|i will) (?:do|start|talk|decide|see|think|plan|look|discuss|connect|speak|call|come back))\b[^.?!]{0,30}\b(?:later(?! today)|next (?:month|quarter|year)|after (?:the )?(?:diwali|pongal|sankranti|ugadi|holi|new year|festival|season|launch))\b|\b(?:i|we)(?:'m|'re| am| are) (?:\w+ ){1,2}busy\b|\blet(?:'?s| us) wait\b|\bcome back to (?:this|it|that)\b", 'They say: not now',
               'Say: “Fair. What will be different then?”', 'Ask what waiting costs them every month', 'Offer something small now: one video'),
-    'trust': (r"\bguarantee\w*\b|\bhow (?:do|can|will) (?:i|we) (?:know|trust|be sure)\b|\bwhat if (?:it|this|that|the)\b[^.?!]{0,30}(?:\bnot\b|n'?t\b|\bfails?\b)|\b(?:any|do you have|show (?:me|us)|some) (?:proof|results?|references?|case stud(?:y|ies)|testimonials?|examples?)\b|\brisky?\b|\bbad experience\b|\bwill (?:it|this) (?:really |actually )?work\b|\bdoes (?:it|this) (?:really |actually )?work\b", 'They are not sure it works',
+    'trust': (r"(?<!\bwe )\bguarantee\w*\b|\bhow (?:do|can|will) (?:i|we) (?:know|trust|be sure)\b|\bwhat (?:if|happens if) (?:nobody|no one|(?:it|this|that|the|we|i|people)\b[^.?!]{0,30}(?:\bnot\b|n'?t\b|\bfails?\b))|\b(?:any|do you have|show (?:me|us)|some) (?:proof|results?|references?|case stud(?:y|ies)|testimonials?|examples?)\b|\brisky?\b|\bbad experience\b|\b(?:burn\w*|wasted|lost) (?:\w+ )?money\b|\b(?:will|does|did|do|can) (?:it|this|these|reels|videos) (?:really |actually |even )?(?:work|help|bring)\b|\b(?:don'?t|do not) think (?:it|this|that|reels|videos)(?:'ll| will| would)? (?:works?|helps?)\b|\bhave you (?:ever )?(?:worked (?:with|for|in|on)|(?:done|made|shot|handled) (?:any|something|this (?:kind|type)|such|similar|videos?|reels?|films?|ads?))\b|\b(?:last|previous|earlier) (?:agency|guy|vendor|studio|editor|person)\b|\b(?:we|i)(?:'ve| have)? (?:already |also )?tried (?:this|that|it|reels?|videos?|ads?|instagram|marketing|everything)\b|\bhow many (?:leads|clients|customers|views|followers|enquiries|sales)\b|\bwhat (?:results?|returns?)\b|\broi\b|\bis (?:it|this) (?:really )?worth\b|\bsee (?:\w+ ){0,3}your (?:\w+ )?(?:work|reels?|videos?|films?|portfolio)\b", 'They are not sure it works',
               'Tell one true story: before, after, one number', 'Say: “Let us start with one video. Then you decide.”', 'Promise only what you can keep'),
-    'send': (r"\b(?:send|share|mail|email|e-mail|whatsapp|forward)(?: (?:me|us|it|over|across)){0,2} (?:(?:the|your|some|all|a|more|that|those|on|few) ){0,3}(?:details?|proposal|quote|quotation|pdf|deck|portfolio|information|info|brochure|profile|samples?|presentation|everything|rate card|price list|links?)\b", 'They want it in writing',
+    'send': (r"(?<!\bwill )(?<!'ll )(?<!\bwe )(?<!\bi )\b(?:send|share|mail|email|e-mail|whatsapp|forward)(?: (?:me|us|it|over|across)){0,2} (?:(?:the|your|some|all|a|an|more|that|those|on|few|of) ){0,3}(?:(?<=your )(?:work|reels|videos|films)|(?<=on )whatsapp|(?<=an )e-?mail|(?<=a )(?:mail|message)|details?|proposal|quote|quotation|pdf|deck|portfolio|information|info|brochure|profile|samples?|presentation|everything|rate card|price list|links?)\b|\bin writing\b|\bdo you have (?:an?|any|some) (?:brochure|portfolio|deck|pdf|rate card|presentation|profile)\b", 'They want it in writing',
              'Say: “Gladly. What must be in it so that you can decide?”', 'Fix the next call before you hang up', 'Send it today: one page, one price'),
-    'no need': (r"\bnot interested\b|\b(?:don'?t|do not) (?:really )?(?:need|require) (?:it|this|that|any|a|videos?|more|your)\b|\bno need\b|\bwe(?:'re| are) (?:fine|happy|okay) (?:with|as|for)\b|\b(?:manage|managing|doing) (?:it ourselves|on our own)\b", 'They see no need',
+    'no need': (r"\bnot interested\b|\b(?:don'?t|do not) (?:really )?(?:need|require) (?:it|this|that|(?:any (?:more )?|an? )?(?:videos?|reels?|films?|ads?|agency|marketing)|any(?:thing| of (?:it|this|that))|more|your)\b|\bno need(?: (?:for|of) (?:it|this|that|any|videos?|reels?|marketing)\b| (?:right )?now\b|[.,?!]|$)|\bwe(?:'re| are) (?:fine|happy|okay|good) (?:as (?:we are|it is|of now)|for now|with (?:what|how|our))\b|\b(?:do|doing|make|making|manage|managing|handle|handling)\b(?: \w+){0,3} (?:ourselves|on our own|myself)\b|(?<!n't )(?<!\bnot )\b(?:get|getting|have) (?:enough|plenty of) (?:clients|customers|business|work|orders|leads)\b|\bdon'?t (?:do|believe in) (?:\w+ )?(?:marketing|ads|advertising|social media|videos|reels)\b|\b(?:customers|clients|buyers) are not on\b|\b(?:is|are) enough for (?:us|me)\b|\bdon'?t see (?:the|any) (?:point|need|use|benefit)\b", 'They see no need',
                 'Ask: “How do new clients find you today?”', 'Ask: “Are you happy with how many come?”', 'Still no? Thank them and leave the door open'),
 }
 # The same in Kannada and Hindi, the way ears for English write it down
-ALSO = {'price': r"|\b(?:bele|rate|price|duddu) (?:tumba |bahala |swalpa |bahut )?(?:jaa?sti|hecch[ua]|zyada)\b", 'think': r"|\byoch(?:ane|isi|an)\w*|\bsoch(?: ke| kar|te| lete?| lenge)\b",
-        'decides': r"|\b(?:partner|palu ?dar\w*|boss|manager|appa|papa|husband|wife)\b(?: \w+){0,2} (?:kel|puch|pooch)\w*"}
+ALSO = {'price': r"|\b(?:bele|rate|price|duddu) (?:tumba |bahala |swalpa |bahut |thoda )?(?:jaa?sti|hecch[ua]|zyada)\b|\b(?:budget|paisa|duddu) (?:\w+ )?(?:nah?in?|illa|se bahar|ke bahar)\b", 'think': r"|\byoch\w*|\bsoch(?:na|ta|ti|te|enge|unga|ungi| ke| kar| lete?| lenge)\b|\b(?:thoda|swalpa) time (?:chahiye|beku|do|dijiye|kodi)\b",
+        'decides': r"|\b(?:partner|palu ?dar\w*|boss|manager|appa|amma|papa|mummy|husband|wife|yajaman\w*)\b(?: \w+){0,2} (?:kel|puch|pooch|baat kar|maa?th?aa?d)\w*", 'ready': r"|\b(?:kab(?: se)?|chalo|yavaga) start\b|\bstart (?:karte|karenge|maa?dona)\b",
+        'others': r"|\b(?:dusr[aei]|doosr[aei]|bere) (?:agency|studio|company|kade)\b", 'later': r"|\babhi nah?in?\b|\bbaad (?:mein|me|main)\b|\bke baad (?:dekh|kar|baat)\w*|\b(?:amele|aamele|mele|tingalu) (?:nod|maa?d|maa?th?aa?d)\w*|\beega beda\b",
+        'trust': r"|\bkaam kar(?:ega|enge)\b|\bwork aag\w*|\b(?:proof|fayda|result) (?:hai|hoga|milega|ide|sigutt\w*|aagutt\w*)\b", 'send': r"|\bbhej (?:do|dijiye|dena)\b|\bbhejiye\b|\bwhatsapp (?:maa?di|kar\w*)\b|\bkal[iu]?si(?:kodi|ri)?\b",
+        'no need': r"|\b(?:z|j)ar(?:oo|u)rat nah?in?\b|\binterest (?:illa|nah?in?)\b|(?:^|[.,?!] ?|\b(?:namge|namage|nanage|nange|idu|reels?|videos?) )beda\b"}
 TACTICS = {k: (re.compile(v[0] + ALSO.get(k, ''), re.I), v[1], v[2:]) for k, v in TACTICS.items()}
+# Words before such a point that make it one about their own business: "our products are expensive", "we give a discount"
+OWN = re.compile(r"(?:\b(?:we|i) (?:\w+ )?(?:sell|give|offer|provide)|\bour (?:own )?(?:products?|customers?|clients?|guests?|patients?|students?|competitors?))\b(?:(?!\byou)[^.,?!]){0,40}$|\bour (?!budget)\w+ (?:is|are) (?:\w+ )?$", re.I)
 
-_UNIT = r"(?:k|lakhs?|lacs?|crores?|thousand)"
+_UNIT = r"(?:k|l|lakhs?|lacs?|crores?|cr|thousand|hazaa?r|saa?vira|laksha)"
 _MONEY = r"(?:rupees|rs|inr|dollars|bucks)"
 _PER = r"(?: (?:per|an?|each|every|for (?:one|an?|each|every)) (?:month|week|year|video|reel|film|ad|shoot|day))?"
-_COUNTED = r"(?! ?%| (?:followers?|views?|subscribers?|people|persons?|likes?|users?|customers?|clients?|visitors?|members?|impressions?|times|percent|km|kilometers?|copies|units?|pieces|products?|orders?|employees|reels?|videos?|films?|posts?|shops?|stores?|students?|square)\b)"     # "two lakh followers" is no money
+_COUNTED = r"(?! ?%| on (?:instagram|youtube|facebook)| (?:(?!(?:per|an?|each|every|for|in|to|and|or)\b)\w+ )?(?:followers?|views?|subscribers?|people|persons?|likes?|users?|customers?|clients?|visitors?|members?|impressions?|times|percent|km|kilometers?|copies|units?|pieces|products?|orders?|employees|reels?|videos?|films?|posts?|shops?|stores?|students?|square)\b)"     # "two lakh followers" is no money
 _NUM = r"(?:\d[\d,.]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)"
-_DAY = r"(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|week|month|quarter|year|diwali|pongal|sankranti|ugadi|holi|new year)"
+_SUM = rf"(?:(?:{_NUM}|ek|do|teen|char|paanch|das|bees|pachas|sau|dedh|dhai|ondu|eradu|muru|nalku|aidu|hattu|ippattu|aivattu|nooru)(?:[ -]{_NUM})?(?: point {_NUM}| and (?:a )?half)?|(?:half )?an?|half)"
+_DAY = r"(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|week|month|quarter|year|diwali|pongal|sankranti|ugadi|holi|new year|christmas|dasara|dussehra|onam|eid|ganesh chaturthi|weekend|summer)"
+_EVERY = r"(?: (?:a|per|every|each) (?:week|month|day|year))?"
+_MANY = rf"{_NUM}(?: (?:or|to) {_NUM})? (?:(?!(?:per|an?|for|each|every|of|and)\b)[a-z]+ )?(?:reels?|videos?|films?|ads?|posts?|shoots?|episodes?|shorts?|campaigns?)"
 # What is worth a note: a word for it, and what has to be said. Only the words of the other side get onto the card, never something that was made up from them.
-FACTS = [('Budget', re.compile(rf"(?:\b(?:rs|inr)\.? ?|[₹$] ?)\d[\d,.]*(?: ?{_UNIT}\b)?(?: {_MONEY}\b)?{_PER}|\b{_NUM}(?: {_NUM})? ?{_UNIT}\b(?: {_MONEY}\b)?{_COUNTED}{_PER}"
+FACTS = [('Budget', re.compile(rf"(?:\b(?:rs|inr)\.? ?|[₹$] ?)\d[\d,.]*(?: ?{_UNIT}\b)?(?: {_MONEY}\b)?{_PER}|\b(?:{_SUM}(?: ?{_UNIT})?(?: to | or | and |-))?{_SUM} ?{_UNIT}\b(?:(?: and)? {_NUM}(?:[ -]{_NUM})? ?(?:thousand|k)\b)?(?: {_MONEY}\b)?{_COUNTED}{_PER}"
                                 rf"|\b{_NUM}(?: {_NUM})?(?: ?(?:{_UNIT}|hundred))? {_MONEY}\b{_PER}|\b(?:\d{{1,2}},\d{{2}},\d{{3}}|\d{{1,3}},\d{{3}}|\d{{5}})\b{_COUNTED}{_PER}", re.I)),
-         ('Wants', re.compile(rf"\b{_NUM}(?: (?:or|to) {_NUM})? (?:[a-z]+ )?(?:reels?|videos?|films?|ads?|posts?|shoots?|episodes?|shorts?|campaigns?)(?: (?:a|per|every|each) (?:week|month|day|year))?\b", re.I)),
-         ('Problem', re.compile(r"\b(?:(?:our|my|the|main|biggest|only) (?:problem|issue|challenge|pain point) (?:is|was)|we(?:'re| are)(?: \w+)? (?:struggling|facing|not getting|not happy)|we (?:don'?t|do not|didn'?t) get) (?P<x>.+)", re.I)),
-         ('Needs', re.compile(r"\b(?:we|i)(?:'re| are| am|'m)? (?:(?:also|really|just|mainly|basically|actually|only|now) )*(?:need|want|require|looking for|planning(?: for| on)?|would like)(?: to (?:have|get|make|do|see|create|shoot|show))?(?: (?:some|a|an|the))? (?P<x>.+)", re.I)),
-         ('When', re.compile(rf"\b(?:by|before|until|till|from|end of|after|on|in|for)(?: the)?(?: (?:next|this|coming|end of|first|second|last|week of))*(?: the)? {_DAY}\b(?: \d+)?|\bnext {_DAY}\b|\btomorrow\b", re.I)),
-         ('Decides', re.compile(rf"\b(?:ask|check with|talk to|speak (?:to|with)|discuss (?:it |this |that )?with|confirm with) (?P<x>{_MY} {_WHO})\b", re.I))]
+         ('Wants', re.compile(rf"\b{_MANY}{_EVERY}(?:(?:,| and|, and| plus) {_MANY}{_EVERY})*\b", re.I)),
+         ('Problem', re.compile(r"\b(?:(?:our|my|the|main|biggest|only) (?:problem|issue|challenge|pain point) (?:is|was)|we(?:'re| are)?(?= (?:\w+ )?(?:struggling|facing|not getting|not happy|(?:don'?t|do not|didn'?t) get)\b)) (?P<x>.+)", re.I)),
+         ('Needs', re.compile(r"(?<!\bdo )(?<!\bif )\b(?:we|i)(?:'re| are| am|'m)? (?:(?:also|really|just|mainly|basically|actually|only|now) )*(?:need|want|require|looking for|planning(?: for| on)?|would like)(?: to (?:have|get|make|do|see|create|shoot|show))?(?: (?:some|a|an|the))? (?!(?:to )?(?:ask|say|know|think|tell|check|talk|speak|discuss|thank)\b|(?:it|this|that|you|(?:some |more |a little )?time)\b)(?P<x>.+)", re.I)),
+         ('When', re.compile(rf"\b(?:by|before|until|till|from|end of|after|on|in|for)(?: the)?(?: (?:next|this|coming|end of|first|second|last|week of))*(?: the)? {_DAY}\b(?: \d+)?|\b(?:by|before|until|till|from|after|on|around)(?: the)? \d{{1,2}}(?:(?:st|nd|rd|th)\b(?: of)?(?: {_DAY}\b)?| {_DAY}\b)|\b(?:in|within)(?: the next)? {_NUM}(?: (?:to|or) {_NUM})? (?:days?|weeks?|months?)\b|\b{_DAY} (?:ke pehle|se pehle|tak|munche)\b|\bnext {_DAY}\b|\bthis (?:week|weekend|month)\b(?! (?:is|was|has)\b)|\b(?:day after )?tomorrow\b|\bas soon as possible\b|\basap\b", re.I)),
+         ('Decides', re.compile(rf"{_ASK} (?P<x>{_MY} {_WHO})\b|\b{_MY} {_WHO}(?= (?:has to |have to |needs? to |will )?(?:decide|approve|take the (?:final )?(?:call|decision))s?\b)", re.I))]
+# Words before it that make it something else: their turnover, a telephone number, films that are there already, a day in the past
+ELSE = {k: re.compile(rf"\b(?:{v})\b[^.,?!]{{0,18}}$", re.I) for k, v in {'Budget': 'agency|agencies|studio|freelancer|others|else|they (?:are|ask|charge|take|quoted)|turnover|revenue|sales|rent|salary|salaries|profit|loan|number|code|we did|we made|earn', 'Wants': 'saw|seen|watched|posted|made|did|done|shot|liked|tried|first|last|those|these', 'When': 'opened|started|launched|founded|began|moved|was|were|did'}.items()}
 _FILLER = re.compile(r"^(?:(?:uh|um|like|so|and|but|you know|basically|actually|something|maybe|i mean|that|to|for|about|of|okay|ok|yeah|right|just)\b[ ,]*)+", re.I)
 
 
@@ -62,23 +77,28 @@ def short(text, most=8):
     return ' '.join(w[:most]) + ('…' if len(w) > most else '')
 
 
+def plain(text):
+    """The words of a note that say what it is about."""
+    return set(re.findall(r"[\w,.₹]+", text.lower())) - set('a an the per every each of for and by in on to week month year day their'.split())
+
+
 def notes(sentence):
     """What of one sentence is worth a note: (word for it, their words)."""
     out = []
     for word, what in FACTS:
-        m = what.search(sentence)
+        m = next((m for m in what.finditer(sentence) if word not in ELSE or not ELSE[word].search(sentence, 0, m.start())), None)
         if not m: continue
-        text = short(m['x'] if 'x' in what.groupindex else m[0])
-        if len(text) > 2 and not (word == 'Needs' and any(w == 'Wants' for w, _ in out)): out.append((word, re.sub(r'^(?:my|our)\b', 'their', text, flags=re.I)))
+        text = short('x' in what.groupindex and m['x'] or m[0])
+        if len(text) > 2 and not (word == 'Needs' and any(w == 'Wants' for w, _ in out)): out.append((word, re.sub(r'\b(?:my|our)\b', 'their', text, flags=re.I)))
     return out
 
 
 # The ears for a call know Indian English, but not every word that is said here. These they write wrong again and again.
 MISHEARD = [(re.compile(a, re.I), b) for a, b in (
-    (r"\b(?:lax|lacks|lags)\b(?= (?:per|a|for|every|each|only|total|budget)\b|[.,?!]|$)", 'lakhs'), (r"\b(half|\d+|one|two|three|four|five|six|seven|eight|nine|ten|few|some) (?:lax|lacks|lags)\b", r'\1 lakhs'),
+    (r"\blax\b(?= (?:per|a|for|every|each|only|total|budget)\b|[.,?!]|$)", 'lakhs'), (r"\b(half|\d+|one|two|three|four|five|six|seven|eight|nine|ten|few|some) (?:lax|lacks|lags)\b", r'\1 lakhs'),
     (r"\b(after|before|by|until|till|around|for) the valley\b", r'\1 Diwali'),
-    (r"\b(need|want|make|do|get|give us|give me|take|about|around|only|at least|minimum) for ((?:short |long |small )?(?:reels?|videos?|films?|ads?|posts?|shorts?))\b", r'\1 four \2'),
-    (r"\b(\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|few|some|more) (?:reals?|rails|wheels|deals)(?= (?:per|a|every|each|for|and)\b)", r'\1 reels'))]
+    (r"\b(?<!\byou )(?<!\bwhat we )(need|want|make|do|get|give us|give me|take|about|around|only|at least|minimum) for ((?:short |long |small )?(?:reels?|videos?|films?|ads?|posts?|shorts?))\b", r'\1 four \2'),
+    (r"\b(\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|few|some|more) (?:(?:reals?|rails)(?= (?:per|a|every|each|for|and)\b)|(?:wheels|deals)(?= (?:per|a|every|each) (?:week|month)\b))", r'\1 reels'))]
 def put_right(text):
     for a, b in MISHEARD: text = a.sub(b, text)
     return text
@@ -176,7 +196,7 @@ class Call(threading.Thread):
     def catches(self, text):
         """What they are saying right now. The ears may still change it, but for advice it is enough, because there every second counts."""
         with self.pen:
-            if self.own: self.saying = put_right(text); self.changed = time.time(); self.advise(self.changed, self.saying)
+            if self.own: self.saying = put_right(text); self.changed = time.time(); self.advise(self.changed, self.saying + '…')
 
     def mark(self, text=''):
         """A note that its owner wants. Without words of their own it is what the other side said last. Gives back what was noted."""
@@ -190,8 +210,8 @@ class Call(threading.Thread):
         """What to do about what they just said. While a sentence still grows, only what comes behind the last advice brings a new one, so the card does not jump."""
         before = ' '.join(t for w, t in self.theirs if when - w < 12); both = (before + ' ' + text).strip(); own = len(both) - len(text)
         for kind, (what, *_) in TACTICS.items():
-            if when - self.told.get(kind, -999) < 100 or kind == 'ready' and when - self.began < 300: continue
-            m = next((m for m in what.finditer(both) if m.end() > len(before) and m.start() - own >= self.past), None)
+            if when - self.told.get(kind, -999) < 100 or kind == 'ready' and (text[-1:] == '…' or when - self.began < 300): continue     # whoever is ready can wait for the end of the sentence, "let's do it" may go on with "next year"
+            m = next((m for m in what.finditer(both) if m.end() > len(before) and m.start() - own >= self.past and not OWN.search(both, 0, m.start())), None)
             if m: self.told[kind] = when; self.past = m.end() - own; self.news.append(('advice', kind)); break
 
     def hears(self, when, who, text, start=0):
@@ -208,8 +228,8 @@ class Call(threading.Thread):
         """A sentence of the other side is complete: what of it is worth a note?"""
         line, self.line = self.line, ''
         for word, text in notes(line) if len(line.split()) > 2 else ():
-            new = set(text.lower().strip('…').split()); old = next((n for n in self.notes if n[0] == word and (word in ('Decides',) or len(new & set(n[1].lower().strip('…').split())) * 2 >= len(new))), None)     # said once more, perhaps better
-            if old and (old[1].lower() == text.lower() or word != 'Budget' and len(old[1]) >= len(text)): continue     # of a budget the last word counts
+            new = plain(text); old = next((n for n in self.notes if n[0] == word and (word == 'Decides' or word == 'Budget' and (' per ' in n[1]) == (' per ' in text) or len(new & plain(n[1])) * 2 >= max(1, len(new)))), None)     # said once more, perhaps better
+            if old and (old[1].lower() == text.lower() or (new <= plain(old[1]) if word in ('Budget', 'Wants', 'When') else len(old[1]) >= len(text))): continue     # of a budget, a number and a day the last word counts
             if old: self.notes[self.notes.index(old)] = (word, text)
             else: self.notes = (self.notes + [(word, text)])[-6:]
             self.news.append(('note', word))

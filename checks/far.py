@@ -34,6 +34,26 @@ check('two things in one sentence: the last one stands', [k for w, k in one.news
 check('a note without words is what they said last', (c.mark(''), c.notes[-1][0]), ('We need four reels every month before Diwali', 'Note'))
 check('a note in the words of its owner', (c.mark('they want it by Friday'), c.notes[-1]), ('they want it by Friday', ('Note', 'they want it by Friday')))
 
+# ---- what is an objection, and what only sounds like one, whole and while it still grows
+def brings(said):
+    whole, grows = [call.Call(folder=tempfile.mkdtemp() + '/') for _ in 'ab']
+    for x in (whole, grows): x.begins('x 1'); x.began -= 600
+    whole.adds('them', said, 0, .9); w = said.split()
+    for i in range(len(w)): grows.catches(' '.join(w[:i + 1]))
+    grows.adds('them', said, 0, .9); return [[k for w, k in x.news if w == 'advice'] for x in (whole, grows)]
+for said, want in (('Your rates are on the higher side.', 'price'), ('Fifty thousand is too much.', 'price'), ('Itna budget nahi hai.', 'price'), ('Can you do it for thirty thousand?', 'discount'), ('Can you make it a little cheaper?', 'discount'), ('What does one reel cost?', 'charge'), ('Rate eshtu?', 'charge'), ('My father decides these things.', 'decides'), ('Partner se baat karni padegi.', 'decides'), ('I will revert to you by Monday.', 'think'), ('Thoda time chahiye.', 'think'),
+                   ('Call me after Diwali.', 'later'), ("Let's do it next month.", 'later'), ('Baad mein dekhte hain.', 'later'), ('Have you worked with restaurants before?', 'trust'), ('What if nobody watches it?', 'trust'), ('Quotation bhej dijiye.', 'send'), ('We do it ourselves.', 'no need'), ('Namge beda.', 'no need'), ('How soon can you start?', 'ready'), ('My nephew can edit videos for free.', 'others')): check('brings advice: ' + said, brings(said), [[want]] * 2)
+for said in ('You have an expensive camera.', 'Our products are expensive, so the film must look premium.', "It's not expensive at all.", 'We give our customers a twenty percent discount.', 'Can you come down to our office in Jayanagar?', 'What do you think about this?', 'I am not sure if you can hear me.', 'We will launch the new menu next month.', 'We guarantee our customers fresh food.', 'We will send the details tomorrow.', 'No need to hurry.', 'We are happy with the script.', 'We already have a script.', 'I want to start a podcast.', 'How much do you know about our brand?'): check('brings nothing: ' + said, brings(said), [[], []])
+# ---- the notes: amounts and days in every form, nothing twice, and the last word counts
+def noted(*said):
+    x = call.Call(folder=tempfile.mkdtemp() + '/'); x.begins('x 1')
+    for t in said: x.adds('them', t, 0, .9)
+    return x.notes
+for said, want in ((('Our budget is two and a half lakhs.',), [('Budget', 'two and a half lakhs')]), (('One point five lakhs is our limit.',), [('Budget', 'One point five lakhs')]), (('Around 1.5L we can do.',), [('Budget', '1.5L')]), (('Fifty to sixty thousand per month.',), [('Budget', 'Fifty to sixty thousand per month')]), (('Twenty-five thousand is what we have.',), [('Budget', 'Twenty-five thousand')]),
+                   (('We can spend 50k.', 'Okay, we can go up to 70k.'), [('Budget', '70k')]), (('Two lakhs per month is fine.', 'Yes, two lakhs.'), [('Budget', 'Two lakhs per month')]), (('Our turnover is two crores.', 'My number is 98450 12345.', 'Another agency is asking for one lakh.'), []), (('I saw three videos of yours.',), []), (('We need four reels per month.', 'No, make it six reels per month.'), [('Wants', 'six reels per month')]), (('We need four reels per month.', 'And two videos per month.'), [('Wants', 'four reels per month'), ('Wants', 'two videos per month')]),
+                   (('We need it by the 15th of January.',), [('When', 'by the 15th of January')]), (('We want it day after tomorrow.',), [('When', 'day after tomorrow')]), (('We need it in two weeks.',), [('When', 'in two weeks')]), (('Before Ugadi.', 'We need it after Ugadi.'), [('When', 'after Ugadi')]), (('We are not getting enough leads.',), [('Problem', 'not getting enough leads')]), (('Do we need to pay in advance?', 'I want to ask you something.'), [])): check('notes: ' + ' '.join(said), noted(*said), want)
+for said in ('Your audio lags, can you repeat?', 'The old video lacks a good story.', 'What do you need for videos?', 'We closed two deals for this month.'): check('stays: ' + said, call.put_right(said), said)
+
 # ---- never both ears for one call
 d = tempfile.mkdtemp() + '/'; os.makedirs(d + 'one'); f = d + 'one/live.ndjson'; row = lambda who, text: json.dumps({'speaker': {'source': who}, 'text': text, 'endEpochMs': (time.time() + 5) * 1000, 'startEpochMs': (time.time() + 4) * 1000}) + '\n'
 k = call.Call(folder=d); k.begins('com.example.call 2'); open(f, 'w').write(row('mic', 'hello can you hear me')); k.look(); check('Flow with only its owner in it does not take over', k.own)
