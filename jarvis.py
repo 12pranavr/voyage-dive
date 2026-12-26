@@ -7,14 +7,14 @@ What needs thinking goes to Claude Opus 5.6, with a picture of the window in fro
  ./jarvis.py hear FILE  the same as listening, with a recording in place of the microphone, for tests
 
 It listens and watches until its owner closes it, and needs no name. "Go to sleep" closes it down to its small sign, "wait for your name" lets it hear only that. Escape stops everything."""
-import collections, difflib, fcntl, functools, importlib.machinery, importlib.util, io, json, math, os, re, select, signal, subprocess, sys, threading, time, traceback, urllib.parse
+import collections, datetime, difflib, fcntl, functools, importlib.machinery, importlib.util, io, json, math, os, re, select, signal, subprocess, sys, threading, time, traceback, urllib.parse
 
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.realpath(__file__))
 load = importlib.machinery.SourceFileLoader('dive', HERE + '/dive')
 d = importlib.util.module_from_spec(importlib.util.spec_from_loader('dive', load)); load.exec_module(d)
 sys.path.insert(0, HERE)
-import clients
+import clients, follow, papers
 from call import TACTICS, Call, Far, put_right
 from live import Live
 from mind import SOFT, STOPPED, TIPS, Mind, Quick, forget, light, named, remember, same, seen, stem, tokens
@@ -1145,7 +1145,7 @@ def circle(x, y, a, b):
     return [(x + a * r * math.cos(t), y + b * r * math.sin(t)) for t, r in ((k * .27 - 2, 1 + .03 * math.sin(k * .54 + x + y) + k * .0015) for k in range(26))]
 
 
-VERBS = set('say note click double right tap drag type key menu scroll open url search play front window media ring message remember forget files show copy attach shot wait choose look skip doing more sketch style chat pace eyes goodbye'.split())
+VERBS = set('say note click double right tap drag type key menu scroll open url search play front window media ring message remember forget files show copy attach shot wait choose look skip doing more sketch style chat pace eyes goodbye studio'.split())
 # Voyage Advance 5 also holds a key down with the mouse, and reads a whole page. Nothing looser than this counts as such a line, because an answer may go on with "with a smile" or "read it once more".
 NEWER = re.compile(r'with (?:(?:cmd|command|shift|option|alt|ctrl|control)[ +]+)+(?:click|tap|drag|double|right|swipe) +["“\d]|read(?: (?:all|everything|(?:the |this )?(?:whole |full |entire )?(?:page|window|document|text|chat|mail|article|site|website)))?\W*$|page \d\W*$', re.I)
 TIMES = re.compile(r'\s*(?:\bx\s*|[×*]\s*)(\d+)\W*$|\s+(\d+)\s*(?:x|times)\W*$', re.I)     # scroll down 12 x6: so many times, with a picture of every stop
@@ -1967,6 +1967,7 @@ class Jarvis:
         self.call, self.sales, self.met, self.joined, self.tip, self.due, self.coached, self.flank = Call(), None, '', '', ('', 0), False, 0, 'left'     # the call that is going on, whether to help in it (None: by itself in Google Meet), which one was seen there and which one was greeted, the last piece of advice, whether the card is to be drawn anew, when it last looked, and on which side its card stands
         self.spared, self.aided, self.door, self.doors = '', '', '', {}     # the call for which they wanted no help, the one that "sales help" was for, and which Google Meet was last in front, and in which call
         self.far = Far(self.call, lambda: d.Wire('calls.sock', 'Jarvis Calls'), HERE + '/Jarvis Calls.app'); self.far.names = SOLD + clients.names()[:40] + folks(); self.meets, self.phone, self.helped, self.begged = -9999, ('', -9999, ''), -9999, ''     # hears the other side of a call. When a Google Meet was last in front, which program has the microphone, since when and how that call is named, when they last asked for help in a call, and the call in which macOS was asked
+        self.pens, self.lies, self.reminded, self.told_due = {}, None, -999, set()     # for which clients something is being written, what lies ready for one of them, when it last looked for messages that are due, and which ones it spoke of already
         self.desk = clients.Desk(lambda orders, words: self.mind.once(orders, words), {k: t[1] for k, t in TACTICS.items() if k in ('price', 'discount', 'charge', 'deliver', 'more', 'time', 'others', 'decides', 'think', 'later', 'trust', 'budget')}, self.folder_told)     # the folder of the client that the next call, or this one, is with
         self.aide = Live(self.call, lambda: (self.brief(self.desk.here(self.call.file)) or ('', self.studio()))[1], self.redraw); self.aide.whose = lambda: self.desk.here(self.call.file)     # what to say to the client, by itself, with every new thing they say
         self.telling, self.briefed, self.asked_for, self.titled, self.counted, self.told_of, self.freshened, self.hurry, self.placed, self.tipped, self.halted = -99, None, '', '', 0, '', 0, 0, -99, ('', 0), 0     # until when they may be telling something about a client, which preparation the card shows, the call whose points it asked about, how the window of the last meeting was called, which answer of Claude in a call was shown last, for which client something was kept last, when the card of a call last got something new, until when its owner waits to see it change, when it last showed another answer, which general one that was, and since when a new one waits because its owner speaks
@@ -2401,7 +2402,7 @@ class Jarvis:
         except (OSError, ValueError) as e: raise Gone(f'the line to Claude is broken ({e})')
         only = job.get('only'); v = View(self.eyes, sight(said, self.eyes.now), INCALL if only else ''); rows = self.found(said, 8, .7) if filey else []
         if v.s.get('name') == 'Finder' and re.search(r'\b(?:this|that|it)\b', said, re.I): job['this'] = bare((v.below() or {}).get('label')); rows = self.pointed(job['this'], v.s.get('title')) or rows     # the file they point at
-        head = (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"' + self.also(job.get('span'))) + self.before(job) + ('' if Sight.off else self.eyes.story(not self.mind.turns)) + ('\nYour last drawing still lies on their screen, though it is not in the picture. sketch more goes on with it, sketch clear takes it away.' if self.ink else '') + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '') + self.talk(said)
+        head = (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"' + self.also(job.get('span'))) + self.before(job) + ('' if Sight.off else self.eyes.story(not self.mind.turns)) + ('\nYour last drawing still lies on their screen, though it is not in the picture. sketch more goes on with it, sketch clear takes it away.' if self.ink else '') + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '') + self.lying(said) + self.talk(said)
         job['call'] = bool(self.talk(said) or self.others_hear())     # what was said on a call goes along with this one, or somebody is on the line. Then neither the question nor the answer nor what was drawn is written down
         while tries < (9 if len(acts) < 6 else 30):     # a big task, such as tidying a whole board, may take longer as long as it gets on
             tries += 1; again = failed = idles = blank = turned = False; did = len(acts); last = '', ''; self.mind.version, self.mind.ai = d.hands.version, d.hands.ai
@@ -2629,6 +2630,10 @@ class Jarvis:
             if not remember(unquoted(rest)): raise d.Trouble('FAILED', 'passwords and long numbers are not kept')
             pill('do', f'I will remember: {d.cut(rest, 60)}'); return f'remembered "{d.cut(rest, 80)}"'
         if verb == 'client': return self.folder_line(rest, said, job)
+        if verb == 'studio':
+            kept = clients.ours(unquoted(rest))
+            if not kept: raise d.Trouble('FAILED', 'passwords and card numbers are not kept')
+            pill('do', 'Kept for your studio 📁', d.cut(kept, 60)); job['client'] = 'kept something about the studio'; return f'kept about their studio: "{d.cut(kept, 80)}"'
         if verb == 'files':
             pill('do', f'Looking for “{d.cut(rest, 50)}”'); rows = self.found(rest.strip('"'), old=3); job.setdefault('news', []).append(f'Files for "{d.cut(rest, 60)}":\n' + '\n'.join(rows) if rows else f'No file or folder fits "{d.cut(rest, 60)}". Try one other word, or ask them.'); return f'looked for "{d.cut(rest, 60)}"'
         if verb == 'read': return self.whole(v, job)
@@ -3339,6 +3344,71 @@ class Jarvis:
         self.asked_for = c.file; self.offer = [('Yes, keep them', Plan(does('keep them', lambda: print('kept for ' + self.folder_keeps())), back=False)), ('No', Plan(does('leave it', lambda: print('left it')), back=False))]; self.offered = clock() + 45; self.hold = clock() + 2.4
         pill('no', f'Keep this for {who}? 📁', self.ways('say yes, or click')); draw({'a': 'card', 'title': f'Call with {who}', 'text': f'Shall I keep these points for {who}?\n' + '\n'.join(f'- {a} | {b}' for a, b in rows), 'rows': [r[0] for r in self.offer], 'side': self.flank})
 
+    # ---- what is written for a client: the proposal, and the messages after a call
+    def writes(self, kind, name, wish=''):
+        """Claude writes it in the background, for that takes half a minute and nobody should wait for it. Then it lies on the card. Nothing is ever sent from here."""
+        who, what = clients.known(name), 'proposal' if kind == 'offer' else 'messages'
+        if not who: raise d.Trouble('FAILED', f'there is no folder of {name}. There are: ' + (', '.join(clients.names()) or 'none yet'))
+        if self.pens.get(who): raise d.Trouble('FAILED', f'the {self.pens[who]} for {who} is being written already')
+        call = self.call.text(40000) if self.desk.by(self.call.file) == who and self.call.recent() else ''; self.pens[who] = what
+        pill('think', f'Writing the {what} for {who} ✍️', 'half a minute, go on with your work'); self.hold = clock() + 3
+        def run():
+            try:
+                if kind == 'offer':
+                    text = papers.proposal(self.mind.once, who, call, wish)
+                    if not text: raise OSError('no proposal came')
+                    path = papers.pdf(who); k = next((n for n, f in self.files.items() if f['path'] == path), len(self.files) + 1); self.files[k] = {'path': path, 'name': os.path.basename(path), 'kind': 'document', 'size': os.path.getsize(path), 'age': 0, 'own': True}
+                    self.lies = {'who': who, 'kind': kind, 'file': k, 'gaps': papers.gaps(text), 'at': clock()}; card = papers.card(text)
+                else:
+                    if not (follow.write(self.mind.once, who, wish) if wish and not call and any(s.state == 'open' for s in follow.steps(who)) else follow.plan(self.mind.once, who, call, wish)): raise OSError('no messages came')     # a wish about what lies there is only about the next one
+                    card = self.lays(who)
+                self.pens.pop(who, None); self.lay(who, card, f'The {what} for {who} {"is" if kind == "offer" else "are"} ready 📄')
+            except Exception as e: print(f'{time.strftime("%H:%M:%S")} the {what} for a client: {type(e).__name__}', flush=True); pill('no', f'The {what} did not work', 'say it once more in a moment'); self.hold = clock() + 3
+            finally: self.pens.pop(who, None)
+        threading.Thread(target=run, daemon=True).start(); return f'began to write the {what} for {who}'
+
+    def lay(self, who, card, sign=''):
+        """Something that was written comes onto the card, unless a call is on: then it waits in the folder."""
+        if self.call.on or self.others_hear(): return
+        if sign: pill('done', sign); self.hold = clock() + 2.6
+        draw({'a': 'card', 'title': who, 'text': card, 'r': (self.eyes.now or {}).get('window')})
+
+    def lays(self, who):
+        """The next message for this client that is still open, as a card."""
+        step = next((s for s in follow.steps(who) if s.state == 'open'), None)
+        if not step: self.lies = None; return f'# {who}\n- No message is open any more'
+        self.lies = {'who': who, 'kind': 'after', 'step': step, 'at': clock()}; return follow.card(who, step)
+
+    def lying(self, said):
+        """What was written for a client and lies ready, for Claude, so that "send it" and "make it shorter" have something to be about."""
+        l = self.lies
+        if l and clock() - l['at'] < 1800 and not self.call.on:
+            if l['kind'] == 'offer': return f'\nThe proposal for {l["who"]} lies ready: F{l["file"]}, a PDF.' + (f' Before it can go out these are missing: {", ".join(l["gaps"])}. Ask for them when they want it sent.' if l['gaps'] else '') + f' To change it: client {l["who"]} | write proposal: WHAT. To send it on WhatsApp: chat PERSON, attach F{l["file"]}, click "Send". By mail: a new mail in Gmail with two lines and attach F{l["file"]}.'
+            step = l['step']; return f'\nThe next message for {l["who"]} lies ready, by {step.way}' + (f' (still missing in it: {", ".join(follow.gaps(step))}, ask for that first)' if follow.gaps(step) else '') + (f', subject "{step.subject}"' if step.subject else '') + f':\n"{step.text}"\nIt is their own text. When they want it sent, send exactly this: on WhatsApp message PERSON | TEXT, by mail a new one in Gmail, and right after it client {l["who"]} | message sent. To change it: client {l["who"]} | write messages: WHAT. Not today: client {l["who"]} | message tomorrow.'
+        if not re.search(r'\b(?:follow|remind|due|pending|proposals?|quotes?|messages?|write to|clients?)\b', said, re.I) or self.call.on: return ''
+        rows = [f'{s.name}, {s.way}' for s in follow.due()][:8]; return '\nMessages to clients that are due: ' + '; '.join(rows) if rows else ''
+
+    def message(self, who, what):
+        """What happened to the message that is next for this client."""
+        step = next((s for s in follow.steps(who) if s.state == 'open'), None)
+        if what == 'stop': follow.stop(who); self.lies = None; pill('done', f'No more messages to {who}'); return f'stopped the messages to {who}'
+        if not step: raise d.Trouble('FAILED', f'no message for {who} is open')
+        if what in ('tomorrow', 'later'): follow.later(who, step, datetime.date.today() + datetime.timedelta(1)); self.lies = None; pill('done', 'Another day, then 👍'); return f'moved the message to {who}'
+        follow.mark(who, step, 'sent' if what == 'sent' else 'left out'); self.lies = None
+        if what == 'sent': pill('done', f'Noted: sent to {who} ✅')
+        return f'noted the message to {who}'
+
+    def reminds(self, now):
+        """A message to a client is due: it comes onto the card, once, and only when nobody is in the middle of something. It is sent when its owner says so, never by itself."""
+        if now - self.reminded < 60: return
+        self.reminded = now
+        if self.off or self.away or self.call.on or self.hand.busy() or self.others_hear() or self.talking(now) or self.offer or self.asking or (front.what or {}).get('a') == 'card': return
+        step = next((s for s in follow.due() if (s.name, s.text) not in self.told_due), None)
+        if not step: return
+        who = step.name; self.told_due.add((who, step.text)); self.lies = {'who': who, 'kind': 'after', 'step': step, 'at': clock()}
+        self.offer = [('Send it', Plan(does('claude', lambda: self.with_claude(f'Send the message for {who} that lies ready.', '', True)), closed='claude')), ('Tomorrow', Plan(does('tomorrow', lambda: self.message(who, 'tomorrow')), back=False)), ('Leave it out', Plan(does('leave it', lambda: self.message(who, 'out')), back=False))]; self.offered = now + 90
+        pill('no', f'A message for {who} is due 📨', self.ways('say send it, tomorrow, or click')); self.hold = now + 3; draw({'a': 'card', 'title': who, 'text': follow.card(who, step), 'rows': [r[0] for r in self.offer], 'r': (self.eyes.now or {}).get('window')})
+
     def folder_told(self, name):
         """The Claude app opened this folder, or its owner did."""
         self.far.names = SOLD + clients.names()[:40] + folks(); self.taught[2] = None
@@ -3355,6 +3425,9 @@ class Jarvis:
             if self.desk.name == who: job['who'] = job['folder'] = who
             return job['client']
         if low == 'points': who = self.folder_keeps(name); job['client'] = f'kept the points for {who}'; return job['client']
+        writes, about = re.match(r'write (proposal|messages?)\b[ :|,-]*(.*)', what, re.I | re.S), re.match(r'message (sent|tomorrow|later|stop|out)\b', low)
+        if writes: job['client'] = self.writes('offer' if writes[1].lower() == 'proposal' else 'after', name, writes[2].strip()); return job['client']
+        if about and own: job['client'] = self.message(own, about[1]); return job['client']
         if low in ('read', 'show') or low.startswith('forget '):
             if not own: raise d.Trouble('FAILED', f'there is no folder of {name}. There are: ' + (', '.join(clients.names()) or 'none yet'))
             if low == 'read': job['who'], job['client'] = own, f'read the folder of {own}'; job.setdefault('news', []).append(f'They said: "{" / ".join(list(self.owner)[-2:])}". The folder of {own} is here now.'); return job['client']
@@ -3465,6 +3538,7 @@ class Jarvis:
         self.coached = now; mine = bool((front.what or {}).get('sales')); self.follows(now)
         if self.sales is False and self.spared and c.file != self.spared: self.sales, self.spared = None, ''     # that was for the call before
         if c.file and self.joined == c.file and (not c.on or c.own and not self.phone[0]): self.folder_asks()
+        self.reminds(now)
         self.aide.open = c.on and not self.off and self.sales is not False and self.joined == c.file and (not c.own or bool(self.phone[0]) or self.far.here())
         if not c.on or self.sales is False:
             if mine and time.time() - c.changed > 240: draw({'a': 'clear', 'what': 'card'})     # the call is over. Their points stay a little longer

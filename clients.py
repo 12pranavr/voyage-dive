@@ -15,6 +15,7 @@ ROOT = os.environ.get('JARVIS_CLIENTS') or (os.environ['JARVIS_KEPT'] + 'Jarvis/
 CLIENTS, STUDIO, NEXT = ROOT + 'Clients/', ROOT + 'Our studio/', ROOT + 'Next call.txt'
 ABOUT, CALLS, READY, OFFER, AFTER = 'About.txt', 'Calls.txt', 'For the call.txt', 'Proposal.txt', 'Follow-ups.txt'     # the last two are written by papers.py and follow.py
 PLAN = {'know': 'Keep in mind', 'start': 'Start with', 'ask': 'Ask them', 'offer': 'Offer them', 'proof': 'Show them', 'next': 'Next step'}     # the first parts of what Claude prepares. The others are called like the advice in call.py
+SAID = 'What we said.txt'     # in the folder of the studio
 LIBRARY = HERE + '/sales/'     # how to sell, by chapters: what everybody may read who has this program. Nothing about clients or prices
 SECRET = re.compile(r'(?:\d[ -]?){13,}|\b\d{4}([ .–-])\d{4}\1\d{4}\1\d{1,7}\b|\b(?:pass ?(?:words?|codes?|phrase)|otps?|cvv|cvc|(?:card|account|a/c|pan|passport) (?:number|no)|aadhaa?r|security code|(?:atm|upi|card|debit|credit) pin)\b', re.I)     # never kept. "PAN India" and the pin code of a town are fine
 LOCK = threading.RLock()
@@ -255,6 +256,15 @@ def read(name):
 
 
 def studio(most=7000, wait=True): return papers(STUDIO, most, max(1200, most // 2), wait)
+
+
+def ours(text):
+    """One fact about the studio itself, such as a price. The newest line counts when two say something different."""
+    text = ' '.join(text.split())
+    if not text or SECRET.search(text): return ''
+    os.makedirs(STUDIO, 0o700, exist_ok=True)
+    if not lines(STUDIO + SAID): append(STUDIO + SAID, 'What its owner said about the studio. When two lines say something different, the lower one counts.\n')
+    append(STUDIO + SAID, f'{today()}: {text}\n'); return text
 
 
 def library(*parts):

@@ -1,6 +1,6 @@
 # After the call: follow-ups, no-shows, recommendations
 
-Most deals do not die of a no. They die because nobody writes any more. And most messages after a call are about the seller: "Did you decide?" Each of yours brings something useful, also for somebody who never buys, and it comes from what they told you.
+Most deals do not die of a no. They die because nobody writes any more. And most messages after a call are about the seller: "Did you decide?" Each of yours brings something: what you promised, what helps them on their next day, or an idea they can use without you.
 
 ## Right after the call (ten minutes)
 
@@ -12,51 +12,57 @@ Write down, while it is fresh:
 5. The doubt that is still there, also the one they did not say
 6. The next step: day, time, who joins, what you promised
 
-What you promised goes out today. That is the first proof of how you work.
+What you promised goes out today. That is the first proof of how you work. A paper that was promised for tonight and comes on Wednesday spoils every good idea after it.
+
+## What comes first
+
+1. **What you promised, on its day.** Once they have said yes, the messages carry the agreed steps, and nobody sells any more.
+2. **Their next fixed day.** What helps them there arrives before it, early enough to be used: the sentence for the boss, the thing to look at. A boss needs more than one day of notice. After the meeting comes what it brought, on the same day.
+3. **Something useful without you.** Small, doable this week, made for their thing.
+4. **The doubt.** Say the uncomfortable part first, with its number. Then the step at which they can check it.
+5. **The open question,** when nothing is fixed and nothing came back for weeks.
 
 ## The rhythm
 
-| When | What | About |
-|---|---|---|
-| Within an hour | The summary | their goal, their problem, what was agreed, one question at most |
-| Day 2 | An idea | one thing about their film, product or ad they can use without you |
-| Day 4 or 5 | The answer to their doubt | the step at which they can check it, or one fitting proof |
-| Day 8 to 10 | A question | "Has something changed on your side since we spoke?" plus one new thought |
-| Week 3, week 6 | Something that fits | a film, an article, a date in their calendar that comes closer |
-| Then | The honest end | "Shall I close this for now, or is it still on your list?" |
+| Situation | Messages |
+|---|---|
+| They said yes, steps are agreed | the summary today, then one message on each agreed day: what arrives, what to look at |
+| The next meeting is fixed | the summary today, something for the meeting two days before or the afternoon before, on the day itself what came out of it |
+| "I'll think about it", no day | the summary today, on day 2 or 3 an idea, on day 5 or 6 the doubt, after ten days a small step with a day, in week 4 the open question |
+| Their date is close | the same in half the time |
+| Not the right client, or no money | the help that was promised, the day that was agreed, and then peace |
 
-- A next step with a date was agreed: only the summary, and a reminder the evening before. The rhythm begins when the date passes and nothing happened.
 - They answer: the rhythm stops, a person talks to a person.
 - They say no, or want no more messages: thank them, stop, for good.
 - Never twice on one day, and not on two ways at once.
-- Their date decides. If the launch is in three weeks, the steps come closer together.
 
 ## How a message looks
 
-WhatsApp: two to four short lines, their first name, no greeting formula, no link without a word why. One thought, one question.
-E-mail: a subject with their thing in it and not yours ("The Arka film: two dates"), three to six lines, one question at the end.
-Written the way the founder talks. No "just following up", "just checking in", "hope you are doing well", "as discussed".
+WhatsApp: two to four short lines. E-mail: a subject with their thing in it and not yours, three to six lines. One thought, one question at most, and one they like to answer: "Which of your cooks would do it?" is good, "Did I miss anything?" only helps you.
+Write in the key in which they talk. The same news sounds different to each of them:
 
-**The summary**
-> Hi Meera, good talk. What I took with me: an order costs you 610 now instead of 380, the C serum comes in March, and the bottle has to be right this time.
-> You send me the label file by Monday. On Friday at 11 we look at the first bottle pictures together, you and your husband.
-> Did I get anything wrong?
+> **To a hotel manager, short and busy:** Mr. Menon, the contract is attached. Page 2 has the three dates, the last one is the 9th of March, a week before your season. Whom shall I send the invoice to?
 
-**An idea**
-> Hi Meera, I looked at your three ads again. The one with the dark spots says the problem in the first second, the other two start with the bottle. You could cut the first line of that one in front of the others and try it this week, without us.
+> **To a baker who tells stories:** Nisha, your grandfather and the burnt first bread, I can't get that out of my head. Put it on the paper bag, two lines, no film needed. Is there an old photo of him?
 
-**The answer to a doubt**
-> Hi Meera, you asked what happens if the bottle changes between the shots again. Then we see it before you pay for the ads: you get the bottle from six sides first, and only when you say "that is mine" we go on.
+> **To the head of a school, careful:** Dear Father Thomas, you wanted to know who sees the pictures of the children. Only the two of us, and you say yes to each one before anybody else does. That stands in the contract as point 4.
 
-**The date comes closer**
-> Hi Vikram, to be on screen on the 26th, design would have to see the car by the 20th of January. Shall I keep that week for you, or has the date moved?
-Only when the date is real.
+> **To somebody who jokes:** Dev, the pigeon stays in the film, I have accepted my fate. On Thursday the 14th you see him fly.
 
-**The honest end**
-> Hi Karan, I don't want to get on your nerves. Shall I close the summer film for now, or is it still on your list? Both is fine.
+**The summary.** What they wait for most comes first. Then the agreed days, and one sentence that shows you understood. Not everything that was said.
+> Joseph, the answer you wanted for your brother: when the boat looks wrong in the pictures, you stop there, and 20 thousand are gone, not more. Pictures on Friday the 15th, the three of us at 5 on the same day. He should bring his reading glasses, it is about the letters on the bow.
 
-**Somebody who did not come**
-> Hi Rohan, looks like today got full, no problem. Tomorrow at 11 or Thursday at 4?
+**After the meeting.** What came out of it, while it is warm. Then the next step with a day.
+
+**The date.** Only when it is real, and as a help: what has to happen by when, in two or three lines below each other.
+
+**The open question.** Kind, short, and something in it that belongs to them. A no has to be as easy as a yes. "Shall I close this?" sounds like an office.
+> Tara, the monsoon film. If it became a film for next year, tell me, then I stop counting days for you.
+
+**Somebody who did not come.**
+> Rohit, looks like today got full, no problem. Tomorrow at 11 or Thursday at 4?
+
+What never works: "just following up", "just checking in", "hope you are doing well", "as discussed", "did you decide?"
 
 ## Before a booked call, so that they come
 
@@ -64,7 +70,7 @@ Only when the date is real.
 - The next day or the one after, four days at most, at an hour when they sit at a desk.
 - The evening before, one line: what you prepared for them, and the link.
 - An hour before: the link once more.
-- They did not come: write when the time has passed, friendly, two new times. After the third time, the honest end.
+- They did not come: write when the time has passed, friendly, two new times. After the third time, the open question.
 
 ## Asking for a recommendation
 

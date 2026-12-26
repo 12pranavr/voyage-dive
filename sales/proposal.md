@@ -4,20 +4,41 @@ A proposal sells nothing that was not sold in the call. It puts in writing what 
 
 ## Order
 
-1. **Title:** their thing, not ours. "The Arka film: on every screen on 26 February". Under it: for whom, from whom, date.
-2. **What you told us.** Goal, today, what stands in the way, in their words, with their numbers. Four to six short lines. Here they decide whether they go on reading.
-3. **The idea.** Two or three sentences: what the film says and how it feels. No finished script.
-4. **What you get.** The table of deliverables: films, lengths, formats, stills, languages, sound, rounds of changes, files. Each with a number.
-5. **Two or three sizes,** the biggest first, side by side, with a price each. One of them is recommended, with one reason out of the call. When only one makes sense, only that one.
-6. **The way there.** Dates: start, each point at which they approve, delivery. What we need from them, and by when.
-7. **What keeps you safe.** Where they approve before it goes on, the rounds of changes, rights, NDA, what is not included.
-8. **One proof** that is close to their case. Checkable, with where it can be seen.
-9. **Next step.** One sentence, one date: "If this fits, say yes by Friday the 9th, then we start on Monday."
+1. **Title:** their thing, not ours, with their goal or their day. "The monsoon collection: in every shop window on 1 June". Under it: for whom, date.
+2. **Two sentences for the one who decides.** What they get, by when, what it costs, and how small the first step is. Whoever reads nothing else has read enough.
+3. **What you told us.** Goal, today, what must be different this time, in their words, with their numbers. Three to five lines. Here they decide whether they go on reading.
+4. **The idea.** Two or three sentences: what the film says and how it feels. No finished script.
+5. **What you get.** Two or three sizes side by side, the biggest first. In the table stands only what differs, each with a number, then when it is ready, then the price. Under it one line with what is the same in all of them. One size is recommended, with a reason out of the call. When only one makes sense, only that one.
+6. **The way there.** The days on which they see something, and what they have to send or decide by when.
+7. **What keeps you safe.** First the thing they are most afraid of. Then what it costs them to stop, rounds of changes, rights, NDA, and what is not included.
+8. **One proof** that is close to their case. Checkable, with where it can be seen. When it comes from another field, say so.
+9. **Next step.** The day you agreed on, and by when a yes keeps the plan: "We go through it on Tuesday at eleven. With your yes by Friday the 12th we start on Monday the 15th."
+
+## What makes them say yes
+
+- **The first question of the boss** is answered on the first page. You know it, because you asked for it in the call.
+- **Their fear has a day.** Not "you approve everything", but on which day they see what, and that nothing goes on before their yes.
+- **A no has a price.** "If it is not right after two rounds, you stop. You have then paid [price], and nothing more is due." You do not know that yet? Decide it before it goes out. It is the first thing the person with the accounts looks for.
+- **The sums are done.** What counts towards what, and how much is left to pay after the first step.
+- **A round of changes needs days.** Two rounds promised and one day in the plan is a promise that breaks.
+- **What can make it dearer** stands next to the price, in numbers. Found further down it looks hidden.
+
+## It is read by people who were not in the call
+
+Nothing in it may embarrass the person who carries it in. Leave out who was against it, who laughed, what was said about a boss or a colleague, how much money they told you they have, and what others have quoted. A failure of last time becomes a wish for this time: not "last year nobody in the shops had seen the film", but "every shop has it a week before the first customer asks".
+
+## When you know little
+
+No call yet, only a few lines from them: then no plan and no empty lines. One page: what they wrote, the sizes with their prices, three or four questions whose answers decide size, price and date, and a day to talk.
+
+## When you are not the right one
+
+Then it is no offer but a short letter: what they told you, what you would do in their place, and when you talk again. They remember who was straight with them.
 
 ## Rules
 
-- Everything in it was said in the call, stands in the folder of the client, or in the papers of the studio. What is missing stands there as [price], [date], [name], so that it is seen before it goes out.
+- Everything in it was said in the call, stands in the folder of the client, or in the papers of the studio. What is missing stands there as [price], [date], [name], so that it is seen before it goes out. Few of them: only what the client waits for.
+- Everything once. What stands in the table is not told again below it.
 - No lines about the studio in general. No "we are passionate". No trade words.
 - Every price with what it includes, and whether tax comes on top.
-- The person who decides reads only the first half page and the prices. It has to work for them.
 - The words of the client stay the words of the client.
