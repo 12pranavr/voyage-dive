@@ -1,7 +1,7 @@
 # Sentences with a breath in the middle, words while a question is open, Claude that is not there, a fan and typing. On the stand-ins of ask.py: no microphone, no screen, no Claude. pauses.py runs all at the same time, pauses.py close fan only these.
 import sys, time, os, re, io, contextlib, random, math, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__)); W = os.path.dirname(HERE); cases = sys.argv[1:]; sys.dont_write_bytecode = True
-GROUPS = 'close close2 bigger', 'close3 other man', 'able rohan meera long', 'fast', 'question', 'gone gone2', 'fan typing stuck', 'answer'
+GROUPS = 'chrome fails', 'close close2 bigger', 'close3 other man', 'able rohan meera long', 'fast', 'question', 'gone gone2', 'fan typing stuck', 'answer'
 if not cases:
     all = [subprocess.Popen([sys.executable, '-u', __file__] + x.split(), stdout=subprocess.PIPE, text=True) for x in GROUPS]; text = ''.join(p.communicate()[0] for p in all); print('\n'.join(l[:300] for l in text.split('\n') if l.startswith(('ok', 'BAD', 'BROKEN'))))
     n = sum(l.startswith(('BAD', 'BROKEN')) for l in text.split('\n')); print('ALL GOOD' if not n else f'{n} BAD'); sys.exit(bool(n))
@@ -62,6 +62,21 @@ def c_gone():
     if getattr(J, 'kept', None): M.good = time.time() + 1; rows('click A'); spin(1.5); print('     and when it is back:', did, [p[:80] for p in prompts][-1:])
 def c_gone2():
     M.trouble = 'the line to Claude broke off'; M.script.clear(); M.script.append([]); t = talk(('Jarvis can you make a doodle on this', 0), after=3); show('Claude is not there, a doodle', t, not did and not any(c['a'] == 'card' for _, c in shows)); M.trouble = ''
+def window(*items):
+    real = J.eyes.now; J.eyes.now = {**real, 'app': 'Google Chrome', 'name': 'Google Chrome', 'items': [{'n': n, 'role': r, 'label': l, 'rect': [10, 30 * n, 80, 20]} for n, (r, l) in enumerate(items, 1)]}; return real
+def c_chrome():
+    real = window(('menu', 'Chrome'), ('button', 'Chrome'), ('button', 'Settings'))
+    for said, want in (('can you open chrome', 'open Google Chrome'), ('open Google Chrome', 'open Google Chrome'), ('Jarvis open the settings', 'open “Settings”')):
+        J.eyes.now = {**J.eyes.now}; rows('skip'); t = talk((said, 0),); show(said + ', and things in the window are called the same', t, did == [want]); g['rest'](); when.clear(); prompts.clear()
+    row = [{'n': 1, 'role': 'row', 'label': 'Numbers', 'rect': [0, 0, 9, 9]}, {'n': 2, 'role': 'button', 'label': 'YouTube', 'rect': [0, 0, 9, 9]}]; near = lambda code, said: j.nearer(j.Plan(None, code=code), {'items': row}, said)
+    ok = near('open Numbers Creator Studio', 'open numbers') is None and near('open www.youtube.com', 'open youtube') == row[1]; print('ok ' if ok else 'BAD', 'the short name of an app is the app, the name of a site can be the button that is there')
+    J.eyes.now = real
+def c_fails():
+    def act(p):
+        when.append(j.clock())
+        if p.code == 'open Notes': raise d.Trouble('FAILED', 'nothing has that name')
+        return real_act(p)
+    J.hand.act = act; rows('click A'); t = talk(('Jarvis open Notes', 0), after=3); show('a small command that fails goes to Claude', t, has('open Notes', 'that failed: nothing has that name') and 'A' in did)
 random.seed(4); asked, hand = [], [99]; real, skip = j.clock, [0]
 def quiet():
     """From here on the clock jumps ahead with every sound, and the ears are played."""
