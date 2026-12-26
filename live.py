@@ -12,7 +12,12 @@ STAYS = re.compile(r'budget|price|decid|deadline|video|film|reel|worr|note', re.
 LATE = 4     # after so many seconds without a word of Claude there is an answer of this Mac
 
 
-def bare(text): return ' '.join(text.split()).strip(' "“”*`')
+MARKS = '"“”'
+def bare(text):
+    """Without stars, and without the marks around the whole of it. Those around a part of it stay, or one of two would be missing: “Not my lock.” That is what they said?"""
+    text = ' '.join(text.split()).strip(' *`')
+    while text and (text[0] in MARKS or text[-1] in MARKS) and len(text.strip(MARKS)) and not any(x in MARKS for x in text.strip(MARKS)): text = text.strip(MARKS + ' *`')
+    return '' if not text.strip(MARKS) else text
 def words(text): return re.findall(r"[a-z0-9']+", text.lower())
 
 

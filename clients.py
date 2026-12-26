@@ -4,7 +4,9 @@
 ~/Jarvis/Clients/NAME/Calls.txt           the points of earlier calls, only when its owner asked for that
 ~/Jarvis/Clients/NAME/For the call.txt    what Claude made of all that for the next call: what to keep in mind, what to ask, what to answer
 ~/Jarvis/Clients/NAME/...                 whatever its owner puts there: text, PDF, Word, pictures of a chat
+~/Jarvis/Clients/NAME/Price.txt           a price that was worked out for this client: a suggestion until its owner says yes to it (prices.py)
 ~/Jarvis/Our studio/...                   their own prices, packages and examples. It goes along with every client
+~/Jarvis/Our studio/Costs.txt             what a day of theirs has to bring. Only prices.py reads it: it never gets into a call, a proposal or a message
 ~/Jarvis/Next call.txt                    whose folder lies open. Jarvis writes it, and so does the Claude app (claude-app/)
 
 All of it stays on this Mac and outside of this project. To Claude goes only the folder that is needed right now."""
@@ -13,7 +15,8 @@ import collections, difflib, functools, hashlib, os, re, shutil, stat, subproces
 HERE = os.path.dirname(os.path.realpath(__file__))
 ROOT = os.environ.get('JARVIS_CLIENTS') or (os.environ['JARVIS_KEPT'] + 'Jarvis/' if os.environ.get('JARVIS_KEPT') else os.path.expanduser('~/Jarvis/'))     # the tests keep theirs somewhere else
 CLIENTS, STUDIO, NEXT = ROOT + 'Clients/', ROOT + 'Our studio/', ROOT + 'Next call.txt'
-ABOUT, CALLS, READY, OFFER, AFTER = 'About.txt', 'Calls.txt', 'For the call.txt', 'Proposal.txt', 'Follow-ups.txt'     # the last two are written by papers.py and follow.py
+ABOUT, CALLS, READY, OFFER, AFTER, PRICE = 'About.txt', 'Calls.txt', 'For the call.txt', 'Proposal.txt', 'Follow-ups.txt', 'Price.txt'     # the last three are written by papers.py, follow.py and prices.py
+COSTS = 'Costs.txt'     # in the folder of the studio
 PLAN = {'know': 'Keep in mind', 'start': 'Start with', 'ask': 'Ask them', 'offer': 'Offer them', 'proof': 'Show them', 'next': 'Next step'}     # the first parts of what Claude prepares. The others are called like the advice in call.py
 SAID = 'What we said.txt'     # in the folder of the studio
 LIBRARY = HERE + '/sales/'     # how to sell, by chapters: what everybody may read who has this program. Nothing about clients or prices
@@ -190,7 +193,7 @@ def words(path, wait=True):
     text = re.sub(r'[ \t]+', ' ', re.sub(r'\s*\n\s*', '\n', text.replace('\x00', ''))).strip(); _read[path] = k, text; return text
 
 
-def own(n): return n.lower() in (ABOUT.lower(), CALLS.lower(), READY.lower(), OFFER.lower(), AFTER.lower()) or n.startswith('Proposal, ') and n.endswith(('.pdf', '.html'))     # what Jarvis writes in there itself
+def own(n): return n.lower() in (ABOUT.lower(), CALLS.lower(), READY.lower(), OFFER.lower(), AFTER.lower(), PRICE.lower()) or n.startswith('Proposal, ') and n.endswith(('.pdf', '.html'))     # what Jarvis writes in there itself
 def files(where):
     """What its owner or the Claude app put there, the newest first. Nothing hidden, no links, two folders deep, and nothing in a folder called Old."""
     out = []
@@ -198,7 +201,7 @@ def files(where):
         dirs[:] = [x for x in dirs if not x.startswith('.') and x != 'Old'] if root[len(where):].count('/') < 1 else []
         for n in some:
             p = os.path.join(root, n)
-            if n.startswith(('.', '~$')) or n.endswith('.new') or where != STUDIO and root.rstrip('/') == where.rstrip('/') and own(n): continue     # an About.txt of the studio is a paper like any other
+            if n.startswith(('.', '~$')) or n.endswith('.new') or where != STUDIO and root.rstrip('/') == where.rstrip('/') and own(n) or where == STUDIO and n.lower() == COSTS.lower(): continue     # an About.txt of the studio is a paper like any other. Only what a day costs them is nobody's business but theirs
             try: s = os.lstat(p); stat.S_ISREG(s.st_mode) and out.append((s.st_mtime, p))
             except OSError: pass
     return [p for _, p in sorted(out, reverse=True)][:40]
@@ -241,12 +244,18 @@ def text(name, most=7000, prepared=True, wait=True):
     out, where = [], folder(name); about, calls, ready = last(lines(where + ABOUT), int(most * .4), 3), last(lines(where + CALLS)[-50:], int(most * .2)), '\n'.join(lines(where + READY)[1:]) if prepared else ''
     if about: out.append('Facts, each with the day when it was written down, the newest last:\n' + about)
     if calls: out.append('Points of earlier calls:\n' + calls)
-    offer, sent = lines(where + OFFER), lines(where + AFTER)
+    offer, sent, price = lines(where + OFFER), lines(where + AFTER), lines(where + PRICE)
     if offer: out.append('The proposal that was written for them:\n' + both('\n'.join(offer), int(most * .25)))
     if sent: out.append('Messages after the call, sent and still open:\n' + both('\n'.join(sent), int(most * .12)))
+    if price: out.append(('Price for them, confirmed by the owner.' if agreed(price) else 'Price for them, ONLY A SUGGESTION, never to be said as a price before the owner says yes.') + ' The costs and the lowest price are only for the owner, never for the client:\n' + both('\n'.join(price), int(most * .2)))
     if ready: out.append('Prepared for the next call:\n' + cut(ready, int(most * .25)))
     more = papers(where, most - sum(map(len, out)), max(1200, most // 4), wait)
     return '\n'.join(out + [more] if more else out)
+
+
+def agreed(price):
+    """Did the owner say yes to this price? Whatever does not say so clearly counts as a suggestion."""
+    return any(l.strip().lower().startswith('confirmed on ') for l in price[1:2])
 
 
 def read(name):
@@ -279,7 +288,7 @@ def library(*parts):
 
 def state(name):
     """A short sign for everything that the preparation is made of. Another one as soon as a file comes, goes or is changed. Empty: there is nothing yet."""
-    own = [p for p in (folder(name) + ABOUT, folder(name) + CALLS, folder(name) + OFFER) if lines(p)] + files(folder(name)); rows = []
+    own = [p for p in (folder(name) + ABOUT, folder(name) + CALLS, folder(name) + OFFER, folder(name) + PRICE) if lines(p)] + files(folder(name)); rows = []
     for p in own + files(STUDIO) if own else []:
         try: s = os.stat(p); rows.append(f'{p[len(ROOT):]} {s.st_size} {s.st_mtime_ns}')
         except OSError: pass
