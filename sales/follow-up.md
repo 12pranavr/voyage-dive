@@ -18,11 +18,12 @@ What you promised goes out today. That is the first proof of how you work. A pap
 
 1. **What you promised, on its day.** Once they have said yes, the messages carry the agreed steps, and nobody sells any more.
 2. **Their next fixed day.** What helps them there arrives before it, early enough to be used: the sentence for the boss, the thing to look at. A boss needs more than one day of notice. After the meeting comes what it brought, on the same day.
-3. **Something useful without you.** Small, doable this week, made for their thing.
+3. **Something useful without you.** Small, doable this week, made for their thing. Early, while they still remember your voice.
 4. **The doubt.** Say the uncomfortable part first, with its number. Then the step at which they can check it.
-5. **The open question,** when nothing is fixed and nothing came back for weeks.
+5. **The small yes.** One to two weeks after the call: the first step only, one day on which it can start, one question.
+6. **The open question,** when nothing is fixed and nothing came back for weeks.
 
-Three good messages after the summary are enough. More only when agreed steps need them.
+Three good messages after the summary are enough, and the small yes. More only when agreed steps need them.
 
 ## The rhythm
 
@@ -40,15 +41,15 @@ Three good messages after the summary are enough. More only when agreed steps ne
 
 ## How a message looks
 
-WhatsApp: two to four short lines. E-mail: a subject with their thing in it and not yours, three to six lines. One job, one question.
+WhatsApp: two to four short lines. E-mail: a subject with their thing in it and not yours, three to six lines. One job, one question at most.
 
 Before you send it, ask yourself: what does this take off their shoulders? A worry, a question their boss is going to ask, a piece of work. If it is nothing, do not send it.
 
-The question is the one whose answer moves their thing: "What does your partner still need to see?" "Does Thursday work for him?" "Did I miss anything?" only helps you, and "What is your favourite colour?" helps nobody.
+A good question gets the answer that a good sentence does not get. It asks them as the one who knows best, is answered in three words, and changes what you do next: "Which bread do people ask for when it's sold out?" If you gave them something to try, ask what came out of it: "Did the second loaf pass?" Only a message that brings what they have been waiting for may do without. These only help you: "Is it a go?" "Did I miss anything?" "Is it signed?" "Is that the last open point?" And "Can you do it by Thursday?" is an errand, not a question.
 
 Write the way they talk. The same news sounds different to each of them:
 
-> **To a hotel manager, short and busy:** Mr. Menon, the contract's attached. The three dates are on page 2, and the last one, 9 March, is a week before your season starts. Who gets the invoice?
+> **To a hotel manager, short and busy:** Mr. Menon, the contract's attached. The three dates are on page 2, and the last one, 9 March, is a week before your season starts. If your owner has five minutes, page 2 is the one to show him.
 
 > **To a baker who tells stories:** Nisha, I can't get your grandfather and that burnt first loaf out of my head. Two lines about it on your paper bags, no film needed. Do you still have a photo of him?
 
@@ -56,14 +57,23 @@ Write the way they talk. The same news sounds different to each of them:
 
 > **To somebody who jokes:** Dev, the pigeon stays in the film, I've accepted my fate. You'll see him fly on Thursday the 14th. Will your brother be there, or does he still think it's a duck?
 
-**The summary.** What they wait for most comes first. Then the next step with its day, and one sentence that shows you understood. Not everything that was said.
-> Joseph, the answer your brother wanted: if the boat looks wrong in the pictures, you stop there, and it has cost you 20 thousand and no more. You'll have the pictures on Friday the 15th, and at 5 the three of us look at them together. Can he bring a photo of the letters on the bow?
+**The message of the same day.** It decides more than all the others. Four things: what they wait for most, everything you promised (it is there, or it has a day and an hour), the next talk as an invitation, and one sentence they can carry to the one who decides. Not everything that was said.
+> Joseph, the contract is attached, and the pictures of the boat are with you on Friday the 15th before noon.
+> At 5 that day the three of us look at them together: [link]
+> For your brother: "If the boat looks wrong in the pictures, we stop there, and it has cost us 20 thousand and no more."
 
-**After a meeting.** What came out of it, while it is warm, and what is needed next. "What does she still need before she can sign?" is worth more than a thank you.
+**After a meeting.** What came out of it, while it is warm, and what happens with it now. Not minutes, the next step: "The door with the scratch is the first thing we look at on Monday."
 
-**The worry.** Say what happens if it goes wrong before they have to ask: the number, what limits it, and how they would notice early.
+**The worry.** Say what happens if it goes wrong before they have to ask: the number, what limits it, and how they would notice early. Or give them a check they can do without you, on your work and on anybody else's. No proof that fits? Say so, and name the step where they see it for themselves.
 
-**The date.** Only when it is real, and as a help: what has to happen by when, counted back from their day. Once. A new deadline in every message is pressure.
+**The idea.** Something small for their people or their product that nobody else would have had for them, done with a phone, a sheet of paper or one call. That is the message they show to a friend.
+
+**The date.** Only when it is real, and as a help: what has to happen by when, counted back from their day. A new deadline in every message is pressure. And do not tell them unasked which day would be the very latest, or that there is plenty of time: both are heard as "later".
+
+**The small yes.** Most who go silent did not say no, nobody asked them for something small enough. One to two weeks after the call, one message about the first step alone: when it starts, what is due for it, what they have in hand a week later. One question, one day.
+> Joseph, your season opens on 14 February. If we start with the boat on Monday the 18th, you have the pictures by the 25th, and three quiet weeks for everything else.
+> It's 20 thousand plus GST, and your brother says yes or no after the pictures.
+> Shall I keep the 18th free for the boat?
 
 **The open question,** weeks later, when nothing was fixed. Kind, short, and with something in it that belongs to them. A no has to be as easy as a yes. "Shall I close this?" sounds like an office.
 > Tara, if the monsoon film has turned into a next-year film, just tell me and I'll stop counting the days for you.

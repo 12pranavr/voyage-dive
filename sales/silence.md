@@ -13,16 +13,18 @@ A good talk, a friendly goodbye, and then nothing. This chapter helps with three
 Go through the talk and put a mark at every line that is true.
 
 **Ours: we can change it**
-1. No day and hour were fixed for the next talk.
-2. We never heard who has the last word, or that person never heard it from us.
-3. Money was not spoken about before the paper went out.
-4. The price or the proposal went out as a file, and nobody looked at it together with them.
-5. The doubt that everybody could hear was not taken up. "It looks interesting" was good enough for us.
-6. Our proof was from another world: a car for somebody who sells creams.
-7. We answered after a day or more, or not on the day we had promised.
-8. We made something for free before anything was agreed. They have what they wanted, and it is worth nothing to them, for it cost nothing.
-9. Our last message had no question in it, or three.
-10. The first step was too big, or it was not clear what happens to their money if they do not like it.
+1. Something we had promised did not come, or not on its day.
+2. No day and hour were fixed for the next talk.
+3. We never heard who has the last word, or that person had nothing from us in their hands: no picture of their own thing, no number, no sentence.
+4. Money was not spoken about before the paper went out.
+5. The price or the proposal went out as a file, and nobody looked at it together with them.
+6. The doubt that everybody could hear was not taken up. "It looks interesting" was good enough for us.
+7. Our proof was from another world: a car for somebody who sells creams.
+8. We answered after a day or more.
+9. We made something for free before anything was agreed. They have what they wanted, and it is worth nothing to them, for it cost nothing.
+10. Our last message had no question in it, or three, or it could have gone to anybody.
+11. The first step was too big, or nobody asked for it with a day, or it was not clear what happens to their money if they do not like it.
+12. We gave them a reason to wait: "no hurry", "until the end of January is enough".
 
 **Theirs: nobody could have changed it**
 1. The launch was moved, the budget is gone, the person has left.
@@ -30,7 +32,7 @@ Go through the talk and put a mark at every line that is true.
 3. They cannot pay it and are ashamed to say so.
 4. They were never the right client.
 
-Two marks or more in the first list: it was us, and that is good news. Only marks in the second list: close it kindly, and ask better questions in the first five minutes next time. After ten silent ones count the marks: the line with the most of them is what you change first.
+Two marks or more in the first list, or the very first line alone: it was us, and that is good news. Only marks in the second list: close it kindly, and ask better questions in the first five minutes next time. After ten silent ones count the marks: the line with the most of them is what you change first.
 
 ## So that it does not happen: six things in every call
 
@@ -56,7 +58,7 @@ First look at the list above: what was not said? That is what the message is abo
 
 1. **Two or three working days later:** something they can use, about the doubt that was in the room. One question which can be answered with one word.
 2. **After about a week:** the uncomfortable thing, said by you: "I think I didn't answer one thing properly: what happens if the label is wrong. Here is what I should have said: ..."
-3. **After about two weeks:** a smaller step with a day.
+3. **After about two weeks:** the smallest step there is, alone: the day on which it can start, what is due for it, what they have in hand a week later. "Shall I keep Monday the 18th free for it?"
 4. **After about four weeks:** the open door. "If it has become a no, that's fine, tell me in one word. And if it's only a full desk: when should I ask again?"
 5. **Then quiet,** until there is really something new for them: a film from their trade, a date that matters to them. Once a quarter at most.
 

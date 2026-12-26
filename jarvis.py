@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 load = importlib.machinery.SourceFileLoader('dive', HERE + '/dive')
 d = importlib.util.module_from_spec(importlib.util.spec_from_loader('dive', load)); load.exec_module(d)
 sys.path.insert(0, HERE)
-import clients, follow, papers
+import clients, follow, papers, prices
 from call import TACTICS, Call, Far, put_right
 from live import Live
 from mind import SOFT, STOPPED, TIPS, Mind, Quick, forget, light, named, remember, same, seen, stem, tokens
@@ -1934,6 +1934,11 @@ class Brain(Quick):
 def alike(a, b): return 1 if a == b else .5 if len(min(a, b, key=len)) > 1 and (a.startswith(b) or b.startswith(a)) else max(-.6, 2 * difflib.SequenceMatcher(None, a, b).ratio() - 1)     # how well two words fit, from 1 down to less than nothing
 
 
+# what is written for a client: what it is called, and what the sign says when it begins and when it is there
+PAPERWORK = {'price': ('price', 'Working out the price for {} 🧮', 'The price for {} lies ready 🧮'), 'yes': ('price', 'Taking that price for {} ✍️', 'That is the price for {} now ✅'), 'offer': ('proposal', 'Writing the proposal for {} ✍️', 'The proposal for {} is ready 📄'),
+             'after': ('messages', 'Writing the messages for {} ✍️', 'The messages for {} are ready 📄'), 'reply': ('answer', 'Writing the answer to {} ✍️', 'The answer to {} is ready 📄'), 'why': ('reason', 'Looking why {} is silent 🔎', 'What I think about {} 🔎')}
+
+
 class Jarvis:
     """Hears, decides and shows. All of that stays quick, because everything slow is done by the Hand."""
     def __init__(self):
@@ -1968,7 +1973,7 @@ class Jarvis:
         self.spared, self.aided, self.door, self.doors = '', '', '', {}     # the call for which they wanted no help, the one that "sales help" was for, and which Google Meet was last in front, and in which call
         self.far = Far(self.call, lambda: d.Wire('calls.sock', 'Jarvis Calls'), HERE + '/Jarvis Calls.app'); self.far.names = SOLD + clients.names()[:40] + folks(); self.meets, self.phone, self.helped, self.begged = -9999, ('', -9999, ''), -9999, ''     # hears the other side of a call. When a Google Meet was last in front, which program has the microphone, since when and how that call is named, when they last asked for help in a call, and the call in which macOS was asked
         self.pens, self.lies, self.reminded, self.told_due = {}, None, -999, set()     # for which clients something is being written, what lies ready for one of them, when it last looked for messages that are due, and which ones it spoke of already
-        self.desk = clients.Desk(lambda orders, words: self.mind.once(orders, words), {k: t[1] for k, t in TACTICS.items() if k in ('price', 'discount', 'charge', 'deliver', 'more', 'time', 'others', 'decides', 'think', 'later', 'trust', 'budget')}, self.folder_told)     # the folder of the client that the next call, or this one, is with
+        self.desk = clients.Desk(lambda orders, words: self.mind.once(orders, words), {k: t[1] for k, t in TACTICS.items() if k in ('price', 'discount', 'charge', 'deliver', 'more', 'time', 'others', 'decides', 'think', 'later', 'trust', 'budget')}, self.folder_told, self.priced)     # the folder of the client that the next call, or this one, is with
         self.aide = Live(self.call, lambda: (self.brief(self.desk.here(self.call.file)) or ('', self.studio()))[1], self.redraw); self.aide.whose = lambda: self.desk.here(self.call.file)     # what to say to the client, by itself, with every new thing they say
         self.telling, self.briefed, self.asked_for, self.titled, self.counted, self.told_of, self.freshened, self.hurry, self.placed, self.tipped, self.halted = -99, None, '', '', 0, '', 0, 0, -99, ('', 0), 0     # until when they may be telling something about a client, which preparation the card shows, the call whose points it asked about, how the window of the last meeting was called, which answer of Claude in a call was shown last, for which client something was kept last, when the card of a call last got something new, until when its owner waits to see it change, when it last showed another answer, which general one that was, and since when a new one waits because its owner speaks
         self.talked, self.flowed, self.byed = -99, -99, -99     # when somebody last told something longer, when it last said that Wispr Flow is writing, and when they last said goodbye
@@ -2631,6 +2636,10 @@ class Jarvis:
             pill('do', f'I will remember: {d.cut(rest, 60)}'); return f'remembered "{d.cut(rest, 80)}"'
         if verb == 'client': return self.folder_line(rest, said, job)
         if verb == 'studio':
+            costs = re.match(r'costs?\b[ :|,-]*(\S.*)', rest, re.I | re.S)
+            if costs:     # what a day of theirs costs is only for the lowest price, so it never lies with the papers that a call or a proposal reads
+                if not prices.tell(costs[1]): raise d.Trouble('FAILED', 'no day rate, tools for a minute, surprises or dollar in it, each with its number')
+                pill('do', 'Kept, only for your prices 🧮'); job['client'] = 'kept what the work costs the studio'; return job['client']
             kept = clients.ours(unquoted(rest))
             if not kept: raise d.Trouble('FAILED', 'passwords and card numbers are not kept')
             pill('do', 'Kept for your studio 📁', d.cut(kept, 60)); job['client'] = 'kept something about the studio'; return f'kept about their studio: "{d.cut(kept, 80)}"'
@@ -3344,14 +3353,15 @@ class Jarvis:
         self.asked_for = c.file; self.offer = [('Yes, keep them', Plan(does('keep them', lambda: print('kept for ' + self.folder_keeps())), back=False)), ('No', Plan(does('leave it', lambda: print('left it')), back=False))]; self.offered = clock() + 45; self.hold = clock() + 2.4
         pill('no', f'Keep this for {who}? 📁', self.ways('say yes, or click')); draw({'a': 'card', 'title': f'Call with {who}', 'text': f'Shall I keep these points for {who}?\n' + '\n'.join(f'- {a} | {b}' for a, b in rows), 'rows': [r[0] for r in self.offer], 'side': self.flank})
 
-    # ---- what is written for a client: the proposal, and the messages after a call
+    # ---- what is written for a client: the price, the proposal, the messages after a call, the answer to what they wrote, and why they are silent
     def writes(self, kind, name, wish=''):
         """Claude writes it in the background, for that takes half a minute and nobody should wait for it. Then it lies on the card. Nothing is ever sent from here."""
-        who, what = clients.known(name), 'proposal' if kind == 'offer' else 'messages'
+        who, (what, begins, ends) = clients.known(name), PAPERWORK[kind]
         if not who: raise d.Trouble('FAILED', f'there is no folder of {name}. There are: ' + (', '.join(clients.names()) or 'none yet'))
         if self.pens.get(who): raise d.Trouble('FAILED', f'the {self.pens[who]} for {who} is being written already')
+        if kind == 'reply' and not wish: raise d.Trouble('FAILED', 'write answer needs what the client said: client NAME | write answer: THEIR WORDS. Ask for them, or look at them on the screen')
         call = self.call.text(40000) if self.desk.by(self.call.file) == who and self.call.recent() else ''; self.pens[who] = what
-        pill('think', f'Writing the {what} for {who} ✍️', 'half a minute, go on with your work'); self.hold = clock() + 3
+        pill('think', begins.format(who), 'half a minute, go on with your work' if kind != 'yes' else ''); self.hold = clock() + 3
         def run():
             try:
                 if kind == 'offer':
@@ -3359,10 +3369,19 @@ class Jarvis:
                     if not text: raise OSError('no proposal came')
                     path = papers.pdf(who); k = next((n for n, f in self.files.items() if f['path'] == path), len(self.files) + 1); self.files[k] = {'path': path, 'name': os.path.basename(path), 'kind': 'document', 'size': os.path.getsize(path), 'age': 0, 'own': True}
                     self.lies = {'who': who, 'kind': kind, 'file': k, 'gaps': papers.gaps(text), 'at': clock()}; card = papers.card(text)
+                elif kind in ('price', 'yes'):
+                    text = prices.suggest(self.mind.once, who, call, wish) if kind == 'price' else prices.confirm(who, wish, self.mind.once)
+                    if not text and kind == 'yes': pill('no', 'Which size, and how much?', 'say it once more, such as: the film 3 lakh'); self.hold = clock() + 4; return     # a price that nobody is sure about is not taken
+                    if not text: raise OSError('no price came')
+                    self.lies = {'who': who, 'kind': 'price', 'at': clock()}; card = prices.card(text)
+                elif kind == 'why':
+                    card = follow.why(self.mind.once, who, call)
+                    if not card: raise OSError('no reason came')
+                    self.lays(who)
                 else:
-                    if not (follow.write(self.mind.once, who, wish) if wish and not call and any(s.state == 'open' for s in follow.steps(who)) else follow.plan(self.mind.once, who, call, wish)): raise OSError('no messages came')     # a wish about what lies there is only about the next one
+                    if not (follow.reply(self.mind.once, who, wish, call=call) if kind == 'reply' else follow.write(self.mind.once, who, wish) if wish and not call and any(s.state == 'open' for s in follow.steps(who)) else follow.plan(self.mind.once, who, call, wish)): raise OSError('no messages came')     # a wish about what lies there is only about the next one
                     card = self.lays(who)
-                self.pens.pop(who, None); self.lay(who, card, f'The {what} for {who} {"is" if kind == "offer" else "are"} ready 📄')
+                self.pens.pop(who, None); self.lay(who, card, ends.format(who))
             except Exception as e: print(f'{time.strftime("%H:%M:%S")} the {what} for a client: {type(e).__name__}', flush=True); pill('no', f'The {what} did not work', 'say it once more in a moment'); self.hold = clock() + 3
             finally: self.pens.pop(who, None)
         threading.Thread(target=run, daemon=True).start(); return f'began to write the {what} for {who}'
@@ -3384,6 +3403,8 @@ class Jarvis:
         l = self.lies
         if l and clock() - l['at'] < 1800 and not self.call.on:
             if l['kind'] == 'offer': return f'\nThe proposal for {l["who"]} lies ready: F{l["file"]}, a PDF.' + (f' Before it can go out these are missing: {", ".join(l["gaps"])}. Ask for them when they want it sent.' if l['gaps'] else '') + f' To change it: client {l["who"]} | write proposal: WHAT. To send it on WhatsApp: chat PERSON, attach F{l["file"]}, click "Send". By mail: a new mail in Gmail with two lines and attach F{l["file"]}.'
+            if l['kind'] == 'price':
+                some = '; '.join(f'{n}: {p}{" (recommended)" if best else ""}' for n, p, best in prices.sizes(prices.saved(l['who']))); return f'\nThe price for {l["who"]} lies on the card, ' + ('confirmed by them' if prices.state(l['who']) == 'confirmed' else 'only a suggestion so far') + f': {some}. They say yes to it: client {l["who"]} | price ok. With a change: client {l["who"]} | price ok: THE SIZE AND ITS NEW PRICE. To work it out in another way: client {l["who"]} | write price: WHAT. The proposal with it: client {l["who"]} | write proposal.'
             step = l['step']; return f'\nThe next message for {l["who"]} lies ready, by {step.way}' + (f' (still missing in it: {", ".join(follow.gaps(step))}, ask for that first)' if follow.gaps(step) else '') + (f', subject "{step.subject}"' if step.subject else '') + f':\n"{step.text}"\nIt is their own text. When they want it sent, send exactly this: on WhatsApp message PERSON | TEXT, by mail a new one in Gmail, and right after it client {l["who"]} | message sent. To change it: client {l["who"]} | write messages: WHAT. Not today: client {l["who"]} | message tomorrow.'
         if not re.search(r'\b(?:follow|remind|due|pending|proposals?|quotes?|messages?|write to|clients?)\b', said, re.I) or self.call.on: return ''
         rows = [f'{s.name}, {s.way}' for s in follow.due()][:8]; return '\nMessages to clients that are due: ' + '; '.join(rows) if rows else ''
@@ -3415,6 +3436,13 @@ class Jarvis:
         if self.off or self.away or self.hand.busy(): return
         pill('awake', f'{"After this one" if self.desk.name != name else "Next call"}: {name} 📁', 'Claude opened the folder'); self.hold = clock() + 4
 
+    def priced(self, name):
+        """Before a call: which price holds for this client. When none is fixed anywhere, one is worked out first. It is only an idea until its owner says yes."""
+        ours = [n for raw, _, n, _ in prices.amounts(clients.studio()) if not re.search(r'million|^4k$', raw, re.I)]     # films in 4K and with millions of views are no prices
+        if not prices.state(name) and len(ours) < 3 and clients.facts(name): prices.suggest(self.mind.once, name)
+        best = next((r for r in prices.sizes(prices.saved(name)) if r[2]), None)
+        return '' if not best else f'Your price | {best[0]}: {best[1]}' + ('' if prices.state(name) == 'confirmed' else '. Only my idea, say yes or change it before the call')
+
     def folder_line(self, rest, said, job):
         """One line of Claude for the folder of a client: a fact, a file, the points of a call, or the folder itself. What stands in there never gets into the log."""
         name, _, what = (x.strip().strip('"“” ') for x in rest.partition('|')); low, own = what.lower().strip(' .'), clients.known(name)
@@ -3425,8 +3453,9 @@ class Jarvis:
             if self.desk.name == who: job['who'] = job['folder'] = who
             return job['client']
         if low == 'points': who = self.folder_keeps(name); job['client'] = f'kept the points for {who}'; return job['client']
-        writes, about = re.match(r'write (proposal|messages?)\b[ :|,-]*(.*)', what, re.I | re.S), re.match(r'message (sent|tomorrow|later|stop|out)\b', low)
-        if writes: job['client'] = self.writes('offer' if writes[1].lower() == 'proposal' else 'after', name, writes[2].strip()); return job['client']
+        writes, about, agreed = re.match(r'write (proposal|messages?|price|answer|reply|why)\b[ :|,-]*(.*)', what, re.I | re.S), re.match(r'message (sent|tomorrow|later|stop|out)\b', low), re.match(r'price (?:ok(?:ay)?|yes|confirmed)\b[ :|,-]*(.*)', what, re.I | re.S)
+        if writes: job['client'] = self.writes({'pro': 'offer', 'mes': 'after', 'pri': 'price', 'why': 'why'}.get(writes[1][:3].lower(), 'reply'), name, writes[2].strip()); return job['client']
+        if agreed: job['client'] = self.writes('yes', name, agreed[1].strip()); return job['client']
         if about and own: job['client'] = self.message(own, about[1]); return job['client']
         if low in ('read', 'show') or low.startswith('forget '):
             if not own: raise d.Trouble('FAILED', f'there is no folder of {name}. There are: ' + (', '.join(clients.names()) or 'none yet'))

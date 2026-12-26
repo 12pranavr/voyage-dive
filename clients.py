@@ -318,7 +318,7 @@ The kinds:
 - Each line is read in one second while somebody waits: at most 14 words, simple spoken English, one thought.
 - Words to say stand like this: Say: “…” or Ask: “…”. The first line of a kind is always such a line.
 - Make them fit this client: their business, wish, problem, dates and people. Where you know nothing that fits, leave the kind out, then the usual advice is shown.
-- Calm and honest: accept the doubt, ask what is behind it, answer later. Never the same for less money. Never invent numbers, clients, results or promises. A price only when it stands in the papers of the studio."""
+- Calm and honest: accept the doubt, ask what is behind it, answer later. Never the same for less money. Never invent numbers, clients, results or promises. A price only when it stands in the papers of the studio, or is confirmed for this client. One that is only suggested never stands in words to say."""
 def parsed(answer, kinds):
     """The lines of Claude, by kind. Anything that has another form is left out."""
     out = {}
@@ -333,10 +333,10 @@ def sign(call): return hashlib.sha1(call.encode('utf-8', 'replace')).hexdigest()
 
 class Desk(threading.Thread):
     """The folder that lies open: the client of the next call, or of the one that is going on.
-    think: gives Claude's answer to (orders, words). kinds: what a client can say, and what that is called. tells: is called when the Claude app, or its owner, opened another folder."""
+    think: gives Claude's answer to (orders, words). kinds: what a client can say, and what that is called. tells: is called when the Claude app, or its owner, opened another folder. first: is asked before a client is prepared, and gives a line about the price, or nothing."""
     QUIET, LAST, WAITS = 20, 2400, 86400     # after so many seconds without a change something new is prepared, so long after a call its folder stays open, and so long it waits for a call that never comes
-    def __init__(self, think=None, kinds=(), tells=lambda name: None):
-        super().__init__(daemon=True); self.think, self.kinds, self.tells, self.open, self.pen = think, dict(kinds), tells, False, threading.RLock()     # pen: only one at a time changes which folder lies open
+    def __init__(self, think=None, kinds=(), tells=lambda name: None, first=lambda name: ''):
+        super().__init__(daemon=True); self.think, self.kinds, self.tells, self.first, self.open, self.pen = think, dict(kinds), tells, first, False, threading.RLock()     # pen: only one at a time changes which folder lies open
         self.name, self.call, self.then, self.seen, self.said, self.out = '', '', '', 0, None, ''     # the client, the call that the folder is open for ('' while that is still to come), the client of the call after it, when that call was last on, what this wrote into NEXT, and a call that is with somebody else
         self.whose, self.saved, self.kept, self.old, self.since = collections.OrderedDict(), {}, {}, '', 0     # which client each call was with, which points of a call were kept, and for whom, the call that was on before this program began, and since when that folder waits
         self.ready, self.of, self.mark, self.busy, self.tried = {}, ('', 0), ('', 0), False, ('', 0)     # what is prepared, from which file, since when the folder is as it is, whether Claude writes right now, and what it was last asked about, and when
@@ -428,9 +428,11 @@ class Desk(threading.Thread):
 
     def prepare(self, name, now):
         """Claude reads the folder once and writes what is needed in the call. So in the call itself everything is there at once, and nothing that the client says has to go anywhere for it."""
+        price = self.first(name); now = state(name) if price else now     # a price that was just worked out lies in the folder too
         kinds = '\n'.join(f'{k}: {v}' for k, v in self.kinds.items()); answer = self.think(PREPARE.replace('{kinds}', kinds), f'The client: {name}\n{text(name, 30000, False)}\n\nThe studio:\n{studio(12000) or "no papers yet"}\n\nThe sales library:\n{library("call", "doubts", "offers", "clients", "people", "market")}')
         got = parsed(answer, {*PLAN, *self.kinds})
         if not got or not os.path.isdir(folder(name)): return False
+        if price: got['know'] = [cut(price, 220)] + got.get('know', [])[:3]
         titles = {**PLAN, **self.kinds}
         write(folder(name) + READY, f'Made by Claude on {today()}, {time.strftime("%H:%M")}, from everything in this folder ({now}). It is made anew when something changes, so write your own words into {ABOUT}\n' + ''.join(f'\n# {titles[k]}\n' + ''.join(f'- {l}\n' for l in got[k]) for k in titles if k in got))
         return True

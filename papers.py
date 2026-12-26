@@ -71,6 +71,11 @@ def sizes(text):
     return []
 
 
+def kind(rows, best):
+    """What a table is for: the sizes with their prices, the days of the plan, or anything else."""
+    return 'sizes' if best or any(PRICE.match(r[0]) for r in rows[1:]) else 'when' if any(True for r in rows[1:] for _ in dates(r[0])) else 'plain'
+
+
 GAP = re.compile(r'\[([^\[\]\n]+)\](?!\()')
 def gaps(text):
     """What still has to be filled in: everything that stands in [square brackets], each once, without the brackets."""
@@ -85,7 +90,7 @@ def after(text, title):
 
 def card(text):
     """The proposal in at most 8 short lines, in the form that the cards on the screen have: what it is, the sizes with their prices, the next step, and what is missing."""
-    p, holes = parts(text), gaps(text); step = after(text, 'next step'); first = re.split(r'(?<=[.!?])\s', step)[0]
+    p, holes = parts(text), gaps(text); sure = [h for h in holes if not h.endswith('not confirmed yet')]; holes = ['your yes to the prices'] * (len(sure) < len(holes)) + sure; step = after(text, 'next step'); first = re.split(r'(?<=[.!?])(?<!\b[MD]r\.)(?<!\bMs\.)(?<!\bMrs\.)\s', step)[0]
     out = ['# ' + clients.cut(p[0][1], 70)] if p else []
     out += [f'- {clients.cut(n, 40)}{", recommended" if best else ""} | {clients.cut(price, 60)}' for n, price, best in sizes(text)[:4]]
     return '\n'.join(out + ([f'- Next step | {clients.cut(first, 110)}'] if first else []) + ([f'- Still missing: {len(holes)} | {clients.cut(", ".join(holes), 110)}'] if holes else []))
@@ -102,68 +107,92 @@ THE FORM. Write only the document itself, nothing before and nothing after it:
 For NAME, COMPANY | today's date
 Two sentences, at most 45 words, for the one who decides: what they get, by when, what it costs, and the small first step if there is one.
 ## What you told us
-- 3 to 5 points of one line, about their goal and what must be right this time
+- 3 to 5 points of one line: their goal, their numbers, and what has to be right this time
+## The first question, in at most eight of their own words
+One to three sentences that answer it.
 ## The idea
-Two or three sentences, at most 45 words.
+One to three sentences, at most 45 words: what one sees and feels in the film.
 ## What you get
 | | *Size | Size |
 |---|---|---|
 | Main film | 1, up to 60 s | 1, up to 45 s |
 | Ready | Fri 12 March | Fri 5 March |
 | Price | ... | ... |
-In both: what is the same in all sizes, such as rounds of changes, music with licence, rights, final files.
-We recommend ..., because ...
+- In both: what is the same in all sizes, such as formats, music with licence, rounds of changes, final files
+- what has to be said about the money, one point for each thing
+- We recommend ..., because ...
 ## The way there
 | When | What happens | What we need from you |
 |---|---|---|
 | Mon 1 March | ... | ... |
 ## What keeps you safe
-- 4 to 6 points, one thought each
+- 2 to 4 points, one thought each
 ## Already made
 One or two sentences.
 ## Next step
 One or two sentences.
 
-The first row of a table is its head, and all rows have the same number of cells. A * stands before the one size that you recommend, and nowhere else. A cell has at most ten words. No bold, no code, no other signs. 420 to 540 words altogether.
+The first row of a table is its head, and all rows have the same number of cells. A * stands before the one size that you recommend, and nowhere else. A cell has at most ten words, in the plan at most sixteen, and "no" where a size does not have it. No bold, no code, no other signs. The name of the studio and its contact are printed on every page, so leave them out.
+In all at most 600 words, the tables counted. Decide first which points this client needs for a yes. The others go.
 
 WHAT IT IS MADE OF
-- The wish of the owner counts most, then what the owner said last in the call, then the folder of the client, then the papers of the studio, then the handbook. A price that the owner named in the call is the price.
+- The wish of the owner counts most, then what the owner said last in the call, then the prices for this client, then the folder of the client, then the papers of the studio, then the handbook. A price or a time that the owner named in the call holds.
 - Every fact, number, name and promise stands in what you got. Nothing is invented and nothing is made bigger.
-- Everything once. The two sentences at the top are the only place that tells something again.
-- What the one who decides will ask first, as it was said in the call, is answered on top or in the table.
+- Everything once, only the two sentences at the top tell something again.
+- What they want stays a wish and is no promise of ours: "Every letter on the label has to be right", not "is right".
+- What the owner promised to send or to do stands there with its day. The next step is what was agreed at the end of the call, with its day. When a talk was agreed without a day, propose one as a question, such as "Does Wednesday 30 December suit him?", and leave no gap for it.
+
+THE FIRST QUESTION is what the one who decides will ask before anything else, or what this client fears most: what happens with our money when it is not right, why not a shoot like every year, can this be made with AI and still be respectful. The heading says it in their words, such as "If the label is still wrong", but without a joke, a coarse word or a name that was only meant for the owner. The answer is one that they can read aloud to the others: straight, with numbers, a day and a name, also for what hurt them last time. It stands nowhere else. When the call shows no such question, leave this part out.
+
+THE IDEA stands there only when the call gave something that one can see: a scene, a picture, a feeling. It is told the way a director tells it, and does not repeat what stands above. Otherwise leave this part out.
+
+HOW IT IS MADE. The first page says openly and in passing that the film is made with AI, and what people do in it, as the papers say it. Nobody may find that out later in a list.
 
 SQUARE BRACKETS
-- What only the owner can say, and the client needs before a yes, stands in brackets, in two to six words that name it: [price of a third round], [name of the second person]. That is what the owner promised to clear up, what the client asked and got no answer to, and a price or a name that you do not have. At most five.
-- The sentence around it reads well once the brackets are filled. Never a note to the owner, never a question.
-- Do not ask what the papers already say in other words: what holds for "the film" holds for the ads as well. Details of the job that are still open, such as language or lengths, are no gap: they stand as homework of the client in the plan.
+- They hold only what the client asked or the owner promised to clear up and nobody has said yet, and a price or a name that is needed and that you do not have. Two to six words that name it: [name of the second person]. At most four, often none.
+- A price for this client that the owner has not confirmed stands in brackets with this remark everywhere, such as [₹3.8 lakh, not confirmed yet], and so does every sum that is made from it. These do not count towards the four.
+- A decision that is still open is a plain statement with [yes or no] behind it: "The film may run in cinemas as well: [yes or no]."
+- The sentence reads well once the brackets are filled. No note to the owner, no question.
+- No brackets for what the papers say in other words: what holds for "the film" holds for the ads as well. What "costs extra" costs extra, and its price stands in brackets only when they asked for it or it was promised to them. What nobody asked and nobody promised stays out.
 
 SIZES AND MONEY
-- Three at most, the biggest first. Only sizes that they could really take: not one they turned down, not one far above the money they named. When only one makes sense, only that one. A first look that is offered is a size of its own.
-- In the table stands only what differs, each with a number, then Ready, then Price as the last row.
-- The tax stands as the papers say. GST is an Indian tax: for a client in another country the price stands without it.
-- Say once when it is paid, and when the first step counts towards the rest, how much is left to pay after it.
-- What can raise the price for this client stands right below the table, in numbers.
+- Three at most, the biggest first. Only sizes that they could really take: not one they turned down, not one far above the money they named. When only one makes sense, only that one, without * and without a recommendation. A first look that is offered is a size of its own.
+- In the table stands only what differs, each with a number, then Ready, then Price as the last row. Ready is the day on which the last promised round of changes is done. When they see it for the first time before that, the cell says both days. A number of rounds stands only where the papers or the call give one, for a first look usually none. The plan shows as many as the offer: a corrected version in the plan is a round as well.
+- For the film they can read how many, how long, the formats by their names, sound and music, and voice and language when somebody has said that. What is still open of this is settled together on a day in the plan ("We settle voice, language and kind of files with you"), and is no gap.
+- Rupees stand as ₹12 lakh, below one lakh as ₹60,000. The tax stands as the papers say. GST is an Indian tax: for a client in another country the price stands without it.
+- When the first step counts towards the rest, say how much is left to pay after it.
+- What was paid stays with the studio, for that work is done. Money back is never offered and never left open. If they can stop, say what they have paid by then and that nothing more is due. If they asked for their money back, begin with the most that they can lose, then say calmly that this pays for work that is done, and that the first step is small for this reason.
+- When the call named the sum with the tax in it, it stands there as well.
+- What can raise the price stands there only when it was talked about, or when the papers say that this very film needs it. Then it is a choice they make: what it is, what they get from it, the sum for the size you recommend, and the day on which they decide.
+- Where a price stands, no price range and no estimate is promised for later, only the firm quote.
+- The reason for what you recommend is about the film or the product, never about what somebody doubts, and it stands nowhere else.
 
 DAYS
 - Take them only from the list of working days. A day they named themselves, such as a meeting on a Saturday, stays as it is.
-- Count back from the day it has to be ready, with some air before it. How long a step takes stands in the papers. Work begins only when what comes before it is possible: the yes, the contract, the files, their registration of a supplier.
-- One row for each day on which they see something, decide or send something: 5 to 8 rows. Nothing about days on which only we work.
-- After they see something they have a day by which they answer, and for each round of changes that is promised we have at least two working days. When the calendar is too short for that, say so openly, and what would win time.
+- What the owner promised in the call about days holds, such as a week for the first look, ready in the first half of the month, or two weeks of air before the launch. The plan is built around it, and when it needs longer than the owner said, it says why.
+- Then count back from the day it has to be ready. How long a step takes stands in the papers. Work begins only when what comes before it is possible: the yes, the contract that we send, the files, their registration of a supplier.
+- When a first step comes before the film, the days of the film are counted after it, and the top of the page names the day that holds then.
+- One row for each day on which they see something, decide, send or pay something: 5 to 8 rows. Each payment stands on its day with its amount. Nothing about days on which only we work.
+- For each thing that they approve the plan says when they see it and by when they answer: two working days when there is room, three or more for several people, one when the promised day needs it. Where they are likely to say no the first time, it also says when they see it again.
+- The plan holds every round of changes that is promised, with at least two working days of ours for each. Between their yes to the direction and the first cut lie at least five working days, unless the papers say less. When the calendar is too short for that, say so in one sentence, and which earlier yes would win the time.
 
 WHAT KEEPS THEM SAFE
-- First the thing they fear most, with the day on which they see it and that nothing goes on before their yes.
-- Then what they have paid, in numbers, when they stop or when it goes wrong. If nobody said that yet, it is a gap.
-- Then only what this client needs: rights, NDA, who answers and when, who steps in. The last point is what is not included.
+- Only what this client asked about or needs and what does not stand above: on which day they see what, and that nothing goes on before their yes, NDA, who answers and when, who steps in, rights. The last point is what is not included.
 
 READ BY OTHERS
-- Nothing in it embarrasses the person from the call. Leave out who is against it, who laughed or shouted, what was said about a boss or a colleague, their budget, what others quoted, and what they have not told their own people yet. What failed last time becomes what must be right this time.
+- Nothing in it embarrasses the person from the call. Leave out who is against it, who wants to see something first, who laughed or shouted, what was said about a boss or a colleague, their budget, what others quoted, and what they have not told their own people yet. What failed last time becomes what has to be right this time.
 
-WHEN YOU KNOW LITTLE, because there was no call and the folder has only a few lines: one page. Leave out The idea and The way there. Under What you told us stands only what they wrote, even if it is one line. After What you get comes "## What we would ask you" with three or four questions whose answers decide size, price and date. The next step is a talk, on a day they named or within three working days.
+WHEN YOU KNOW LITTLE, because there was no call and the folder has only a few lines: one page without any brackets, at most 420 words. The two sentences at the top answer what they wrote: they ask for the price, so the price; they say that they can do it themselves, so what is different with you; they ask for something that nobody can promise, so say that. Then only
+- What you get. Under the table one point with the days as an example: when their files are here on a day, they see the direction on a day, the first cut on a day, and it is ready on a day, no later than the papers promise. When they named an event, count back from it so that all is ready a week before, and say the last day to begin. You do not know their money, so recommend the small first step when there is one, and then the example begins with its days.
+- "## What we would ask you" with three or four single questions whose answers decide size, price and date
+- What keeps you safe with four points: what they approve, what happens when they say no to it, the rights as the papers have them, and what is not included or costs more for this very film
+- Already made, and Next step: a talk on a day they named or within three working days, and what they bring to it.
+One small shop that asks for one reel is different: say first where the prices of the studio begin, which is the smallest one in the papers, then the better way for less money, so concrete that they can start tomorrow, and recommend nothing.
 
-WHEN THE STUDIO IS NOT RIGHT FOR THEM, because the owner said so in the call or their money is far below the smallest size: a letter of at most 200 words with only three parts, What you told us, What we would do in your place, Next step. No table, no offer, no proof. What was said in the call becomes so concrete that they can start tomorrow.
+WHEN THE STUDIO IS NOT RIGHT FOR THEM, because the owner said so in the call or their money is far below the smallest size: a letter of at most 200 words with only three parts, What you told us, What we would do in your place, Next step. Say in one friendly sentence that you are not the right ones for this, and from which price on you are. Then what was said in the call, each step with its day up to the day on which it is out, so concrete that they can start tomorrow. No table, no offer, no proof.
 
 LANGUAGE
-- Simple, warm, concrete English, short sentences, the way a founder talks to one person: you and we. Their words stay their words. For a client in the USA American spelling and dates such as January 21.
+- Simple, warm, concrete English, short sentences, the way a founder talks to one person: that person is you everywhere, others have their name, and the studio is we. Their words stay their words. For a client in the USA American spelling and dates such as January 21.
 - No stock phrases, no trade words (render, prompt, model, pipeline, deliverables), no dash as a pause, no exaggeration, no sentence that could stand in another proposal.
 
 From the handbook of the studio:
@@ -180,14 +209,28 @@ def chapter(name):
     with open(f'{clients.HERE}/sales/{name}.md', encoding='utf-8') as f: return f.read().strip()
 
 
+def without(text, *begins):
+    """What clients.py wrote together, without the parts that begin like this."""
+    for b in begins: text = re.sub(rf'^{b}.*?(?=^(?:Facts, each |Points of earlier |Price for them, |The proposal that was |Messages after the call, |Prepared for the |File "|Still being read: |Also there, not shown: )|\Z)', '', text, flags=re.M | re.S)
+    return text.strip()
+
+
 def known(name):
-    """The folder of the client, without the proposals that were made from it."""
-    return re.sub(r'^File "(?:Proposal(?:\.txt|, [^"\n]*)|Follow-ups\.txt)":\n.*?(?=^File "|^Still being read: |^Also there, not shown: |\Z)', '', clients.text(name, 30000, False), flags=re.M | re.S).strip()
+    """The folder of the client, without the proposal and the prices that are there already: those go along by themselves."""
+    return without(clients.text(name, 30000, False), 'The proposal that was written for them:\n', 'Price for them, ', r'File "Price\.txt":\n')
 
 
-def tidy(text):
-    """Only the document: nothing that was said around it, and today's date."""
-    text = re.sub(r'^```\w*\s*$', '', (text or '').strip(), flags=re.M); at = re.search(r'^# ', text, re.M); rows = text[at.start():].strip().split('\n') if at else []
+def ours(most=16000):
+    """The papers of the studio, without what a day costs it. That is nobody's business but theirs."""
+    return without(clients.studio(most), r'File "Costs\.txt":\n')
+
+
+def tidy(text, old=''):
+    """Only the document: nothing that was said around it, today's date, and none of the signs that give away a machine, unless its owner wrote them there."""
+    text = re.sub(r'^```\w*\s*$', '', (text or '').strip(), flags=re.M); at = re.search(r'^# ', text, re.M)
+    if '**' not in old: text = text.replace('**', '')
+    if not re.search(r'[—–]', old): text = re.sub(r'(?<=[^\s\d|]) *— *(?=[^\s|])| +[—–] +(?!\d)|(?<=[^\d\s|]) +[—–] +(?=\d)', ', ', text)     # a dash as a pause. In 16–20 it stays
+    at = re.search(r'^# ', text, re.M); rows = text[at.start():].strip().split('\n') if at else []
     n = next((i for i, l in enumerate(rows[1:4], 1) if l.strip()), 0)
     if n and '|' in rows[n] and not rows[n].startswith('|'): rows[n] = f'{rows[n].rpartition("|")[0].strip()} | {written(today())}'
     return '\n'.join(l.rstrip() for l in rows)
@@ -203,22 +246,43 @@ def broken(text):
     return out
 
 
+STOCK = re.compile(r"\b(?:just following up|hope (?:this|you)|passionate|seamless(?:ly)?|elevate|unlock|leverage|cutting[- ]edge|state[- ]of[- ]the[- ]art|world[- ]class|game[- ]chang\w+|do(?: not|n[o'’]t) hesitate|renders?|rendering|prompts?|pipelines?|deliverables?)\b", re.I)
+def faults(text, said=''):
+    """What should not go out like this, in words that Claude understands. said: the call and the folder, for a day or a word of the client is right."""
+    low, rows, out = said.lower(), [d for p in parts(text) if p[0] == 'table' and kind(*p[1:]) == 'when' for r in p[1][1:] for d in [next(dates(r[0]), None)] if d], []
+    out += [f'"{t}" is a {DAYS[d.weekday()]}' for t, w, d in dates(text) if w and w != DAYS[d.weekday()][:3]]
+    out += [f'nobody works on "{t}"' for t, w, d in rows if not works(d) and d != today() and DAYS[d.weekday()].lower() not in low and d not in [x for _, _, x in dates(said)]] + [f'"{t}" is over already' for t, _, d in rows if d < today()]
+    if [d for _, _, d in rows] != sorted(d for _, _, d in rows): out.append('the days in the plan do not follow each other')
+    out += [f'"{w}" is a word that they do not use' for w in dict.fromkeys(m[0].lower() for m in STOCK.finditer(text)) if w not in low]
+    if len(text.split()) > 860: out.append(f'it has {len(text.split())} words and does not fit on two pages. Leave out what this client does not need for a yes, until it has at most 650')
+    return list(dict.fromkeys(out))
+
+
+def right(text, old=''):
+    """The last resort for a weekday that is still wrong: the date counts."""
+    for t, w, d in dates(text):
+        if w and w != DAYS[d.weekday()][:3] and t not in old: text = text.replace(t, re.sub(r'^[A-Za-z]+', lambda m: DAYS[d.weekday()][:len(m[0]) if len(m[0]) < 4 else None], t))
+    return text
+
+
 def proposal(think, name, call='', wish=''):
     """Claude writes the proposal for this client, or changes the one that is there. think: gives Claude's answer to (orders, words). Gives back the text, nothing when there is no such client or no proper document came. Then everything stays as it was."""
+    import prices     # which needs this file as well
     name = clients.known(name); path = clients.folder(name) + FILE
     if not name: return ''
     try:
         with open(path, encoding='utf-8', errors='replace') as f: old = f.read(clients.MOST).strip()
     except OSError: old = ''
-    now = today(); say = [f'Today is {DAYS[now.weekday()]}, {written(now)}. The working days that come:\n{ahead()}', f'The client: {name}\n{known(name) or "nothing is written down yet"}', f'The papers of the studio:\n{clients.studio(16000) or "no papers yet"}']
+    price, open_ = prices.block(name), prices.loose(name, f'{wish}\n{prices.spoke(call)}')     # what the owner said aloud is a price
+    now = today(); say = [f'Today is {DAYS[now.weekday()]}, {written(now)}. The working days that come:\n{ahead()}', f'The client: {name}\n{known(name) or "nothing is written down yet"}', f'The papers of the studio:\n{ours() or "no papers yet"}'] + [price] * bool(price)
     say.append(f'The call as it was written down:\n{clients.both(call.strip(), 60000)}' if call.strip() else 'No call was written down. Use only what stands above, and leave open what only a call could tell.')
-    if old: say.append(f'The proposal as it is now, perhaps changed by the owner:\n{old}')
+    if old: say.append(f'The proposal as it is now, perhaps changed by the owner. Its prices and promises hold, unless the call or the wish says something else:\n{old}')
     if wish.strip(): say.append(f'The wish of the owner: {wish.strip()}')
     orders, words = PROPOSAL.replace('{library}', chapter('offers') + '\n\n' + chapter('proposal')) + (CHANGE if old and wish.strip() else ''), '\n\n'.join(say)
-    text = tidy(think(orders, words)); wrong = broken(text)
-    if wrong: text = tidy(think(orders, f'{words}\n\nYou wrote this:\n{text}\n\nWrite it once more, complete. This was wrong:\n- ' + '\n- '.join(wrong)))
+    text, said = tidy(think(orders, words), old), f'{call}\n{say[1]}\n{wish}'; was = faults(old, said) if old and wish.strip() else []; wrong = broken(text) or [w for w in faults(text, said) if w not in was] + [f'"{t}" is not confirmed by the owner. It stands like this: [{t}, not confirmed yet]' for t in dict.fromkeys(t for t, _ in prices.bare(text, open_))]     # what its owner wrote like that stays
+    if wrong: again = tidy(think(orders, f'{words}\n\nYou wrote this:\n{text}\n\nWrite it once more, complete, and change only what is wrong:\n- ' + '\n- '.join(wrong)), old); text = text if broken(again) else again
     if broken(text): return ''
-    keep(path); clients.write(path, text + '\n'); return text
+    text = prices.marked(right(text, old), open_); keep(path); clients.write(path, text + '\n'); return text
 
 
 def keep(path):
@@ -241,7 +305,7 @@ def studio():
     return out
 
 
-TIGHT = re.compile(r'\b(?:Mr|Ms|Mrs|Dr|Sri|Smt)\. (?=\w)|[₹$€£] ?\d[\d.,]* (?:lakh|crore|thousand|million)\b|\d (?:lakh|crore|thousand|million|s|min|seconds|minutes|' + '|'.join(MONTHS) + r')\b')     # what no line may end in the middle of
+TIGHT = re.compile(r'\b(?:Mr|Ms|Mrs|Dr|Sri|Smt)\. (?=\w)|\b(?:' + '|'.join(d[:3] for d in DAYS) + r')[a-z]*,? (?=\d)|[₹$€£] ?\d[\d.,]* (?:lakh|crore|thousand|million)\b|\d (?:lakh|crore|thousand|million|s|min|seconds|minutes|(?:' + '|'.join(m[:3] for m in MONTHS) + r')[a-z]*)\b|\+\d[\d ]{8,}\d')     # what no line may end in the middle of
 def inline(t):
     """One piece of text as HTML: everything is escaped, what is missing is marked, and an address can be clicked."""
     t = re.sub(r"(^|[\s(\[“])'(?=\w)", r'\1‘', re.sub(r'(^|[\s(\[])"(?=\S)', r'\1“', t).replace('"', '”')).replace("'", '’'); t = TIGHT.sub(lambda m: m[0].replace(' ', '\u00a0'), t)
@@ -260,19 +324,21 @@ STYLE = """
 @page { @bottom-left { font: 7.4pt -apple-system, "Helvetica Neue", Arial, sans-serif; color: #86868b; text-align: left; white-space: pre; } @bottom-right { font: 7.4pt -apple-system, "Helvetica Neue", Arial, sans-serif; color: #86868b; text-align: right; } }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { font: 9.6pt/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; color: #1d1d1f; font-variant-numeric: tabular-nums; --side: 42mm; --air: 1; }
-body.close { font-size: 9.1pt; line-height: 1.45; --air: .72; }
+body { font: 9.6pt/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; color: #1d1d1f; font-variant-numeric: tabular-nums; --side: 42mm; }
 a { color: inherit; text-decoration: none; }
 mark { background: #ffe97a; color: inherit; border-radius: 2px; padding: 0 1.5px; }
 header { display: flex; justify-content: space-between; align-items: center; min-height: 9mm; font-size: 8.6pt; color: #86868b; }
 header img { display: block; max-width: 56mm; max-height: 11mm; }
 header b { color: #1d1d1f; font-size: 10.5pt; font-weight: 600; }
-h1 { font-size: 27pt; line-height: 1.12; font-weight: 600; letter-spacing: -.022em; margin-top: calc(15mm * var(--air)); max-width: 155mm; text-wrap: balance; }
+h1 { font-size: var(--big); line-height: 1.12; font-weight: 600; letter-spacing: -.022em; margin-top: calc(15mm * var(--air)); max-width: 155mm; text-wrap: balance; }
 h1 span { display: block; color: #86868b; }
 .for { margin-top: 4mm; font-size: 10.5pt; color: #6e6e73; }
-.lead { margin-top: calc(7.5mm * var(--air)); font-size: 12.6pt; line-height: 1.46; max-width: 158mm; }
+.lead { margin-top: calc(7.5mm * var(--air)); font-size: var(--lead); line-height: 1.46; max-width: 158mm; }
 section { border-top: .5pt solid #d2d2d7; padding-top: calc(4.6mm * var(--air)); margin-top: calc(7mm * var(--air)); display: grid; grid-template-columns: var(--side) 1fr; break-inside: avoid; }
 section.wide { display: block; }
+.flow section.wide { break-inside: auto; }
+.flow li, .flow tr:nth-child(1), .flow tr:nth-last-child(1) { break-inside: avoid; }
+.flow tbody tr:nth-child(1), .flow tbody tr:nth-child(2), .flow tbody tr:nth-last-child(2), .flow tbody tr:nth-last-child(3) { break-after: avoid; }
 h2 { font-size: inherit; font-weight: 600; line-height: inherit; padding-right: 5mm; }
 section.wide h2 { margin-bottom: calc(2mm * var(--air)); break-after: avoid; }
 .body > * + *, section.wide > * + p, section.wide > * + ul { margin-top: calc(2.4mm * var(--air)); }
@@ -297,7 +363,7 @@ tbody tr:last-child > * { border-bottom: 0; }
 .sizes thead .best { border-radius: 2mm 2mm 0 0; padding-top: 2.6mm; }
 .sizes tbody tr:last-child .best { border-radius: 0 0 2mm 2mm; padding-bottom: 3mm; }
 .sizes .no { color: #a1a1a6; }
-.sizes .price > * { border-top: .75pt solid #1d1d1f; padding-top: 2.6mm; }
+.sizes .price > * { padding-top: 2.4mm; vertical-align: baseline; }
 .sizes .price td { font-size: 14pt; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; }
 .sizes .price small { display: block; font-size: 8.4pt; font-weight: 400; letter-spacing: 0; color: #6e6e73; margin-top: .5mm; line-height: 1.35; }
 @media screen { html { background: #fff; } body { max-width: 210mm; margin: 0 auto; padding: 18mm 20mm; } }
@@ -306,22 +372,25 @@ footer { border-top: .5pt solid #d2d2d7; margin-top: 12mm; padding-top: 3mm; fon
 
 
 def cells(tag, row, best, first=''):
-    return ''.join(f'<{"th" if not i and tag == "td" and first else tag}{" class=" + chr(34) + " ".join(k) + chr(34) if k else ""}>{c}</{"th" if not i and tag == "td" and first else tag}>' for i, c in enumerate(row) for k in [[x for x, y in (('best', best and i == best), ('no', i and html.unescape(re.sub('<.*?>', '', c)).strip().lower() in ('no', '-', '–', 'none'))) if y]])
+    return ''.join(f'<{"th" if not i and tag == "td" and first else tag}{" class=" + chr(34) + " ".join(k) + chr(34) if k else ""}>{c}</{"th" if not i and tag == "td" and first else tag}>' for i, c in enumerate(row) for k in [[x for x, y in (('best', best and i == best), ('no', i and html.unescape(re.sub('<.*?>', '', c)).strip().lower() in ('no', '0', '-', '–', 'none'))) if y]])
 
 
+SPLIT = re.compile(r'((?:\[[^\]]*\]|[^\[])+?)(?:,?\s+(?=(?:plus|incl|excl|including|excluding|with|without)\b|\()|,\s+)(.+)$')     # the number, and what is said about it
+OPEN = re.compile(r'\[((?:[^\],]|,(?=\d))*\d(?:[^\],]|,(?=\d))*),\s+([^\]]+)\](.*)$')     # "[₹3.8 lakh, not confirmed yet] plus GST": the number big, the remark small
+def cost(c): o, m = OPEN.match(c), SPLIT.match(c); return f'{inline(f"[{o[1]}]")}<small>{inline(f"[{o[2]}]{o[3]}")}</small>' if o else f'{inline(m[1])}<small>{inline(m[2])}</small>' if m else inline(c)
 def grid(rows, best):
     """A table: the one with the sizes, the one with the days, or any other."""
-    priced = any(PRICE.match(r[0]) for r in rows[1:]); kind = 'sizes' if priced or best else 'when' if any(True for r in rows[1:] for _ in dates(r[0])) else 'plain'; head = [inline(c) for c in rows[0]]; body = []
+    of, head, body = kind(rows, best), [inline(c) for c in rows[0]], []
     if best and len(rows[0]) > 2: head = [('<small>Recommended</small>' if i == best else '') + c for i, c in enumerate(head)]
     for r in rows[1:]:
-        price = kind == 'sizes' and PRICE.match(r[0]); some = [inline(c) for c in r]
-        if price: some = some[:1] + [re.sub(r'^(.+?)(?:,?\s+(?=(?:plus|incl|excl|including|excluding|with|without|and)\b|\()|,\s+)(.+)$', lambda m: f'{inline(m[1])}<small>{inline(m[2])}</small>', c) if GAP.sub('', c).strip() and re.search(r'\s', c) else inline(c) for c in r[1:]]
-        body.append(f'<tr{" class=" + chr(34) + "price" + chr(34) if price else ""}>{cells("td", some, best, kind == "sizes")}</tr>')
-    return f'<table class="{kind}"><colgroup>{"<col>" * len(rows[0])}</colgroup><thead><tr>{cells("th", head, best)}</tr></thead><tbody>{"".join(body)}</tbody></table>'
+        price = of == 'sizes' and PRICE.match(r[0]); some = [inline(c) for c in r]
+        if price: some = some[:1] + [cost(c) for c in r[1:]]
+        body.append(f'<tr{" class=" + chr(34) + "price" + chr(34) if price else ""}>{cells("td", some, best, of == "sizes")}</tr>')
+    return f'<table class="{of}"><colgroup>{"<col>" * len(rows[0])}</colgroup><thead><tr>{cells("th", head, best)}</tr></thead><tbody>{"".join(body)}</tbody></table>'
 
 
-def page(text, close=False, paper=True):
-    """The whole document as one HTML page that needs nothing from anywhere."""
+def page(text, close=0, paper=True, flow=False):
+    """The whole document as one HTML page that needs nothing from anywhere. close: from 0, with a lot of air, to 1, a little smaller and closer. flow: a part with a table may go on, after its table or between two rows, on the next page."""
     s, p = studio(), parts(text); name = s.get('name', ''); foot = '    '.join(x for x in (name, s.get('contact'), s.get('web')) if x); top, body, open_ = [], [], False
     title, _, second = next((x[1] for x in p if x[0] == 'title'), 'Proposal').partition(': '); second = second[:1].upper() + second[1:]
     whom, day = next(((x[1], x[2]) for x in p if x[0] == 'for'), ('', ''))
@@ -336,7 +405,7 @@ def page(text, close=False, paper=True):
     mark = f'<img src="{s["logo"]}" alt="{html.escape(name)}">' if s.get('logo') else f'<b>{html.escape(name)}</b>'
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"><meta name="viewport" content="width=device-width"><title>{html.escape(next((x[1] for x in p if x[0] == 'title'), 'Proposal'))}</title>
-<style>{STYLE.replace('{left}', css(foot))}</style></head><body{' class="close"' if close else ''}>
+<style>{STYLE.replace('{left}', css(foot))}</style></head><body{' class="flow"' if flow else ''} style="font-size: {9.6 - .8 * close:.2f}pt; line-height: {1.5 - .07 * close:.3f}; --air: {1 - .44 * close:.2f}; --big: {27 - 4 * close:.1f}pt; --lead: {12.6 - 1.6 * close:.2f}pt">
 <header>{mark}<span>{inline(day)}</span></header>
 <h1>{inline(title)}{f"<span>{inline(second)}</span>" if second else ""}</h1>
 {f'<p class="for">{inline(whom)}</p>' if whom else ''}
@@ -350,9 +419,12 @@ BROWSERS = [f'{w}/{n}.app/Contents/MacOS/{n}' for n in ('Google Chrome', 'Chromi
 QUIET = '--headless --disable-gpu --no-first-run --no-default-browser-check --no-pdf-header-footer --disable-extensions --disable-sync --disable-background-networking --disable-component-update --disable-default-apps --disable-breakpad --disable-domain-reliability --no-pings --mute-audio --hide-scrollbars --use-mock-keychain --password-store=basic'.split() + ['--host-resolver-rules=MAP * ~NOTFOUND', '--proxy-server=direct://']
 
 
+def browser(): return next((b for b in BROWSERS if os.access(b, os.X_OK)), '')
+
+
 def printed(html_, most):
     """The page as a PDF, made by a browser without a window. It gets an empty profile of its own that is thrown away, no network, and `most` seconds. Nothing when it did not work."""
-    program = next((b for b in BROWSERS if os.access(b, os.X_OK)), ''); own = tempfile.mkdtemp(prefix='proposal-') if program else ''; p = None; raw = b''
+    program = browser(); own = tempfile.mkdtemp(prefix='proposal-') if program else ''; p = None; raw = b''
     if not program: return raw
     try:
         with open(own + '/page.html', 'w', encoding='utf-8') as o: o.write(html_)
@@ -379,17 +451,21 @@ def pages(raw): return max([int(n) for n in re.findall(rb'/Count (\d+)', raw)] o
 
 
 def pdf(name):
-    """Makes the PDF from Proposal.txt, as it stands there now, and gives back where it is. Without a browser it is an HTML file that looks the same. Nothing when there is no proposal."""
+    """Makes the PDF from Proposal.txt, as it stands there now, and gives back where it is. Without a browser it is an HTML file that looks the same. Nothing when there is no proposal. One that is newer than all it was made from is taken as it is."""
     name = clients.known(name); where = clients.folder(name); began = time.time()
     try:
         with open(where + FILE, encoding='utf-8', errors='replace') as f: text = f.read(clients.MOST)
     except OSError: return ''
     if not name or not parts(text): return ''
+    made, form = [where + n for n in os.listdir(where) if re.fullmatch(r'Proposal, .*\.(?:pdf|html)', n)], '.pdf' if browser() else '.html'
+    of = max(os.stat(p).st_ctime for p in (where + FILE, clients.STUDIO + 'Studio.txt', clients.STUDIO + 'Logo.svg', clients.STUDIO + 'Logo.png', os.path.realpath(__file__)) if os.path.exists(p))     # an older text that was put back has a new ctime
+    if len(made) == 1 and made[0].endswith(form) and os.path.getmtime(made[0]) > of: return made[0]
     raw = printed(page(text), 9)
-    if pages(raw) > 2 and time.time() - began < 5: less = printed(page(text, True), 9.5 - (time.time() - began)); raw = less if less and pages(less) < pages(raw) else raw     # a little closer, and it fits on two
+    for close, flow in ((.25, False), (0, True), (.25, True), (.5, True), (.75, True), (1, True)):     # a little closer, or without the empty space before a long table, and it fits on two
+        if pages(raw) < 3 or time.time() - began > 6: break
+        less = printed(page(text, close, flow=flow), 9.5 - (time.time() - began)); raw = less if less and (pages(less) < 3 or close == 1) else raw
     title = clients.cut(' '.join(re.sub(r'[/\\:"“”\x00-\x1f]+', lambda m: ',' if m[0] == ':' else ' ', parts(text)[0][1]).split()), 70).rstrip(' .…') or 'for ' + name; stem = f'{where}Proposal, {title}'
-    for n in os.listdir(where):
-        if re.fullmatch(r'Proposal, .*\.(?:pdf|html)', n): keep(where + n); os.remove(where + n)
     to = stem + ('.pdf' if raw else '.html'); new = f'{to}.{os.getpid()}.new'
-    with open(new, 'wb') as o: o.write(raw or page(text, paper=False).encode())
+    with os.fdopen(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'wb') as o: o.write(raw or page(text, paper=False).encode())
+    for p in made: keep(p); os.remove(p)
     os.replace(new, to); return to
