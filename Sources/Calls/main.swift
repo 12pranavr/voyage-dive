@@ -205,7 +205,7 @@ final class Ears: @unchecked Sendable {
     private let lock = NSLock(), work = DispatchQueue(label: "calls.work", qos: .userInitiated), post = DispatchQueue(label: "calls.post", qos: .userInitiated)
     private var peers: [ObjectIdentifier: Peer] = [:], names: [String] = [], tune = Tune(), left = CACurrentMediaTime()
     private var funnel: Funnel?, analyzer: SpeechAnalyzer?, busy = false, turn = 0, filed = false, rest = 0.0, why = ""     // rest: not before this moment again
-    private var tap: Tap?, held: Set<AudioObjectID> = [], way = 0, tries = 0, pause = 0.0, playing = false, since = 0.0, told = "", toldAt = 0.0     // only used on `work`
+    private var tap: Tap?, held: Set<AudioObjectID> = [], way = 0, tries = 0, pause = 0.0, playing = false, since = 0.0, waits = 0.0, told = "", toldAt = 0.0     // only used on `work`. waits: since when its program is there and plays nothing
     var trouble: String { get { lock.withLock { why } } set { lock.withLock { why = newValue } } }
 
     var on: Bool { lock.withLock { analyzer != nil } }
@@ -313,13 +313,14 @@ final class Ears: @unchecked Sendable {
         let everything = tune.ways[way % tune.ways.count].hasPrefix("all"), mine = all.filter { $0.fits(everything ? tune.not : tune.apps) }, ids = Set(mine.map(\.id)), plays = everything ? all.contains { !$0.fits(tune.not) && $0.plays } : mine.contains(where: \.plays)
         if plays, !playing { since = now }
         playing = plays
+        let there = everything || !ids.isEmpty; if !there || plays { waits = 0 } else if waits == 0 { waits = now }
         let (last, sound, heard) = Tap.queue.sync { if funnel.last > 0, now - funnel.last > 0.6 { funnel.rest(now) }; return (funnel.last, funnel.sound, funnel.heard) }
         if let t = tap {
             if ids.isEmpty, !everything { shut() }
             else if t.old || !ids.subtracting(held).isEmpty { open(tune, all, ids, funnel) }     // one that went away is no reason: it just says nothing any more
             else if plays, now - max(t.born, last, since) > tune.first { next(tune) }
             else if plays, tune.mute > 0, now - max(t.born, sound, since) > tune.mute { next(tune) }
-        } else if everything || !ids.isEmpty, now >= pause { open(tune, all, ids, funnel) }
+        } else if there, now >= pause, plays || now - waits > 20 { open(tune, all, ids, funnel) }     // macOS keeps the start until the program plays, and one that is kept can hardly be ended. So it begins with the sound, and only when nobody ever says that it plays, without that
         let state = "\(tap?.way ?? "none") \(plays) \(heard > 0) \(trouble)"
         if state != told || now - toldAt > 5 {
             told = state; toldAt = now
@@ -355,6 +356,7 @@ let ears = Ears()
 
 @MainActor final class App: NSObject, NSApplicationDelegate {
     private var line: Line?, pulse: Timer?, asked = 0
+    private let awake = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "hears the other side of a call")     // an app without a window is slowed down after a while, and then the words would come late. It only lives as long as a call
     func applicationDidFinishLaunching(_: Notification) {
         if let id = Bundle.main.bundleIdentifier, NSRunningApplication.runningApplications(withBundleIdentifier: id).count > 1 { return NSApp.terminate(nil) }
         let line = Line("calls.sock") { p in

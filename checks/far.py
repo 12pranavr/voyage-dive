@@ -70,4 +70,6 @@ class Line:
     def drop(self): pass
 for name, first, may, want in (('never asked, nobody looks', 'not asked', None, (True, 'yes', ['hello', 'ask'])), ('never asked, they share the screen', 'not asked', False, (False, 'not asked', ['hello'])), ('allowed already', 'yes', None, (False, 'yes', ['hello'])), ('they said no before', 'no', None, (False, 'no', ['hello']))):
     w = Line(first); f = call.Far(c, lambda: w, d); f.there = lambda: True; f.tells = lambda what: None; new = f.asks(lambda: may); check('the question of macOS: ' + name, (new, f.leave, w.ops), want)
+for said, want in (('scroll down and let me know which is the most viewed video', True), ('play the first song', True), ('tell me which one is the best', True), ('open the second one', True), ('scroll feature is nice', False), ('close button does not work', False), ('open source version', False), ('show and tell', False), ('is really good', False), ('works for me too', False)):
+    check('behind "your Jarvis": ' + said, bool(jarvis.TASK.match(said) and jarvis.REQUEST.match(said)), want)
 print('all fine' if not bad else f'{bad} BAD'); sys.exit(bool(bad))
