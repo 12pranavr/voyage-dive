@@ -244,6 +244,13 @@ def laid(name, x, some, now, rate, guessed, own, said, wish, call):
     out.append('When it is too much: ' + (sentence(x.get('less'), after, f'Then we take {low(after)}: {after.get("in it", "").strip(" .")}. That is {spoken(after["ask"], abroad)}{tax}.') if after else sentence(x.get('less'), None, 'Then we take something out. What can wait?'))); return '\n'.join(out)
 
 
+GST = 18     # percent, on films and advertising in India
+def taxed(text):
+    """The whole sums, for in the end the client asks what leaves the account. Worked out here, so that nobody has to do it in the middle of a call."""
+    some = [(n, number(p)[0]) for n, p, _ in sizes(text) if 'gst' in p.lower() and not number(p)[1]]
+    return f'The whole sums, with {GST} percent GST: ' + ', '.join(f'{grouped(round(v * (100 + GST) / 100))} for {low_(n)}' for n, v in some) if some else ''
+
+
 # ---- the yes of its owner
 YES = re.compile(r'\b(?:yes|yeah|yep|ya|haan|han|ji|theek hai|thik hai|bilkul|ok(?:ay)?|sure|fine|good|great|perfect|right|correct|exactly|done|agreed?|confirm(?:ed)?|go ahead|take|do|use|keep|leave|looks?|sounds?|all|both|everything|that|this|these|those|them|it|its|is|are|the|prices?|i|we|me|my|to|as|with|like|now|then|so|and|please|thanks?|you|jarvis|they|stands?)\b', re.I)
 CHANGE = """The owner of a film studio changes prices by voice. You get the sizes with their prices as they are now, and the owner's words. Write one line for each size that changes, and nothing else:

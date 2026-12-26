@@ -247,10 +247,16 @@ def text(name, most=7000, prepared=True, wait=True):
     offer, sent, price = lines(where + OFFER), lines(where + AFTER), lines(where + PRICE)
     if offer: out.append('The proposal that was written for them:\n' + both('\n'.join(offer), int(most * .25)))
     if sent: out.append('Messages after the call, sent and still open:\n' + both('\n'.join(sent), int(most * .12)))
-    if price: out.append(('Price for them, confirmed by the owner.' if agreed(price) else 'Price for them, ONLY A SUGGESTION, never to be said as a price before the owner says yes.') + ' The costs and the lowest price are only for the owner, never for the client:\n' + both('\n'.join(price), int(most * .2)))
+    if price: out.append(('Price for them, confirmed by the owner.' if agreed(price) else 'Price for them, ONLY A SUGGESTION, never to be said as a price before the owner says yes.') + ' The costs and the lowest price are only for the owner, never for the client:\n' + both('\n'.join(price), int(most * .2)) + whole('\n'.join(price)))
     if ready: out.append('Prepared for the next call:\n' + cut(ready, int(most * .25)))
     more = papers(where, most - sum(map(len, out)), max(1200, most // 4), wait)
     return '\n'.join(out + [more] if more else out)
+
+
+def whole(price):
+    """What leaves the client's account, tax and all."""
+    import prices     # only here, for prices needs this module first
+    t = prices.taxed(price); return '\n' + t if t else ''
 
 
 def agreed(price):
