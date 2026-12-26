@@ -280,7 +280,7 @@ if '5' in group:     # files, pictures and waiting, and what Claude is told abou
     check('what ends a film of the screen', true=[bool(j.ENDS.search(x)) for x in ('key cmd ctrl escape', 'click "Stop Screen Recording"', 'click "Stop"', 'key escape', 'click "Stop sharing"')] == [True] * 3 + [False] * 2); M.script.append(['key cmd ctrl escape']); say('Jarvis that is enough of the filming', after=1.5); check('and then it knows when', true=j.clock() - J.filmed < 3); J.filmed = -999; files_over(); rest()
     files_ready(); looked = []; j.files = lambda words, most=12: looked.append(words) or []; J.hunt('mooncar final'); time.sleep(.05); does('files', 'mooncar final'); a = len(looked); [h.update(at=h['at'] - 8) for h in J.hunts.values()]; does('files', 'mooncar final'); check('a file that has just come up is found, though its words were looked for before', true=(a, len(looked)) == (1, 2) or print('   got', a, looked)); files_over(); rest()
     class Page(View):
-        def __init__(self, eyes, forward=False): super().__init__(eyes); self.s = {'name': where, 'items': [{'n': 1, 'role': 'link', 'label': 'A film'}, {'n': 2, 'role': 'textarea', 'label': 'Text'}]}
+        def __init__(self, eyes, forward=False, blind=""): super().__init__(eyes); self.s = {'name': where, 'items': [{'n': 1, 'role': 'link', 'label': 'A film'}, {'n': 2, 'role': 'textarea', 'label': 'Text'}]}
         def below(self): pass
     j.View, waited, before = Page, [], j.settle; j.settle = lambda *a, **k: did.append('waits'); got = []
     for where, lines_ in (('Google Chrome', ('click 1', 'key f', 'media quieter')), ('Google Chrome', ('click 2', 'key cmd a')), ('Finder', ('click 1', 'menu File > Move')), ('Finder', ('double 1', 'menu Edit > Paste')), ('Resolve', ('menu File > Import > Media…', 'attach F1', 'key tab')), ('Resolve', ('double 503 526 100', 'key tab')), ('Notes', ('menu File > New Note', 'type - tape')), ('Google Chrome', ('click “Compose”', 'type - hello')), ('Google Chrome', ('click 2', 'type - hello'))): M.script.append(list(lines_)); say('Jarvis do that thing with this one', after=2.5); got.append(' '.join(did)); rest()
@@ -300,7 +300,7 @@ if '5' in group:     # files, pictures and waiting, and what Claude is told abou
     try: j.Jarvis.carry(J, 'attach', 'F3', V(), {'this': 'salary_list.xlsx'}); a = 'puts it in'
     except j.Ask: a = 'asks'
     class Pointed(View):
-        def __init__(self, eyes, forward=False): super().__init__(eyes); self.s = {'name': where, 'items': []}
+        def __init__(self, eyes, forward=False, blind=""): super().__init__(eyes); self.s = {'name': where, 'items': []}
         def below(self): return {'label': 'salary_list.xlsx'}
     got = []; J.carry = lambda verb, rest_, v, job: got.append(job.get('this')) or 'done'; j.View = Pointed
     for where, words in (('Finder', 'send this to Rohan'), ('Finder', 'open the film'), ('Google Chrome', 'send this to Rohan')): M.script.append(['attach F3']); say('Jarvis ' + words, after=2)

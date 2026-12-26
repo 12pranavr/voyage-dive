@@ -134,7 +134,7 @@ def painted():
     if not im: return now['file']
     im.save(j.KEPT + 'now.jpg', quality=80); return j.KEPT + 'now.jpg'
 class View(j.View):
-    def __init__(self, eyes, forward=False): self.s, self.file, self.area, self.k, self.hand, self.behind, self.open, self.texts, self.cursor = eyes.now, painted(), (0, 0, 1400, 900), 1, now.get('hand'), False, now.get('open', []), now.get('texts', []), now.get('cursor', '')
+    def __init__(self, eyes, forward=False, blind=""): self.s, self.file, self.area, self.k, self.hand, self.behind, self.open, self.texts, self.cursor = eyes.now, painted(), (0, 0, 1400, 900), 1, now.get('hand'), False, now.get('open', []), now.get('texts', []), now.get('cursor', '')
 j.View = View; j.subprocess = type('No', (), {'run': staticmethod(lambda *a, **k: did.append((T(), 'RUN ' + ' '.join(a[0][-1:])))), 'Popen': j.subprocess.Popen, 'PIPE': j.subprocess.PIPE, 'DEVNULL': j.subprocess.DEVNULL}); J = j.Jarvis(); J.eyes.words = []; J.eyes.menus.all = json.load(open(O + '/menus.json')); J.hand.act = lambda p: p.do(); t0 = time.time(); clockwise = [100.0]
 def spin(t, until=None):
     end = time.time() + t
