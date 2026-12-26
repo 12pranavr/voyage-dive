@@ -130,7 +130,7 @@ began = time.time()
 def newyear():
     """In January a day of December without its year is the one that has just been."""
     was = p.today; p.today = lambda: datetime.date(2027, 1, 5)
-    ok('last week', [d for _, _, d in p.dates('Mon 28 December, Fri 15 January, 29 February')], [datetime.date(2026, 12, 28), datetime.date(2027, 1, 15), datetime.date(2028, 2, 29)][:2]); ok('a right weekday stays', p.right('We spoke on Mon 28 December'), 'We spoke on Mon 28 December'); p.today = was
+    ok('last week', [d for _, _, d in p.dates('Mon 28 December, Fri 15 January, 29 February')], [datetime.date(2026, 12, 28), datetime.date(2027, 1, 15), datetime.date(2028, 2, 29)]); ok('a right weekday stays', p.right('We spoke on Mon 28 December'), 'We spoke on Mon 28 December'); p.today = was
 
 
 try:
