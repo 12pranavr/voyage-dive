@@ -3373,6 +3373,10 @@ class Jarvis:
                     text = prices.suggest(self.mind.once, who, call, wish) if kind == 'price' else prices.confirm(who, wish, self.mind.once)
                     if not text and kind == 'yes': pill('no', 'Which size, and how much?', 'say it once more, such as: the film 3 lakh'); self.hold = clock() + 4; return     # a price that nobody is sure about is not taken
                     if not text: raise OSError('no price came')
+                    offer = clients.folder(who) + clients.OFFER; offered = '\n'.join(clients.lines(offer))
+                    if kind == 'yes' and offered:     # the proposal that is there already takes the price that counts now
+                        if any('confirmed' in g for g in papers.gaps(offered)): papers.proposal(self.mind.once, who, call, 'take the confirmed prices')
+                        papers.pdf(who)
                     self.lies = {'who': who, 'kind': 'price', 'at': clock()}; card = prices.card(text)
                 elif kind == 'why':
                     card = follow.why(self.mind.once, who, call)
