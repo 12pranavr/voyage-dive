@@ -1541,7 +1541,7 @@ def button(awake):
     except (d.Stop, OSError, ValueError): return False
 
 
-front.card, front.what, front.gone = 0, None, -99     # since when a card is on the screen, and which, and when one last went away by itself
+front.card, front.what, front.gone, front.guests = 0, None, -99, False     # since when a card is on the screen, and which, when one last went away by itself, and whether somebody else is on the line
 def draw(cmd):
     if cmd['a'] == 'card':
         was = front.what or {}
@@ -1583,6 +1583,7 @@ TONGUES = {'kn': 'Kannada', 'te': 'Telugu', 'hi': 'Hindi', 'ta': 'Tamil', 'en': 
 
 
 def log(heard, did, ms=0, start=0):
+    if front.guests and not heard.startswith(('(', 'a click', 'Escape')): heard = '(call)'     # with somebody on the line no word is ever written down, only what was done
     try:
         lines = open(LOG).read().split('\n')[-60:] if os.path.exists(LOG) else []
         with os.fdopen(os.open(LOG, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w') as o: o.write('\n'.join([l for l in lines if l] + [f'{time.strftime("%H:%M:%S")} heard: {heard} | {did} | {start:.0f} ms from the last sound to the start, {ms:.0f} ms to done']) + '\n')
@@ -2989,6 +2990,7 @@ class Jarvis:
         if not said:
             self.awake = max(self.awake, now + 8)
             if name and self.heard[0][2] - self.missed[0] < 12 and now - self.changed > 1.2 and not self.talking(now) and not self.hand.busy(): return self.again()     # they said something, nothing happened, and so they call it
+            if n and self.others_hear() and now - self.changed > 1.2 and not self.talking(now): self.done(); self.near = now + 8; return     # the words before the name were for the client. A "yes Jarvis" after them is a sentence of its own
             if now - self.changed > 12: self.done()
             return
         soft = self.changed - self.ended > .9; still, quiet = now - self.changed, 0 if self.talking(now) else now - (self.changed if soft else self.ended)     # words long after the last voice: somebody speaks so softly that only the words tell when it is quiet
@@ -3710,7 +3712,7 @@ class Jarvis:
         if self.hand.since() > 4 and not self.hand.thinks(): self.hand.loose()
         self.safely(self.watch)
         self.safely(self.write)
-        self.safely(self.coach)
+        front.guests = self.others_hear(); self.safely(self.coach)
         if self.safely(self.think): self.stumbled = 0
         else:
             self.stumbled += 1
