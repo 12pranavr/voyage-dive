@@ -2017,7 +2017,7 @@ class Jarvis:
     # ---- understanding
     def wish(self, said, called):
         """What these words ask for, or None. The same words are thought about only once, unless the small model still owes its answer."""
-        now = clock(); how = (said, called, now < self.awake, now < self.other, self.hand.busy())
+        now = clock(); how = (said, called, now < self.awake, now < self.other, self.hand.busy(), now - self.byed < 15)     # the second goodbye means something else than the first
         if self.thought[0] == how and not (self.quick.late and now - self.looked > .08): return self.thought[1]
         self.best, rows, self.looked, self.quick.late = [], self.offer, now, False
         if rows and (self.heard and self.heard[0][2] < front.card + .4 or len(said.split()) > 6 and not any(key(r[0]) in key(said) for r in rows)): self.offer = []     # begun before the question was on the screen, or a whole sentence that only has a "second" in it: that is no answer
@@ -2487,7 +2487,7 @@ class Jarvis:
             part = self.mind.writing(n)
             if (part.startswith('say ') and len(part) > 14 or told and part.startswith(('- ', '# ', '+ '))) and clock() - drawn > .08 and not (part.startswith('say ') and not (told or job.get('bold')) and re.match(r'\W*(?:(?:so|and|ok|okay)\W+)?(?:shall|should|may|can|could|do you|would you|want me)\b', tail(part[4:]), re.I)): drawn = clock(); job['acted'] = True; self.card(told + [part[4:] if part.startswith('say ') else part], v, True)
             still, begun = self.mind.calm(n)
-            if still > (25 if begun else 12 if job.get('renewed') else 7) and (came or begun or not self.renew(n, job)): raise Gone('it took too long')     # it may think for long, but it begins soon
+            if still > (25 if begun else 12 if job.get('renewed') else 7) and (came or begun or not self.renew(n, job)): self.mind.drop(False); raise Gone('it took too long')     # it may think for long, but it begins soon. A line that hangs gets no second question
             time.sleep(.01)
 
     def renew(self, n, job):
