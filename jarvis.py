@@ -1568,7 +1568,7 @@ def button(awake):
     except (d.Stop, OSError, ValueError): return False
 
 
-front.card, front.what, front.gone, front.shut, front.guests = 0, None, -99, -99, False     # since when a card is on the screen, and which, when one last went away by itself, when its owner last closed one, and whether somebody else is on the line
+front.card, front.what, front.gone, front.put_away, front.guests = 0, None, -99, -99, False     # since when a card is on the screen, and which, when one last went away by itself, when its owner last closed one, and whether somebody else is on the line
 def draw(cmd):
     if cmd['a'] == 'card':
         was = front.what or {}
@@ -3276,7 +3276,7 @@ class Jarvis:
         """Its own card goes away. In a call it comes back when there is something new."""
         self.offer, self.due, self.tip = [], False, ('', 0); job = self.hand.job
         if job and job.get('carded'): job['shut'] = True     # an answer that is still being written does not bring it back (card). The next answer, which is only thought about yet, still comes
-        draw({'a': 'clear', 'what': 'card'}); front.shut = clock(); front.gone = front.shut - 1     # "close it, close it, man" is said once too often, and for two seconds that is still about the card and not about the window behind it
+        draw({'a': 'clear', 'what': 'card'}); front.put_away = clock(); front.gone = front.put_away - 1     # "close it, close it, man" is said once too often, and for two seconds that is still about the card and not about the window behind it
         if not self.hand.busy(): pill('done', 'Closed'); self.hold = clock() + .9
 
     # ---- the folder of a client
@@ -3488,7 +3488,7 @@ class Jarvis:
         if old: self.tip = ('', 0)
         self.due = self.due or bool(news) or old and mine
         if news: self.freshened = now
-        if not front.card and front.shut > max(self.freshened, c.advised, live.asked if live else 0): self.due = False     # what they closed stays closed until there is something new. The rest of an answer that was on its way is not
+        if not front.card and front.put_away > max(self.freshened, c.advised, live.asked if live else 0): self.due = False     # what they closed stays closed until there is something new. The rest of an answer that was on its way is not
         if not self.due or self.offer or self.asking or front.card and not mine and now - front.card < 12: return     # what they asked for is read first
         self.due, answer = False, live and (live.board.say or live.board.ask) and now - live.at < 150 and (not self.tip[0] or live.at >= self.tip[1])     # the words of Claude for just this moment go before the general ones, but never those for an older question
         if answer and live.board.count != self.counted: self.counted = live.board.count; log('(call)', 'showed: what to say (Claude)', (live.took or 0) * 1000)     # never their words
@@ -3839,7 +3839,7 @@ class Jarvis:
             tap = self.tap and self.held and not self.full and e.get('held', now - self.held) < TAP; self.held, self.let = 0, now if self.held and not tap else 0
             if tap: self.awake = max(self.awake, now + 15); self.field()
         elif ev == 'jarvis_card':     # the page took the card away by itself. What it says about the one before may arrive when the next one is there already
-            if not e.get('on') and now - front.card > .6: front.shut = now if front.card else front.shut; front.card, front.what, front.gone = 0, None, now if front.card else front.gone     # when they closed it themselves, the next "close it" is for the window
+            if not e.get('on') and now - front.card > .6: front.put_away = now if front.card else front.put_away; front.card, front.what, front.gone = 0, None, now if front.card else front.gone     # when they closed it themselves, the next "close it" is for the window
         elif self.off: pass
         elif ev == 'choice' and self.offer and e['i'] < len(self.offer): label, p = self.offer[e['i']]; self.ended = now; self.go(label, p, 0)
         elif ev == 'pick': self.ended = now; self.go(f'number {e["n"]}', Plan(does('pick', lambda: d.pick(e['n'], 'open', grace=900))), 0)
