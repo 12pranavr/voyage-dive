@@ -479,7 +479,7 @@ def onward(code, said, scan):
     """The buttons called Next or Previous in the window in front. In a form "next" is that one, and not the next song."""
     if code not in ('media next', 'media previous') or re.search(r'\b(?:songs?|tracks?|music|videos?|gaana|gane|haadu|skip|change)\b', said, re.I): return []
     way = 'next' if code.endswith('next') else 'prev(?:ious)?'
-    return [i for i in (scan or {}).get('items', []) if i['role'] == 'button' and re.fullmatch(rf'(?:(?:continue|go) to )?(?:the )?{way}(?: (?:step|page|question|slide|section))?(?: ?\([^()]*\))?\W*', bare(i['label']), re.I)]
+    return [i for i in (scan or {}).get('items', []) if i['role'] == 'button' and re.fullmatch(rf'(?:(?:continue|go) to )?(?:the )?{way}(?: (?:step|page|question|slide|section|chapter|lesson|photo|image|picture|video|item|day|week|month|year))?(?: ?\([^()]*\))?\W*', bare(i['label']), re.I)]
 
 
 def nearer(p, scan, said):
@@ -1927,7 +1927,7 @@ class Jarvis:
         self.unanswered, self.offered = [0, 0], 0     # how often nobody answered whether something was for it, and until when that question stays
         self.hunts, self.hunted, self.files, self.away, self.glanced, self.filmed = {}, 0, {}, False, 0, -999     # files that were found, by number, whether the Mac is locked, when that was last looked at, and when a film of the screen was ended
         self.readings = collections.deque(maxlen=8)     # the last pages that Claude got as a whole. An address in them may be there to talk it into something
-        self.levels, self.louder, self.sounded, self.piece, self.over = collections.deque(maxlen=90), -99, -99, 0, -999     # how loud it was in the last seconds, when something last rose above that, when the ears last told it, how long the voice of this moment has gone on, and when the ears last started over
+        self.levels, self.louder, self.sounded, self.piece, self.tuned = collections.deque(maxlen=90), -99, -99, 0, -999     # how loud it was in the last seconds, when something last rose above that, when the ears last told it, how long the voice of this moment has gone on, and when the ears last started over
         self.eyes.free = lambda: idle() > 1.5 and not self.hand.busy() and not self.full and not self.talking(clock()) and not self.asking
         self.taught = [0, 0, None]     # when the ears last learned names, from which look, and which
         self.dead, self.noted = 0, -600     # since when the microphone gives nothing at all, and when that was last written down
@@ -1988,7 +1988,7 @@ class Jarvis:
 
     def event(self, e):
         kind = e.get('ev'); self.alive, self.patience = clock(), 6
-        if kind == 'words': self.mute = self.piece = 0; self.calls *= clock() - self.over < 600; self.words(e)     # ears that hear words are not stuck. So what made them start over a while ago was no wish either
+        if kind == 'words': self.mute = self.piece = 0; self.calls = min(self.calls, 1) * (clock() - self.tuned < 600); self.words(e)     # ears that hear words are not stuck. So what made them start over a while ago was no wish either
         elif kind == 'spoken': self.spoken, self.over = e['t'], clock() if self.tape else 0     # a recording ended. It may be one that another program plays to the ears
         elif kind == 'voice':
             if self.speaking and self.since and clock() - self.sounded > 1: self.mute += e['t'] - self.since     # how long somebody spoke without any word arriving. Mostly sound() counts that
@@ -2268,9 +2268,9 @@ class Jarvis:
 
     def leaves(self):
         """"Shut down" can mean a lot, and once it is closed nobody can call it back by voice. So it asks."""
-        raise Ask(LEAVE, self.ways())
+        raise Ask(LEAVE, self.leavings())
 
-    def ways(self): return [('Close Jarvis', Plan(does('close Jarvis', lambda: setattr(self, 'shut', True)), back=False)), ('No, stay', Plan(does('stay', lambda: print('I am still here'))))]
+    def leavings(self): return [('Close Jarvis', Plan(does('close Jarvis', lambda: setattr(self, 'shut', True)), back=False)), ('No, stay', Plan(does('stay', lambda: print('I am still here'))))]
 
     def close_me(self, now, what='sleep'):
         """The ■ ends what is being done, or what is there. With nothing to end it closes Jarvis at once, without a question: one click on the small sign opens it again. A moment after something was done it only ends that, because the hand was still on its way. But who presses it once more wants it closed."""
@@ -2954,7 +2954,7 @@ class Jarvis:
         hails = hails or bool(name and not said and (REQUEST.match(before) or re.search(r'\bthat\W*$', before)))     # "turn it on, Jarvis", "not like that, Jarvis"
         about = bool(name and (QUOTED.search(own and before) or ABOUT.match(said) or BESIDE.match(said) and (own or not self.smart()) and not hails or not hails and LEAD.search(own and before) and not TO_YOU.match(said) and not (said and (plan(said) or self.smart() and TASK.match(said) and REQUEST.match(said) and (ASKED.search(said) or INTRO.search(before) and not STATED.search(said))))))     # somebody only talks about it: "so Jarvis is ready"
         self.at_end = bool(name and not said and before and len(before.split()) < 25 and not about and not CLAUDE.match(before))
-        if self.at_end and self.others_hear() and (self.heard[n][2] - self.heard[n - 1][2] > .5 or not REQUEST.match(before)): self.at_end = False     # "we send you the contract tomorrow", a breath, "Jarvis": that was for the client, and the wish comes now
+        if self.at_end and self.others_hear() and not self.answers(before.lower().strip(' .,!?')) and (self.heard[n][2] - self.heard[n - 1][2] > .5 or not REQUEST.match(before)): self.at_end = False     # "we send you the contract tomorrow", a breath, "Jarvis": that was for the client, and the wish comes now
         if self.at_end: said = before     # "open Notes, Jarvis"
         called = bool(name) or now < self.near; first = len(self.heard) - len(said.split()) if name and said != before else 0
         if not name and self.full and now < self.other and (now - self.hey < 120 or self.room.has('claude')): self.other = max(self.other, now + ELSEWHERE * .6)     # they go on talking with Claude, though not for ever
@@ -3022,7 +3022,7 @@ class Jarvis:
 
     def others_hear(self):
         """Whether what they say now is most likely for the other side of a call."""
-        return bool(self.far.line or self.call.on or self.room.has('call', after=3))
+        return bool(self.far.line or self.call.on and not self.call.own or self.room.has('call', after=3))     # one that it heard by itself is over when its line is closed, not a minute and a half later
 
     def meanwhile(self, said):
         """Said while a question waits for its yes. It can be one more wish, so Claude gets it with its next look and sees whether it was meant for it."""
@@ -3516,7 +3516,7 @@ class Jarvis:
             self.near = 0; self.hold = now
             if job.get('called'): pill('no', 'I did not get that', job['said'][:60]); self.hold = now + 1.6     # who called it by its name never gets silence
             return log(job['said'] if job.get('called') else '(talk)', 'not for me, says Claude')
-        if not ok and p.code == 'close' and 'do not touch Claude' in did: did, job['rows'] = LEAVE, self.ways()     # that window is never closed, so "close" can only mean Jarvis itself
+        if not ok and p.code == 'close' and 'do not touch Claude' in did: did, job['rows'] = LEAVE, self.leavings()     # that window is never closed, so "close" can only mean Jarvis itself
         if job.get('rows') is not None:     # a question of Claude, with answers to press
             self.offer = job['rows']; self.awake = max(self.awake, now + 40); self.hold = now + 1.6; self.near = 0; pill('no', 'Your turn', self.ways('say it, or click')); log(job['said'], f'asked: {did} {[r[0] for r in job["rows"]]}')
             return draw({'a': 'card', 'title': 'Jarvis' if did == LEAVE else (self.eyes.now or {}).get('name', ''), 'text': did, 'rows': [r[0] for r in self.offer], 'r': (self.eyes.now or {}).get('window')})
@@ -3611,7 +3611,7 @@ class Jarvis:
         now = clock(); told = now - self.sounded < 1; mute = self.mute + (self.piece * (self.piece > 1) if told else now - self.since if self.speaking and self.since else 0)
         if told and idle() < 2.5: self.mute = self.piece = 0; return     # a hand on the keys or the mouse: that is what it hears
         if mute < 8 * 3 ** min(self.calls, 5) or self.hand.busy() or mute < 40 and (now - self.louder < .7 if told else self.speaking): return
-        self.calls += 1; self.over = now; self.mute, self.piece, self.since = 0, 0, now if self.speaking else 0; self.levels.clear(); print(f'{time.strftime("%H:%M:%S")} a voice for {mute:.0f} s and no word, so the ears start over', flush=True); self.ears.ask(op='tune', wait=5)
+        self.calls += 1; self.tuned = now; self.mute, self.piece, self.since = 0, 0, now if self.speaking else 0; self.levels.clear(); print(f'{time.strftime("%H:%M:%S")} a voice for {mute:.0f} s and no word, so the ears start over', flush=True); self.ears.ask(op='tune', wait=5)
         if self.calls == 1 and now >= self.hold and not self.offer and not (self.eyes.now or {}).get('behind') and not self.room.has('call', 'dictation', 'recording'): pill('awake', 'I heard you, but no words came', 'say it once more?'); self.hold = now + 2.6     # silence would look as if it did not listen
 
     def sleep(self):

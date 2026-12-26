@@ -114,7 +114,7 @@ def c_typing():
     for _ in range(40): J.event({'ev': 'voice', 'on': True, 't': j.clock()}); loud(.4, 7); J.event({'ev': 'voice', 'on': False, 't': j.clock()}); loud(.02, 130); J.listens()
     print('ok ' if not asked else 'BAD', 'forty small noises in four minutes:', len(asked), 'times')
 def c_stuck():
-    quiet(); loud(.02, 90); J.event({'ev': 'voice', 'on': True, 't': j.clock()}); watch(20, speech); print('ok ' if len(asked) == 1 else 'BAD', 'twenty seconds of a voice and no word: ears started over', len(asked), 'time(s)'); watch(200, speech); print('ok ' if 2 <= len(asked) <= 4 else 'BAD', 'a talk of three minutes on the radio:', len(asked), 'times')
+    quiet(); loud(.02, 90); J.event({'ev': 'voice', 'on': True, 't': j.clock()}); watch(45, speech); print('ok ' if 1 <= len(asked) <= 2 else 'BAD', 'three quarters of a minute of a voice and no word: ears started over in a pause, or after forty seconds,', len(asked), 'time(s)'); watch(175, speech); print('ok ' if 2 <= len(asked) <= 4 else 'BAD', 'a talk of three minutes on the radio:', len(asked), 'times')
 def c_answer():
     quiet()
     J.eyes.now['behind'] = False
