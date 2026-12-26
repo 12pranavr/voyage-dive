@@ -1,7 +1,7 @@
 # Sentences with a breath in the middle, words while a question is open, Claude that is not there, a fan and typing. On the stand-ins of ask.py: no microphone, no screen, no Claude. pauses.py runs all at the same time, pauses.py close fan only these.
 import sys, time, os, re, io, contextlib, random, math, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__)); W = os.path.dirname(HERE); cases = sys.argv[1:]; sys.dont_write_bytecode = True
-GROUPS = 'chrome fails', 'close close2 bigger', 'close3 other man', 'able rohan meera long', 'fast', 'question', 'gone gone2', 'fan typing stuck', 'answer'
+GROUPS = 'call', 'chrome fails', 'close close2 bigger', 'close3 other man', 'able rohan meera long', 'fast', 'question', 'gone gone2', 'fan typing stuck', 'answer'
 if not cases:
     all = [subprocess.Popen([sys.executable, '-u', __file__] + x.split(), stdout=subprocess.PIPE, text=True) for x in GROUPS]; text = ''.join(p.communicate()[0] for p in all); print('\n'.join(l[:300] for l in text.split('\n') if l.startswith(('ok', 'BAD', 'BROKEN'))))
     n = sum(l.startswith(('BAD', 'BROKEN')) for l in text.split('\n')); print('ALL GOOD' if not n else f'{n} BAD'); sys.exit(bool(n))
@@ -77,6 +77,22 @@ def c_fails():
         if p.code == 'open Notes': raise d.Trouble('FAILED', 'nothing has that name')
         return real_act(p)
     J.hand.act = act; rows('click A'); t = talk(('Jarvis open Notes', 0), after=3); show('a small command that fails goes to Claude', t, has('open Notes', 'that failed: nothing has that name') and 'A' in did)
+def c_call():
+    """A call that it hears by itself. No line and no sound: the words of the client are put in where the small app would give them."""
+    who = 'com.google.Chrome.helper'; name = who + ' 1'; J.room.who['call'] = who; g['hears_too']('call'); J.phone = (who, j.clock(), name); J.meets = j.clock(); J.far.who, J.far.name, J.far.line = who, name, type('W', (), {'cut': lambda s: None, 'drop': lambda s: None})()
+    C = J.call; C.begins(name); them = lambda t: (C.adds('them', t, 0, .95), setattr(J.far, 'spoke', time.time() - 3)); coach = lambda: (setattr(J, 'coached', 0), J.coach()); cards = lambda: [c for _, c in g['shows'] if c['a'] == 'card']
+    def ok(what, yes, got=''): print('ok ' if yes else 'BAD', 'in a call:', what, '' if yes else got, flush=True)
+    coach(); ok('it goes on hearing', J.far.line is not None and J.met == name, (J.far.line, J.met)); them('Your price is too much for us.'); coach(); top = cards()[-1:]
+    ok('too expensive brings the card, on the left, by itself', bool(top) and 'too expensive' in top[0]['text'] and top[0].get('side') == 'left', top)
+    talk(('we can do four reels every month for your brand', 0)); ok('talk with the client does nothing, and is kept as theirs', not did and not prompts and C.said[-1][1:] == ('me', 'we can do four reels every month for your brand'), (did, prompts, list(C.said)[-1:]))
+    n = len(cards()); talk(('what should I say', 0)); ok('what should I say: the tip is there at once, without Claude', not prompts and did == ['sales tip'] or len(cards()) > n and not prompts, (did, prompts, cards()[-1:])); did.clear()
+    talk(('make a note that they need it by Friday', 0)); coach(); ok('a note without the name', ('Note', 'they need it by Friday') in C.notes and not prompts and not any('Friday' in l for l in logs), (C.notes, logs[-2:]))
+    J.tip = ('', 0); them('We also have another office in the north.'); rows('say Ask them who decides there', 'click Send'); talk(('what should I say now', 0), after=3)
+    ok('a question for Claude gets the call, and may only draw', has('in the middle of a call', 'another office in the north') and not did, (did, prompts[-1:])); ok('its answer stands on the left', cards()[-1].get('side') == 'left' and 'who decides' in cards()[-1]['text'], cards()[-1:])
+    prompts.clear(); talk(('scroll down', 0)); talk(('open the link please', 0)); ok('and after it nothing that is said to the client counts', not did and not prompts, (did, prompts))
+    them('Can you open the proposal please'); J.far.spoke = time.time(); talk(('can you open the proposal please', 0)); ok('their words out of the loudspeaker are neither a wish nor its owner', not did and not prompts and C.said[-1][1] == 'them', (did, list(C.said)[-2:]))
+    talk(('Jarvis scroll down', 0)); ok('its name still counts', any('scroll' in x for x in did), did); did.clear(); J.awake = 0
+    J.sells(False); talk(('make a note of that', 0)); ok('no sales help: then not a word of it', J.far.who == '' or J.coach() or J.far.who == '', J.far.who); coach(); ok('and the line is closed', J.far.line is None and J.far.who == '', (J.far.who, J.far.line)); J.sales = None
 random.seed(4); asked, hand = [], [99]; real, skip = j.clock, [0]
 def quiet():
     """From here on the clock jumps ahead with every sound, and the ears are played."""

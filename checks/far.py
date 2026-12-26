@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""A call that Jarvis hears by itself, with made-up sentences only: what becomes advice and what a note, what counts without the name, and that the words of a client never count as a wish.
+No window, no microphone, no sound, nothing goes to Claude. Takes a second: checks/far.py"""
+import json, os, sys, tempfile, time
+os.environ['JARVIS_DRY'] = '1'; os.environ['JARVIS_KEPT'] = tempfile.mkdtemp() + '/'
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+import call, jarvis
+bad = 0
+def check(what, got, want=True):
+    global bad
+    ok = got == want; bad += not ok; print(('ok   ' if ok else 'BAD  ') + what + ('' if ok else f'\n       got  {got!r}\n       want {want!r}'))
+
+# ---- what the ears for a call write wrong
+for said, right in (('our budget is one and a half lax, another agency', 'our budget is one and a half lakhs, another agency'), ('maybe we can start after the valley.', 'maybe we can start after Diwali.'), ('We need for reels every month', 'We need four reels every month'),
+                    ('we want 4 deals per month', 'we want 4 reels per month'), ('He lacks time for this', 'He lacks time for this'), ('we have good deals and offers', 'we have good deals and offers'), ('the valley is green', 'the valley is green'), ('We need for the reels a plan', 'We need for the reels a plan')): check('right: ' + said, call.put_right(said), right)
+
+# ---- advice from words that are not final yet, once, and without jumping
+c = call.Call(folder=tempfile.mkdtemp() + '/'); c.begins('com.example.call 1'); c.began -= 600
+advice = lambda: [k for w, k in c.news if w == 'advice']
+for t in ('Your', 'Your price', 'Your price is', 'Your price is too', 'Your price is too much', 'Your price is too much for us', 'Your price is too much for us and'): c.catches(t)
+check('the price brings advice while they still speak', advice(), ['price'])
+c.adds('them', 'Your price is too much for us and we have a budget of 2 lakhs per month.', time.time() - 4, .95)
+check('the final words bring it no second time', advice(), ['price']); check('their budget is a note', [n for n in c.notes if n[0] == 'Budget'], [('Budget', '2 lakhs per month')])
+c.catches('I have to ask'); c.catches('I have to ask my partner first'); check('the next thing brings the next advice', advice(), ['price', 'decides'])
+c.adds('them', 'I have to ask my partner first.', time.time() - 2, .9); check('who decides is a note', ('Decides', 'their partner') in c.notes)
+c.adds('them', 'Namage tingaligge nalku reels beku bele tumba jasti', time.time() - 2, .52); check('a language it does not know makes no notes', [n for n in c.notes if n[0] in ('Wants', 'Needs')], [])
+check('and still the price in Kannada brings advice', [k for k, (w, *_) in call.TACTICS.items() if w.search('Naal Koreels Beku Bele Tumba Jasti Ai')], ['price'])
+for said, want in (('nanu yochane madthini', 'think'), ('soch ke batata hoon', 'think'), ('nanna partner na kelabeku', 'decides'), ('papa se puchna padega', 'decides'), ('price zyada hai', 'price')): check('Kannada or Hindi: ' + said, [k for k, (w, *_) in call.TACTICS.items() if w.search(said)], [want])
+check('but it is kept for Claude', 'nalku reels' in c.text())
+c.adds('them', 'We need for reels every month before the valley.', time.time() - 2, .9); check('what they want, put right', [n for n in c.notes if n[0] in ('Wants', 'When')], [('Wants', 'four reels every month'), ('When', 'before Diwali')])
+one = call.Call(folder=tempfile.mkdtemp() + '/'); one.begins('x 1')
+for t in ('Can you give us a discount', 'Can you give us a discount because the price', 'Can you give us a discount because the price is too much'): one.catches(t)
+check('two things in one sentence: the last one stands', [k for w, k in one.news if w == 'advice'], ['discount', 'price'])
+check('a note without words is what they said last', (c.mark(''), c.notes[-1][0]), ('We need four reels every month before Diwali', 'Note'))
+check('a note in the words of its owner', (c.mark('they want it by Friday'), c.notes[-1]), ('they want it by Friday', ('Note', 'they want it by Friday')))
+
+# ---- never both ears for one call
+d = tempfile.mkdtemp() + '/'; os.makedirs(d + 'one'); f = d + 'one/live.ndjson'; row = lambda who, text: json.dumps({'speaker': {'source': who}, 'text': text, 'endEpochMs': (time.time() + 5) * 1000, 'startEpochMs': (time.time() + 4) * 1000}) + '\n'
+k = call.Call(folder=d); k.begins('com.example.call 2'); open(f, 'w').write(row('mic', 'hello can you hear me')); k.look(); check('Flow with only its owner in it does not take over', k.own)
+open(f, 'a').write(row('system', 'yes I can hear you')); k.look(); check('Flow hears them and it does not: Flow counts', (k.own, k.file == f), (False, True))
+k = call.Call(folder=d); k.begins('com.example.call 3'); k.adds('them', 'Hello there.', 0, .9); k.look(); check('it hears them itself: Flow is left alone', k.own)
+check('the names of the helpers', (call.begin('com.google.Chrome.helper', ['com.google.Chrome', 'com.google.Chrome.helper', 'com.apple.Music']), call.begin('com.apple.Safari', []), call.begin('com.apple.avconferenced', []), call.begin('us.zoom.xos', ['us.zoom.xos', 'us.zoom.caphost'])),
+      (['com.google.Chrome'], ['com.apple.WebKit'], ['com.apple.avconferenced'], ['us.zoom.xos']))
+
+# ---- the loudspeaker is not its owner
+far = call.Far(c, None, '/nowhere'); far.line = object(); far.spoke = time.time()
+c.adds('them', 'Can you open the proposal and close it again?', 0, .9)
+check('their words out of the loudspeaker', far.theirs('open the proposal and close it again')); check('a wish of its owner with the name', far.theirs('Jarvis close it'), False); check('something else', far.theirs('make a note that they want four reels'), False)
+c.adds('them', 'Yes.', 0, .9); check('their yes is no yes', far.theirs('yes')); far.spoke -= 10; far.last = (None, False); check('its owner says yes much later', far.theirs('yes'), False)
+
+# ---- what counts without the name, and what does not
+for said, want in (('make a note on the left side', ('', 'left')), ('note down that they need it by Friday', ('they need it by Friday', '')), ('okay make a note of that', ('', '')), ('can you add a note budget is two lax', ('budget is two lakhs', '')), ('write it down', ('', '')), ('make those notes like I have said to you before', ('', '')),
+                   ('take a note please', ('', '')), ('put it in the notes', ('', '')), ('I will make a note of that', None), ('we made notes in the last meeting', None), ('please note our new address', None), ('this is a good point', None)):
+    m = jarvis.NOTED.fullmatch(said); check('note: ' + said, m and jarvis.worded(m['what']), want)
+for said, want in (('what should I say', True), ('so what do I say to that', True), ('how should I counter this', True), ('give me a tip', True), ('help me here', True), ('what should I tell him now', True), ('what can I say, it is a great team', False), ('what should I say to your partner tomorrow', False), ('what do you say', False), ('help me understand your business', False), ('how do I pay', False)): check('say now: ' + said, bool(jarvis.SAY_NOW.fullmatch(said)), want)
+for said, want in (('show me the points', True), ('show me their notes again', True), ('open notes', False), ('I will show you the points', False), ('give me the notes', True)): check('points: ' + said, bool(jarvis.THEIR_POINTS.fullmatch(said)), want)
+print('all fine' if not bad else f'{bad} BAD'); sys.exit(bool(bad))

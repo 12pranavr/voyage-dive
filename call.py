@@ -1,6 +1,6 @@
-"""Helps its owner in a sales call. While the notetaker of Wispr Flow runs, that app writes down on this Mac who says what, a few words at a time. This only reads along.
-It records nothing itself, changes nothing there, and sends nothing away. What to answer to "too expensive" and the like stands in this file, so it is on the screen in the moment it is needed."""
-import collections, glob, json, os, re, threading, time
+"""Helps its owner in a sales call. The small app Jarvis Calls hears what the program of the call plays and gives only words, see Far. When it may not, and the notetaker of Wispr Flow runs, that app writes down on this Mac who says what, and this reads along.
+Nothing of a call is written to a file or sent away. What to answer to "too expensive" and the like stands in this file, so it is on the screen in the moment it is needed."""
+import collections, difflib, glob, json, os, re, threading, time
 
 MEETINGS = os.path.expanduser('~/Library/Application Support/Wispr Flow/meetings/')
 _MY = r"(?:my|our|the)"
@@ -34,7 +34,10 @@ TACTICS = {
     'no need': (r"\bnot interested\b|\b(?:don'?t|do not) (?:really )?(?:need|require) (?:it|this|that|any|a|videos?|more|your)\b|\bno need\b|\bwe(?:'re| are) (?:fine|happy|okay) (?:with|as|for)\b|\b(?:manage|managing|doing) (?:it ourselves|on our own)\b", 'They see no need',
                 'Ask: “How do new clients find you today?”', 'Ask: “Are you happy with how many come?”', 'Still no? Thank them and leave the door open'),
 }
-TACTICS = {k: (re.compile(v[0], re.I), v[1], v[2:]) for k, v in TACTICS.items()}
+# The same in Kannada and Hindi, the way ears for English write it down
+ALSO = {'price': r"|\b(?:bele|rate|price|duddu) (?:tumba |bahala |swalpa |bahut )?(?:jaa?sti|hecch[ua]|zyada)\b", 'think': r"|\byoch(?:ane|isi|an)\w*|\bsoch(?: ke| kar|te| lete?| lenge)\b",
+        'decides': r"|\b(?:partner|palu ?dar\w*|boss|manager|appa|papa|husband|wife)\b(?: \w+){0,2} (?:kel|puch|pooch)\w*"}
+TACTICS = {k: (re.compile(v[0] + ALSO.get(k, ''), re.I), v[1], v[2:]) for k, v in TACTICS.items()}
 
 _UNIT = r"(?:k|lakhs?|lacs?|crores?|thousand)"
 _MONEY = r"(?:rupees|rs|inr|dollars|bucks)"
@@ -70,8 +73,20 @@ def notes(sentence):
     return out
 
 
+# The ears for a call know Indian English, but not every word that is said here. These they write wrong again and again.
+MISHEARD = [(re.compile(a, re.I), b) for a, b in (
+    (r"\b(?:lax|lacks|lags)\b(?= (?:per|a|for|every|each|only|total|budget)\b|[.,?!]|$)", 'lakhs'), (r"\b(half|\d+|one|two|three|four|five|six|seven|eight|nine|ten|few|some) (?:lax|lacks|lags)\b", r'\1 lakhs'),
+    (r"\b(after|before|by|until|till|around|for) the valley\b", r'\1 Diwali'),
+    (r"\b(need|want|make|do|get|give us|give me|take|about|around|only|at least|minimum) for ((?:short |long |small )?(?:reels?|videos?|films?|ads?|posts?|shorts?))\b", r'\1 four \2'),
+    (r"\b(\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|few|some|more) (?:reals?|rails|wheels|deals)(?= (?:per|a|every|each|for|and)\b)", r'\1 reels'))]
+def put_right(text):
+    for a, b in MISHEARD: text = a.sub(b, text)
+    return text
+
+
+NEVER = -10 ** 6
 class Call(threading.Thread):
-    """Follows the call that is being written down right now, if there is one."""
+    """Follows the call that is going on right now, if there is one."""
     def __init__(self, folder=MEETINGS):
         super().__init__(daemon=True); self.folder, self.open = folder, False     # open: only while Jarvis is awake it reads along
         self.pen = threading.Lock(); self.forget()
@@ -81,6 +96,7 @@ class Call(threading.Thread):
         self.till = {}     # up to when each side was heard, so that no line counts twice, however the file is written
         self.said, self.news, self.notes, self.told = collections.deque(maxlen=900), collections.deque(maxlen=12), [], {}     # (when, who, words), what happened since somebody asked, what the other side wants, and when each piece of advice was last given
         self.theirs, self.line = collections.deque(maxlen=8), ''     # the last pieces of the other side, and their sentence that has no end yet
+        self.own, self.saying, self.past = False, '', NEVER     # whether Jarvis hears this call by itself, what they are saying right now, and up to where that has brought advice already
 
     @property
     def on(self): return bool(self.file) and time.time() - self.changed < 90     # also when nobody speaks for a while
@@ -103,7 +119,8 @@ class Call(threading.Thread):
         at, f = max(found, default=(0, '')); return f if now - at < 20 else ''
 
     def look(self):
-        if not self.on:
+        if self.own and self.on and (any(w == 'them' for _, w, _ in list(self.said)) or not self.flows(self.newest())): return     # it hears this one by itself. Never both, or every sentence would count twice. Only when Flow hears them and it does not, Flow counts from then on
+        if self.own or not self.on:
             f = self.newest()
             if not f: return
             if f != self.file:
@@ -124,16 +141,67 @@ class Call(threading.Thread):
                 self.said.append((when, who, text)); last = self.till.get(who, 0); self.till[who] = max(last, when)
                 if not first and (not fresh or when > last) and time.time() - when < 30: self.hears(when, who, text, start)     # what was said before it came, or while it slept, is known, but nobody needs an answer to that any more
 
+    def flows(self, f):
+        """Whether something of the other side stands in these notes since the call began."""
+        if not f: return False
+        with open(f, 'rb') as o: o.seek(max(0, os.path.getsize(f) - 20000)); rows = o.read().split(b'\n')
+        for l in rows[-60:]:
+            try: r = json.loads(l) if l.strip() else {}
+            except ValueError: continue
+            if isinstance(r, dict) and isinstance(r.get('speaker'), dict) and r['speaker'].get('source') == 'system' and (r.get('endEpochMs') or 0) / 1000 > self.began + 1: return True
+        return False
+
+    # ---- when Jarvis hears it by itself
+    def begins(self, name):
+        """A call begins, or the same one goes on after a short break."""
+        now = time.time()
+        with self.pen:
+            if self.file != name: self.forget(); self.file, self.began, self.own = name, now, True
+            self.changed = now
+
+    def lives(self):
+        """It is still going on, also when nobody says anything."""
+        if self.own: self.changed = time.time()
+
+    def adds(self, who, text, start=0, sure=1):
+        """Somebody has said this. Of a language that they do not know, the ears make some English words and are not sure of them. So nothing of that becomes a note."""
+        text, now = put_right(text), time.time()
+        with self.pen:
+            if not self.own: return
+            self.changed = now; self.said.append((now, who, text))
+            if who == 'them': self.saying = ''
+            if who == 'me' or sure >= .62: self.hears(now, who, text, start)
+            else: self.advise(now, text.replace(',', '')); self.ends(); self.theirs.append((now, text.replace(',', ''))); self.past = NEVER     # it hears single words there, with a comma behind each
+
+    def catches(self, text):
+        """What they are saying right now. The ears may still change it, but for advice it is enough, because there every second counts."""
+        with self.pen:
+            if self.own: self.saying = put_right(text); self.changed = time.time(); self.advise(self.changed, self.saying)
+
+    def mark(self, text=''):
+        """A note that its owner wants. Without words of their own it is what the other side said last. Gives back what was noted."""
+        with self.pen:
+            text = ' '.join(text.split()[:14]) or short(self.saying or next((t for _, who, t in reversed(self.said) if who == 'them'), ''), 12)
+            if text: self.notes = ([n for n in self.notes if n[1].lower() != text.lower()] + [('Note', text)])[-6:]; self.news.append(('note', 'Note'))
+            return text
+
+    # ---- what it means
+    def advise(self, when, text):
+        """What to do about what they just said. While a sentence still grows, only what comes behind the last advice brings a new one, so the card does not jump."""
+        before = ' '.join(t for w, t in self.theirs if when - w < 12); both = (before + ' ' + text).strip(); own = len(both) - len(text)
+        for kind, (what, *_) in TACTICS.items():
+            if when - self.told.get(kind, -999) < 100 or kind == 'ready' and when - self.began < 300: continue
+            m = next((m for m in what.finditer(both) if m.end() > len(before) and m.start() - own >= self.past), None)
+            if m: self.told[kind] = when; self.past = m.end() - own; self.news.append(('advice', kind)); break
+
     def hears(self, when, who, text, start=0):
-        """One more piece of the talk. The pieces are only a few words long, so they are read together with the ones just before."""
+        """One more piece of the talk. The pieces of Flow are only a few words long, so they are read together with the ones just before."""
         if who == 'me':
             if len(text.split()) > 5: self.theirs.clear()     # an answer was given
             return self.ends()
-        before = ' '.join(t for w, t in self.theirs if when - w < 12); both = (before + ' ' + text).strip()
-        for kind, (what, *_) in TACTICS.items():
-            if when - self.told.get(kind, -999) > 100 and not (kind == 'ready' and when - self.began < 300) and any(m.end() > len(before) for m in what.finditer(both)): self.told[kind] = when; self.news.append(('advice', kind)); break
+        self.advise(when, text)
         if self.theirs and start and start - self.theirs[-1][0] > 1.6: self.ends()     # a pause ends a sentence as well
-        self.theirs.append((when, text)); self.line = (self.line + ' ' + text).strip()
+        self.theirs.append((when, text)); self.past = NEVER; self.line = (self.line + ' ' + text).strip()
         if text[-1] in '.?!' or len(self.line.split()) > 34: self.ends()
 
     def ends(self):
@@ -149,7 +217,7 @@ class Call(threading.Thread):
     def text(self, most=2400):
         """The last part of the talk, one row for each time somebody spoke."""
         rows = []
-        with self.pen: said = list(self.said)
+        with self.pen: said = list(self.said) + ([(0, 'them', self.saying)] if self.saying else [])     # also the sentence that they are in the middle of
         for _, who, text in said:
             if rows and rows[-1][0] == who: rows[-1][1] += ' ' + text
             else: rows.append([who, text])
@@ -159,3 +227,106 @@ class Call(threading.Thread):
             if most < 0: left = len(text) + most; out.append(f'{who}: … {text[-left:]}' if left > 40 and not out else '…'); break     # never more than that, however long one of them talks
             out.append(f'{who}: {text}')
         return '\n'.join(reversed(out))
+
+
+class Far(threading.Thread):
+    """Hears the other side of a call, with the small app Jarvis Calls. The sound comes from inside the Mac, so headphones make no difference, and nobody has to start a notetaker.
+    The line is open only as long as Jarvis wants it: awake, in a call, and with its help not switched off. When it closes, the app hears nothing any more, and a while later it ends itself."""
+    NOT = ['com.anthropic', 'in.voyage', 'com.openai', 'com.electron.wispr-flow', 'com.apple.speech', 'com.apple.VoiceOver']     # whose sound is never the other side, when everything is heard
+
+    def __init__(self, call, wire, app):
+        super().__init__(daemon=True); self.call, self.wire, self.app = call, wire, app     # wire: makes a line to that app. app: where it lies
+        self.who, self.name, self.line, self.names, self.given = '', '', None, [], ''     # the program of the call, which call that is, the line while it hears, words that it should know, and the call that it left to Flow
+        self.leave, self.state, self.speaks, self.spoke, self.asked, self.wrong, self.heard, self.doubted, self.last = '', {}, False, 0, False, '', '', 0, (None, False)     # what macOS says about its permission, what the app last told about itself, whether they speak, when that last changed, whether macOS's question is there, the last trouble, the call of which something was heard, and how often it had doubts
+
+    def there(self): return os.path.isdir(self.app)
+
+    def wants(self, who, name=''):
+        """From now on it hears that program, or nothing."""
+        if (who, name) != (self.who, self.name): self.who, self.name = who, name; self.close()
+
+    def close(self):
+        w, self.line, self.speaks = self.line, None, False
+        if w: w.cut()
+
+    def run(self):
+        while True:
+            if self.who and self.there():
+                try: self.follow(self.who, self.name)
+                except Exception as e: self.who and self.tells(f'{type(e).__name__}: {str(e)[:120]}')     # an app that ended, or does not answer. It is tried again in a moment
+                w, self.line, self.speaks = self.line, None, False
+                if w: w.drop()
+            time.sleep(15 if self.who and self.leave == 'no' else 1.5 if self.who else .3)
+
+    def tells(self, what):
+        """For whoever looks for a fault later. Never a word of the talk."""
+        if what != self.wrong: self.wrong = what; print(f'{time.strftime("%H:%M:%S")} the call: {what}', flush=True)
+
+    def asks(self, first=lambda: None):
+        """Brings up macOS's own question whether this app may hear what the Mac plays. Only its owner can answer that. True: it was asked just now. `first` is done right before."""
+        if self.asked or not self.there(): return False
+        self.asked, w, new = True, self.wire(), False
+        try:
+            self.leave = w.ask(op='hello', wait=5).get('leave', '')
+            if self.leave == 'not asked': new = True; first(); self.tells('macOS asks its owner for the sound'); self.leave = w.ask(op='ask', wait=600).get('leave', ''); self.tells('the sound is ' + {'yes': 'allowed'}.get(self.leave, 'not allowed'))
+        except Exception as e: self.tells(f'macOS was not asked, {type(e).__name__}')
+        w.drop(); self.asked = False; return new
+
+    def follow(self, who, name):
+        w = self.wire()
+        try:
+            self.leave = w.ask(op='hello', wait=5).get('leave', '')
+            if self.leave in ('no', 'not asked'): return self.tells('no permission for the sound yet')
+            names = [str(p.get('name') or '') for p in w.ask(op='programs', wait=5).get('programs') or []]
+            w.ask(op='names', names=self.names[:300], wait=5); w.ask(op='listen', wait=5, **{'apps': begin(who, names), 'not': self.NOT})
+        except Exception: w.drop(); raise
+        if (who, name) != (self.who, self.name): return w.drop()     # it was over before it began
+        self.line, self.doubted = w, 0; self.call.begins(name); since = time.time()
+        while (who, name) == (self.who, self.name) and self.line is w:
+            e = w.line(.5); self.call.lives()
+            if not self.call.own: self.given = name; return self.tells('Flow hears it and I do not, so I read what Flow writes')
+            if isinstance(e, dict): self.event(e, name)
+            if self.heard != name and self.doubted < 3 and time.time() - since > 25 * (self.doubted + 1): self.doubted += 1; self.doubts()
+
+    def event(self, e, name):
+        kind = e.get('ev')
+        if kind == 'words':
+            text, sure = ' '.join(str(e.get('text') or '').split()), e.get('sure', -1)
+            if not text: return
+            if self.heard != name: self.heard = name; self.tells('the first words of the other side are there')
+            if e.get('final'): self.call.adds('them', text, e.get('from') or 0, sure if sure >= 0 else 1)
+            else: self.call.catches(text)
+        elif kind == 'voice': self.speaks, self.spoke = bool(e.get('on')), time.time()
+        elif kind == 'state':
+            self.state = e; self.tells(('hears ' + (e.get('way') or 'nothing yet') if e.get('on') else 'waits for its program') + (', it plays' if e.get('plays') else ', it plays nothing') + (', sound comes' if e.get('flows') else ', no sound comes') + f', {e.get("rate", 0):.0f} Hz' + (', ' + str(e['trouble'])[:90] if e.get('trouble') else ''))
+
+    def doubts(self):
+        """Not a word so far. Is it quiet over there, or does it listen in the wrong place? When the Mac plays something and the program of the call seems silent, it listens to everything from now on."""
+        w = self.wire()
+        try:
+            r = w.ask(op='compare', seconds=3, wait=9); a, b = r.get('all') or 0, r.get('apps') or 0; self.tells(f'not a word yet. Loudness of everything {a:.4f}, of its program {b:.4f}')
+            if a > .003 and b < .0004: w.ask(op='tune', ways=['all wait', 'all clock wait', 'all'], wait=5)
+        except Exception as e: self.tells(f'could not compare, {type(e).__name__}')
+        w.drop()
+
+    def close_by(self): return bool(self.line) and (self.speaks or time.time() - self.spoke < 1.2)     # they speak, or did a moment ago
+
+    def theirs(self, said):
+        """Whether these words only came out of the loudspeaker, because the other side has just said the same. The ears of Jarvis leave out what the Mac plays, but not always all of it. What a client says is never a wish or a yes."""
+        if not self.line: return False
+        same = said, len(self.call.said), self.call.saying, self.speaks, int(time.time())     # the same question comes fifty times a second
+        if self.last[0] != same: self.last = same, self.echoes(said)
+        return self.last[1]
+
+    def echoes(self, said):
+        now, mine = time.time(), re.findall(r"[a-z0-9']+", put_right(said).lower())
+        with self.call.pen: other = re.findall(r"[a-z0-9']+", ' '.join([t for w, who, t in list(self.call.said)[-8:] if who == 'them' and now - w < 9] + [self.call.saying]).lower())
+        if not mine or not other or len(mine) < 3 and not self.close_by() and now - self.spoke > 3: return False
+        return sum(b.size for b in difflib.SequenceMatcher(None, mine, other, False).get_matching_blocks()) >= .75 * len(mine)
+
+
+def begin(who, names):
+    """How the names of all programs begin that belong to the one with the microphone. A browser plays through helpers, and macOS gives those a name of their own."""
+    who = {'com.apple.safari': 'com.apple.WebKit', 'com.apple.facetime': 'com.apple.avconferenced'}.get(who.lower(), who); first = '.'.join(who.split('.')[:3])
+    same = sorted({n[:len(first)] for n in names if n.lower().startswith(first.lower())} | {first})
+    return same + (['org.mozilla'] if 'mozilla' in first.lower() else [])
