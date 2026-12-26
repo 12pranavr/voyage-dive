@@ -1,7 +1,7 @@
 """Helps in a call without being asked. A second line to Claude knows only this one call. Every new piece of the talk goes to it, and it writes what to say now, what to ask back, how to go on, and what matters to the client, with the details.
 It runs only while Jarvis is awake, follows a call and its help is not switched off. Nothing of it is written to a file, and nothing of one call ever gets into the next."""
 import os, re, threading, time
-from call import OPEN, TACTICS
+from call import EMPTY
 from mind import Mind
 
 clock = lambda: time.clock_gettime(time.CLOCK_UPTIME_RAW)
@@ -9,15 +9,12 @@ ORDERS = os.path.dirname(os.path.abspath(__file__)) + '/live.txt'
 ROW = re.compile(r'[\s>*•-]*\b(answer|say|ask|how|point|gone|ok)\b(?:\s*[:|]\s*|\s+|$)(.*)', re.I)
 MOST = 10     # so many points fit under an answer
 STAYS = re.compile(r'budget|price|decid|deadline|video|film|reel|worr|note', re.I)     # these go last when it gets too many
-# What needs an answer at once. Everything else can wait until they have finished
-ASKS = re.compile(r"\?|\b(?:what|how|why|when|where|which|who|whose|can (?:you|we|i)|could (?:you|we)|do you|did you|will (?:you|it|we|i)|would you|are you|have you|is (?:it|there|this|that)|does (?:it|this|that)|tell me|explain|show me|price|cost|budget|expensive|discount|deliver\w*|includ\w*|kitn[aei]|kya|kab|kaise|kyu+n?|kaun|kahan|es?htu|hege|ya+va\w*|ya+ke|y?enu|\d+ ?(?:k|lakhs?|thousand|rupees))\b", re.I)
-
-EMPTY = set('okay ok hmm hm mm mhm uh um ah oh right yeah haan ha acha achha accha hello hi hey so and well sir madam bro'.split())     # with nothing but these they have said nothing yet
+EARLY = .8     # so many seconds before it is sure that they have finished Claude begins to write
+LATE = 5     # and after so many without a word of it, there is an answer of this Mac
 
 
 def bare(text): return ' '.join(text.split()).strip(' "“”*`')
 def words(text): return re.findall(r"[a-z0-9']+", text.lower())
-def urgent(text): return bool(ASKS.search(text)) or any(t[0].search(text) for t in TACTICS.values())
 
 
 class Board:
@@ -65,7 +62,7 @@ class Live(threading.Thread):
 
     def fresh(self):
         """Nothing of one call gets into the next."""
-        self.board.wipe(); self.wish = self.asks = ''; self.sorry = False; self.seen, self.early, self.saying, self.grown, self.count, self.first, self.came = set(), '', '', 0, 0, 0, 0     # seen: rows that went to Claude. early: a sentence that went there before it was finished. grown: when the sentence they are in last grew. first, came: when the oldest and the newest row came that still wait
+        self.board.wipe(); self.wish = self.asks = ''; self.sorry = False; self.seen, self.early, self.waits, self.whole, self.said, self.judged = set(), '', False, False, 0, -999     # seen: rows that went to Claude. early: a sentence that went there before it was finished. waits: they said something that Claude does not know yet. whole: all words of the answer are there, what follows are points. said: when its first words came. judged: when the last question was sent to which Claude has said all, and be it that there is nothing to add
         self.n, self.at, self.asked, self.gaps, self.missed, self.tried, self.took, self.known, self.covers = None, -999, 0, 0, False, False, None, set(), set()     # n: the question that is being answered. at: when the question was sent whose answer stands there. gaps: how many answers in a row were cut off before a word of them was there. took: seconds until the first line. known: notes of this Mac that Claude has made better ones of
 
     def run(self):
@@ -99,25 +96,28 @@ class Live(threading.Thread):
         """Its owner asks by themself what to say now. That goes before everything else."""
         self.wish = said
 
+    def writes(self, now):
+        """Whether the words to say are still on the way. Until they are there the card stays as it is. So for all that they said there is one answer, and not first a general one, then a piece and then the whole."""
+        if not self.mind.signed or self.mind.trouble: return False
+        if self.waits: return now - self.call.moved < 8
+        if self.n is None: return False
+        return now - self.asked < LATE if self.at != self.asked else not self.whole and now - self.said < .7
+
     # ---- to Claude
     def sends(self, rows, saying, notes, now):
-        """What is new goes there as soon as it is worth it: a question at once, anything else when they have finished, and a long speech in between, because of the points."""
-        if saying != self.saying: self.saying, self.grown = saying, now
+        """What is new goes there when they seem to have finished, a moment before that is sure, so that the answer is there in time. When they go on after all, nobody has seen that one, and it goes there once more with the rest."""
         if self.early and any(r[1] == 'them' for r in rows):     # the sentence that went there half finished is complete now. It only goes once more when something came to it
-            r = next(r for r in rows if r[1] == 'them'); had = words(self.early); self.early = ''
-            if sum(w not in had for w in words(r[2])) < 3: self.seen.add(r); rows.remove(r)
-        if len(rows) != self.count: self.first = now if not self.count or len(rows) < self.count else self.first; self.count, self.came = len(rows), now
+            r = next(r for r in rows if r[1] == 'them'); had = words(self.early); new = [w for w in words(r[2]) if w not in had and w not in EMPTY]; self.early = ''
+            if not new or len(new) < 3 and self.at == self.asked and not re.search(r'\d', ' '.join(new)): self.seen.add(r); rows.remove(r)
         if self.wish:
             said, self.wish = self.wish, ''
-            if self.n is not None and self.took is None and now - self.asked < 4: return     # an answer is on its way already
+            if self.n is not None and self.took is None and now - self.asked < 4: self.asks = said; return     # an answer is on its way already
             return self.ask(rows, saying, notes, now, wish=said)
-        theirs = ' '.join(r[2] for r in rows if r[1] == 'them')
-        half = saying if saying and not self.early and now - self.grown > .5 and len(words(saying)) > 2 and urgent(saying) and not OPEN.search(saying) else ''     # they ask something and have stopped: nobody waits for the full stop
-        if not half and not set(words(theirs)) - EMPTY: return
-        asks = bool(half) or urgent(theirs) and not OPEN.search(theirs); quiet = now - self.came
-        if not (half or asks and (not saying or quiet > .8) or quiet > 1.1 and not saying or now - self.first > 7): return
-        if self.n is not None:     # it still writes. A new question goes first, but not again and again, or nothing would ever come
-            if not asks or self.took is None and self.gaps > 1: return
+        half = saying if saying and not self.early and len(words(saying)) > 2 else ''
+        self.waits = bool(set(words(' '.join([r[2] for r in rows if r[1] == 'them'] + [half]))) - EMPTY)
+        if not self.waits or not self.call.finished(EARLY): return
+        if self.n is not None:     # it still writes about what came before that. The new one goes first, but not again and again, or nothing would ever come
+            if self.took is None and self.gaps > 1: return
             self.gaps += self.at != self.asked; self.missed = True
         self.ask(rows, half, notes, now)
 
@@ -130,7 +130,7 @@ class Live(threading.Thread):
         if wish: text += f'\n\nThe owner asks you: “{wish}” Write a new answer for this moment, also when nothing new was said.'
         about = self.brief() or ''; self.board.coming = None
         self.n = self.mind.ask(text, None, True, self.who(), (about, about) if about else None); self.asked, self.took, self.missed, self.tried, self.asks = now, None, False, again, wish
-        self.seen.update(rows); self.early, self.count, self.covers = half, 0, {n for n in notes if n[0] != 'Note'}
+        self.seen.update(rows); self.early, self.waits, self.whole, self.covers = half, False, False, {n for n in notes if n[0] != 'Note'}
 
     # ---- and back
     def reads(self, now):
@@ -141,12 +141,12 @@ class Live(threading.Thread):
             if line is None:
                 if m.trouble and self.at != self.asked: return self.fails(now)     # it broke off before the words to say were there
                 if m.trouble: self.missed = True     # they are there, but not all points
-                else: self.known |= self.covers
+                else: self.known |= self.covers; self.judged = self.asked
                 self.n = None; self.shows(); continue
             if self.took is None: self.took = now - self.asked
-            was = self.board.count
+            was = self.board.count; self.whole = self.whole or bool(re.match(r'\W*(?:point|gone)\b', line, re.I))
             if self.board.takes(line):
-                if self.board.count != was: self.at, self.gaps = self.asked, 0
+                if self.board.count != was: self.at, self.gaps, self.said = self.asked, 0, now
                 self.shows()
         if self.n is not None and m.calm(self.n)[0] > (12 if m.turns < 2 else 6): self.fails(now)     # the first answer of a new line takes longer
 

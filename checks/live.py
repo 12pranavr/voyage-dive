@@ -13,7 +13,7 @@ NOUNS = 'terrace breakfast chef parking garden dessert waiters lanterns kitchen 
 def answers(text):
     """The lines for the last thing that the client said in this turn."""
     if 'the owner asks you' in text.lower(): return ASKED
-    last = ([l for l in text.split('\n') if l.strip().lower().startswith('them:')] or [''])[-1].lower()
+    last = ' '.join(l.strip()[5:] for l in text.split('\n') if l.strip().lower().startswith('them:')).lower()     # all that they said in this piece. What came last counts
     found = max(((m.end(), lines) for what, lines in ANSWERS for m in re.finditer(what, last)), default=(0, None), key=lambda x: x[0]); nouns = [m for m in re.finditer(r'[a-z]+', last) if m[0] in NOUNS]; n = [m[0] for m in nouns]
     if found[1] and not (nouns and nouns[-1].end() > found[0]): return found[1]
     return [f'answer They speak about the {n[-1]}', f'say We would open the film with your {n[-1]} in the morning light.', f'ask Who comes for the {n[-1]} mostly?', f'how Stay with the {n[-1]} for a moment', f'point {n[-1].title()} | the {n[-1]} is what makes the place special'] if n else ['ok']
@@ -156,22 +156,27 @@ class Rig:
         """Which lines of an answer of Claude stand on it."""
         return [l for l in (lines if lines is not None else [x['text'] for x in self.wire('line')]) if l.split(' ')[0] in ('answer', 'say', 'ask', 'how') and part(l) and holds(top(card), part(l))]
 
-    def quick(self, text, say=True, most=1.2):
-        """The client says this. Is there an answer of this Mac within 0.3 seconds?"""
-        was, n = top(self.card), len(self.cards); own = answers('them: ' + text); at = self.them(text); fresh = lambda: next(((t, c) for t, c, _ in self.cards[n:] if top(c) and top(c) != was and (not self.ofclaude(c) or self.ofclaude(c, own) and not self.ofclaude(was, own))), None)
-        self.spin(most, fresh); got = fresh(); late = got and got[0] - at
-        if got and not self.ofclaude(got[1]): self.instant.append(late)
-        self.check(f'an instant answer to "{text}"', bool(got), f'after {most} s the card still says {self.card!r}' if self.cards else 'no card was drawn at all')
-        if got: self.check(f'it is there within 0.3 s: "{text}"', late < .35, f'after {late:.2f} s'); say and self.check(f'it has the words to say: "{text}"', bool(re.search(r'\bsay\b|[“"]', top(got[1]), re.I)), repr(top(got[1])))
-        return got and got[1]
+    def versions(self, since=0):
+        """Each time other words to say came onto the card: when, and which."""
+        out, was = [], ''
+        for at, c, _ in self.cards:
+            say = ' '.join(re.findall(r'(?mi)^\W*say\b.*', c))
+            if say and say != was: was = say; at >= since and out.append((round(at - since, 2), say[:90]))
+        return out
 
-    def slow(self, text, most=5):
-        """Then the lines of Claude for that take its place, in this order: title, Say, Ask, How, and below them the points."""
-        own = answers('them: ' + text); n = len(self.cards)
+    def quick(self, text):
+        """The client says this and stops. As long as nobody can know whether more is coming, nothing changes on the card."""
+        was, n = self.card, len(self.cards); self.them(text); self.spin(self.call.pause(text) - .15); new = [c for _, c, _ in self.cards[n:] if c != was]; self.check(f'nothing changes before they have finished: "{text}"', not new, new[:1])
+
+    def slow(self, text, most=10):
+        """Then the lines of Claude come, once, in this order: title, Say, Ask, How, and below them the points."""
+        own = answers('them: ' + text); before = [at for at, _ in self.versions()]
         ok = self.spin(most, lambda: len(self.ofclaude(self.card, own)) == 4); c = self.card
         self.check(f'the lines of Claude are on the card: "{text}"', ok, f'missing {[l for l in own[:4] if l not in self.ofclaude(c, own)]} on {c!r}, Claude was asked {len(self.asked())} times')
-        rows = [x for x in self.wire('line') if x['text'] in own and x['t'] > self.said]; first = next((t for t, x, _ in self.cards if rows and t >= rows[0]['t'] - .02 and self.ofclaude(x, own)), None)
-        if rows and first: self.first.append(max(0, first - rows[0]['t'])); self.check(f'it is on the card right after the first line: "{text}"', first - rows[0]['t'] < .5, f'after {first - rows[0]["t"]:.2f} s')
+        rows = [x for x in self.wire('line') if x['text'] in own and x['t'] > self.said]; first = next((at for at, x, _ in self.cards if rows and at >= rows[0]['t'] - .02 and self.ofclaude(x, own)), None)
+        if rows and first:
+            late = first - max(rows[0]['t'], self.said + self.call.pause(text), max([at for at in before if at < first - .1], default=0) + 5); self.first.append(max(0, late))     # what stood there before stays for five seconds
+            self.check(f'it is there soon after that: "{text}"', late < 1.4, f'{late:.2f} s after they had finished and Claude had begun'); self.instant.append(first - self.said)
         if ok:
             t = plain(c); places = [t.find(plain(' '.join(part(l).split()[:6]))) for l in own[:4]] + [t.find('their points') if 'their points' in t else len(t)]
             self.check(f'title, Say, Ask, How, Their points: "{text}"', places == sorted(places) and min(places) >= 0 and all(re.search(rf'\b{w}\b', c, re.I) for w in ('say', 'ask', 'how')), f'{places} in {c!r}')
@@ -208,34 +213,54 @@ def owner(r):
     r.begin().spin(1.2); r.me('Hi Meera, thanks for taking the time. What do you need?'); r.spin(.5)
     for text in ('We want an AI video for our cafe.', 'My budget is 15k.', None, DELIVER, ELSE):
         if not text: r.me('The price will be 50k.'); r.spin(1); continue
-        r.quick(text); c = r.slow(text); r.spin(.8); r.check(f'the answer of Claude stays: "{text}"', len(r.ofclaude(r.card, answers('them: ' + text))) == 4, repr(r.card))
+        r.quick(text); c = r.slow(text); r.spin(.8); v = r.versions(r.said); r.check(f'one answer, not several versions: "{text}"', len(v) == 1, v); r.check(f'the answer of Claude stays: "{text}"', len(r.ofclaude(r.card, answers('them: ' + text))) == 4, repr(r.card))
     below = plain(re.split('Their points', r.card)[-1])
     for l in [ls[-1] for _, ls in ANSWERS]: a, b = part(l).split(' | '); r.check(f'the point {a} is there with its detail', plain(a) in below and plain(b) in below, repr(r.card))
     r.check('the words of the owner went along', any('50k' in x['text'] for x in r.asked()), [x['text'] for x in r.asked()])
     n = len(r.asked()); r.check('a sentence is one question', n <= 6, f'{n} questions for 6 sentences')
 
-@scene(12)
+@scene(14)
 def grows(r):
     """The ears give the words while they are being said, and set a full stop at every breath."""
     r.begin().spin(1.2); w = 'What will you deliver for that price'.split(); n = len(r.asked())
     for i in range(len(w)): r.J.call.catches(' '.join(w[:i + 1])); r.spin(.16)
-    r.spin(.3); r.check('an instant answer while they still speak', bool(top(r.card)), 'nothing yet'); r.them(' '.join(w) + '?'); r.slow(' '.join(w) + '?'); r.spin(1)
+    r.spin(.3); r.check('nothing changes while they still speak', not r.card, r.card); r.them(' '.join(w) + '?'); r.slow(' '.join(w) + '?'); r.spin(1)
     asked = r.asked()[n:]; r.check('one sentence that grows is not many questions', len(asked) <= 2, [x['text'] for x in asked])
-    was, k = top(r.card), len(r.cards); r.J.call.adds('them', 'What else can.', 0, .95); r.spoken.append('What else can.'); r.spin(.6); at = r.them('you deliver?')
-    fresh = lambda: next(((t, c) for t, c, _ in r.cards[k:] if top(c) and top(c) != was), None); r.spin(3, fresh); r.check('a breath in the middle of a question: the answer still comes', bool(fresh()), repr(r.card))
-    r.spin(1); r.check('and Claude got both halves', 'what else can' in plain(' '.join(x['text'] for x in r.asked()[-2:])) and 'you deliver' in plain(r.asked()[-1]['text']), [x['text'] for x in r.asked()[-2:]])
+    k = len(r.cards); r.J.call.adds('them', 'What else can.', 0, .95); r.spoken.append('What else can.'); r.spin(2.4); r.check('a breath in the middle of a question: it waits', len(r.cards) == k, r.card); r.them('you deliver?'); ok = r.spin(9, lambda: len(r.versions(r.said)) > 0); r.check('and then the answer comes', ok, repr(r.card))
+    r.spin(1); r.check('and Claude got both halves', 'what else can' in plain(' '.join(x['text'] for x in r.asked()[-2:])) and 'you deliver' in plain(r.asked()[-1]['text']), [x['text'] for x in r.asked()[-2:]]); r.check('as one answer', len(r.versions(r.said)) == 1, r.versions(r.said))
+
+@scene(24)
+def halves(r):
+    """As people talk: half a sentence, a pause to think, and on. The owner of this Mac on 26 December: until my friend has finished it gave me three versions."""
+    r.begin().spin(1.2); r.me('Hi Meera, what do you need from us?'); r.spin(.4); start = time.time()
+    for text, rest in (('So we have a small cafe and', 2.6), ('we want an AI video for the opening, because', 2.8), ('the terrace is new.', 1), ('People should come for the breakfast.', 1.5), ('My budget is', 2.8), ('15k for everything.', 1.2), ('And one more thing, um', 2.7)): r.them(text); r.spin(rest)
+    r.check('17 seconds of half sentences and pauses: nothing on the card changes', not r.cards, r.cards[:1]); r.them(DELIVER); r.slow(DELIVER); r.spin(2.5); v = r.versions(start)
+    r.check('then there is one answer', len(v) == 1, v); all_ = plain(' '.join(x['text'] for x in r.asked())); r.check('and Claude knows every piece', all(plain(s) in all_ for s in r.spoken), [s for s in r.spoken if plain(s) not in all_]); r.facts['half sentences for 17 seconds'] = f'{len(r.asked())} questions to Claude, one answer {v[0][0] + start - r.said if v else 0:.1f} s after the end'
+
+@scene(26)
+def voice(r):
+    """What the sound itself says: a voice, a cough, and a fan that sounds like a voice."""
+    r.begin().spin(1.2); c = r.J.call; c.sounds(True); c.catches('What will you'); r.spin(1); c.catches('What will you deliver'); r.spin(.4); r.them(DELIVER); r.spin(2.2); r.check('they still make a sound: it waits', not r.cards, r.cards[:1]); c.sounds(False, .35); r.spin(1); c.sounds(True); r.spin(.2); c.sounds(False, .1); at = time.time()
+    r.check('a cough does not hold it up', r.spin(2, lambda: bool(r.versions())), repr(r.card)); r.spin(5.2); c.sounds(True); r.spin(.3); r.them(ELSE); k = r.said; ok = r.spin(9, lambda: len(r.ofclaude(r.card, answers('them: ' + ELSE))) == 4); r.check('a fan that never ends does not hold it up for ever', ok, repr(r.card)); r.facts['a sound that never ends'] = f'the answer came {time.time() - k:.1f} s after the question'
+    c.sounds(False); r.spin(1); n = len(r.versions()); c.sounds(True); r.spin(.8); c.sounds(False, .35); r.spin(1); r.check('a voice without words yet: the card waits for them', len(r.versions()) == n)
+
+@scene(20)
+def floor(r):
+    """The owner begins to speak: then the other side has finished for certain. What stands there stays long enough to be read out."""
+    r.begin().spin(1.2); r.them('My budget is'); r.spin(1); r.them('15k and'); r.spin(.4); r.me('Yes, that is a good start for us.'); r.check('the owner has the word, so the answer comes without a longer wait', r.spin(2.6, lambda: bool(r.versions())), repr(r.card)); shown = time.time()
+    r.spin(.6); r.them('Can you show the terrace?'); r.spin(9, lambda: len(r.versions()) > 1); r.check('it stays for five seconds, whatever comes', time.time() - shown > 4.6, f'{time.time() - shown:.1f} s'); r.spin(1); was = r.card; r.me('Yes, we would open with the terrace in the morning light.'); r.spin(1.5); r.them('Hmm, okay.'); r.spin(1); r.me('And then we go into the kitchen and meet your chef.'); r.spin(2.5); r.check('while its owner reads it out nothing changes', r.card == was, r.card)
 
 @scene(18)
 def talks_on(r):
     """The client goes on while Claude answers. What was asked before never comes over what was asked last."""
     r.how(first=.9, pace=.012); r.begin().spin(1.2); b = 'Can you also show the terrace?'; own = answers('them: ' + b); first = ANSWERS[1][1]
     def after(what, gap, until):
-        r.J.call.told.clear(); r.them(DELIVER); r.spin(gap, until); r.them(b); at = r.said; r.spin(6, lambda: len(r.ofclaude(r.card, own)) == 4); r.spin(1)
+        r.J.call.told.clear(); r.them(DELIVER); r.spin(gap, until); r.them(b); at = r.said; r.spin(9, lambda: len(r.ofclaude(r.card, own)) == 4); r.spin(1)
         new = next((t for t, c, _ in r.cards if t > at and (r.ofclaude(c, own) or top(c) and not r.ofclaude(c, first + own))), at + .35); old = [round(t - at, 2) for t, c, _ in r.cards if t > new and r.ofclaude(c, first)]
         r.check(f'{what}: the last question is answered', len(r.ofclaude(r.card, own)) == 4, repr(r.card)); r.check(f'{what}: nothing old comes over it', not old, f'the answer to the question before stood there again, {old[:4]} s after the new question, which had its answer after {new - at:.2f} s')
     after('before the first line', .35, None); r.spin(.5); after('in the middle of the lines', 4, lambda: r.ofclaude(r.card, first[1:2]))
-    r.how(first=.9); r.J.call.told.clear(); r.them(ELSE); r.spin(.35); r.them('Hmm, okay.'); r.check('a "hmm, okay" does not cost the answer', r.spin(5, lambda: len(r.ofclaude(r.card, ANSWERS[0][1])) == 4), repr(r.card))
-    r.them('Can you show the garden?'); r.spin(.35); r.me('Good question, one second please.'); r.check('nor does the owner who speaks', r.spin(5, lambda: len(r.ofclaude(r.card, answers('them: garden'))) == 4), repr(r.card))
+    r.how(first=.9); r.J.call.told.clear(); r.them(ELSE); r.spin(.35); r.them('Hmm, okay.'); r.check('a "hmm, okay" does not cost the answer', r.spin(9, lambda: len(r.ofclaude(r.card, ANSWERS[0][1])) == 4), repr(r.card))
+    r.them('Can you show the garden?'); r.spin(.35); r.me('Good question, one second please.'); r.check('nor does the owner who speaks', r.spin(9, lambda: len(r.ofclaude(r.card, answers('them: garden'))) == 4), repr(r.card))
 
 @scene(17)
 def ten(r):
@@ -250,7 +275,7 @@ def ten(r):
         if x['what'] in ('ends', 'stopped', 'dies'): ids.clear()
         most = max(most, len(ids))
     r.facts['ten sentences in ten seconds'] = f'{n} questions, never more than {most} at the same time'; r.check('never many questions at once', most <= 2, f'{most} at the same time'); r.check('not a question for each sentence', n < 10, f'{n} questions')
-    seen = ' '.join(x['text'] for x in r.asked()); r.check('Claude got every sentence', all(plain(s) in plain(seen) for s in said), [s for s in said if plain(s) not in plain(seen)]); r.check('something of Claude was there before the end', any(t < start + 10 and r.ofclaude(c) for t, c, _ in r.cards), 'for ten seconds only general advice')
+    seen = ' '.join(x['text'] for x in r.asked()); r.check('Claude got every sentence', all(plain(s) in plain(seen) for s in said), [s for s in said if plain(s) not in plain(seen)]); r.check('nothing changes before the end', not [1 for t, _, _ in r.cards if t < start + 10], r.cards[:1]); r.check('and then there is one answer', len(r.versions()) == 1, r.versions())
     twice = [s for s in said if plain(seen).count(plain(s)) > 1 and len({x['pid'] for x in r.asked()}) < 2]; r.check('no sentence went there twice', not twice, twice)
 
 @scene(16)
@@ -259,21 +284,21 @@ def dies(r):
     r.begin().spin(1.2)
     for how, text, own in (('dies', DELIVER, ANSWERS[1][1]), ('half', ELSE, ANSWERS[0][1])):
         r.J.call.told.clear(); r.how(mode=how, first=.3, times=1); k, n = len(r.cards), len(r.wire('start')); r.quick(text); r.spin(4, lambda: [x for x in r.wire('dies') if x['t'] > r.said])
-        ok = r.spin(7, lambda: len(r.ofclaude(r.card, own)) == 4); r.check(f'{how}: the answer still comes, by itself', ok, f'7 s later: {r.card!r}, {len(r.wire("start")) - n} new starts, asked {len(r.asked())} times'); late = [x for t, x, _ in r.cards[k:] if t > r.said + .4]
-        r.check(f'{how}: until then the instant answer stays', all(top(x) for x in late), 'the card was empty for a moment'); piece = plain(' '.join(part(own[1]).split()[:3])); r.check(f'{how}: half a line is never shown', not [x for x in late if piece in plain(x) and not r.ofclaude(x, own[1:2])], late[:1]); r.spin(.5)
-    r.how(mode='dies', first=.05); r.J.call.told.clear(); n = len(r.wire('start')); r.quick(DELIVER); r.spin(4); m = len(r.wire('start')) - n; r.check('it dies again and again: no storm of new programs', m <= 4, f'{m} starts in 4 s'); r.check('and the instant answer stays', bool(top(r.card)), 'nothing is on the card')
+        ok = r.spin(9, lambda: len(r.ofclaude(r.card, own)) == 4); r.check(f'{how}: the answer still comes, by itself', ok, f'7 s later: {r.card!r}, {len(r.wire("start")) - n} new starts, asked {len(r.asked())} times'); late = [x for t, x, _ in r.cards[k:] if t > r.said + .4]
+        r.check(f'{how}: the card is never empty in between', all(top(x) for x in late), 'the card was empty for a moment'); piece = plain(' '.join(part(own[1]).split()[:3])); r.check(f'{how}: half a line is never shown', not [x for x in late if piece in plain(x) and not r.ofclaude(x, own[1:2])], late[:1]); r.spin(.5)
+    r.how(mode='dies', first=.05); r.J.call.told.clear(); n = len(r.wire('start')); r.quick(DELIVER); r.spin(5); m = len(r.wire('start')) - n; r.check('it dies again and again: no storm of new programs', m <= 5, f'{m} starts in 6 s'); r.check('then one of the general answers is there', bool(top(r.card)), 'nothing is on the card')
 
 @scene(24)
 def mute(r):
     """Claude says nothing at all."""
-    r.how(mode='mute'); r.begin().spin(1.2); r.quick(DELIVER); r.spin(6); r.check('the instant answer stays', bool(top(r.card)), 'nothing is on the card'); r.how()
+    r.how(mode='mute'); r.begin().spin(1.2); r.quick(DELIVER); r.spin(5.5); r.check('after five seconds a general answer is there', bool(r.versions()), 'nothing is on the card'); r.how()
     ok = r.spin(14, lambda: len(r.ofclaude(r.card, ANSWERS[1][1])) == 4); r.facts['Claude says nothing'] = f'the answer came {time.time() - r.said:.0f} s after the question, on a new line' if ok else 'no answer came any more'; r.check('the line comes back by itself', ok, f'nothing after {time.time() - r.said:.0f} s')
     r.quick(ELSE); r.slow(ELSE)
 
 @scene(12)
 def slow(r):
     """Claude takes six seconds."""
-    r.how(first=6); r.begin().spin(1.2); r.quick(DELIVER); k = len(r.cards); r.spin(5); r.check('the instant answer stays', bool(top(r.card)) and all(top(c) for _, c, _ in r.cards[k:]), repr(r.card)); r.slow(DELIVER, 9)
+    r.how(first=6); r.begin().spin(1.2); r.quick(DELIVER); r.spin(4.7); r.check('after five seconds a general answer is there', len(r.versions()) == 1, repr(r.card)); r.check('and then that of Claude', r.spin(9, lambda: len(r.ofclaude(r.card, ANSWERS[1][1])) == 4), repr(r.card))
 
 @scene(9)
 def odd(r):
@@ -284,12 +309,12 @@ def odd(r):
 @scene(9)
 def limit(r):
     """The owner's limit at Claude is reached."""
-    r.how(mode='limit', first=.05); r.begin().spin(1.2); r.quick(DELIVER); r.spin(3); n = len(r.asked()); r.check('it does not ask again and again', n <= 3, f'{n} questions for one sentence'); r.check('the instant answer stays', bool(top(r.card)) and 'limit' not in r.card, repr(r.card)); r.quick('Your price is too much for us.')
+    r.how(mode='limit', first=.05); r.begin().spin(1.2); r.quick(DELIVER); r.spin(3); n = len(r.asked()); r.check('it does not ask again and again', n <= 3, f'{n} questions for one sentence'); r.check('a general answer is there', bool(r.versions()) and 'limit' not in r.card, repr(r.card)); r.quick('Your price is too much for us.'); r.check('and the next one too', r.spin(6, lambda: len(r.versions()) == 2), r.versions())
 
 @scene(8)
 def never(r):
     """Its program ends at once, each time."""
-    r.how(mode='never'); r.begin(); r.quick(DELIVER); r.spin(5); n = len(r.wire('start')); r.facts['the program ends at once'] = f'{n} starts in 5 s'; r.check('no storm of new programs', n <= 5, f'{n} starts in 5 s'); r.check('the instant answer stays', bool(top(r.card)), 'nothing is on the card'); r.quick('Your price is too much for us.')
+    r.how(mode='never'); r.begin(); r.quick(DELIVER); r.spin(5); n = len(r.wire('start')); r.facts['the program ends at once'] = f'{n} starts in 5 s'; r.check('no storm of new programs', n <= 5, f'{n} starts in 5 s'); r.check('a general answer is there', bool(r.versions()), 'nothing is on the card'); r.quick('Your price is too much for us.'); r.check('and the next one too', r.spin(6, lambda: len(r.versions()) == 2), r.versions())
 
 @scene(9)
 def held(r):
@@ -297,16 +322,19 @@ def held(r):
     r.begin().spin(1.2)
     for text, s in (('Your price is too much for one piano.', .7), ('Can you give us a discount on the garden film?', .4), (DELIVER, .7), (ELSE, .5)): r.J.call.told.clear(); r.them(text); time.sleep(s); r.slow(text); r.spin(.5)
 
-@scene(14)
-def known(r):
-    """What this Mac has always had an answer to: that is there at once, and the words of Claude take its place."""
+@scene(25)
+def known(r, all=('Your price is too much for one piano.', 'Can you give us a discount on the garden film?', 'I have to ask my partner about the kitchen.')):
+    """What this Mac has a general answer to: that one is not shown first, there is only the one of Claude."""
     r.begin().spin(1.2)
-    for i, text in enumerate(('Your price is too much for one piano.', 'Can you give us a discount on the garden film?', 'I have to ask my partner about the kitchen.', 'Let me think about it over brunch.', 'We already have an agency for the balcony.')): r.quick(text); r.slow(text); r.spin(.41 + .07 * i); r.check(f'the answer of Claude stays: "{text}"', len(r.ofclaude(r.card, answers('them: ' + text))) == 4, repr(r.card))
+    for i, text in enumerate(all): r.quick(text); r.slow(text); r.spin(.41 + .07 * i); v = r.versions(r.said); r.check(f'one answer, not two: "{text}"', len(v) == 1, v)
+
+@scene(18)
+def known2(r): known(r, ('Let me think about it over brunch.', 'We already have an agency for the balcony.'))
 
 @scene(8)
 def keeps(r):
     """Claude answers and writes no point, or only ok. Then what this Mac has noted by itself stays on the card."""
-    r.how(mode='bare'); r.begin().spin(1.2); r.them('My budget is 15k.'); r.spin(.5); r.check('the budget is noted at once', '15k' in r.card.split('Their points')[-1], repr(r.card)); r.slow('My budget is 15k.'); r.spin(1); r.check('and it stays when Claude writes no point for it', 'Budget' in r.card.split('Their points')[-1] and 'Their points' in r.card, repr(r.card))
+    r.how(mode='bare'); r.begin().spin(1.2); r.quick('My budget is 15k.'); r.slow('My budget is 15k.'); r.check('the budget is noted', '15k' in r.card.split('Their points')[-1], repr(r.card)); r.spin(1); r.check('and it stays when Claude writes no point for it', 'Budget' in r.card.split('Their points')[-1] and 'Their points' in r.card, repr(r.card))
 
 @scene(9)
 def wants(r):
@@ -319,14 +347,14 @@ def wants(r):
 @scene(13)
 def closed(r):
     """The owner closes the card."""
-    r.how(first=.6, pace=.02); r.begin().spin(1.2); r.quick(DELIVER); r.spin(.3); r.J.unshow(); k = len(r.cards); r.spin(3.5); back = [c for _, c, _ in r.cards[k:] if c]; r.check('closed before the first line of Claude: it stays closed', not back, f'it came back {len(back)} times by itself, first with {back[0]!r}' if back else '')
-    r.J.unshow(); r.spin(.4); r.them('Can you show the terrace?'); r.spin(4, lambda: r.ofclaude(r.card, answers('them: terrace')[1:2])); r.J.unshow(); k = len(r.cards); r.spin(3); back = [c for _, c, _ in r.cards[k:] if c]; r.check('closed in the middle of the lines: it stays closed', not back, f'it came back {len(back)} times by itself' if back else '')
-    k = len(r.cards); r.them('Can you show the garden?'); r.spin(3); r.facts['closed'] = 'with the next thing that they say it ' + ('is back' if any(c for _, c, _ in r.cards[k:]) else 'stays closed')
+    r.how(first=.6, pace=.02); r.begin().spin(1.2); r.quick(DELIVER); r.slow(DELIVER); r.spin(.3); r.J.unshow(); k = len(r.cards); r.spin(3.5); back = [c for _, c, _ in r.cards[k:] if c]; r.check('closed: it stays closed', not back, f'it came back {len(back)} times by itself, first with {back[0]!r}' if back else '')
+    r.J.unshow(); r.spin(.4); r.them('Can you show the terrace?'); r.spin(9, lambda: r.ofclaude(r.card, answers('them: terrace')[1:2])); r.J.unshow(); k = len(r.cards); r.spin(3); back = [c for _, c, _ in r.cards[k:] if c]; r.check('closed in the middle of the lines: it stays closed', not back, f'it came back {len(back)} times by itself' if back else '')
+    k = len(r.cards); r.them('Can you show the garden?'); r.spin(8, lambda: any(c for _, c, _ in r.cards[k:])); r.facts['closed'] = 'with the next thing that they say it ' + ('is back' if any(c for _, c, _ in r.cards[k:]) else 'stays closed')
 
 @scene(11)
 def nohelp(r):
     """The owner wants no help in this call. In the next one it is there again."""
-    r.how(first=.5, pace=.02); r.begin().spin(1.2); r.quick(DELIVER); r.J.sells(False); r.tick(); k, n = len(r.cards), len(r.asked()); r.spin(1)
+    r.how(first=.5, pace=.02); r.begin().spin(1.2); r.them(DELIVER); r.spin(.2); r.J.sells(False); r.tick(); k, n = len(r.cards), len(r.asked()); r.spin(1)
     for s in ('Can you show the terrace?', 'My budget is 15k.'): r.them(s); r.spin(1)
     r.check('nothing more is drawn', not [c for _, c, _ in r.cards[k:] if c], [c for _, c, _ in r.cards[k:] if c][:1]); r.check('nothing more goes to Claude', len(r.asked()) == n, [x['text'] for x in r.asked()[n:]]); r.check('the line knows that it is not wanted', not r.line.open)
     r.hangs_up(); r.spin(1.5); r.J.call.changed -= 200; r.how(); r.begin('https://meet.google.com/xyz-uvwx-rst'); r.spin(.8); r.quick(ELSE); r.slow(ELSE)
@@ -360,7 +388,7 @@ def folder(r):
     for s in (DELIVER, 'Can you show the terrace?', ELSE): r.them(s); r.slow(s)
     count = lambda w: collections.Counter(x['pid'] for x in r.asked() for _ in range(x['text'].lower().count(w)))
     r.check('its folder went along once', list(count('warm copper light').values()) == [1], dict(count('warm copper light'))); r.check('the prices of the studio went along once', list(count('forty thousand').values()) == [1], dict(count('forty thousand')))
-    r.check('it is there with the first question', bool(r.asked()) and 'warm copper light' in r.asked()[0]['text'].lower(), r.asked()[:1]); r.how(mode='dies', first=.1, times=1); r.them('Can you show the garden?'); r.spin(3, lambda: r.wire('dies')); r.slow('Can you show the garden?', 8); r.check('a new line gets it once more, once', sorted(count('warm copper light').values()) == [1, 1], dict(count('warm copper light')))
+    r.check('it is there with the first question', bool(r.asked()) and 'warm copper light' in r.asked()[0]['text'].lower(), r.asked()[:1]); r.how(mode='dies', first=.1, times=1); r.them('Can you show the garden?'); r.spin(3, lambda: r.wire('dies')); r.slow('Can you show the garden?', 11); r.check('a new line gets it once more, once', sorted(count('warm copper light').values()) == [1, 1], dict(count('warm copper light')))
     r.check('nothing of another client, also not the name', not [x for x in r.wire('asked') if re.search('tattva|boxing', x['text'], re.I)] and not [a for x in r.wire('start') for a in x['args'] if re.search('tattva|boxing', a, re.I)]); r.check('the card says whose call it is', 'Blue Lotus Cafe' in r.cards[-1][2], r.cards[-1][2])
 
 @scene(8)
@@ -376,9 +404,10 @@ def long(r):
     r.begin(); c = r.J.call
     with c.pen: c.said.extend((time.time() - 3600 + i * 4, 'them' if i % 3 else 'me', f'And then number {i} is about the balcony, the season, the staff and all the small things that we do there every day.') for i in range(880))
     r.how(first=.02, pace=0); r.spin(1.2); r.quick(DELIVER); r.slow(DELIVER); one = max((len(x['text']) for x in r.asked()), default=0); r.check('it comes late into a long call: the first question is small', 0 < one < 8000, f'{one} letters')
-    ahead = [0]; real = r.live.clock; r.live.clock = lambda: real() + ahead[0]
+    ahead = [0]; real = r.live.clock; keep, r.call.pause = r.call.pause, lambda t: .9     # or it would take a minute
+    r.live.clock = lambda: real() + ahead[0]
     for i in range(54): n = len(r.wire('ends')); r.them(f'Can you show the {NOUNS[i % 12]} once more, number {i}?'); r.spin(1.5, lambda: len(r.wire('ends')) > n)
-    r.spin(.3); ahead[0] += 30; r.spin(1.5); r.J.call.told.clear(); r.them(ELSE); r.slow(ELSE); size = collections.Counter(); [size.update({x['pid']: len(x['text'])}) for x in r.asked()]; big = max(len(x['text']) for x in r.asked())
+    r.call.pause = keep; r.spin(.3); ahead[0] += 30; r.spin(1.5); r.J.call.told.clear(); r.them(ELSE); r.slow(ELSE); size = collections.Counter(); [size.update({x['pid']: len(x['text'])}) for x in r.asked()]; big = max(len(x['text']) for x in r.asked())
     r.facts['a long call'] = f'{len(r.asked())} questions, the biggest has {big} letters, all of one talk with Claude {max(size.values())}'; r.check('no question gets big', big < 9000, f'{big} letters'); r.check('a long talk begins anew in a pause', len(size) > 1, f'{len(r.asked())} questions on one line, {max(size.values())} letters')
     r.check('after that it still knows the call', 'number 53' in r.asked()[-1]['text'], r.asked()[-1]['text'][-300:])
 
@@ -422,7 +451,7 @@ def main():
         p = getattr(getattr(r.line, 'mind', None), 'p', None); p and p.kill(); sys.stdout.flush(); os._exit(0)
     names = [x for x in a if x in SCENES] or sorted(SCENES, key=lambda k: -SCENES[k][0]); base = tempfile.mkdtemp(prefix='live.'); began, todo, runs, out = time.time(), list(names), {}, {}
     while todo or runs:
-        while todo and len(runs) < 6: k = todo.pop(0); w = f'{base}/{k}'; os.makedirs(w); runs[k] = subprocess.Popen([sys.executable, '-B', ME, '--scene', k, w], stdin=subprocess.DEVNULL, stdout=open(w + '/printed.txt', 'w'), stderr=subprocess.STDOUT), time.time()
+        while todo and len(runs) < 9: k = todo.pop(0); w = f'{base}/{k}'; os.makedirs(w); runs[k] = subprocess.Popen([sys.executable, '-B', ME, '--scene', k, w], stdin=subprocess.DEVNULL, stdout=open(w + '/printed.txt', 'w'), stderr=subprocess.STDOUT), time.time()
         for k, (p, at) in list(runs.items()):
             if p.poll() is None and time.time() - at < 55: continue
             hung = p.poll() is None; p.kill(); del runs[k]
@@ -435,5 +464,5 @@ def main():
         if loud: print(f'     {k}: {out[k]["good"]} right')
     if loud: [print(f'     {a}: {b}') for o in out.values() for a, b in o['facts'].items()]
     of = lambda x: f'median {x[len(x) // 2]:.2f} s, worst {x[-1]:.2f} s ({len(x)} times)' if x else 'none came'; print('kept:', base) if os.environ.get('LIVE_KEEP') else shutil.rmtree(base, ignore_errors=True)
-    print(f'{"all fine" if not bad else str(bad) + " BAD"}, {good} right, {len(names)} calls in {time.time() - began:.0f} s. From a sentence to the instant answer: {of(instant)}. From the first line of Claude to the card: {of(first)}'); sys.exit(bool(bad))
+    print(f'{"all fine" if not bad else str(bad) + " BAD"}, {good} right, {len(names)} calls in {time.time() - began:.0f} s. From the last word of the client to the answer: {of(instant)}. Of that lost, although they had finished and Claude had begun: {of(first)}'); sys.exit(bool(bad))
 if __name__ == '__main__': main()

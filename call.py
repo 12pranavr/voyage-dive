@@ -231,6 +231,18 @@ def put_right(text):
 
 
 NEVER = -10 ** 6
+up = lambda: time.clock_gettime(time.CLOCK_UPTIME_RAW)
+EMPTY = set('okay ok hmm hm mm mhm uh um ah oh right yeah haan ha acha achha accha hello hi hey so and well sir madam bro'.split())     # with nothing but these somebody has said nothing yet
+# After these words more is coming, also with a full stop behind them, because the ears set one at every breath. After the second ones only without it
+GOES_ON = re.compile(r"\b(?:can|could|would|should|will|shall|may|might|must|do|does|did|am|been|being|get|make|take|give|let|going|gonna|wanna|very|really|quite|into|onto|through|over|under|as|while|although|though|whether|which|whose|who|where|when|what|how|why|it'?s|that'?s|there'?s|we'?re|they'?re|i'?m|you'?re|some|any|another|each|both|either|even|also|then|um+|uh+|er+m?|hmm+|aur|lekin|par|kyu+nki|matlab|toh?|ki|ka|ke|agar|jaise|mattu|aa?dre|andre|yaakandre)[.,]?$", re.I)
+MAYBE = re.compile(r"\b(?:this|that|these|those|more|one|first|second|well|now|something|like|you know|i mean|basically|actually|usually|no|yes|he|she|it)$", re.I)
+CUT = re.compile(r"\b(?:a|an|the|my|our|your|their|and|or|but|because|if|per|every|of|with|from)\?$", re.I)
+def pause(text):
+    """For how many seconds it has to be quiet until whoever said this has finished. After a question that is soon. After "and", "because" or "I want" they only think, and nobody who listens would begin to speak there."""
+    t = text.strip(' "”\'')
+    if t.endswith('?') and not CUT.search(t): return 1.4
+    if not t or t[-1] in ',;:-–—…?' or OPEN.search(t) or WHOLE.search(t) or len(t.split()) > 1 and GOES_ON.search(t) or t[-1] not in '.!' and MAYBE.search(t): return 3.6
+    return 2 if t[-1] in '.!' and (len(t.split()) > 2 or re.search(r'\d ?(?:k|lakhs?|thousand|crores?|rupees|days?|weeks?|months?|seconds?|minutes?)\W$', t, re.I)) else 2.6     # "15k." is a whole answer
 ONE = ('Decides', 'Length', 'Language', 'Where', 'Style', 'Audience', 'Goal', 'Business', 'Next')     # of these only the last one holds
 class Call(threading.Thread):
     """Follows the call that is going on right now, if there is one."""
@@ -244,6 +256,7 @@ class Call(threading.Thread):
         self.said, self.news, self.notes, self.told = collections.deque(maxlen=900), collections.deque(maxlen=12), [], {}     # (when, who, words), what happened since somebody asked, what the other side wants, and when each piece of advice was last given
         self.theirs, self.line, self.sum = collections.deque(maxlen=8), '', ''     # the last pieces of the other side, their sentence that has no end yet, and the last one when it ended in a sum that can go on
         self.advised = -999     # when the last advice arose. Whatever Claude is asked later knows these words too
+        self.moved = self.turned = self.floor = self.rose = self.fell = self.before = -999; self.latest, self.voice = '', False     # for finished(): when their words last changed, when they began this time, when its owner last said something real, when their voice last began and ended, when it began before that, their last words, and whether a voice is there now
         self.own, self.saying, self.past = False, '', NEVER     # whether Jarvis hears this call by itself, what they are saying right now, and up to where that has brought advice already
 
     @property
@@ -287,6 +300,7 @@ class Call(threading.Thread):
             self.node, self.at, self.changed = s.st_ino, end if fresh else self.at + end, s.st_mtime
             for when, who, text, start in rows:
                 self.said.append((when, who, text)); last = self.till.get(who, 0); self.till[who] = max(last, when)
+                if when > last and time.time() - when < 30: self.steps(who, text)
                 if not first and (not fresh or when > last) and time.time() - when < 30: self.hears(when, who, text, start)     # what was said before it came, or while it slept, is known, but nobody needs an answer to that any more
 
     def flows(self, f):
@@ -322,7 +336,7 @@ class Call(threading.Thread):
             last = self.theirs[-1] if who == 'them' and self.theirs else (0, ''); m = WHOLE.search(last[1])
             if m and now - last[0] < 4 and PART.match(text):     # "one point five lakhs" comes as "One." and "5 lakhs"
                 text = ONES.get(m[1].lower(), m[1]) + '.' + text; self.theirs[-1] = last[0], last[1][:m.start()].strip(); self.line = WHOLE.sub('', self.line).strip()
-            self.changed = now; self.said.append((now, who, text))
+            self.changed = now; self.said.append((now, who, text)); self.steps(who, text)
             if who == 'them': self.saying = ''
             if who == 'me' or sure >= .62: self.hears(now, who, text, start)
             else: self.advise(now, text.replace(',', '')); self.ends(); self.theirs.append((now, text.replace(',', ''))); self.past = NEVER     # it hears single words there, with a comma behind each
@@ -330,7 +344,7 @@ class Call(threading.Thread):
     def catches(self, text):
         """What they are saying right now. The ears may still change it, but for advice it is enough, because there every second counts."""
         with self.pen:
-            if self.own: self.saying = put_right(text); self.changed = time.time(); self.advise(self.changed, self.saying + '…')
+            if self.own: self.saying = put_right(text); self.changed = time.time(); self.steps('them', self.saying); self.advise(self.changed, self.saying + '…')
 
     def mark(self, text=''):
         """A note that its owner wants. Without words of their own it is what the other side said last. Gives back what was noted."""
@@ -338,6 +352,35 @@ class Call(threading.Thread):
             text = ' '.join(text.split()[:14]) or short(self.saying or next((t for _, who, t in reversed(self.said) if who == 'them'), ''), 12)
             if text: self.notes = six([n for n in self.notes if n[1].lower() != text.lower()] + [('Note', text)]); self.news.append(('note', 'Note'))
             return text
+
+    # ---- whether they have finished
+    def sounds(self, on, ago=0):
+        """A voice begins over there, or has ended `ago` seconds ago. That comes from the sound itself, and so before the words. A cough or a chair without any word is no voice."""
+        now = up()
+        with self.pen:
+            if on and not self.voice: self.before, self.rose = self.rose, now
+            elif self.voice and not on:
+                if now - ago - self.rose > .4 or self.moved > self.rose: self.fell = now - ago
+                else: self.rose = self.before
+            self.voice = bool(on)
+
+    def steps(self, who, text):
+        """Who has the word. The pen is held already."""
+        now = up()
+        if who == 'me':
+            if sum(w not in EMPTY for w in re.findall(r"[a-z0-9']+", text.lower())) > 2: self.floor = now     # not for a "yeah, okay" while they speak
+        elif re.findall(r'\w+', text.lower()) != re.findall(r'\w+', self.latest.lower()) or now - self.moved > 6:
+            if now - self.moved > 6 or self.floor > self.moved: self.turned = now
+            self.moved, self.latest = now, text
+        else: self.latest = text     # the same words, now with a full stop
+
+    def finished(self, early=0):
+        """Whether the other side has said all that they wanted to say, as far as anybody can know that: it has been quiet for as long as their last words need, see pause(). `early`: so many seconds before that is sure."""
+        with self.pen:
+            now = up(); still, need = now - self.moved, pause(self.latest) - early
+            if self.moved < 0 or self.floor > self.moved or still > need + 2.5: return True     # its owner has the word already, or what still sounds there is only a fan or music, because no word came for so long
+            if self.voice or self.rose > self.moved and now - self.fell < 2.4: return False     # they speak, or did, and the words of that are still on the way
+            return still > (.7 if self.saying else .25) and (now - self.fell if self.moved - self.fell < 2.4 else still) > need
 
     # ---- what it means
     def advise(self, when, text):
@@ -413,7 +456,7 @@ class Far(threading.Thread):
             if self.who and self.there():
                 try: self.follow(self.who, self.name)
                 except Exception as e: self.who and self.tells(f'{type(e).__name__}: {str(e)[:120]}')     # an app that ended, or does not answer. It is tried again in a moment
-                w, self.line, self.speaks = self.line, None, False
+                w, self.line, self.speaks = self.line, None, False; self.call.sounds(False)
                 if w:
                     w.drop(); half = self.call.saying
                     if half: self.call.adds('them', half, 0, .7)     # what was heard of a sentence that broke off is not lost
@@ -480,7 +523,7 @@ class Far(threading.Thread):
         elif kind == 'voice':
             if self.speaks and not e.get('on'): self.deaf = self.unheard()
             if e.get('on') and not self.speaks: self.began = time.time()
-            self.speaks, self.spoke = bool(e.get('on')), time.time()
+            self.speaks, self.spoke = bool(e.get('on')), time.time(); self.call.sounds(self.speaks, min(2, max(0, self.spoke - (e.get('t') or self.spoke))))
         elif kind == 'state':
             self.state = e; self.speaks = self.speaks and bool(e.get('on')); self.tells(('hears ' + (e.get('way') or 'nothing yet') if e.get('on') else 'waits for its program') + (', it plays' if e.get('plays') else ', it plays nothing') + (', sound comes' if e.get('flows') else ', no sound comes') + f', {e.get("rate", 0):.0f} Hz' + (f', opened {e["opens"]} times' if e.get('opens', 0) > 1 else '') + (', ' + str(e['trouble'])[:90] if e.get('trouble') else ''))
 
