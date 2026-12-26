@@ -18,3 +18,5 @@ The second ears, for Kannada, Telugu, Hindi and Tamil, use **IndicConformer** by
 The better second ears use **Indic-Transcribe-Flex** by Bodhan AI / AI4Bharat, IIT Madras (Indic Open Model License 1.0, © 2026 IITM BODHAN-AI FOUNDATION; it goes back to Canary-1B-v2 by NVIDIA, CC BY 4.0), in the Core ML form by Muesli-HQ (https://huggingface.co/Muesli-HQ/indic-transcribe-flex-coreml, commit 226cf58). The model is not part of this repository, `get-bodhan` fetches it. Its licence allows own use without a fee, also in a company. Whoever passes the model on, or lets others use it over a network, has to read it first. How the model wants to be asked, its sound features and the way to English letters were learned from **Muesli** (see above, MIT, version 0.8.5). `Sources/Listening/Bodhan.swift` is written anew after it.
 
 Built with Indic-Transcribe-Flex from Bodhan AI / AI4Bharat.
+
+How `Sources/Calls` asks macOS for the sound of other programs, and how such a tap is put together, was learned from **AudioCap** by Guilherme Rambo (https://github.com/insidegui/AudioCap, BSD 2-Clause). The code was written new.

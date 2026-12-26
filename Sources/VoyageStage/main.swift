@@ -76,16 +76,22 @@ final class Floor: NSView { override var isFlipped: Bool { true } }
         if gone != away { away = gone; panel.alphaValue = gone ? 0 : 1; if gone { panel.ignoresMouseEvents = true } }
         if on, alone, let v = sheet.veil, !v.look(), ProcessInfo.processInfo.systemUptime - v.since > 2 { sheet.cover(true) }     // a mask without its frame hides the page from everybody, its owner as well. So it gets a new one
         panel.sharingType = on && !veiled ? .none : .readOnly
+        if on, !veiled, seen == true { panel.sharingType = .readOnly; panel.sharingType = .none }     // it did not get there, or was lost again. This comes every few seconds, so never for long
         if (on && veiled) != (sheet.veil != nil) { sheet.cover(on && veiled) }
         guard on != alone else { return }
         alone = on; if on { pour([]) }
         if loaded { call("stage.solid(\(on))") }
     }
+    /// Whether pictures of the screen may have this window, asked of the part of macOS that draws all windows, and not of this app. Nil: the window is not on the screen.
+    private var seen: Bool? {
+        guard let id = CGWindowID(exactly: panel.windowNumber), id > 0, let w = (CGWindowListCopyWindowInfo([.optionIncludingWindow], id) as? [[String: Any]])?.first else { return nil }
+        return (w[kCGWindowSharingState as String] as? Int ?? 1) != 0
+    }
     /// When the display was asleep, nobody knows what became of the frame of the mask. So it gets a new one.
     func woke() { if alone, sheet.veil != nil { sheet.cover(true) } }
     var veiled: Bool { sheet.veil != nil }
     /// For the log: 0 anybody can see it, 1 there is a mask that is still empty, 2 the mask is there with its frame, 3 the window is left out of every picture.
-    var mask: Int { !alone ? 0 : panel.sharingType == .none ? 3 : sheet.veil?.look() == true ? 2 : 1 }
+    var mask: Int { !alone ? 0 : panel.sharingType == .none ? (seen == true ? 0 : 3) : sheet.veil?.look() == true ? 2 : 1 }
     func load() { panel.back(); loaded = false; hot = []; busy = false; pour([]); web.loadFileURL(pages.appendingPathComponent("overlay.html"), allowingReadAccessTo: pages) }
     func webView(_: WKWebView, didFinish _: WKNavigation!) { if alone { call("stage.solid(true)") }; loaded = true; for w in waiting { w.resume() }; waiting = [] }
     func webViewWebContentProcessDidTerminate(_: WKWebView) { load() }     // a page that has died must not keep the keyboard
