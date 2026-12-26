@@ -129,9 +129,10 @@ class Live(threading.Thread):
 
     def ask(self, rows, half, notes, now, again=False, wish=''):
         self.mind.ready(self.who(), True)
-        if self.mind.turns: text = 'New:\n' + '\n'.join([f'{w}: {t}' for _, w, t in rows] + ([f'them: {half}'] if half else [])) + ('' if not self.missed else '\n(Your last answer was cut off. Write its points too.)' if self.at == self.asked else '\n(Your last answer broke off and nobody saw it. Answer all of it now.)')
+        with self.call.pen: first = self.call.said[0][0] if self.call.said else time.time()
+        if self.mind.turns: text = f'New (minute {max(1, int((time.time() - first) / 60) + 1)}):\n' + '\n'.join([f'{w}: {t}' for _, w, t in rows] + ([f'them: {half}'] if half else [])) + ('' if not self.missed else '\n(Your last answer was cut off. Write its points too.)' if self.at == self.asked else '\n(Your last answer broke off and nobody saw it. Answer all of it now.)')
         else:
-            text = 'The call so far (me: the owner, them: the client):\n' + self.call.text(6000)
+            text = time.strftime('Now it is %A, %-d %B %Y, %H:%M. ') + f'They have talked for {max(0, int((time.time() - first) / 60))} minutes. The call so far (me: the owner, them: the client):\n' + self.call.text(6000)     # so that it knows how much time is left, and which days it can offer
             if self.board.points: text += '\n\nTheir points so far:\n' + '\n'.join(f'{a} | {b}' for a, b in self.board.points.items())
         if wish: text += f'\n\nThe owner asks you: “{wish}” Write a new answer for this moment, also when nothing new was said.'
         about = self.brief() or ''; self.board.coming = None; self.question = '?' in ' '.join([t for _, w, t in rows if w == 'them'] + [half]) or (self.missed or again) and self.question
@@ -151,7 +152,7 @@ class Live(threading.Thread):
                 self.n = None; self.shows(); continue
             if self.took is None: self.took = now - self.asked
             if line.strip(' .:*').lower() == 'more': self.going = True; continue
-            was = self.board.count; self.whole = self.whole or bool(re.match(r'\W*(?:point|gone)\b', line, re.I))
+            was = self.board.count; self.whole = self.whole or bool(re.match(r'\W*(?:point|gone|plan)\b', line, re.I))     # plan is only for Claude itself: where the call stands and what is still missing
             if self.board.takes(line):
                 if self.board.count != was: self.at, self.gaps = self.asked, 0
                 self.shows()
