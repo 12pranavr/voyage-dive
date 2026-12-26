@@ -1293,9 +1293,9 @@ FILLER = set("the a an on to in please now just okay ok so and then hey yo man b
 
 class View:
     """What Claude gets to see: a picture of the window in front, and everything in it that has a name, with a number and its place in the picture."""
-    def __init__(self, eyes, forward=False):
+    def __init__(self, eyes, forward=False, blind=''):
         s = eyes.now; self.file, self.area, self.k, self.hand, self.open, self.texts, self.cursor, self.poor = None, (0, 0, 0, 0), 1, None, [], [], '', False
-        if Sight.off: self.behind, self.s, self.words, self.why = True, {'name': '', 'items': [], 'title': '', 'window': None}, None, SHUTEYES; return
+        if Sight.off or blind: self.behind, self.s, self.words, self.why = True, {'name': '', 'items': [], 'title': '', 'window': None}, None, SHUTEYES if Sight.off else blind; return
         named = bool(d.hands.along.get('claude'))     # they named Claude, so its window is the one that is meant when it is in front
         self.behind = bool(s and s.get('behind')) and not forward and not named
         if self.behind: self.s, self.words = s, eyes.text(); return
@@ -1816,6 +1816,7 @@ WHO = re.compile(r"\b(?:person|people|man|woman|girl|boy|guy|kid|baby|dog|cat|ca
 PICTURE, SHOWS = re.compile(r"\b(?:photo|picture|image|pic|video|camera|frame)\b", re.I), re.compile(r"photo|preview|quicktime|facetime|camera|vlc|iina|resolve|premiere|unreal|blender", re.I)
 
 
+INCALL = 'they are in the middle of a call and need words to say, so answer right away from what was said there. Write `look` first only when the answer has to stand on their screen'
 def sight(said, s):
     app = SHOWS.search((s or {}).get('name', '')); return bool(LOOKS.search(said) or WHO.search(said) and (app or PICTURE.search(said)) or app and BROAD.match(said.strip()))
 
@@ -2200,10 +2201,9 @@ class Jarvis:
         m = NOTED.fullmatch(said.strip())
         if m and len(said.split()) < 40: what, side = worded(m['what']); return Plan(does('note it', lambda: self.marks(what, side)), closed=None if what else False, back=False)
         if THEIR_POINTS.fullmatch(low): return Plan(does('their points', lambda: self.pointers()), closed=False, back=False)
-        if not SAY_NOW.fullmatch(low): return None
-        kind = self.tip[0] if clock() - self.tip[1] < 75 else ''
+        now_ = SAY_NOW.fullmatch(low); kind = self.tip_for(said) if CLIENT.search(low) else self.tip[0] if now_ and clock() - self.tip[1] < 75 else ''     # "if he says it is too expensive, what should I say", or what they need right now
         if kind: return Plan(does('sales tip', lambda: self.tips(kind)), closed=False, back=False)     # that is known here, so it is there at once
-        if not self.smart() or not self.call.recent(): return None
+        if not now_ or not self.smart() or not self.call.recent(): return None
         p = Plan(does('claude', lambda: self.with_claude(said, ', in the middle of a call. Give them two or three short points that they can say right now, in the language of the call', only=True)), closed='claude', back=False); p.sure, p.only = .9, True; return p     # back: nothing that is said to the client after it counts without the name
 
     def answers(self, low):
@@ -2332,9 +2332,10 @@ class Jarvis:
 
     def steps(self, said, how, chose, job, acts, told):
         tries = fails = pauses = 0; filey = FILEY.search(said) and self.hunt(said)     # a file they may mean is there with the first look
-        v = View(self.eyes, sight(said, self.eyes.now)); rows = self.found(said, 8, .7) if filey else []
+        only = job.get('only'); v = View(self.eyes, sight(said, self.eyes.now), INCALL if only else ''); rows = self.found(said, 8, .7) if filey else []
         if v.s.get('name') == 'Finder' and re.search(r'\b(?:this|that|it)\b', said, re.I): job['this'] = bare((v.below() or {}).get('label')); rows = self.pointed(job['this'], v.s.get('title')) or rows     # the file they point at
         head = (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"' + self.also(job.get('span'))) + self.before(job) + ('' if Sight.off else self.eyes.story(not self.mind.turns)) + ('\nYour last drawing still lies on their screen, though it is not in the picture. sketch more goes on with it, sketch clear takes it away.' if self.ink else '') + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '') + self.talk(said)
+        job['call'] = bool(self.talk(said))     # what was said on a call goes along with this one. Then neither the answer nor what was drawn is written down
         while tries < (9 if len(acts) < 6 else 30):     # a big task, such as tidying a whole board, may take longer as long as it gets on
             tries += 1; again = failed = idles = blank = turned = False; did = len(acts); last = '', ''; self.mind.version, self.mind.ai = d.hands.version, d.hands.ai
             try: n = self.mind.ask(head + ('\n' + v.text() + self.guide(v) if v else ''), v.file if v else None, tries > 1)
@@ -2369,7 +2370,7 @@ class Jarvis:
                     if 'the owner moved the mouse' in str(t) and not job.get('off') and pauses < 5: pauses += 1; self.rests(job); acts.append(f'"{d.cut(line, 60)}" was not done, because they moved the mouse themselves for a moment. Respect what they changed'); failed = again = True; continue
                     if isinstance(t, d.Trouble) and (t.kind != 'FAILED' or t.rule and not d.passing(t)) or job.get('off') or re.search('hung up|does not answer|does not start', str(t)): raise
                     acts.append(f'"{d.cut(line, 60)}" did not work: {str(t).split(": ", 1)[-1]}'); failed = again = True; fails += 1
-            if told: self.card(told, v, again); self.asks = clock() + 60 if told[-1].rstrip(' "').endswith('?') else 0
+            if told: self.card(told, v, again); self.asks = clock() + 60 if told[-1].rstrip(' "').endswith('?') and not only else 0     # a question among the points for a call is for the client
             if not (again or failed or told or job.get('news')) and last[0] in PRESSED and not GRAVE.search(said + ' ' + last[1]) and self.unmoved(v, before, job): blank = again = job['blank'] = True
             while not job.get('over'):
                 self.aside(job)
@@ -2388,7 +2389,7 @@ class Jarvis:
         else: raise d.Stop('This takes long, so I stopped in between. Say go on, and I go on')     # it never ends as if everything were done
         job['acts'] = acts
         self.mind.past.append(f'they said "{d.cut(said, 160)}", you did: {d.cut("; ".join(acts + ["said " + " ".join(told)] if told else acts) or "nothing", 260)}')
-        print('answered: ' + ('about the call' if self.talk(said) else d.cut(' '.join(told), 90)) if told else acts[-1] if acts else 'nothing to do')
+        print('answered: about the call' if job['call'] and (told or acts) else 'answered: ' + d.cut(' '.join(told), 90) if told else acts[-1] if acts else 'nothing to do')
 
     def unfinished(self, said, job):
         """Their sentence broke off in the middle. What they say next joins it, see go(). When nothing comes, Claude does what fits best."""
@@ -2810,7 +2811,7 @@ class Jarvis:
         elif self.mind.good > asked and not self.full:
             self.kept = None
             if now - since > 12 and (GRAVE.search(said) or CLOSING.match(said)): pill('awake', 'Claude is there again', 'say it once more?'); self.hold = now + 3; return
-            print(f'{time.strftime("%H:%M:%S")} Claude is there again, so I do it now', flush=True); self.go(said, self.to_claude(said, True), 0)
+            print(f'{time.strftime("%H:%M:%S")} Claude is there again, so I do it now', flush=True); p = self.wished(said); p and self.go(said, p, 0)
 
     def here(self, p, said=''):
         """The plan, or a press on what stands in the window with that name. When that cannot be pressed, the app or the page was meant after all."""
@@ -2923,9 +2924,9 @@ class Jarvis:
         for name in NAME.finditer(self.full): pass
         before, said = (self.full[:name.start()].strip(), self.full[name.end():].strip()) if name else ('', self.full); self.named = bool(name)
         j = self.hand.thinks()
-        if j and not j.get('acted'): j['wait'] = bool(self.heard) and j.get('longer', 0) < 2 and now - self.changed < 1.3 and self.heard[0][2] - j.get('began', now) < 2.5     # the sentence goes on: Claude waits for the rest of it, but not for a talk that began later or that has stopped again
+        if j and not j.get('acted'): j['wait'] = bool(self.heard) and not getattr(j['p'], 'only', False) and j.get('longer', 0) < 2 and now - self.changed < 1.3 and self.heard[0][2] - j.get('began', now) < 2.5     # the sentence goes on: Claude waits for the rest of it, but not for a talk that began later or that has stopped again
         pause = next((n for n in range(len(self.heard) - 1, 0, -1) if self.heard[n][2] - self.heard[n - 1][2] > .7), 0)     # where they paused last
-        if pause and now - self.changed > .25 and not self.asking and CANCELS.fullmatch(' '.join(w[0] for w in self.heard[pause:])) and (name or self.stay or self.always or now < max(self.awake, self.near)) and not self.hand.busy():     # they broke off, and then: "stop", "never mind"
+        if pause and now - self.changed > .25 and not self.asking and (name or not self.others_hear()) and CANCELS.fullmatch(' '.join(w[0] for w in self.heard[pause:])) and (name or self.stay or self.always or now < max(self.awake, self.near)) and not self.hand.busy():     # they broke off, and then: "stop", "never mind"
             log(self.full, 'they took it back'); self.done(); self.near = 0; pill('done', 'Okay, forgotten'); self.hold = now + 1; return
         if not name and CLAUDE.match(self.full):     # that was said to somebody else
             if now - self.changed > .6: self.done()
@@ -2992,9 +2993,13 @@ class Jarvis:
             else: why = self.why or 'not understood'; self.unheard(self.full, why); self.was(self.full.strip(), why)
             self.done()
 
+    def others_hear(self):
+        """Whether what they say now is most likely for the other side of a call."""
+        return bool(self.far.line or self.call.on or self.room.has('call', after=3))
+
     def meanwhile(self, said):
         """Said while a question waits for its yes. It can be one more wish, so Claude gets it with its next look and sees whether it was meant for it."""
-        j = self.hand.thinks(); why = 'a question was open' if not j or j.get('off') or j.get('over') or len(said.split()) < 3 else self.others(said)
+        j = self.hand.thinks(); why = 'a question was open' if self.others_hear() or not j or j.get('off') or j.get('over') or len(said.split()) < 3 else self.others(said)
         if why: return self.unheard(said, why)
         with self.hand.pen: j.setdefault('heard', []).append(said); j.setdefault('spans', []).append(None); self.owner.append(said)
         log(said, 'kept, because a question was open'); self.tail = True
@@ -3215,11 +3220,17 @@ class Jarvis:
         who, since, name = self.phone
         wanted = who and self.sales is not False and self.far.given != name and (self.sales and self.helped > since - 900 or bool(BROWSERS.search(who)) and self.meets > since - 150)
         self.far.wants(who if wanted else '', name)
-        if wanted and self.far.leave == 'not asked' and self.begged != name and not self.looks.on: self.begged = name; self.begs()
+        if wanted and self.far.leave == 'not asked' and self.begged != name:
+            if not self.looks.on: self.begged = name; self.begs()
+            elif self.begged != name + ' shared': self.begged = name + ' shared'; self.later()
+
+    def later(self): pill('no', 'I cannot hear them yet', 'stop sharing for a moment, then your Mac asks you'); self.hold = clock() + 6
 
     def begs(self):
         """macOS asks its owner once whether Jarvis may hear the other side. That is a click of their own, and no is an answer too."""
-        def first(): pill('no', 'May I hear the other side?', 'press Allow when your Mac asks'); self.hold = clock() + 9
+        def first():
+            if self.looks.on: self.later(); return False     # a client must not see that question
+            pill('no', 'May I hear the other side?', 'press Allow when your Mac asks'); self.hold = clock() + 9
         def ask():
             new, yes = self.far.asks(first), self.far.leave == 'yes'
             if new or self.far.leave == 'no': pill('done' if yes else 'no', *(('Now I hear them too 👂', 'what to say comes up by itself') if yes else ('I may not hear the other side', 'System Settings, Privacy, Screen & System Audio Recording'))); self.hold = clock() + 4
@@ -3402,7 +3413,7 @@ class Jarvis:
             turn = bool(j and j.get('acted') and TURN.search(said))
             self.offer = []
             if j and not j.get('acted') and (self.smart() or self.named):     # nothing was done yet: either the sentence went on, or its owner called again with something new
-                if not self.named and j.get('longer', 0) < 2: longer = j.get('longer', 0) + 1; said = f'{j["said"]} {said}'; p = self.think_about(said, True); p = p if p and p.sure == 1 else self.to_claude(said, True); j['went on'] = True; span = (j['span'][0], span[1]) if span and j.get('span') and j['span'][0] < span[0] else None
+                if not self.named and j.get('longer', 0) < 2 and not (getattr(p, 'only', False) or getattr(j['p'], 'only', False)): longer = j.get('longer', 0) + 1; said = f'{j["said"]} {said}'; p = self.think_about(said, True); p = p if p and p.sure == 1 else self.to_claude(said, True); j['went on'] = True; span = (j['span'][0], span[1]) if span and j.get('span') and j['span'][0] < span[0] else None
                 else: cut = True
                 self.hand.stop('new' if cut else 'went on')
         if p.code == 'ask': return p.do()
@@ -3445,14 +3456,21 @@ class Jarvis:
     def finished(self, job):
         self.worked = clock(); self.result(job); left = ' '.join(job.get('heard') or [])
         if left and job.get('off') != 'stopped' and self.smart() and not self.off:     # said while it worked, and not taken along any more
-            p = self.to_claude(left, True)
+            p = self.wished(left)
             if p: self.go(left, p, 0, job.get('off') == 'new')
+
+    def wished(self, said):
+        """The same words for Claude, a little later. What counted only because it was said in a call may still do nothing but draw."""
+        return self.in_call(said, POLITE.sub('', said.lower().strip(' .,!?'))) or self.to_claude(said, True)
 
     def result(self, job):
         p, ok, did, now = job['p'], job['ok'], job['did'], clock()
         if job.get('off') and not ok: return None if job.get('went on') else log(job['said'], 'stopped before it was done')
         if job.get('hung') and not ok: did = 'that did not answer any more'
-        if job.get('gone'): return self.without(job['said'], job['gone'], job.get('acted'))
+        if job.get('gone'):
+            was = self.awake; self.without(job['said'], job['gone'], job.get('acted'))
+            if getattr(p, 'only', False): self.awake = was
+            return
         if job.get('skip') and not job.get('called'):     # somebody else is talking all the time: then for a while only clear commands count without the name
             self.skips.append(now); k = self.skips; self.unheard(job['said'], 'Claude says it was not for me')
             if len(k) > 3 and now - k[-4] < 100: self.shy = now + 90
@@ -3475,12 +3493,12 @@ class Jarvis:
         if not ok and p.code != 'claude' and job.get('kind') == 'FAILED' and self.smart() and not Sight.off:     # a small command that did not work. Nobody should have to say it again: Claude sees the screen and finds another way
             log(job['said'], f'{p.code} did not work ({did}), so Claude looks for another way'); how = f' (it was tried at once and without you as "{d.cut(p.code, 80)}", and that failed: {d.cut(did, 160)}. Do it another way, or say in one sentence why it cannot be done)'
             return self.go(job['said'], Plan(does('claude', lambda: self.with_claude(job['said'], how)), closed='claude'), 0)
-        if not ok: self.awake = max(self.awake, now + AWAKE)
+        if not ok and not getattr(p, 'only', False): self.awake = max(self.awake, now + AWAKE)
         elif p.back and (job.get('called') or not self.room.has('dictation', after=1)): self.awake = max(self.awake, now + (NEAR_CLAUDE if job['behind'] else AWAKE))
         elif p.back: pass     # while somebody dictates only its name makes this time longer. Otherwise one sentence of a text would bring the next one along
         else: self.awake = 0
         log(job['said'], (did if ok else 'NOT DONE: ' + did) + ('' if p.sure == 1 else f' (Claude, first line after {(job.get("first", now) - job["began"]) * 1000:.0f} ms)' if p.code == 'claude' else f' (guessed: {p.code}, {p.sure:.2f})'), (job['end'] - job['ended']) * 1000, (job['began'] - job['ended']) * 1000)
-        if len(job.get('acts') or []) > 1: log(job['said'], '   steps: ' + ' / '.join(d.cut(a, 70) for a in job['acts']))
+        if len(job.get('acts') or []) > 1 and not job.get('call'): log(job['said'], '   steps: ' + ' / '.join(d.cut(a, 70) for a in job['acts']))
         if ok and did.startswith('answered: '): did = 'Here'
         pill('done' if ok else 'no', d.cut(did[0].upper() + did[1:], 90), f'{job["end"] - job["ended"]:.1f} s' if ok else ''); self.hold = now + (1.1 if ok else 2.2); self.moved = now + 1
         if p.code.startswith('show'): self.tidy = now + 6

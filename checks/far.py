@@ -54,4 +54,20 @@ for said, want in (('make a note on the left side', ('', 'left')), ('note down t
     m = jarvis.NOTED.fullmatch(said); check('note: ' + said, m and jarvis.worded(m['what']), want)
 for said, want in (('what should I say', True), ('so what do I say to that', True), ('how should I counter this', True), ('give me a tip', True), ('help me here', True), ('what should I tell him now', True), ('what can I say, it is a great team', False), ('what should I say to your partner tomorrow', False), ('what do you say', False), ('help me understand your business', False), ('how do I pay', False)): check('say now: ' + said, bool(jarvis.SAY_NOW.fullmatch(said)), want)
 for said, want in (('show me the points', True), ('show me their notes again', True), ('open notes', False), ('I will show you the points', False), ('give me the notes', True)): check('points: ' + said, bool(jarvis.THEIR_POINTS.fullmatch(said)), want)
+# ---- one function at a time: what a sentence in a call turns into, and what macOS is asked
+from types import SimpleNamespace as S
+def told(said, on=True, tip=('', 0), sales=None, smart=True):
+    me = S(call=S(on=on, recent=lambda: True), offer=[], asking=None, sales=sales, tip=tip, smart=lambda: smart); me.tip_for = lambda x: jarvis.Jarvis.tip_for(me, x)
+    p = jarvis.Jarvis.in_call(me, said, jarvis.POLITE.sub('', said.lower().strip(' .,!?'))); return p and (p.code, bool(getattr(p, 'only', False)), p.back)
+fresh = ('price', jarvis.clock())
+for said, how, want in (('what should I say now', {}, ('claude', True, False)), ('what should I say now', {'tip': fresh}, ('sales tip', False, False)), ('if he says it is too expensive what should I say', {}, ('sales tip', False, False)), ('make a note that they need four reels', {}, ('note it', False, False)),
+                        ('show me the points', {}, ('their points', False, False)), ('open the proposal', {}, None), ('scroll down', {}, None), ('close it', {}, None), ('send it to them', {}, None), ('yes', {}, None), ('what should I say now what should I say', {}, None), ('it is too expensive for them I think', {}, None),
+                        ('what should I say now', {'on': False}, None), ('what should I say now', {'sales': False}, None), ('what should I say now', {'smart': False}, None)): check(f'in a call: {said} {list(how)}', told(said, **how), want)
+class Line:
+    """Plays the small app: what macOS says about its permission, before and after it was asked."""
+    def __init__(self, first, then='yes'): self.leave, self.then, self.ops = first, then, []
+    def ask(self, wait=9, **q): self.ops.append(q['op']); self.leave = self.then if q['op'] == 'ask' else self.leave; return {'leave': self.leave}
+    def drop(self): pass
+for name, first, may, want in (('never asked, nobody looks', 'not asked', None, (True, 'yes', ['hello', 'ask'])), ('never asked, they share the screen', 'not asked', False, (False, 'not asked', ['hello'])), ('allowed already', 'yes', None, (False, 'yes', ['hello'])), ('they said no before', 'no', None, (False, 'no', ['hello']))):
+    w = Line(first); f = call.Far(c, lambda: w, d); f.there = lambda: True; f.tells = lambda what: None; new = f.asks(lambda: may); check('the question of macOS: ' + name, (new, f.leave, w.ops), want)
 print('all fine' if not bad else f'{bad} BAD'); sys.exit(bool(bad))

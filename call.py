@@ -263,12 +263,12 @@ class Far(threading.Thread):
         if what != self.wrong: self.wrong = what; print(f'{time.strftime("%H:%M:%S")} the call: {what}', flush=True)
 
     def asks(self, first=lambda: None):
-        """Brings up macOS's own question whether this app may hear what the Mac plays. Only its owner can answer that. True: it was asked just now. `first` is done right before."""
+        """Brings up macOS's own question whether this app may hear what the Mac plays. Only its owner can answer that. True: it was asked just now. `first` is done right before, and with False it is not asked now."""
         if self.asked or not self.there(): return False
         self.asked, w, new = True, self.wire(), False
         try:
             self.leave = w.ask(op='hello', wait=5).get('leave', '')
-            if self.leave == 'not asked': new = True; first(); self.tells('macOS asks its owner for the sound'); self.leave = w.ask(op='ask', wait=600).get('leave', ''); self.tells('the sound is ' + {'yes': 'allowed'}.get(self.leave, 'not allowed'))
+            if self.leave == 'not asked' and first() is not False: new = True; self.tells('macOS asks its owner for the sound'); self.leave = w.ask(op='ask', wait=600).get('leave', ''); self.tells('the sound is ' + {'yes': 'allowed'}.get(self.leave, 'not allowed'))
         except Exception as e: self.tells(f'macOS was not asked, {type(e).__name__}')
         w.drop(); self.asked = False; return new
 
