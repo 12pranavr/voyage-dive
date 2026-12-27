@@ -42,6 +42,16 @@ def apart(a, b):
     return abs(a - b).max(axis=2) > 18
 
 
+def wider(m, n):
+    """The same map with n more dots around each of its places."""
+    import numpy as np
+    m = np.pad(m, n); out = m.copy()
+    for k in range(1, n + 1): out[k:] |= m[:-k]; out[:-k] |= m[k:]
+    m = out.copy()
+    for k in range(1, n + 1): out[:, k:] |= m[:, :-k]; out[:, :-k] |= m[:, k:]
+    return out[n:-n, n:-n]
+
+
 def plain(words):
     """The words of a window without the numbers in them. A bar that counts up is no news, "Export finished" is."""
     return {re.sub(r'\d+', '#', ' '.join(w.split()).lower()) for w in words if re.search(r'[^\W\d_]{2,}', w)}
@@ -61,6 +71,7 @@ class Vigil:
 
     @property
     def rest(self): return .7 if self.box else 1.
+    busy, pulse, beat = None, 0, 1.     # while it waits: where something changes that is no news, such as a bar and its number, when it did so last, and how long that mostly takes
     def scale(self, long): return max(.25, min(1, 176 / max(1, long)))     # how small a picture is enough for that
 
     def part(self, area, k):
@@ -74,9 +85,12 @@ class Vigil:
         old, was, self.last, self.now = self.last, self.now, p, now; other = where != self.size; self.size = where; self.hidden = 0
         if self.seen is None: self.seen = p     # nobody knows better
         if old is None or old.shape != p.shape or other:
-            if self.seen is not None and (self.seen.shape != p.shape or other and not self.box): self.seen = False     # nothing to compare with, so it counts as changed
-            self.count = np.zeros(p.shape[:2]); self.since = now; self.stirred = now; return
-        moved = apart(p, old); self.count = self.count * np.exp(-(now - was) / 4) + moved     # a clock, a cursor or a film changes again and again, and that is nothing to wait for
+            if self.seen is not None and self.seen is not False and (self.seen.shape != p.shape or other and not self.box): self.seen = False     # nothing to compare with, so it counts as changed
+            self.count = np.zeros(p.shape[:2]); self.since = now; self.stirred = now; self.busy = None; return
+        moved = apart(p, old); self.count = self.count * np.exp(-min(now - was, .6) / 4) + moved     # a clock, a cursor or a film changes again and again, and that is nothing to wait for. A time in which nobody looked does not count
+        if self.busy is not None:
+            if (moved & self.busy).sum() > 1: self.beat = .7 * self.beat + .3 * min(20, now - self.pulse) if self.pulse else self.beat; self.pulse = self.stirred = now
+            moved = moved & ~self.busy
         if (moved & (self.count < 3)).sum() > 3: self.since = self.stirred = now
 
     def knows(self, p=None): self.seen = self.last if p is None else p     # Claude has seen that
@@ -86,7 +100,16 @@ class Vigil:
         q = self.seen if q is None else q
         if p is None or q is None: return False
         if q is False or q.shape != p.shape: return True
-        d = apart(p, q); return int((d if all_ or self.count is None or self.count.shape != d.shape else d & (self.count < 3)).sum()) > (10 if self.box else 14)
+        d = apart(p, q); d = d if all_ or self.count is None or self.count.shape != d.shape else d & (self.count < 3)
+        if self.busy is not None and not all_ and self.busy.shape == d.shape: d = d & ~self.busy
+        return int(d.sum()) > (10 if self.box else 14)
+
+    def learns(self):
+        """It waits for something, and what has just changed was not it. So the rows in which that stands are no news from now on, as long as something goes on in them."""
+        a, b = self.seen, self.going
+        if not self.then or a is None or b is None or a is False or a.shape != b.shape: return
+        rows = wider(apart(a, b), 2); rows |= rows.any(axis=1)[:, None]     # a bar grows along its rows
+        self.busy = rows if self.busy is None or self.busy.shape != rows.shape else self.busy | rows; self.pulse = self.pulse or self.now
 
     def told_words(self, rows, now):
         """The words of its window, while that lies behind others."""
@@ -100,8 +123,11 @@ class Vigil:
         if now < self.wait: return ''
         if self.hidden: return 'words' if self.then and self.read is not None and self.read != self.heard and now - self.said > 3.5 else ''
         if self.last is None: return ''
-        if now - self.now < 2 and self.differs(self.last) and now - self.since >= self.rest: return 'changed'
-        if self.then and now - self.asked > (20, 40, 80, 120)[min(self.skips, 3)] and now - self.now < 2 and self.differs(self.last, all_=True): return 'moves on'     # it never comes to rest, such as a bar that grows
+        if now - self.now > 2: return ''
+        if self.differs(self.last) and now - self.since >= self.rest: return 'changed'
+        if self.then and self.differs(self.last, all_=True):
+            if self.busy is not None and self.pulse > self.asked and now - self.pulse > max(4, 3 * self.beat): return 'stands still'     # the bar has come to its end, or it is stuck
+            if now - self.asked > (20, 60, 120, 240, 300)[min(self.skips, 4)]: return 'moves on'     # it never comes to rest
         return ''
 
     def begins(self, now): self.asks += 1; self.asked = now; self.due = 0; self.going = self.last; self.going_words = self.read
@@ -110,7 +136,9 @@ class Vigil:
         """What came of a look. 'help', 'skip', 'way': somebody needed it for something else, so it looks once more. 'fail': it could not."""
         if how == 'way': self.wait = now + .3; return
         if how == 'fail': self.fails += 1; self.wait = now + min(300, 15 * 2 ** (self.fails - 1)); self.due = self.wait if self.then else 0; return
-        self.fails = 0; self.seen = self.going; self.heard = self.going_words if self.going_words is not None else self.heard
+        self.fails = 0
+        if how == 'skip': self.learns()
+        self.seen = self.going; self.heard = self.going_words if self.going_words is not None else self.heard
         if how == 'help': self.skips, self.wait, self.helps, self.told, self.helped = 0, 0, self.helps + 1, told or self.told, now
         else: self.skips += 1; self.wait = now + self.GAPS[min(self.skips, len(self.GAPS)) - 1]
         if rest: self.wait = self.due = now + rest
