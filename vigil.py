@@ -58,7 +58,7 @@ def plain(words):
 
 
 class Vigil:
-    GAPS = (0, 0, 2, 5, 10, 20, 30)     # seconds without a look, after so many looks in a row that brought nothing
+    GAPS, HELPS = (0, 0, 2, 5, 10, 20, 30), (0, 0, 1, 2, 3, 5, 8)     # seconds without a look, after so many looks in a row that brought nothing. Who is helped step by step waits for the next one, so that is quicker
     MOST = 300     # looks
     def __init__(self, what, words, now, box=None, then='', app='', host='', window=None, who=''):
         self.what, self.words, self.then, self.app, self.host, self.who = what, words, then, app, host, who     # what it is, the wish of its owner in their words, what may be done when the time has come, and where it is
@@ -88,9 +88,10 @@ class Vigil:
             if self.seen is not None and self.seen is not False and (self.seen.shape != p.shape or other and not self.box): self.seen = False     # nothing to compare with, so it counts as changed
             self.count = np.zeros(p.shape[:2]); self.since = now; self.stirred = now; self.busy = None; return
         moved = apart(p, old); self.count = self.count * np.exp(-min(now - was, .6) / 4) + moved     # a clock, a cursor or a film changes again and again, and that is nothing to wait for. A time in which nobody looked does not count
-        if self.busy is not None:
-            if (moved & self.busy).sum() > 1: self.beat = .7 * self.beat + .3 * min(20, now - self.pulse) if self.pulse else self.beat; self.pulse = self.stirred = now
-            moved = moved & ~self.busy
+        busy = self.busy if self.busy is not None and self.busy.shape == moved.shape else None
+        if busy is not None:
+            if (moved & busy).sum() > 1: gap = now - self.pulse; self.beat = 1. if gap > 60 else .7 * self.beat + .3 * min(20, gap); self.pulse = self.stirred = now
+            moved = moved & ~busy
         if (moved & (self.count < 3)).sum() > 3: self.since = self.stirred = now
 
     def knows(self, p=None): self.seen = self.last if p is None else p     # Claude has seen that
@@ -120,7 +121,7 @@ class Vigil:
     def ready(self, now):
         """Why Claude should look now. Empty: there is no reason."""
         if self.due and now >= self.due: return 'time'
-        if now < self.wait: return ''
+        if now < self.wait: return ''     # "in 5 min": where it has a place of its own, that is only the latest. When something is different there it looks before that
         if self.hidden: return 'words' if self.then and self.read is not None and self.read != self.heard and now - self.said > 3.5 else ''
         if self.last is None: return ''
         if now - self.now > 2: return ''
@@ -130,19 +131,24 @@ class Vigil:
             if now - self.asked > (20, 60, 120, 240, 300)[min(self.skips, 4)]: return 'moves on'     # it never comes to rest
         return ''
 
-    def begins(self, now): self.asks += 1; self.asked = now; self.due = 0; self.going = self.last; self.going_words = self.read
+    def begins(self, now): self.asks += 1; self.asked = now; self.had, self.due = self.due, 0; self.going = self.last; self.going_words = self.read
 
     def ends(self, now, how, rest=None, told=''):
         """What came of a look. 'help', 'skip', 'way': somebody needed it for something else, so it looks once more. 'fail': it could not."""
-        if how == 'way': self.wait = now + .3; return
-        if how == 'fail': self.fails += 1; self.wait = now + min(300, 15 * 2 ** (self.fails - 1)); self.due = self.wait if self.then else 0; return
+        if how == 'way': self.wait, self.due = now + .3, self.had; return
+        if how == 'fail': self.fails += 1; self.wait = now + min(300, 15 * 2 ** (self.fails - 1)); self.due = self.wait if self.then or self.had else 0; return
         self.fails = 0
         if how == 'skip': self.learns()
         self.seen = self.going; self.heard = self.going_words if self.going_words is not None else self.heard
         if how == 'help': self.skips, self.wait, self.helps, self.told, self.helped = 0, 0, self.helps + 1, told or self.told, now
-        else: self.skips += 1; self.wait = now + self.GAPS[min(self.skips, len(self.GAPS)) - 1]
-        if rest: self.wait = self.due = now + rest
-    going = going_words = None
+        else: self.skips += 1; gaps = self.GAPS if self.then else self.HELPS; self.wait = now + gaps[min(self.skips, len(gaps)) - 1]
+        if rest: self.rests(now, rest)
+        elif how == 'skip' and self.had > now: self.due = self.had     # it looked before the time was over, and the time still counts
+    going = going_words = None; had = 0
+
+    def rests(self, now, rest):
+        """It looks again at that time. Something on the whole screen, such as a clock, waits for nothing else, for there anything may change."""
+        self.due = now + rest; self.wait = max(self.wait, now + min(rest, 5)) if self.box else self.due
 
     def over(self, now):
         """Why nobody needs this any more. Empty: it goes on."""

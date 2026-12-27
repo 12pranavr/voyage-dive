@@ -213,6 +213,28 @@ def stuck():
     """It does not get on."""
     fresh(app='Numbers', title='Leads', url='', moves=None); M.slow = .3; M.mind = lambda words: ['key tab', 'look']; say('Jarvis fill in the rest of the list', 1); spin(120, idle); check('nothing changes any more: it stops by itself and says why', idle() and any('nothing changes' in l for l in logs) and len(pressed) < 14, (len(pressed), logs[-2:])); check('Claude was told before', any('exactly the same for five looks' in x for x in prompts))
 
+def early():
+    """It said "in 30 min", and the render is done after one."""
+    fresh(app='Media Encoder', title='Queue', url='', moves=None, bar=0, text='Rendering 0 %'); M.mind = lambda words: WAITS(words) if 'finished' in world['text'] or not words.startswith('Nobody') else ['skip 30 min']; say('Jarvis tell me when the render is done and open the folder', 5)
+    for n in range(1, 25): world.update(bar=n * 4, text=f'Rendering {n * 4} %'); spin(2.5)
+    a = J.vigils[0] if J.vigils else None; k = len(asked); check('it set itself a time', a and a.due - j.clock() > 1000, a and a.due - j.clock()); check('and asks no more until then, although the bar grows', k <= 3, k); world.update(bar=100, text='Export finished'); ok = spin(12, lambda: bool(pressed)); check('but when it is done before that, it sees it', ok and pressed == ['open F0'], (pressed, logs[-3:]))
+
+def between():
+    """Its owner says something in the middle of forty rows, and has the mouse for a moment."""
+    fresh(app='Numbers', title='Leads', url='', moves=None); M.slow = .5; world['hook'] = row; at_, spot = [0], [5]
+    def mind(words):
+        n = world['rows']; asks = words.startswith('They said')
+        if 'mummy' in words: return ['skip']     # it does not even go on by itself then
+        if asks and 'how many' in words: return [f'say {n} rows so far.', f'type {n + 1} Row {n + 1}', f'look rows {n + 2} to 40 are left']
+        return ['say All 40 rows are done.'] if n >= 40 else [f'type {n + 1} Row {n + 1}', f'look rows {n + 2} to 40 are left' if n < 39 else 'look']
+    M.mind, M.whole = mind, False; say('Jarvis write the city into all 40 rows', 1); spin(60, lambda: world['rows'] >= 8); check('it is in the middle of it', 8 <= world['rows'] < 20 and J.hand.busy(), world['rows']); say('mummy I am coming in five minutes', 1); n = world['rows']; ok = spin(30, lambda: world['rows'] >= n + 4); check('words for somebody in the room do not end it', ok, (n, world['rows'], logs[-3:], [x[:160] for x in prompts[-2:]]))
+    say('Jarvis how many rows are done', 1); n = world['rows']; ok = spin(30, lambda: world['rows'] >= n + 4); check('a question in between is answered', any('rows so far' in (c.get('text') or '') for _, c in page if c['a'] == 'card'), (card(), logs[-3:])); check('and the work goes on', ok, (n, world['rows'], logs[-3:])); check('Claude hears at every look what the long task was', 'write the city into all 40 rows' in prompts[-1], prompts[-1][:500])
+    def hook(verb, rest):
+        if verb == 'type' and world['rows'] >= 24 and not at_[0]: at_[0] = j.clock(); raise d.Stop('the owner moved the mouse')
+        row(verb, rest)
+    world['hook'] = hook; was, j.pointer = j.pointer, lambda: (5 + (int(j.clock() * 9) if at_[0] and j.clock() - at_[0] < 8 else 0), 5); ok = spin(200, lambda: world['rows'] >= 40); spin(6, idle); j.pointer = was; check('its owner takes the mouse for eight seconds: it waits, and then goes on to the end', ok and at_[0] and world['rows'] == 40, (world['rows'], at_, logs[-4:])); check('and it says so', card().endswith('All 40 rows are done.'), (card(), logs[-3:])); M.whole = True
+    say('stop', 1); fresh(app='Numbers', title='Leads', url='', moves=None); M.slow = .5; world['hook'] = row; M.mind = mind; say('Jarvis write the city into all 40 rows', 1); spin(30, lambda: world['rows'] >= 5); say('stop', 2); n = world['rows']; spin(6); check('"stop" ends the work at once', world['rows'] <= n + 1 and not J.hand.busy(), (n, world['rows']))
+
 def several():
     """A game and a render at the same time."""
     fresh(); M.mind = chess; say('Jarvis help me with this chess game', 6); M.mind = lambda words: (['say The export is ready.', 'follow end the export'] if 'finished' in world['text'] else ['skip']) if words.startswith('Nobody') and 'the export' in words.split('They wished')[0] else ['follow screen the export | tell them'] if 'export' in words.split('\n')[0] else chess(words); say('Jarvis tell me when the export is done', 5); check('two at once', [a.what for a in J.vigils] == ['the chess game', 'the export'], [a.what for a in J.vigils])
@@ -222,10 +244,11 @@ def life():
     """It does not look for ever."""
     global base
     fresh(); M.mind = chess; say('Jarvis help me with this chess game', 6); a = J.vigils[0]; a.stirred = a.asked = j.clock() - 41 * 60; spin(1); check('after forty minutes without a move it ends', not J.vigils and any('stays no longer' in l for l in logs), logs[-2:])
-    v = vigil.Vigil('x', 'x', 0, None); v.begins(0); n = [v.ends(0, 'skip') or v.wait for _ in range(8)]; check('looks that bring nothing become rarer', n == [0, 0, 2, 5, 10, 20, 30, 30], n); v.ends(0, 'help', told='a'); check('and after a help it is quick again', v.wait == 0 and v.skips == 0)
+    v = vigil.Vigil('x', 'x', 0, None); v.begins(0); n = [v.ends(0, 'skip') or v.wait for _ in range(8)]; check('looks that bring nothing become rarer, but who is helped does not wait long', n == [0, 0, 1, 2, 3, 5, 8, 8], n); w = vigil.Vigil('x', 'x', 0, None, 'tell them'); w.begins(0); n = [w.ends(0, 'skip') or w.wait for _ in range(8)]; check('waiting for a render, it looks less often', n == [0, 0, 2, 5, 10, 20, 30, 30], n);
+    w = vigil.Vigil('tea', 'x', 0, None, 'tell them'); w.rests(0, 60); check('a time is a time', not w.ready(59) and w.ready(60) == 'time'); w.begins(60); w.ends(61, 'way'); check('its owner spoke just then: it comes right after that', w.ready(62) == 'time'); w.begins(62); w.ends(63, 'skip', 60); check('and once more in a minute', not w.ready(100) and w.ready(123) == 'time'); w.begins(123); w.ends(124, 'fail'); check('no Claude at that moment: it tries again', w.ready(140) == 'time'); v.ends(0, 'help', told='a'); check('and after a help it is quick again', v.wait == 0 and v.skips == 0)
     v.fails = 0; n = [v.ends(0, 'fail') or v.wait for _ in range(5)]; check('trouble with Claude: it waits longer and longer', n == [15, 30, 60, 120, 240], n)
 
-parts = {f.__name__: f for f in (game, talk, hidden, steps, render, behind, shows, clock, work, back, stuck, several, life)}
+parts = {f.__name__: f for f in (game, talk, hidden, steps, render, early, behind, shows, clock, work, between, back, stuck, several, life)}
 if not only:     # each in a process of its own, all at the same time
     import subprocess as s
     runs = [(n, s.Popen([sys.executable, '-B', os.path.realpath(__file__), n], stdout=s.PIPE, stderr=s.STDOUT, text=True)) for n in parts]

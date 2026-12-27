@@ -2391,7 +2391,7 @@ class Jarvis:
     def goes_along(self):
         """Something that it stays with has changed and has come to rest, or its time has come. Then it looks by itself, as soon as nobody needs it for anything else."""
         now = clock()
-        if not self.vigils or self.hand.busy() or self.hand.done or self.offer or self.asking or self.typing or self.held or self.let or Sight.off or not self.eyes.allowed or self.call.on or not self.smart() or self.others_hear(): return
+        if not self.vigils or self.away or self.hand.busy() or self.hand.done or self.offer or self.asking or self.typing or self.held or self.let or Sight.off or not self.eyes.allowed or self.call.on or not self.smart() or self.others_hear(): return
         for a in list(self.vigils):
             over = a.over(now); why = '' if over else a.ready(now)
             if over: self.let_go(a=a); log('(by itself)', f'stays no longer with {a.what}: {over}'); pill('done', 'I stay no longer with it', d.cut(a.what, 50)); self.hold = now + 2.5; continue
@@ -2697,7 +2697,7 @@ class Jarvis:
         except (Ask, Gone): raise
         except d.Stop as e:
             off = job.get('off'); why = 'they said no to the last step' if 'the owner said no' in str(e) else {'stopped': 'they stopped you', 'new': 'they said something new', 'instead': f'they said something new in place of an answer to "{job.get("asked", "your question")}"'}.get(off) or str(e).split(': ', 1)[-1]
-            if off != 'went on' and not job.get('along'): self.left = {'at': clock(), 'info': f'"{d.cut(said, 160)}" was not finished ({why}). Done: {d.cut("; ".join(acts), 300) or "nothing yet"}.', 'on': off if off in ('new', 'instead') else ''}
+            if off != 'went on' and not job.get('along'): self.left = {'at': clock(), 'info': f'"{d.cut(said, 160)}" was not finished ({why}). Done: {d.cut("; ".join(acts), 300) or "nothing yet"}.' + (f' Still to do, as you wrote it: {job["left"]}.' if job.get('left') else ''), 'on': off if off in ('new', 'instead') else '', 'wish': ' / '.join(x for x in (job.get('before'), d.cut(said, 200)) if x), 'todo': job.get('left') or ''}
             raise
 
     def before(self, job):
@@ -2707,13 +2707,14 @@ class Jarvis:
         at, words, done = self.did; self.did = -99, '', ''
         if now - at < 12: text += f'\nRight before that they said "{d.cut(words, 120)}", and that was done without you: {d.cut(done, 100)}. If both belong together, they only stopped for breath in the middle of one sentence: do what the whole of it says, and put right what was done too early.'
         if not left or now - left['at'] > 180: return text
+        if left['on'] == 'new' and job.get('cut') and left.get('todo'): job['before'], job['left'] = d.cut(left['wish'], 500), left['todo']     # a long task that is not finished goes on after these words, until its end
         return text + f'\nJust before: {left["info"]}' + {'new': ' You were in the middle of it. If the new words do not stop or replace it, finish it as well, even if they were not for you.' if job.get('cut') else '',
             'instead': ' If the new words change what waited there, change it and offer it again. If they were not for you, offer it again as it was.'}.get(left['on'], '')
 
     def more(self, job):
         """What was said while it worked, for its next look."""
         with self.hand.pen: new, job['heard'], spans, job['spans'] = job.get('heard') or [], [], job.get('spans') or [], []
-        return f' Meanwhile they said, without your name: "{" / ".join(new)}". If that is for you, do it as well.' + ''.join(map(self.also, spans)) if new else ''
+        return f' Meanwhile they said, without your name: "{" / ".join(new)}". If that is for you, do it as well. If not, go on as if nobody had said it.' + ''.join(map(self.also, spans)) if new else ''
 
     def also(self, span):
         """The same words from the second ears, which know Kannada, Telugu, Hindi and Tamil. The sound stays with the ears, only words come back."""
@@ -2758,7 +2759,7 @@ class Jarvis:
             who = job.pop('who', who); a = job.get('along'); fresh = bool(v)     # it opened another folder in between, or stays with that thing at another place now
             try:
                 if tries > 1 and v and self.mind.turns >= LONG_TALK:     # a talk that has become long is slow. So a new one goes on with the same task
-                    self.mind.drop(False); head = f'You are in the middle of a long task. They said: "{a.words if a else said}". Done so far: {d.cut("; ".join(acts[-80:]), 2600) or "nothing"}. ' + (f'Still to do, as you wrote it: {job["left"]}. ' if job.get('left') else '') + head
+                    self.mind.drop(False); head = f'You are in the middle of a long task. They said: "{a.words if a else said}"' + (f' and before that, which is not finished yet: "{job["before"]}"' if job.get('before') else '') + f'. Done so far: {d.cut("; ".join(acts[-80:]), 2600) or "nothing"}. ' + (f'Still to do, as you wrote it: {job["left"]}. ' if job.get('left') else '') + head
                 if v: v.mode = job['mode']
                 self.mind.ready(who, tries > 1); n = self.mind.ask(head + ('\n' + (v.text(60) if a else v.text()) + self.guide(v) if v else ''), v.file if v else None, tries > 1, who, self.brief(who))
             except (OSError, ValueError) as e: raise Gone(f'the line to Claude is broken ({e})')
@@ -2778,6 +2779,7 @@ class Jarvis:
                 if job.get('only') and verb not in DRAWS or a and not a.then and verb not in HELPS: continue     # they said it without the name, in front of somebody else. And by itself it only shows and tells, unless they wished more
                 if verb == 'skip':
                     if not (acts or told): job['skip'] = True
+                    elif job.get('left') and not a and not job.get('nudged'): job['nudged'] = again = True; job.setdefault('news', []).append(f'You wrote skip in the middle of it. Still to do, as you wrote it: {job["left"]}. Do that now, or say in one line what is in the way.')     # words for somebody else do not end a long task
                     job['rest'] = vigil.pause(line[4:]) or job.get('rest'); continue
                 if verb == 'look': again = True; job['left'] = line[4:].strip(' .:') or job.get('left', ''); continue
                 if verb == 'more':
@@ -2824,7 +2826,7 @@ class Jarvis:
             if news and not failed and all(a.startswith(('looked for ', 'read ', 'note ', 'ring ', 'remembered ', 'forgot ', 'kept ', 'opened the folder of ', 'took out of ')) for a in acts[did:]) and not job.get('heard'): head, v = '\n'.join(news), None; continue     # nothing has changed on the screen
             if self.names(' '.join(job.get('heard') or [])): d.hands.along = {'claude': True}
             pill('think', said[0].upper() + said[1:], d.cut(job['left'], 50) if job.get('left') and again else 'looking again'); v = job.pop('stops', None) or settle(None if failed or blank else {**v.s, 'seen': v.seen, 'again': v.now} if last[0] == 'tap' else {**v.s, 'items': []} if turned else v.s, opens=last[0] in OPENS) or self.knows_now(a) or View(self.eyes, not a or bool(a.then))
-            head = 'While you were reading, the words in the window changed, so nothing of that answer was done. ' * turned + ''.join(x + '\n' for x in news) + f'After your last lines: {"; ".join(acts[-6:]) or "nothing was done yet"}. ' + ('But the window looks exactly as it did before that. If it did not work, do it another way. If that is how it should be, write only skip. ' if blank else '') + 'This is the screen now. ' + (f'Go on with "{said}", or end.' if again else f'"{said}" is done.') + self.more(job)
+            head = 'While you were reading, the words in the window changed, so nothing of that answer was done. ' * turned + ''.join(x + '\n' for x in news) + f'After your last lines: {"; ".join(acts[-6:]) or "nothing was done yet"}. ' + ('But the window looks exactly as it did before that. If it did not work, do it another way. If that is how it should be, write only skip. ' if blank else '') + 'This is the screen now. ' + (f'Go on with "{said}"' + (f' and with what was not finished before that: "{job["before"]}"' if job.get('before') else '') + ', or end.' if again else f'"{said}" is done.') + self.more(job)
         else: raise d.Stop('I did not get any further here, so I stopped. Say go on, and I try again')     # it never ends as if everything were done
         job['acts'], job['says'] = acts, ' '.join(told)
         if told and not only and not job['call']: self.offered_words = {**{w: t for w, t in self.offered_words.items() if t > clock()}, **{w: clock() + 900 for w in aloud.offers('\n'.join(told)) if getattr(plan(w), 'code', '') != 'stop'}}
@@ -4352,7 +4354,7 @@ class Jarvis:
         if isinstance(job.get('stays'), vigil.Vigil) and job['stays'] in self.vigils:
             a = job['stays']
             if job.get('says'): a.told, a.helped, a.card = d.cut(job['says'], 400), now, front.card
-            if job.get('rest'): a.wait = a.due = now + job['rest']     # "in 20 minutes"
+            if job.get('rest'): a.rests(now, job['rest'])     # "in 20 minutes"
             pill('done', 'I stay with it 👀', 'until it is over, or you say stop'); self.hold = now + 3.2
 
     # ---- the lines to the other parts
