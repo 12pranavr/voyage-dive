@@ -270,6 +270,47 @@ def lines(text):
     finally: subprocess.run(['pbcopy'], input=had, env=way)
 
 
+THROWS = re.compile(r"\b(?:do(?:n.?t| not) save|discard|revert|without saving|throw away)\b", re.I)
+LED = re.compile(r'blender\b', re.I)     # the mouse leads there: a key goes to the part of the window on which the mouse lies, and of all that comes with one key press only the first letter counts
+ONE_KEY = set("abcdefghijklmnopqrstuvwxyz0123456789=-][';,./")
+BUILDS = {'bpy', 'bmesh', 'mathutils', 'math', 'random', 'colorsys', 'itertools', 'functools', 'bpy_extras'}
+BEYOND = re.compile(r"\b(?:exec|eval|compile|open|__import__|system|popen|globals|getattr\s*\(\s*__\w+)\s*\(|\b(?:subprocess|importlib|urllib|requests|socket|shutil)\b|\bbpy\.(?:ops\.(?:wm\.(?!context_|redraw|tool_|call_)|script\.|preferences\.|extensions\.)|utils\.|app\.(?:handlers|timers))|\bbpy\.ops\.export_|\bdata\.libraries\b|__(?!name__|main__)\w+__")
+def only_builds(text):
+    """A script for Blender may build a scene and nothing else: no files, no other program, no internet, and nothing that opens, closes or saves a file. It could do all of that, and nobody would see it."""
+    if not re.search(r'\b(?:import|bpy|exec|eval)\b', text): return
+    other = [n.split(' as ')[0].strip().split('.')[0] for a, b in re.findall(r"\bfrom\s+([\w.]+)\s+import\b|(?<!\w)import\s+([\w., ]+)", re.sub(r'\bfrom\s+[\w.]+\s+import\s+[^;\n]*', lambda m: m[0].split(' import')[0] + ' import', text)) for n in (a or b).split(',') if n.strip()]; bad = [n for n in other if n not in BUILDS]; m = BEYOND.search(text)
+    if bad or m: raise d.Trouble('FAILED', f'a script here only builds the scene, so {d.cut(bad[0] if bad else m[0], 40)} is not possible. Write it with bpy, bmesh, mathutils, math and random alone, without files, exec or other programs')
+
+
+def spell(text):
+    """Writes key by key, as a hand does. Voyage Advance sends up to 16 letters with one key press, and Blender takes the first of them. A long text goes in through the clipboard."""
+    only_builds(text)
+    if len(text) > 30 or '\n' in text: return pasted(text)
+    for c in text:
+        k = c.lower(); one = lambda line: d.hands.ask(op='do', step=line, grace=d.GRACE, **d.hands.extra())
+        if k in ONE_KEY: one(f'key {"shift " if k != c else ""}{k}'); continue
+        try: one('type ' + d.quote(c))
+        except d.Trouble:
+            if c != ' ': raise
+            one('key space')
+
+
+# Everything that is on the clipboard, also a picture or files, comes back after these words were pasted. A name in the first place: another clipboard than the one of its owner, for the checks
+LENT = """ObjC.import('AppKit');function run(a){const p=a[0]?$.NSPasteboard.pasteboardWithName(a[0]):$.NSPasteboard.generalPasteboard,kept=$.NSMutableArray.alloc.init,was=p.pasteboardItems,n=was.isNil()?0:was.count;
+for(let i=0;i<n;i++){const o=$.NSPasteboardItem.alloc.init,t=was.objectAtIndex(i).types;for(let k=0;k<t.count;k++){const x=was.objectAtIndex(i).dataForType(t.objectAtIndex(k));if(!x.isNil())o.setDataForType(x,t.objectAtIndex(k))}kept.addObject(o)}
+const f=$.NSFileHandle.fileHandleWithStandardInput,all=$.NSMutableData.alloc.init;let s='';while(!s.endsWith('\\n')){const x=f.availableData;if(!x.length)break;all.appendData(x);s=ObjC.unwrap($.NSString.alloc.initWithDataEncoding(all,4))||''}
+p.clearContents;p.setStringForType($(JSON.parse(s)),'public.utf8-plain-text');$.NSFileHandle.fileHandleWithStandardOutput.writeData($('set\\n').dataUsingEncoding(4));f.availableData;p.clearContents;if(kept.count)p.writeObjects(kept);return 'back'}"""
+def pasted(text, press=lambda: d.act('key cmd v'), name=''):
+    o = subprocess.Popen(['osascript', '-l', 'JavaScript', '-e', LENT, name], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    try:
+        o.stdin.write(json.dumps(text) + '\n'); o.stdin.flush()
+        if o.stdout.readline().strip() != 'set': raise d.Trouble('FAILED', 'the clipboard did not take it')
+        press(); time.sleep(.35)
+    finally:
+        try: o.communicate(timeout=6)     # the end of the line is the sign to put back what was there
+        except (OSError, ValueError, subprocess.TimeoutExpired): o.kill()
+
+
 def tagged(kind):
     d.tag(kind); d.mem.keep(then='open'); print('say a number, or click one')
 
@@ -594,6 +635,8 @@ def suits(p, said, s):
     if c in ('media brighter', 'media darker'): return None if works and not has('screen|display|monitor|mac|laptop') else p
     if c in ('media louder', 'media quieter', 'media mute'): return None if cuts and has('it|its|this|that|them|clip|track|music|voice|audio') and not has('mac|speakers?') else p
     if c == 'media play' and FINDS.search(front) and re.match(r'(?:play|start)\b', POLITE.sub('', low)) and has('video|film|movie|clip|recording'): return None     # the one in the chat or in the folder, and not whatever was played last
+    if c == 'media play' and PLAYS_THERE.search(f"{front} {s.get('title') or ''}") and not has('music|songs?|video|film|movie') and not re.search(r'youtube|spotify|music|netflix|hotstar|primevideo', front, re.I): return None     # "play fast, fast" in front of a game
+    if c == 'open Chess' and browser: return Plan(does('open chess in Chrome', lambda: web('https://' + BROWSES['chess'])), closed=p.closed)     # with the browser in front they mean the page and not the old program of the Mac
     if c == 'media play': return p if has('music|songs?') or not (cuts or works) else Plan(step('key space'), closed=p.closed) if cuts else None
     if c in ('media next', 'media previous') and onward(c, said, s): return p if len(onward(c, said, s)) == 1 else None     # that button is pressed, see nearer(). Of several only Claude can tell which one
     if c in ('media next', 'media previous'): return None if (works or cuts or re.search(r'finder|photos|preview', front, re.I)) and not has('songs?|music') or has('skip') and 'youtube' in site and not has('songs?|track|music|video') else p
@@ -3119,6 +3162,7 @@ class Jarvis:
             m = re.match(r'(\d+)[ ,x]+(\d+)\s*(.*)', rest)
             if not m or not v.file: raise d.Trouble('FAILED', 'tap needs X Y WORDS and a picture')
             x, y = v.back(int(m[1]), int(m[2])); name = d.cut(m[3].strip('"') or 'that spot', 50); self.fetches(name, said, None); pill('do', f'Clicking “{name}”'); look(newest, (x, y))
+            if self.led(v) and THROWS.search(name) and not THROWS.search(said): raise d.Trouble('FAILED', 'that would throw away their work, and only they decide that. Tap Cancel and find another way')     # Voyage Advance cannot read the boxes that such a program draws itself
             d.act(f'{held}tap {x:.0f} {y:.0f} {d.quote(name)}', [x - 12, y - 12, 24, 24]); return f'{held}tap "{name}"'
         if verb == 'drag':
             m = re.match(r'(\d+)[ ,x]+(\d+)(?:\s*(?:to|->|→))?[ ,]+(\d+)[ ,x]+(\d+)\s*(.*)', rest)
@@ -3131,6 +3175,7 @@ class Jarvis:
             to = None if m[1] == '-' else self.coming(m[1], v, True); text = unquoted(m[2]) if to else m[2]; to = to or m[1] != '-' and v.thing(m[1]); pill('do', f'Writing “{d.cut(text, 50)}”')
             if to and to.get('role') == 'popup': d.use('click', to); d.use('click', d.find(text.strip('" '), wait=1500)); d.scan(); return f'chose "{d.cut(text, 60)}"'     # a button that opens a menu takes no words, so that line of it is meant. After it the numbers have to mean again what they meant before
             if to and d.hands.version > 4 and selected(to): to = None     # the words selected there are replaced, and a click would let go of them
+            if not to and self.led(v): spell(text.replace('\\n', '\n')); return f'wrote "{d.cut(text, 60)}"'
             if '\\n' in text: to and d.use('click', to); lines(text.replace('\\n', '\n'))
             else: d.use('type', to, ' ' + d.quote(text)) if to else d.act('type ' + d.quote(text))
             return f'wrote "{d.cut(text, 60)}"'
@@ -4333,7 +4378,9 @@ class Jarvis:
         """Goes along with every step. A spoken yes counts only when it was said after this, and beside another talk it has to say what: "yes, send it"."""
         self.easy()
         if self.hand.left(): raise d.Stop('stopped')     # this one had hung, and the others went on without it
-        self.keyboard(); now = clock(); return {'heard': self.place, 'strict': now < self.other or bool(self.skips) and now - self.skips[-1] < 25 or bool(self.others_hear() or self.room.has('claude', 'recording', 'assistant'))}
+        self.keyboard(); now = clock(); return {**({'back': False} if self.led() else {}), 'heard': self.place, 'strict': now < self.other or bool(self.skips) and now - self.skips[-1] < 25 or bool(self.others_hear() or self.room.has('claude', 'recording', 'assistant'))}
+
+    def led(self, v=None): return any(LED.match((s or {}).get('name') or '') for s in (self.eyes.now, v and v.s))
 
     def watch(self):
         """Nothing keeps the next wish waiting for long. What hangs is ended when something waits for it, and left behind when it does not even end then. And no state that makes it listen less lasts for ever."""

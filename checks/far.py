@@ -173,4 +173,29 @@ ages = [5]; check('the film that is newer is meant, unless they say screenshot',
 newer = made('Screenshot 2026-12-27 at 13.53.30.png', 3); spot.append(newer); check('one that the Mac has made later is the newest', film('send him the screenshot', 0), os.path.basename(newer)); hand.filmed = J.clock(); check('a film that was just ended is meant by it', film('send it to him', 0), 'film')
 J.subprocess, J.files, J.HOMELY, J.SKIP = keep; J.taken.clear()
 
+# ---- Blender draws itself: the mouse stays where it was put, words go in letter by letter or through the clipboard, and a script only builds
+sent, was, lent = [], (J.d.hands, J.pasted), []; J.pasted = lambda text, *a: lent.append(text)
+class Hands:
+    extra = staticmethod(dict); version = 5
+    def ask(self, **q):
+        sent.append(q['step'])
+        if q['step'] == 'type " "': raise J.d.Trouble('FAILED', 'no text field has the cursor')
+J.d.hands = Hands(); J.spell('cube'); check('a word goes in letter by letter', sent, ['key c', 'key u', 'key b', 'key e']); sent.clear()
+J.spell('-0.39'); check('a number too', sent, ['key -', 'key 0', 'key .', 'key 3', 'key 9']); sent.clear(); J.spell('F2 m'); check('a capital and a space', sent, ['key shift f', 'key 2', 'type " "', 'key space', 'key m']); sent.clear()
+J.spell('import bpy, math\nfor x in range(3):\n    print(x)'); check('a script goes in whole, with its spaces', (sent, lent), ([], ['import bpy, math\nfor x in range(3):\n    print(x)'])); J.d.hands, J.pasted = was
+def refused(text):
+    try: J.only_builds(text)
+    except J.d.Trouble: return True
+    return False
+for text in ('import bpy, math\nfrom mathutils import Vector, Matrix\nimport bmesh\nc = bpy.data.collections.new("Console")\nfor o in list(c.objects): c.objects.unlink(o)\nbpy.ops.mesh.primitive_cube_add(size=1)\nbpy.ops.object.shade_auto_smooth()', 'from math import pi, sin; import random as r', 'cube', 'bpy.ops.render.render()', 'bpy.context.window.workspace = bpy.data.workspaces["Layout"]\nif __name__ == "__main__": pass'): check('it may build: ' + text[:40], refused(text), False)
+for text in ('import os', 'import bpy, os', 'import bpy; import subprocess', 'from pathlib import Path', 'import bpy\nopen("/tmp/x", "w")', 'import bpy\nexec("x = 1")', 'import bpy\nbpy.ops.wm.quit_blender()', 'bpy.ops.wm.read_homefile()', 'bpy.ops.wm.save_mainfile()', 'import bpy\n__import__("os").system("ls")', 'import bpy\nbpy.app.timers.register(f)', 'bpy.ops.preferences.addon_install()', 'import bpy\n().__class__.__base__.__subclasses__()'): check('it may not: ' + text[:44], refused(text))
+for name, want in (("Don't Save", True), ('Don’t Save', True), ('the button Discard Changes', True), ('Save', False), ('Cancel', False), ('Shade Auto Smooth', False)): check('nothing is thrown away: ' + name, bool(J.THROWS.search(name)), want)
+class Me: led = J.Jarvis.led
+for app, want in (('Blender', True), ('Google Chrome', False), (None, False)): me = Me(); me.eyes = type('E', (), {'now': {'name': app} if app else None})(); check(f'the mouse stays there: {app}', me.led(), want)
+
+# ---- "play" in front of a game, and "open chess" in front of the browser
+game, song, plain = {'name': 'Google Chrome', 'bundle': 'com.google.Chrome', 'title': 'Play Chess Online - Chess.com', 'url': 'https://www.chess.com/game/live/1'}, {'name': 'Google Chrome', 'bundle': 'com.google.Chrome', 'title': 'Snakes and ladders game song - YouTube', 'url': 'https://www.youtube.com/watch?v=1'}, {'name': 'Finder', 'bundle': 'com.apple.finder', 'title': 'Downloads'}
+fits = lambda said, s: getattr(J.suits(J.plan(said), said, s) if J.plan(said) else None, 'code', None)
+for said, s, want in (('play fast fast fast', game, None), ('play', game, None), ('play the music', game, 'media play'), ('play', song, 'media play'), ('play', plain, 'media play'), ('open chess', game, 'open chess in Chrome'), ('open chess', plain, 'open Chess'), ('open notes', game, 'open Notes')): check(f'{said}, in front of {s["title"][:22]}', fits(said, s), want)
+
 print('all fine' if not bad else f'{bad} BAD'); sys.exit(bool(bad))
