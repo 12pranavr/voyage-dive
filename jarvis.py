@@ -1971,7 +1971,7 @@ class Jarvis:
         self.looks, self.private, self.guarded, self.leaks, self.shared = Onlookers(), False, -999, None, ''     # who else sees this screen, whether its signs are kept out of their picture, when that was last needed, whether they were found in a picture all the same (None: not looked yet), and which program shares the screen now
         self.call, self.sales, self.met, self.joined, self.tip, self.due, self.coached, self.flank = Call(), None, '', '', ('', 0), False, 0, 'left'     # the call that is going on, whether to help in it (None: by itself in Google Meet), which one was seen there and which one was greeted, the last piece of advice, whether the card is to be drawn anew, when it last looked, and on which side its card stands
         self.spared, self.aided, self.door, self.doors = '', '', '', {}     # the call for which they wanted no help, the one that "sales help" was for, and which Google Meet was last in front, and in which call
-        self.far = Far(self.call, lambda: d.Wire('calls.sock', 'Jarvis Calls'), HERE + '/Jarvis Calls.app'); self.far.names = SOLD + clients.names()[:40] + folks(); self.meets, self.phone, self.helped, self.begged = -9999, ('', -9999, ''), -9999, ''     # hears the other side of a call. When a Google Meet was last in front, which program has the microphone, since when and how that call is named, when they last asked for help in a call, and the call in which macOS was asked
+        self.far = Far(self.call, lambda: d.Wire('calls.sock', 'Jarvis Calls'), HERE + '/Jarvis Calls.app'); self.far.names = SOLD + clients.heard()[:60] + folks(); self.meets, self.phone, self.helped, self.begged = -9999, ('', -9999, ''), -9999, ''     # hears the other side of a call. When a Google Meet was last in front, which program has the microphone, since when and how that call is named, when they last asked for help in a call, and the call in which macOS was asked
         self.pens, self.lies, self.reminded, self.told_due = {}, None, -999, set()     # for which clients something is being written, what lies ready for one of them, when it last looked for messages that are due, and which ones it spoke of already
         self.desk = clients.Desk(lambda orders, words: self.mind.once(orders, words), {k: t[1] for k, t in TACTICS.items() if k in ('price', 'discount', 'charge', 'deliver', 'more', 'time', 'others', 'decides', 'think', 'later', 'trust', 'budget')}, self.folder_told, self.priced)     # the folder of the client that the next call, or this one, is with
         self.aide = Live(self.call, lambda: (self.brief(self.desk.here(self.call.file)) or ('', self.studio()))[1], self.redraw); self.aide.whose = lambda: self.desk.here(self.call.file)     # what to say to the client, by itself, with every new thing they say
@@ -3318,7 +3318,7 @@ class Jarvis:
         who = self.desk.take(name, c.file if on and this else '', later, new)
         if not who: some = clients.alike(name); raise d.Trouble('FAILED', 'two clients fit that name: ' + ', '.join(some) + '. Ask which one' if len(some) > 1 else 'that is no name for a folder')
         if this and not on: self.sales, self.helped, self.far.given, self.aided = True, clock(), '', ''     # a call that it would leave alone, such as one in WhatsApp. Now it is clear that it is with a client
-        n = self.desk.count(); self.telling = clock() + 60; self.awake = self.awake if on else max(self.awake, clock() + 25); self.far.names = SOLD + clients.names()[:40] + folks(); self.taught[2] = None
+        n = self.desk.count(); self.telling = clock() + 60; self.awake = self.awake if on else max(self.awake, clock() + 25); self.far.names = SOLD + clients.heard()[:60] + folks(); self.taught[2] = None
         pill('done', f'{"After this one" if later else "This call" if this else "Next call"}: {who} 📁', f'I know {n} things about them' if n > 1 else 'I know one thing about them' if n else 'a new folder. Tell me about them'); self.hold = clock() + 2.6
         if on and this: self.due, self.hurry = True, clock() + 2
         elif card and not later: draw({'a': 'card', 'title': 'Next call', 'text': self.desk.card(), 'r': (self.eyes.now or {}).get('window')})
@@ -3464,7 +3464,7 @@ class Jarvis:
 
     def folder_told(self, name):
         """The Claude app opened this folder, or its owner did."""
-        self.far.names = SOLD + clients.names()[:40] + folks(); self.taught[2] = None
+        self.far.names = SOLD + clients.heard()[:60] + folks(); self.taught[2] = None
         if self.off or self.away or self.hand.busy(): return
         pill('awake', f'{"After this one" if self.desk.name != name else "Next call"}: {name} 📁', 'Claude opened the folder'); self.hold = clock() + 4
 
@@ -3890,7 +3890,7 @@ class Jarvis:
     def connect(self):
         """Everything the ears have to know, and a fresh line for what they hear. The old one goes when the new one is there."""
         self.taught = [0, 0, None]
-        for q in ({'op': 'names', 'names': (BASE + clients.names()[:40] + folks() + [a[0] for a in APPS.values()])[:400]}, {'op': 'tune', 'sink': True, 'echo': True}):     # sound every 10 ms instead of every 100, and without what the Mac itself plays
+        for q in ({'op': 'names', 'names': (BASE + clients.heard()[:60] + folks() + [a[0] for a in APPS.values()])[:400]}, {'op': 'tune', 'sink': True, 'echo': True}):     # sound every 10 ms instead of every 100, and without what the Mac itself plays
             try: self.ears.ask(wait=4, **q)
             except (d.Stop, OSError, ValueError): pass     # hearing without that is better than not hearing
         w = d.Wire('jarvis.sock', 'Jarvis').connect(); w.ask(op='listen', wait=5)
@@ -3903,7 +3903,7 @@ class Jarvis:
         s, now = self.eyes.now, clock()
         if not s or self.talking(now) or self.full or now - self.taught[0] < 2 or s['at'] == self.taught[1]: return
         names = spoken(s.get('items', []), self.eyes.words); self.taught = [now, s['at'], self.taught[2]]
-        if names != self.taught[2]: self.taught[2] = names; self.ears.ask(op='names', wait=5, names=(BASE + clients.names()[:40] + folks() + names + [a[0] for a in APPS.values()])[:400])
+        if names != self.taught[2]: self.taught[2] = names; self.ears.ask(op='names', wait=5, names=(BASE + clients.heard()[:60] + folks() + names + [a[0] for a in APPS.values()])[:400])
 
     def open_page(self):
         if self.page and self.page.s: return

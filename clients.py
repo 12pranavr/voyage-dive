@@ -98,10 +98,19 @@ def alike(name):
     return []
 
 
+def parts(name):
+    """What somebody calls them: "Meera (Blue Lotus Cafe)" is Meera as well as Blue Lotus Cafe. Any other name stays whole."""
+    return [p for p in (x.strip(' ,') for x in re.split(r'[()]', name)) if p] if '(' in name else [name]
+
+
+def heard(): return list(dict.fromkeys(p for n in names() for p in parts(n)))     # for the ears, which write a name better when they know it
+
+
 def within(title):
-    """The one client whose whole name stands in the title of a window, such as "Meet - Tattva Gym and Voyage"."""
-    words = ' ' + ' '.join(re.findall(r'\w+', title.lower())) + ' '; own = lambda n: ' ' + ' '.join(re.findall(r'\w+', n.lower())) + ' '; hits = [n for n in names() if len(n) > 3 and own(n).strip() not in ('meet', 'zoom', 'call', 'google', 'meeting', 'google meet') and own(n) in words]; hits = [n for n in hits if not any(own(n) != own(m) and own(n) in own(m) for m in hits)]     # with "Tattva" and "Tattva Gym" the longer one
-    return hits[0] if len(hits) == 1 else ''
+    """The one client whose name stands in the title of a window, such as "Meet - Tattva Gym and Voyage". For "Meera (Blue Lotus Cafe)" one of the two is enough, but not when it can be somebody else as well."""
+    plain = lambda s: ' ' + ' '.join(re.findall(r'\w+', s.lower())) + ' '; words = plain(title)
+    hits = [(plain(p), n) for n in names() for p in parts(n) if len(p) > 3 and plain(p).strip() not in ('meet', 'zoom', 'call', 'google', 'meeting', 'google meet') and plain(p) in words]; who = {n for p, n in hits if not any(p != q and p in q for q, _ in hits)}     # with "Tattva" and "Tattva Gym" the longer one
+    return who.pop() if len(who) == 1 else ''
 
 
 def listed():

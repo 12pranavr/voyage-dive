@@ -16,6 +16,9 @@ TOPICS = [
     (r"\b(?:proposal\w*|quot(?:e|es|ation|ations)|estimates?|offers?|packag\w+|deliverables?|contract|pdf|look(?:s|ing)? (?:good|right|professional|like)|professional\w*|design\w*|page)\b", ('proposal', 'offers')),
     (r"\b(?:decks?|pitch\w*|mood ?boards?|treatment|showreel|reel|portfolio|samples?|free|concepts?|storyboards?|ideas?)\b", ('offers', 'proposal')),
     (r"\b(?:sa(?:id|ys?)|wrote|wants?|asks?|told|replied|answered|boss|partner|family|agency|decides?|decision|trust|afraid|angry|competitor|already (?:has|have)|think about it)\b", ('doubts', 'people')),
+    (r"\b(?:invoice\w*|bills?|overdue|unpaid|paid|contract|sign(?:ed|ature)?|nda|gst|tax|purchase order|p\.?o\.?)\b", ('proposal', 'pricing')),
+    (r"\b(?:real|fake|scam|serious|who (?:is|are)|worth it|lead)\b", ('clients', 'silence')),
+    (r"\b(?:reply|respond|answer|mean\w*)\b", ('doubts', 'people')),
     (r"\b(?:call|meeting|talk)\b", ('call',)),
 ]
 USUAL, ALWAYS = ('silence', 'call', 'doubts'), ('path', 'sending')
@@ -39,6 +42,8 @@ HOW YOU ANSWER
 - Everything fits exactly this client and this day: names, sums, days from the folder. A rule that anybody could read in a book is worth nothing here. When the question is a general one, answer it for this studio and what it sells.
 - The founder may be wrong. Then say it kindly in one row, together with what it costs. Never praise something that hurts the sale. And when it is good as it is, say so and stop: "Yes, send it. Nothing to change."
 - About a deck, a proposal, a quotation, a mail, a film: go through it line by line with the lists of the handbook, and name the page or the words you mean. At most three things to change, the heaviest first, each so that it can be done in ten minutes, and with the new words where words are the trouble. If you got no text of it, say in one row what you could not read, and tell them the two or three things to check themselves.
+- They show you what a client wrote and ask what to answer, or what it means: the first line says what it most likely means, the message is the answer.
+- They ask about the form, such as which file, which subject, the same thread or a new one, by mail or by WhatsApp: the first line is the answer to exactly that.
 - Free ideas, mood boards, storyboards and test pictures before a yes are work that nobody pays, and this studio has lost weeks with them. Say what goes out in their place.
 - When they ask what to send, one message is the answer, and it stands below the rows, finished. When it is better to ring, then the words for the phone stand in a row "Say".
 - What happens if nobody answers belongs to it: one row "If", with the day and the next step.
@@ -117,8 +122,8 @@ def overview(now):
     """All clients, a few words about each: what went out last, what came back, what is planned, the last notes. For the question what to do today."""
     out = []
     for n in clients.names()[:60]:
-        some = follow.steps(n, now); sent, still, heard = [s for s in some if s.state == 'sent'], [s for s in some if s.state == 'open'], [s for s in some if s.said and s.day]; about = clients.facts(n)
-        out.append(f'- {n}: ' + '; '.join([f'last went out {follow.stamp(sent[-1].at or sent[-1].day)} by {sent[-1].way}' if sent and (sent[-1].at or sent[-1].day) else 'nothing went out as far as the folder shows'] + ([f'they wrote {follow.stamp(heard[-1].day)}'] if heard else []) + ([f'planned for {follow.stamp(still[0].day)}' if still[0].day else 'one message planned'] if still else ['nothing planned']) + ([f'last notes: {" / ".join(clients.cut(a, 170) for a in about[-3:])}'] if about else [])))
+        some = follow.steps(n, now); sent, still, heard = [s for s in some if s.state == 'sent'], [s for s in some if s.state == 'open'], [s for s in some if s.said and s.day]; about = clients.lines(clients.folder(n) + clients.ABOUT)     # with their day
+        out.append(f'- {n}: ' + '; '.join([f'last went out {follow.stamp(sent[-1].at or sent[-1].day)} by {sent[-1].way}' if sent and (sent[-1].at or sent[-1].day) else 'nothing went out as far as the folder shows'] + ([f'they wrote {follow.stamp(heard[-1].day)}'] if heard else []) + ([f'planned for {follow.stamp(still[0].day)}' if still[0].day else 'one message planned'] if still else ['nothing planned']) + ([f'last notes: {" / ".join(clients.cut(a.strip(), 190) for a in about[-3:])}'] if about else [])))
     return '\n'.join(out)
 
 

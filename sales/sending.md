@@ -71,13 +71,28 @@ Go through it with the eyes of the one who was not in the talk.
 9. Until when the offer holds, and the next step with a day.
 10. Nothing in [brackets], no name of another client, nothing cut off at an edge.
 
-**Two things that cost money in a quotation:**
+**What costs the yes in a quotation or an offer:**
 - **Your own costs in it,** such as credits for a tool, hours, single small steps with single small sums. Whoever sees them crosses them out one by one. Show what they get, not what it costs you.
 - **A heap of free extras.** Ten free things beside three paid ones say that there is air in the price, and all of them are work. One extra at the most, with its real price next to it. Better none: it is what you give when they give something, such as a second film or a payment up front.
+- **"From" without a reason.** They read the number and forget the word. Say what moves it: "from this sum for one film and one language; each further language is so much".
+- **A sum far below what they know,** with nothing beside it. If a shoot costs ten times as much, say in one line why yours does not: no crew, no travel, no second day of rain. Otherwise they think of the quality and not of the saving. And a number about others needs its source.
+- **Two sums for the same thing.** People from one trade talk to each other. What is in the one package and not in the other must be easy to say.
+- **A promise that one wrong badge breaks,** such as "exactly identical". Promise the way instead: "You say yes to every picture before we finish the film."
+- **"Send us your files and see it"** sounds as if it were free. Write when the first part is paid, right next to it.
+- **No word about how it is made.** Sooner or later they ask whether this is AI. Have one true sentence ready, the same for everybody, and say it before they find out by themselves.
+
+## Which way, which form
+
+- **The same thread or a new mail?** What belongs to the old topic stays in its thread. A new offer gets a mail of its own with its own short subject, for that one is passed on.
+- **PDF, document or link?** A PDF for everything they read. A document only when they have to write in it. A link when it moves or is too big, and then one line says what they see there.
+- **WhatsApp, LinkedIn or mail?** The way on which they answered last. Offer, contract and invoice go by mail as well, and WhatsApp only says that they are there. A WhatsApp message never looks like a mail: no subject, no "Dear", no three lines of name below it.
+- **The sum in the message?** They asked what it costs: then it stands in the first line. They have heard it already, and the paper carries it: then the message only says what to look at.
+- **From whom?** One person from the first mail to the invoice, with the real name. Who finds out in the first call that the writer does not exist wonders what else is not true.
+- **One minute before every send:** their name as they write it, the weekday that fits the date, every link opened once in a window that is not signed in, the right file, the same sum as last time.
 
 ## How it looks
 
-- **The sender:** one address with the name of the studio in it, always the same. Below the message three lines: name, studio, phone.
+- **The sender:** one address with the name of the studio in it, always the same. Below the message three lines: name, studio, phone. The same three lines stand on the last page of every paper, for papers get passed on without the mail.
 - **The subject** has their thing in it: "Two prices for the film of 14 February". Not "Quotation" and not your own name.
 - **The file:** a PDF with both names and the date in its name, such as "Blue Lotus, film proposal, 28 December.pdf". Never "deck.pdf" or "final 3.pdf". Below 10 MB, so that it opens on a phone in a car. Something bigger is a link, and you have tried it on a phone that is not signed in. No spreadsheet for a client, unless they ask for one to work in.
 - **The page:** letters that can be read on a phone without pulling it bigger. Much white, one kind of letters, one picture that has to do with them. No table that needs a second look.

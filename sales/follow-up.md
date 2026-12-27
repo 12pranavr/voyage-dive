@@ -77,7 +77,7 @@ Write the way they talk. The same news sounds different to each of them:
 > Shall I keep the 18th free for the boat?
 
 **The open question,** weeks later, when nothing was fixed. Kind, short, and with something in it that belongs to them. A no has to be as easy as a yes. "Shall I close this?" sounds like an office.
-> Tara, if the monsoon film has turned into a next-year film, just tell me and I'll stop counting the days for you.
+> Kavya, if the monsoon film has turned into a next-year film, just tell me and I'll stop counting the days for you.
 
 **Somebody who did not come.**
 > Rohit, looks like today got full, no problem. Tomorrow at 11, or Thursday at 4?
