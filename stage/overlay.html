@@ -108,9 +108,9 @@ svg.ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointe
 #card p.say small{margin-left:.32em;font-size:1em;font-weight:inherit;opacity:1}#card p u{text-decoration:none;opacity:0;animation:w .12s ease-out forwards}#card [hidden]{display:none!important}
 #card.tight p.i{margin-top:4px}#card.tight p.h{margin-top:7px}#card.tight p.h:first-child{margin-top:0}#card.tight hr{margin:8px 0 7px}
 /* on glass: an edge that catches the light, and quiet words dark enough for what may shine through */
-.glass :is(#card,.note,#say){background-image:linear-gradient(155deg,rgba(255,255,255,.30),rgba(255,255,255,0) 52%)}
+.glass :is(#card,.note:not(.free),#say){background-image:linear-gradient(155deg,rgba(255,255,255,.30),rgba(255,255,255,0) 52%)}
 .glass #card{box-shadow:0 22px 60px rgba(20,8,2,.36),0 0 0 1px rgba(60,30,15,.09),0 0 0 1px rgba(255,255,255,.55) inset,0 1px 0 rgba(255,255,255,.6) inset}
-.glass :is(.note,#say){box-shadow:0 11px 32px rgba(20,8,2,.32),0 0 0 1px rgba(60,30,15,.10),0 0 0 1px rgba(255,255,255,.5) inset}
+.glass :is(.note:not(.free),#say){box-shadow:0 11px 32px rgba(20,8,2,.32),0 0 0 1px rgba(60,30,15,.10),0 0 0 1px rgba(255,255,255,.5) inset}
 .glass :is(#jarvis:not(.dot),#task){box-shadow:0 12px 34px rgba(20,8,2,.40),0 0 0 1px rgba(255,255,255,.18) inset,0 1px 0 rgba(255,255,255,.16) inset}
 .glass #card :is(h4,.cx){color:var(--soft,rgba(21,17,15,.66))}.glass #card .cx{background:var(--pale,rgba(21,17,15,.10))}.glass #card .row{background:var(--pale,rgba(255,255,255,.46))}.glass #card .row.hot{background:var(--coral)}.glass #say .who{color:#97391D}
 @media (prefers-reduced-transparency:reduce){:root.glass{--white:96%;--label:97%;--dark:95%;--firm:95%}}
@@ -541,7 +541,7 @@ const room=()=>{const r=stands(card);if(grows)r[3]=Math.max(r[3],H()*.72);return
 function hideCard(){const was=card.classList.contains('on');clearTimeout(cardTimer);card.classList.remove('on');cardRows=[];grows=false;if(was)post({ev:'jarvis_card',on:false});zones();setTimeout(busy,220)}     // Jarvis has to know that nobody can read it any more
 // ---- the glass. A page cannot blur the windows of other apps. So as long as a card or a sign moves, grows or fades, the page tells the app in every frame where it is, how round, how visible, and whether it is light or dark, and the app lays the blur under it.
 const somebody=document.documentElement.classList.contains('glass'),whites=document.documentElement.classList.contains('white'),light={card:true,sign:false},px=(e,k)=>parseFloat(getComputedStyle(e)[k])||0;let blurs=somebody,lastGlass='',moves=0;     // somebody: there is an app that blurs
-const glassy=()=>[card,say,jarvis,ask,task,...things.querySelectorAll('.note')],rides=e=>e.getAnimations().some(a=>a.playState==='running');
+const glassy=()=>[card,say,jarvis,ask,task,...things.querySelectorAll('.note:not(.free)')],rides=e=>e.getAnimations().some(a=>a.playState==='running');
 function tellGlass(){
   if(!blurs)return;const g=glassy().map(e=>{const o=px(e,'opacity'),[x,y,w,h]=rect(e);if(o<.01||w<2||e.classList.contains('dot'))return[];
     const v=[x+.5,y+.5,w-1,h-1,Math.max(0,Math.min(px(e,'borderTopLeftRadius')*w/e.offsetWidth,h/2)-.5),o].map(v=>Math.round(v*100)/100);if(whites)v.push(+(e===jarvis||e===ask||e===task?light.sign&&!e.matches('.do,.done'):light.card));return v}),s=JSON.stringify(g);

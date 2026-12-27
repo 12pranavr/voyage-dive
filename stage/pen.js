@@ -5,7 +5,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .note.free::before{content:none}.note.free small{display:block;margin-top:1px;font-size:.79em;font-weight:480;line-height:1.3;color:#62676F}
 .note.free.lit{color:#fff}.note.free.lit small{color:#C3C7CD}
 .note.free.left{text-align:right}
-.note.free.pad{padding:6px 11px 7px;border-radius:11px;background:rgba(255,255,255,.95);color:#15171A;box-shadow:0 7px 22px rgba(20,8,2,.26)}.note.free.pad small{color:#62676F}
+.note.free.pad{padding:5px 9px 6px;border-radius:12px;background:var(--g,#fff);box-shadow:0 0 9px 6px var(--g,#fff)}
 .note.free.big{max-width:none;white-space:nowrap;font-size:calc(38px*var(--k,1));font-weight:790;letter-spacing:-.022em;line-height:1.08}.note.free.big small{font-size:.43em;letter-spacing:0;margin-top:5px}
 .note.moves{transition:left .24s,top .24s}
 </style>`);
@@ -17,6 +17,8 @@ lies=([x,y,w,h])=>{
   for(let j=b;j<d;j++)for(let i=a;i<c;i++){const k=j*f.w+i;n++;l+=f.lum[k]/15;u+=f.full[k]>=FULL}
   return {lum:l/n,full:u/n};
 };
+/** The page itself there, without what is written on it: its lightest tone on a light page, its darkest on a dark one. Words on a full place wipe it clean in this tone, without an edge. */
+const paper=(r,dark)=>{const f=floor;if(!f)return'#fff';const all=[];for(let y=r[1]-64;y<=r[1]+r[3]+64;y+=f.c)for(let x=r[0]-64;x<=r[0]+r[2]+64;x+=f.c){const i=Math.floor((x-f.x)/f.c),j=Math.floor((y-f.y)/f.c);if(i>=0&&j>=0&&i<f.w&&j<f.h)all.push(f.lum[j*f.w+i]*17)}all.sort((a,b)=>a-b);const t=dark?Math.min(all[Math.floor(all.length*.12)]??0,46):Math.max(all[Math.floor(all.length*.97)]??255,222);return`rgb(${t},${t},${t})`};
 // ---- the pen
 const any=n=>(Math.random()-.5)*2*n;
 /** The line through these spots, as the stage draws it, in even small steps. */
@@ -87,17 +89,18 @@ seatWords=(el,ink=inked())=>{
   // Far away or on the Dock: then every small gap near by is looked at as well.
   if(!big&&(!best||best.cost>150))for(let l=P[0]-a-190;l<=P[0]+190;l+=11)for(let o=P[1]-b-190;o<=P[1]+190;o+=11)look(l,o,14+Math.hypot(clamp(P[0],l,l+a)-P[0],clamp(P[1],o,o+b)-P[1]));
   };
-  seek();let g=best&&lies([best.l,best.o,a,b]);if(!big&&(!g||g.full>.12)){el.classList.add('pad');a=el.offsetWidth;b=el.offsetHeight;best=null;seek();g=best&&lies([best.l,best.o,a,b]);if(g&&g.full<=.12){el.classList.remove('pad');a=el.offsetWidth;b=el.offsetHeight}}     // on a full place the words need a ground of their own, and that takes room as well
+  seek();let g=best&&lies([best.l,best.o,a,b]);if(!g||g.full>.02){el.classList.add('pad');a=el.offsetWidth;b=el.offsetHeight;best=null;seek();g=best&&lies([best.l,best.o,a,b]);if(g&&g.full<=.02){el.classList.remove('pad');a=el.offsetWidth;b=el.offsetHeight}}     // on a full place the words need a ground of their own, and that takes room as well
   best=best||alt||{l:clamp(P[0]+20,12,W()-a-12),o:clamp(P[1]+20,40,H()-b-12),from:P,far:0};if(el.style.left)el.classList.add('moves');el.style.left=best.l+'px';el.style.top=best.o+'px';el.at=[best.l,best.o,a,b];
-  g=lies([best.l,best.o,a,b]);el.classList.toggle('lit',!!g&&g.lum<.5&&!el.classList.contains('pad'));el.classList.toggle('left',best.l+a<=P[0]-6);
+  g=lies([best.l,best.o,a,b]);const dark=!!g&&g.lum<.5;el.classList.toggle('lit',dark);el.style.setProperty('--g',paper(el.at,dark));el.classList.toggle('left',best.l+a<=P[0]-6);
   const was=el.line;was?.remove();el.line=el.lead=null;
-  if(!big&&best.far>(best.far<best.all?20:30)){const f=best.from,u=[(P[0]-f[0])/best.all,(P[1]-f[1])/best.all];let n=best.far-(best.far<best.all?5:3);if(best.far===best.all)for(const p of ink){const x=p[0]+4-f[0],y=p[1]+4-f[1],t=x*u[0]+y*u[1];if(Math.abs(x*u[1]-y*u[0])<7&&t>14&&t>best.far-30&&t-7<n&&t<best.far)n=t-7}const s=[f[0]+u[0]*7,f[1]+u[1]*7],e=[f[0]+u[0]*n,f[1]+u[1]*n],m=[(s[0]+e[0])/2-u[1]*any(n*.07),(s[1]+e[1])/2+u[0]*any(n*.07)];el.lead=[f,e];const h=lies([m[0]-24,m[1]-24,48,48]);el.line=stroke(path(sway(walk([s,m,e]))),{color:h&&h.lum<.5?'#c9ccd1':'#7d828a',w:1.6,ms:200,delay:120});el.line.firstChild.style.opacity=0}
+  if(!big&&best.far>(best.far<best.all?20:30)){const f=best.from,u=[(P[0]-f[0])/best.all,(P[1]-f[1])/best.all];let n=best.far-(best.far<best.all?5:3);if(best.far===best.all)for(const p of ink){const x=p[0]+4-f[0],y=p[1]+4-f[1],t=x*u[0]+y*u[1];if(Math.abs(x*u[1]-y*u[0])<7&&t>14&&t>best.far-30&&t-7<n&&t<best.far)n=t-7}const s=[f[0]+u[0]*7,f[1]+u[1]*7],e=[f[0]+u[0]*n,f[1]+u[1]*n],m=[(s[0]+e[0])/2-u[1]*any(n*.07),(s[1]+e[1])/2+u[0]*any(n*.07)];if(n-7>=16){el.lead=[f,e];const h=lies([m[0]-24,m[1]-24,48,48]);el.line=stroke(path(sway(walk([s,m,e]))),{color:h&&h.lum<.5?'#c9ccd1':'#7d828a',w:1.6,ms:200,delay:120});el.line.firstChild.style.opacity=0}}
   const work=works.find(w=>w.els.includes(el));if(work){work.els=work.els.filter(e=>e!==was);if(el.line)work.els.push(el.line);frame(work)}
 };
 const pill=draw.note;
 draw.note=q=>{
   if(!q.keep)return pill(q);const el=document.createElement('div'),[t,s]=String(q.text).split('|').map(x=>x.trim());el.className='note free done'+(q.big?' big':'');el.q=q;
   el.innerHTML=t.split(' ').map((x,i)=>`<u style="animation-delay:${60+i*40}ms">${esc(x)} </u>`).join('')+(s?`<small><u style="animation-delay:${140+t.split(' ').length*40}ms">${esc(s)}</u></small>`:'');things.append(el);
-  const k=el.getBoundingClientRect().width/el.offsetWidth||1,lines=[...el.querySelectorAll('u')].flatMap(u=>[...u.getClientRects()]);el.style.width=Math.min(el.offsetWidth,Math.ceil((Math.max(...lines.map(r=>r.right))-Math.min(...lines.map(r=>r.left)))/k)+2)+'px';seatWords(el);     // as wide as its words, and not as wide as it may be
+  // As wide as its words, and not as wide as it may be. Measured without the movement it comes with, which makes everything a little smaller.
+  const high=()=>el.offsetHeight,was=high();el.style.animation='none';el.style.transform='none';const lines=[...el.querySelectorAll('u')].flatMap(u=>[...u.getClientRects()]);let w=Math.ceil(Math.max(...lines.map(r=>r.right))-Math.min(...lines.map(r=>r.left)))+1;el.style.width=w+'px';for(let i=0;i<12&&high()>was;i++)el.style.width=++w+'px';el.style.animation=el.style.transform='';seatWords(el);
 };
 })();
