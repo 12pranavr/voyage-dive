@@ -468,9 +468,14 @@ def install():
     """The pages live next to the sockets, because an app that reads ~/Downloads makes macOS ask."""
     os.makedirs(HOME + 'stage', exist_ok=True); new = False
     for f in os.listdir(HERE + '/stage'):
-        a, b = f'{HERE}/stage/{f}', f'{HOME}stage/{f}'
-        if f.endswith('.html') and (not os.path.exists(b) or open(a, 'rb').read() != open(b, 'rb').read()):
-            with open(b, 'wb') as o: o.write(open(a, 'rb').read())
+        if not f.endswith('.html'): continue
+        with open(f'{HERE}/stage/{f}', 'rb') as i: page = i.read()
+        # The page runs only what stands in it (its content policy), so the board is put into it here.
+        if b'<script src="board.js"></script>' in page:
+            with open(HERE + '/stage/board.js', 'rb') as i: page = page.replace(b'<script src="board.js"></script>', b'<script>\n' + i.read() + b'</script>')
+        there = f'{HOME}stage/{f}'
+        if not os.path.exists(there) or open(there, 'rb').read() != page:
+            with open(there, 'wb') as o: o.write(page)
             new = new or f == 'overlay.html'
     return new
 

@@ -69,7 +69,7 @@ svg.ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointe
 #jarvis .bars{flex:none;display:flex;align-items:center;justify-content:center;gap:3px;width:30px;height:30px;border-radius:50%;background:var(--coral)}
 #jarvis .bars u{width:3px;height:14px;border-radius:2px;background:#fff;transform:scaleY(.22);transition:transform .07s linear}
 #jarvis .e{flex:none;display:none;width:30px;font-size:23px;line-height:30px;text-align:center}
-#jarvis:is(.do,.think,.done,.no,.off) .bars{display:none}#jarvis:is(.do,.think,.done,.no,.off,.awake) .e{display:block}
+#jarvis:is(.do,.think,.done,.no,.off) .bars{display:none}#jarvis:is(.do,.think,.done,.no,.off) .e{display:block}
 #jarvis.think .e{animation:beat .7s ease-in-out infinite alternate}#jarvis.do .e{animation:beat .35s ease-in-out infinite alternate}
 @keyframes beat{from{transform:scale(.88)}to{transform:scale(1.12)}}
 #jarvis .t{padding:10px 0 11px;line-height:1.3;white-space:pre-wrap}
@@ -240,7 +240,7 @@ function seatTag(t){
 function move(q){for(const m of q.items||[]){const t=tags.find(t=>t.n===m.n);if(!t)continue;const ok=m.r&&m.r.length===4&&m.r[2]>0;t.el.classList.toggle('gone',!ok);t.off=!ok;if(ok){t.r=m.r;seatTag(t)}}zones()}
 
 // ---- drawn marks, with a slightly human line
-const NS='http://www.w3.org/2000/svg';let holes=0;
+const NS='http://www.w3.org/2000/svg';let holes=0,lies=()=>null;     // lies: what is under a place, see board.js
 const paint=document.createElement('canvas').getContext('2d'),plain=c=>{paint.fillStyle='#E8734F';if(c)paint.fillStyle=c;return paint.fillStyle};     // any way to write a colour, as #rrggbb
 /** The thin rim: white round strong and dark colours, dark round white and yellow. So every stroke can be seen on every window. */
 const rim=c=>{const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255).map(v=>v<.04?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b>.42?'rgba(34,22,15,.82)':'rgba(255,255,255,.92)'};
@@ -249,6 +249,8 @@ const layer=(kind,into=marks)=>{const g=document.createElementNS(NS,'g');g.datas
 function stroke(d,o={}){
   const ink=plain(o.color),w=clamp(+o.w||4.5,1,60),g=o.into||layer('mark'),two=[];
   for(const [i,col,wd] of [[0,rim(ink),w+4.5],[1,ink,w]]){const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('stroke',col);p.setAttribute('stroke-width',wd);(o.into?g.children[i]:g).append(p);two.push(p)}
+  // On an empty ground that is clearly lighter or darker the line needs no rim, and a thin line looks better.
+  const B=two[1].getBBox(),under=lies([B.x,B.y,Math.max(B.width,8),Math.max(B.height,8)]),bright=[.3,.59,.11].reduce((s,k,i)=>s+k*parseInt(ink.slice(1+2*i,3+2*i),16)/255,0);if(under&&under.full<.12&&Math.abs(bright-under.lum)>.22)two[0].style.opacity=0;
   const L=two[0].getTotalLength(),delay=clamp(+o.delay||0,0,60000),duration=clamp(+o.ms||360,1,20000);
   for(const p of two){
     if(L<1){if(delay){p.style.visibility='hidden';setTimeout(()=>p.style.visibility='',delay)}continue}     // a dot has no length that could grow
@@ -284,10 +286,10 @@ function draws(s){
   document.hidden?setTimeout(()=>draws(s),16):requestAnimationFrame(()=>draws(s));
 }
 // ---- what was drawn, thing by thing: one command is one drawing (a ring and its words), and strokes and handwriting that follow each other are one doodle. A drawing goes as a whole.
-let works=[],over=null,leaves=0;const wipe=$('wipe'),pieces=()=>[...marks.children,...things.querySelectorAll('.word,.hand,.note'),...$('holes').children].filter(e=>!e.classList.contains('out'));
+let works=[],over=null,leaves=0;const wipe=$('wipe'),pieces=()=>[...marks.children,...things.querySelectorAll('.word,.hand,.note,.board'),...$('holes').children].filter(e=>!e.classList.contains('out'));
 const joins=()=>{const w=works[works.length-1];return w&&w.doodle&&performance.now()<w.until?w:null};
 function own(els,q){
-  const doodle=q.a==='line'||q.a==='write'||!!q.keep;let w=doodle&&(works.find(w=>w.els.some(e=>e.contains(pens.get(q.id)?.two[0]??null)))||joins());
+  const doodle=q.a==='line'||q.a==='write'||q.a==='board'||!!q.keep;let w=doodle&&(works.find(w=>w.els.some(e=>e.contains(pens.get(q.id)?.two[0]??null)))||joins());
   if(!w){if(!els.length)return;works.push(w={els:[],doodle})}
   w.els.push(...els);if(doodle)w.last=performance.now(),w.until=Math.max(w.until||0,performance.now()+(+q.delay||0)+(+q.ms||500)+6000);
   frame(w);
@@ -320,9 +322,11 @@ function word(q,r){
 // Right of the thing, else left of it, else on its far end, else below: the first place that is free and on the screen.
 // Notes stand in one tidy column: a new one takes the side of the one before. It never lies on another note or the words by a mark, on the sign or on the card, and rather not on other things (q.avoid).
 // One that cannot stand right beside its thing gets a thin line to it. When the card comes later and needs its place, the note moves away, with its line.
+/** The strokes of a drawing, as many small places, so that no note lies on them. */
+function inked(){const out=[];for(const p of marks.querySelectorAll('g[data-kind=doodle] path')){if(p.parentNode.previousSibling==null&&p.parentNode.nextSibling)continue;const L=p.getTotalLength();for(let i=0;i<=L;i+=13){const a=p.getPointAtLength(i);out.push([a.x-4,a.y-4,8,8])}}return out}
 function seatNote(el){
   const q=el.q,[x,y,w,h]=q.r,wide=w>620,a=el.offsetWidth,b=el.offsetHeight,mid=y+h/2-Math.min(b,36)/2,notes=[...things.querySelectorAll('.note')].filter(n=>n!==el&&!n.classList.contains('out')),old=notes.map(stands);
-  if(!notes.length)lane=null;if(shows(jarvis)){const [p,r,s,v]=stands(jarvis),m=Math.max(s,460);old.push([p+s/2-m/2,r,m,v])}if(shows(card))old.push(room());for(const e of [ask,task])if(shows(e))old.push(stands(e));old.push(...[...things.querySelectorAll('.word:not(.out)')].map(stands));
+  if(!notes.length)lane=null;if(shows(jarvis)){const [p,r,s,v]=stands(jarvis),m=Math.max(s,460);old.push([p+s/2-m/2,r,m,v])}if(shows(card))old.push(room());for(const e of [ask,task])if(shows(e))old.push(stands(e));old.push(...[...things.querySelectorAll('.word:not(.out),.board:not(.out)')].map(stands),...inked());
   const hit=(l,o)=>old.some(([p,r,s,v])=>l<p+s+4&&l+a+4>p&&o<r+v+3&&o+b+3>r),fits=(l,o)=>l>=10&&o>=34&&l+a<=W()-10&&o+b<=H()-8,edge=Math.min(x+w-a-14,lane?.side==='in'?lane.x:1e9);
   const other=(q.avoid||[]).filter(r=>r.length===4&&!(r[0]<=x&&r[1]<=y&&r[0]+r[2]>=x+w&&r[1]+r[3]>=y+h)),on=(l,o)=>other.reduce((m,[p,r,s,v])=>m+Math.max(0,Math.min(l+a,p+s)-Math.max(l,p))*Math.max(0,Math.min(o+b,r+v)-Math.max(o,r)),0)/(a*b);
   const sides=[['right',x+w+14,wide?30:0],['left',x-a-14,wide?36:8],['in',edge,wide?0:w>a+60?24:400]],shifts=[0,4,-4,8,-8,13,-13,18,-18,24,30,36];let best=null;
@@ -332,7 +336,12 @@ function seatNote(el){
   if(!best)for(let d=0;d<=420&&!best;d+=14)for(const l of [x+w/2-a/2,x+w+14,x-a-14])for(const o of [y-b-8-d,y+h+8+d])tryAt(clamp(l,10,W()-a-10),o,d);
   best=best||{l:clamp(x+w+14,10,W()-a-10),o:clamp(mid,34,H()-b-8)};if(best.side)lane={side:best.side,x:best.l};
   el.style.left=best.l+'px';el.style.top=best.o+'px';
-  const nx=clamp(x+w/2,best.l+16,best.l+a-16),up=best.o+b/2<y,gap=up?y-best.o-b:best.o-y-h,was=el.line;was?.remove();el.line=!best.side&&gap>16?stroke(up?`M${nx} ${best.o+b+2}L${x+w/2} ${y-4}`:`M${nx} ${best.o-2}L${x+w/2} ${y+h+4}`,{ms:200,delay:160}):null;
+  // An arrow shows which thing it is about, and the letters are light on dark or dark on light, whichever the ground there is not.
+  if(best.side&&h<70&&best.side!=='in')el.dataset.to=best.side==='right'?'l':'r';else delete el.dataset.to;
+  if(!document.documentElement.style.getPropertyValue('--cb'))el.classList.toggle('dark',(lies([best.l,best.o,a,b])?.lum??0)>.6);
+  const nx=clamp(x+w/2,best.l+16,best.l+a-16),up=best.o+b/2<y,gap=up?y-best.o-b:best.o-y-h,was=el.line;was?.remove();el.line=null;
+  // The thin line to its spot ends before the first stroke of the drawing, so it never runs across it.
+  if(!best.side&&gap>16){const ink=q.keep?inked():[],A=[nx,up?best.o+b+2:best.o-2],Z=[x+w/2,up?y-4:y+h+4],at=t=>[A[0]+(Z[0]-A[0])*t,A[1]+(Z[1]-A[1])*t];let t=1;for(let i=0;i<=40;i++){const [p,r]=at(i/40);if(ink.some(k=>Math.abs(k[0]+4-p)<9&&Math.abs(k[1]+4-r)<9)){t=Math.max(0,i-1)/40;break}}const E=at(t);if(Math.hypot(E[0]-A[0],E[1]-A[1])>9)el.line=stroke(`M${A}L${E}`,{ms:200,delay:160,w:2})}
   const work=works.find(w=>w.els.includes(el));if(work){work.els=work.els.filter(e=>e!==was);if(el.line)work.els.push(el.line);frame(work)}
 }
 const draw={
@@ -359,7 +368,7 @@ function style(q){
   if(ask.classList.contains('on')){seatAsk();grow()}if(doing)seatTask();counted=-1;zones();     // whoever tells the look has just come, and does not know yet what lies here
 }
 // ---- Jarvis's capsule: idle, hear, think, do, done, no, off
-const jarvis=$('jarvis'),bars=[...jarvis.querySelectorAll('u')],card=$('card'),FACE={think:'🧠',do:'🖐️',done:'✅',no:'🤔',off:'💤',awake:'👂'};
+const jarvis=$('jarvis'),bars=[...jarvis.querySelectorAll('u')],card=$('card'),FACE={think:'🧠',do:'🖐️',done:'✅',no:'🤔',off:'💤',awake:''};
 // The orange edge: on as soon as it looks or acts, and long enough to be seen also when a command takes only a blink.
 const glow=$('glow');let glowEnd=0,glowOff=0;
 function shine(state){
@@ -477,7 +486,9 @@ function showCard(q){
 function column(r,side){
   const w=card.offsetWidth,end=W()-w-20,x=side==='left'?20:side==='right'?end:r&&W()-(r[0]+r[2])>w+32?r[0]+r[2]+16:r&&r[0]>w+32?r[0]-w-16:end;if(side)return x;
   const lines=new Set([...things.querySelectorAll('.note')].map(n=>n.line)),drawn=pieces().filter(e=>!e.matches('.note')&&!lines.has(e)).map(rect).filter(d=>d[2]>0),free=x=>!drawn.some(d=>meet([x,92,w,H()*.72],d,6));
-  return [x,end,20].find(free)??x;
+  if(!lies([x,92,w,99]))return [x,end,20].find(free)??x;
+  // The quietest place that is free, wherever on the screen that is, and as near to the usual one as can be.
+  let best=[9,x];for(let k=20;k<=end;k+=30)for(const l of k===20?[x,k]:[k]){const s=(free(l)?0:3)+(lies([l,92,w,H()*.42])?.full||0)+.25*Math.abs(l-x)/W();if(s<best[0]-.02)best=[s,l]}return best[1];
 }
 /** What stays glides to its new place, together with the lower edge. The timer ends it also in a page that nobody sees, where every movement stands still. */
 const calm=(e,from,to)=>{const a=e.animate([from,to],{duration:200,easing:'cubic-bezier(.25,.8,.35,1)'});setTimeout(()=>{a.cancel();if(e===card)zones(true)},260);return a};
@@ -518,7 +529,7 @@ function drop(what='all'){
   const all=what==='all',out=el=>{el.classList.add('out');setTimeout(()=>el.remove(),220)};
   if(what==='rings')for(const w of works.filter(w=>!w.doodle))away(w);     // everything but what was drawn by hand
   if(all||what==='tags'){for(const t of tags)out(t.el);tags=[]}
-  if(all||what==='marks'){for(const g of [...marks.children])out(g);for(const e of things.querySelectorAll('.word,.hand,.note'))out(e);$('holes').replaceChildren();holes=0;$('dim').classList.remove('on');works=[];pens.clear();cross(null)}
+  if(all||what==='marks'){for(const g of [...marks.children])out(g);for(const e of things.querySelectorAll('.word,.hand,.note,.board'))out(e);$('holes').replaceChildren();holes=0;$('dim').classList.remove('on');works=[];pens.clear();cross(null)}
   if(all||what==='say')hush();
   if(all)field(false);
   if(all||what==='task')tell({});
@@ -601,6 +612,7 @@ const stage=window.stage={
 addEventListener('resize',()=>{seatCard();zones()});
 // Whoever watches says so every few seconds. When that stops, the program has ended, and nothing may look as if it still watched.
 let heard=performance.now();setInterval(()=>{if(performance.now()-heard>40000&&$('edge').classList.contains('on')){$('edge').classList.remove('on');busy()}},8000);
+</script><script src="board.js"></script><script>
 post({ev:'ready'});     // a new page knows nothing of the look and the signs of the one before
 // In a normal browser, for testing: the same mouse and clicks the app would send.
 if(!window.webkit?.messageHandlers?.stage){addEventListener('mousemove',e=>stage.mouse(e.clientX,e.clientY));addEventListener('mousedown',e=>stage.click(e.clientX,e.clientY))}

@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 load = importlib.machinery.SourceFileLoader('dive', HERE + '/dive')
 d = importlib.util.module_from_spec(importlib.util.spec_from_loader('dive', load)); load.exec_module(d)
 sys.path.insert(0, HERE)
-import advise, clients, follow, papers, prices
+import advise, board, clients, follow, papers, prices, plistlib
 from call import TACTICS, Call, Far, put_right
 from live import Live
 from mind import SOFT, STOPPED, TIPS, Mind, Quick, forget, light, named, remember, same, seen, stem, tokens
@@ -1347,18 +1347,26 @@ class View:
         self.s = s; s['name'], s['at'], s['cost'] = bare(s['app']), clock(), .05; eyes.now, eyes.why = s, ''
         # An app that draws its window by itself, such as DaVinci Resolve, names hardly anything in it. Then the picture is sharper, and the words in it are read out with their places.
         self.poor = sum(bool(bare(i['label'])) and i['role'] not in ('menu', 'window button') for i in s['items']) < 14; wide = max(*(s['window'] or [0, 0, 1400, 900])[2:], 1)
-        self.size = min(2, 1900 / wide) if self.poor else min(1, 1400 / wide)
-        try: r = d.hands.ask(op='see', window=True, scale=self.size, **({'texts': True} if self.poor else {}))
+        # The whole screen with the Dock and the menu bar is in the picture, not only the window in front: that is what its owner sees as well. Only when a password app or page shows behind it, it stays with the window.
+        w = s['window'] or [0, 0, 1400, 900]
+        try: seen = d.hands.ask(op='windows')
+        except d.Stop: seen = {}
+        self.all = [x for x in seen.get('windows') or [] if x.get('rect')]; whole = next((r for r in seen.get('screens') or [] if r[0] <= w[0] + w[2] / 2 < r[0] + r[2] and r[1] <= w[1] + w[3] / 2 < r[1] + r[3]), None)
+        if whole and not any(VAULTS.search(bare(x.get('title') or '')) for x in self.all): self.how, wide = {'area': [float(a) for a in whole]}, max(whole[2], 1)
+        self.size = min(2, 1900 / wide) if self.poor else min(1, max(1400, .72 * wide if 'area' in self.how else 0) / wide)
+        try: r = d.hands.ask(op='see', scale=self.size, **self.how, **({'texts': True} if self.poor else {}))
         except d.Trouble as t:
             if t.kind != 'FAILED': raise
             return     # no picture: the names have to do
         self.file, self.area, self.k, self.hand, self.texts = r['file'], r['area'], r['scale'], r['pointer'], r.get('texts') or []
-        try: self.open = [f'{n} {bare(w["app"])}' + (f' "{d.cut(bare(w["title"]), 60)}"' if w.get('title') else '') + f' at {w["rect"][0]},{w["rect"][1]} size {w["rect"][2]}x{w["rect"][3]}' for n, w in enumerate(d.hands.ask(op='windows')['windows'], 1)][:14]
+        if 'area' in self.how: self.frame = [round((w[0] - self.area[0]) * self.k), round((w[1] - self.area[1]) * self.k), round((w[0] + w[2] - self.area[0]) * self.k), round((w[1] + w[3] - self.area[1]) * self.k)]
+        try: self.open = [f'{n} {bare(w["app"])}' + (f' "{d.cut(bare(w["title"]), 60)}"' if w.get('title') else '') + f' at {w["rect"][0]},{w["rect"][1]} size {w["rect"][2]}x{w["rect"][3]}' for n, w in enumerate(seen.get('windows') or d.hands.ask(op='windows')['windows'], 1)][:14]
         except d.Stop: pass
         try: f = d.hands.ask(op='focus'); self.cursor = bare(f['label']) or f['role']
         except d.Trouble: return
         if d.hands.version > 4 and not self.address(bare(f.get('selected'))): self.chosen = bare(f.get('selected'))
 
+    how, frame, all, why = {'window': True}, None, [], ''     # how its picture is taken, and where the window in front is in it
     texts, cursor, poor, chosen, used, seen, size = [], '', False, '', False, None, 1     # used: something was done since this look. seen: its picture in few dots
     def address(self, words):
         """A browser selects the address of its page by itself, with everything behind it. Nobody chose that, and Claude only gets to know the site."""
@@ -1366,8 +1374,13 @@ class View:
 
     def now(self):
         """The window in front in few dots, taken the way this look was taken. None: it cannot be seen."""
-        try: return dots(d.hands.ask(op='see', window=True, scale=self.size)['file'])
+        try: return dots(d.hands.ask(op='see', scale=self.size, **self.how)['file'], self.frame)
         except (d.Stop, KeyError, OSError, ValueError): return None
+
+    def floor(self):
+        """For the page, once in every look: where the screen is empty, and how light it is there. So what is drawn finds its place and can be read."""
+        out, self.ground = [self.ground] if self.ground else [], None; return out
+    ground = None
 
     def spot(self, x, y): return round((x - self.area[0]) * self.k), round((y - self.area[1]) * self.k)
     def back(self, x, y): return self.area[0] + x / self.k, self.area[1] + y / self.k
@@ -1379,14 +1392,15 @@ class View:
 
     def text(self, most=240):
         s = self.s
-        if self.behind and self.words is None: return f'There is no picture and no list: {self.why}. Opening apps and websites, and answering from what you know, works as always.'
-        if self.behind: return f'Their talk with Claude lies in front, so there is no picture and nothing can be pressed yet. `look` brings the window behind it to the front and shows it to you. That window:\n{self.words}'
+        there = '' if Sight.off or self.why == INCALL else ''.join('\n' + x for x in docked())
+        if self.behind and self.words is None: return f'There is no picture and no list: {self.why}. Opening apps and websites, and answering from what you know, works as always.' + there
+        if self.behind: return f'Their talk with Claude lies in front, so there is no picture and nothing can be pressed yet. `look` brings the window behind it to the front and shows it to you, with their whole screen. That window:\n{self.words}' + there
         w, h = round(self.area[2] * self.k), round(self.area[3] * self.k); host = urllib.parse.urlparse(s.get('url') or '').netloc
-        head = [time.strftime('%A %-d %B %Y, %-I:%M %p'), 'App in front: ' + s['name'], d.cut(bare(s['title']), 120), 'page ' + host if host else '', f'picture {w} x {h}' if self.file else 'no picture']
+        head = [time.strftime('%A %-d %B %Y, %-I:%M %p'), 'App in front: ' + s['name'], d.cut(bare(s['title']), 120), 'page ' + host if host else '', f'picture {w} x {h}' + (' of their whole screen, the window in front is in it at {},{} size {}x{}'.format(*self.frame[:2], self.frame[2] - self.frame[0], self.frame[3] - self.frame[1]) if self.frame else '') if self.file else 'no picture']
         if self.file and self.hand and 0 <= self.spot(*self.hand)[0] <= w and 0 <= self.spot(*self.hand)[1] <= h: head.append('their pointer is at {},{}'.format(*self.spot(*self.hand)) + self.under())
         if self.cursor: head.append(f'the cursor is in "{d.cut(self.cursor, 50)}"')
         words = self.chosen[:3000]; words = ['They have selected these words' + (f', and these are only the first 3000 of {len(self.chosen)} characters, so do not write over them' if len(self.chosen) > 3000 else '') + ': “' + '\\n'.join(words.splitlines()) + '”'] if words else []
-        out, named = [' | '.join(x for x in head if x)] + words + (['Open windows, front to back: ' + '; '.join(self.open)] if self.open else []) + ['Things in the window:'], [i for i in s['items'] if (bare(i['label']) or i['role'] in ('field', 'textarea')) and i['role'] != 'window button']
+        out, named = [' | '.join(x for x in head if x)] + words + (['Open windows, front to back: ' + '; '.join(self.open)] if self.open else []) + docked(self.all) + ['Things in the window:'], [i for i in s['items'] if (bare(i['label']) or i['role'] in ('field', 'textarea')) and i['role'] != 'window button']
         for i in named[:most]:
             x, y = self.spot(i['rect'][0] + i['rect'][2] / 2, i['rect'][1] + i['rect'][3] / 2)
             out.append(f'{i["n"]} {i["role"]} "{d.cut(bare(i["label"]), 70)}"' + {True: ' on', False: ' off'}.get(i.get('on'), '') + (f' {x},{y}' if self.file and 0 <= x <= w and 0 <= y <= h else ''))
@@ -1448,12 +1462,30 @@ def glance():
     except (d.Stop, OSError, ValueError, KeyError, TypeError, AttributeError, ImportError): return None
 
 
-def dots(file):
+DOCK = os.path.expanduser('~/Library/Preferences/com.apple.dock.plist')
+VAULTS = re.compile(r'\b(?:passwords?|passkeys?|1password|bitwarden|lastpass|dashlane|keepass\w*|keychain|nordpass|proton pass|enpass|authenticator|recovery (?:key|codes?|phrase)|seed phrase)\b', re.I)     # with such a window on the screen only the one in front is looked at
+def docked(windows=()):
+    """What stands in the Dock, by name and in its order. It is in the picture as well, but small icons are easily mixed up."""
+    try:
+        at = os.path.getmtime(DOCK)
+        if docked.at != at:
+            with open(DOCK, 'rb') as f: q = plistlib.load(f)
+            docked.rows = [[str((t.get('tile-data') or {}).get('file-label') or '') for t in q.get(k) or []] for k in ('persistent-apps', 'recent-apps', 'persistent-others')]; docked.at = at
+    except (OSError, ValueError, AttributeError, plistlib.InvalidFileException): return []
+    apps, late, rest = docked.rows; late = [n for n in late if n and n not in apps]; late += [n for n in dict.fromkeys(bare(w.get('app') or '') for w in windows) if n and n not in apps + late + ['Finder'] and not n.startswith(('Voyage', 'Jarvis'))]
+    return ['Dock, from its beginning: Finder, ' + ', '.join(n for n in apps if n) + (' | ' + ', '.join(late) if late else '') + ' | ' + ', '.join([n for n in rest if n] + ['Trash'])]
+docked.at, docked.rows = None, [[], [], []]
+
+
+def dots(file, box=None):
     """A picture of the window in few dots, only to see whether anything in it has changed. None: there is none."""
     try:
         import numpy as np
         from PIL import Image
-        with Image.open(file) as i: i.draft('L', (400, 260)); return np.asarray(i.convert('L').resize((192, 120)), dtype=np.int16)
+        with Image.open(file) as i:
+            if box: i = i.convert('L').crop((max(0, box[0]), max(0, box[1]), min(i.width, box[2]), min(i.height, box[3])))     # only the window in front: the clock in the menu bar always changes
+            else: i.draft('L', (400, 260))
+            return np.asarray(i.convert('L').resize((192, 120)), dtype=np.int16)
     except (OSError, ValueError, TypeError, AttributeError, ImportError): return None
 
 
@@ -1497,7 +1529,7 @@ def settle(was=None, most=2.6, opens=False):
         now = s and (s.get('app'), s.get('title'), len(s.get('items') or []))
         if now and now == last and clock() > since + .4:
             if new or not opens or clock() > since + 1.1: return
-            if was.get('seen') is not None and not calm(was['seen'], look(was['size'])): return     # a spot without a name was pressed, so only the picture can tell
+            if was.get('seen') is not None and not calm(was['seen'], was['again']()): return     # a spot without a name was pressed, so only the picture can tell
         last = now; time.sleep(.1)
 settle.page = 0     # when a web page was opened
 BRINGS = re.compile(r'(?:double(?! \d+[ ,x]+\d)|open|url|search|play|front)\b|menu .*(?:(?:…|\.{3})\W*|> *(?:new|open|show|switch)\b.*)$', re.I)     # these steps may bring up another page or window, and so does a click
@@ -1844,7 +1876,7 @@ DEAF = re.compile(START + rf"(?:(?:hello|hi|hey|jarvis)\W+)*(?:why (?:(?:are|r|i
 COMING = re.compile(r"(?:(?:so|now|okay|ok|and|then|jarvis|hey|hi|hello|see|look|listen|today|first|basically|um|uh|man|bro)\b\W*)*(?:i|we)(?: ?(?:'ll|will|am going to|'m going to|'m gonna|are going to|gonna|want to|would like to|wanna|shall))? (?:give|tell|show|have) you (?:(?:some|a|an|one|a few|few|two|three|four|five|many|several|new|more|other|small|little|the|my)\W+)*(?:tasks?|works?|jobs?|commands?|instructions?|orders?|things?(?: to do)?)\b"
                     r"(?:\W*(?:for you|okay|ok|and|so|then|you|have to|need to|has to|should|must|will|can|just|only|do|follow|listen|act|the|them|it|those|these|that|this|according(?: to (?:that|it|them))?|accordingly|properly|correctly|carefully|quickly|fast|one by one|one after the other|step by step|understood|understand|right|ready|yeah|yes|got it|get it|fine|alright|all right|clear|is|are|did|man|bro|jarvis|now|to me|be)\b)*\W*", re.I)
 HELLOS = {'coming': ('Understood! 👍 What is the first one?', 'Ready 💪 Tell me the first one'), 'hello': ('Hi! 👋 What shall we do?', 'Hello! 👋 Just say it', 'Hey! 👋 I am all ears'), 'morning': ('Good morning! ☀️ What is first?',), 'afternoon': ('Good afternoon! 👋 What now?',), 'evening': ('Good evening! 🌙 What now?',),
-          'hears': ('Yes, I hear you 👂 Go on', 'Loud and clear 👂 What shall we do?'), 'deaf': ('Sorry! 🙈 I hear you now. Once more?',)}
+          'hears': ('Yes, I hear you. Go on', 'Loud and clear! What shall we do?'), 'deaf': ('Sorry! 🙈 I hear you now. Once more?',)}
 UNSURE = ('no wish in it', 'the window of Claude is in front', 'not understood')     # why a sentence was left alone, although it may have been a wish
 REPLY = re.compile(r"(?:(?:ok|okay|so|and|well|um|uh|oh|please|hey|jarvis|you can|you may|just|now)\W+)*(?:(?:yes|yeah|yea|yep|yup|yah?|haan|han|sure|of course|no|nope|nah|nahin?|don.?t|do not|cancel|never ?mind|leave it|not now|not yet|wait|go ahead|go for it|proceed|continue)\b.*"
                    r"|(?:do|send|post|publish|share|submit|reply|delete|remove|move|click|press|confirm|leave)\b(?:\W+(?:it|this|that|them|these|those|all|one|the|now|away|photo|picture|image|message|mail|email|text|file|video|post|reply|comment|return|button|group|please|jarvis|man|bro|ok|okay|yes|yeah)\b)*(?:\W+to(?P<who>(?:\W+\w+){1,3}))?)\W*", re.I)
@@ -2230,7 +2262,7 @@ class Jarvis:
         now, low = clock(), said.lower()
         if DEAF.match(said.strip()) and now - self.missed[0] < 30: return self.again()
         kind = 'coming' if COMING.fullmatch(said.strip()) else 'deaf' if DEAF.match(said.strip()) else 'hears' if HEARS.match(said.strip()) else next((k for k in ('morning', 'afternoon', 'evening') if k in low), 'hello'); text = HELLOS[kind][self.hellos % len(HELLOS[kind])]; self.hellos += 1
-        if self.hand.busy(): self.tail = True; return pill(shown[0], shown[1], '👂 I hear you') if shown else None
+        if self.hand.busy(): self.tail = True; return pill(shown[0], shown[1], 'I hear you') if shown else None
         self.awake = max(self.awake, now + (12 if (self.eyes.now or {}).get('behind') else 25)); pill('hear', text); self.hold = now + 2.4; log(said, 'answered: ' + text)
         if self.named: self.echo = now + 2.5; speak('here')     # aloud only when they called it, because a hello can also be for the phone
 
@@ -2407,18 +2439,20 @@ class Jarvis:
         except (OSError, ValueError) as e: raise Gone(f'the line to Claude is broken ({e})')
         only = job.get('only'); v = View(self.eyes, sight(said, self.eyes.now), INCALL if only else ''); rows = self.found(said, 8, .7) if filey else []
         if v.s.get('name') == 'Finder' and re.search(r'\b(?:this|that|it)\b', said, re.I): job['this'] = bare((v.below() or {}).get('label')); rows = self.pointed(job['this'], v.s.get('title')) or rows     # the file they point at
-        head = (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"' + self.also(job.get('span'))) + self.before(job) + ('' if Sight.off else self.eyes.story(not self.mind.turns)) + ('\nYour last drawing still lies on their screen, though it is not in the picture. sketch more goes on with it, sketch clear takes it away.' if self.ink else '') + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '') + self.lying(said) + self.talk(said)
+        head = (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"' + self.also(job.get('span'))) + self.before(job) + ('' if Sight.off else self.eyes.story(not self.mind.turns)) + ('\nYour last drawing still lies on their screen, though it is not in the picture. sketch more (or board more, when it was a board) goes on with it, sketch clear takes it away.' if self.ink else '') + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '') + self.lying(said) + self.talk(said)
         job['call'] = bool(self.talk(said) or self.others_hear())     # what was said on a call goes along with this one, or somebody is on the line. Then neither the question nor the answer nor what was drawn is written down
         while tries < (9 if len(acts) < 6 else 30):     # a big task, such as tidying a whole board, may take longer as long as it gets on
             tries += 1; again = failed = idles = blank = turned = False; did = len(acts); last = '', ''; self.mind.version, self.mind.ai = d.hands.version, d.hands.ai
             who = job.pop('who', who)     # it opened another folder in between
             try: self.mind.ready(who, tries > 1); n = self.mind.ask(head + ('\n' + v.text() + self.guide(v) if v else ''), v.file if v else None, tries > 1, who, self.brief(who))
             except (OSError, ValueError) as e: raise Gone(f'the line to Claude is broken ({e})')
-            v = v or old; v.seen = dots(v.file) if getattr(v, 'file', None) else None; before = None if job.get('blank') else v.seen     # Claude has the picture by now, and the next one takes its place
+            v = v or old; v.seen = dots(v.file, v.frame) if getattr(v, 'file', None) else None; v.ground = board.ground(v.file, v.area, v.k) if v.seen is not None else None; before = None if job.get('blank') else v.seen     # Claude has the picture by now, and the next one takes its place
             for line in self.written(n, job, told, v):
                 if line == ANEW: again = turned = True; break
                 verb = line.split(' ', 1)[0].lower().rstrip(':')
-                if verb not in VERBS and not (d.hands.version > 4 and NEWER.match(line)) and not FILED.match(line) or told and line.startswith('- '): verb, line = 'say', 'say ' + line     # an answer that goes on
+                onboard = verb == 'board' and board.OPENS.match(line) or verb in board.PARTS and job.get('board')
+                if verb == 'say' and job.get('board'): verb, line, onboard = 'foot', 'foot' + line[3:], True     # the sentence to keep belongs on the board, and no card lies over it
+                if not onboard and verb not in VERBS and not (d.hands.version > 4 and NEWER.match(line)) and not FILED.match(line) or told and line.startswith('- '): verb, line = 'say', 'say ' + line     # an answer that goes on
                 job.setdefault('first', clock())
                 if failed or idles or not line.strip(): continue
                 if verb in ('choose', 'say') and not (acts or told or job.get('bold')) and puts_off(said, verb, line[len(verb):]):
@@ -2458,7 +2492,7 @@ class Jarvis:
             news, job['news'] = job.get('news') or [], []; again = again or bool(news); old = v
             if news and not failed and all(a.startswith(('looked for ', 'read ', 'note ', 'ring ', 'remembered ', 'forgot ', 'kept ', 'opened the folder of ', 'took out of ')) for a in acts[did:]) and not job.get('heard'): head, v = '\n'.join(news), None; continue     # nothing has changed on the screen
             if self.names(' '.join(job.get('heard') or [])): d.hands.along = {'claude': True}
-            pill('think', said[0].upper() + said[1:], 'looking again'); v = job.pop('stops', None) or settle(None if failed or blank else {**v.s, 'seen': v.seen, 'size': v.size} if last[0] == 'tap' else {**v.s, 'items': []} if turned else v.s, opens=last[0] in OPENS) or View(self.eyes, True)
+            pill('think', said[0].upper() + said[1:], 'looking again'); v = job.pop('stops', None) or settle(None if failed or blank else {**v.s, 'seen': v.seen, 'again': v.now} if last[0] == 'tap' else {**v.s, 'items': []} if turned else v.s, opens=last[0] in OPENS) or View(self.eyes, True)
             head = 'While you were reading, the words in the window changed, so nothing of that answer was done. ' * turned + ''.join(x + '\n' for x in news) + f'After your last lines: {"; ".join(acts[-6:]) or "nothing was done yet"}. ' + ('But the window looks exactly as it did before that. If it did not work, do it another way. If that is how it should be, write only skip. ' if blank else '') + 'This is the screen now. ' + (f'Go on with "{said}", or end.' if again else f'"{said}" is done.') + self.more(job)
         else: raise d.Stop('This takes long, so I stopped in between. Say go on, and I go on')     # it never ends as if everything were done
         job['acts'] = acts
@@ -2543,7 +2577,7 @@ class Jarvis:
                 if words and isinstance(now, list) and anew(words, now): job['anew'] = job.get('anew', 0) + 1; self.mind.hush(); yield ANEW; return
                 words = words or now
             part = self.mind.writing(n)
-            if (part.startswith('say ') and len(part) > 14 or told and part.startswith(('- ', '# ', '+ '))) and clock() - drawn > .08 and not (part.startswith('say ') and not (told or job.get('bold')) and re.match(r'\W*(?:(?:so|and|ok|okay)\W+)?(?:shall|should|may|can|could|do you|would you|want me)\b', tail(part[4:]), re.I)): drawn = clock(); job['acted'] = True; self.card(told + [part[4:] if part.startswith('say ') else part], v, True)
+            if not job.get('board') and (part.startswith('say ') and len(part) > 14 or told and part.startswith(('- ', '# ', '+ '))) and clock() - drawn > .08 and not (part.startswith('say ') and not (told or job.get('bold')) and re.match(r'\W*(?:(?:so|and|ok|okay)\W+)?(?:shall|should|may|can|could|do you|would you|want me)\b', tail(part[4:]), re.I)): drawn = clock(); job['acted'] = True; self.card(told + [part[4:] if part.startswith('say ') else part], v, True)
             still, begun = self.mind.calm(n)
             if still > (25 if begun else 12 if job.get('renewed') else 7) and (came or begun or not self.renew(n, job)): self.mind.drop(False); raise Gone('it took too long')     # it may think for long, but it begins soon. A line that hangs gets no second question
             time.sleep(.01)
@@ -2559,7 +2593,21 @@ class Jarvis:
         job = self.hand.job or {}
         if job.get('shut'): return     # they closed it while it was written
         job['carded'] = True
+        for g in v.floor(): SIGNS.draw(g)
         pill('done', 'Here'); draw({'a': 'card', 'title': v.s.get('name', ''), 'text': '\n'.join(told), 'more': more, 'r': v.s.get('window'), **({'side': self.flank} if job.get('only') else {})})
+
+    def boards(self, verb, rest, v, job):
+        """One line of a board. The page finds its place and lays it out, so nothing lies on something else."""
+        now = clock(); self.inked = now + 1.5; self.ink = now + STAYS
+        if verb == 'board' and re.match(r'more\b', rest, re.I): job['board'] = True; return 'went on with the drawing'
+        c = board.cmd(verb, rest)
+        if not c and verb != 'board': return 'drew on the screen'     # one line that says nothing is left out, and the drawing goes on
+        if not c: raise d.Trouble('FAILED', f'{verb} was not complete. A board begins with the number of steps side by side and a title: board 4 HOW IT WORKS | one grey line')
+        if verb != 'board': d.page(c); return 'drew on the screen'
+        if front.card and not self.call.on: draw({'a': 'clear', 'what': 'card'})     # what was said before is over, and its card would only be in the way
+        if not job.get('board') and not ADDS.search(job.get('said') or ''): d.page({'a': 'clear', 'what': 'marks'})
+        job['board'], job['pen'], x, y = True, now, *(c.pop('at', None) or (None, None)); pill('do', 'Drawing it for you')
+        d.page(*v.floor(), {**c, 'near': v.back(x, y) if x is not None else v.hand}); return 'drew on the screen'
 
     def carry(self, verb, rest, v, job):
         """Does one line that Claude wrote, and says in a few words what was done. Everything goes through Voyage Advance with its questions."""
@@ -2604,10 +2652,16 @@ class Jarvis:
             else: d.use('type', to, ' ' + d.quote(text)) if to else d.act('type ' + d.quote(text))
             return f'wrote "{d.cut(text, 60)}"'
         if verb == 'ring':
+            m = re.match(r'(\d+)\s*,\s*(\d+)\s*(?:to|-|→)?\s*(\d+)\s*,\s*(\d+)\s*(.*)', rest) if v.file else None
+            if m:     # a whole area, such as the Dock or a window: an outline by hand, with straight sides
+                (x, y), (x2, y2) = v.back(int(m[1]), int(m[2])), v.back(int(m[3]), int(m[4])); r = [min(x, x2), min(y, y2), max(abs(x2 - x), 12), max(abs(y2 - y), 12)]
+                if not job.get('ringed'): job['ringed'] = True; d.page({'a': 'clear', 'what': 'rings'})
+                d.page(*v.floor(), {'a': 'box', 'r': r, 'text': m[5].strip('"')}); self.tidy = clock() + 20; return f'ring around "{m[5]}"'
             m = re.match(r'(\d+),(\d+)\s*(.*)', rest); x, y = v.back(int(m[1]), int(m[2])) if m else (0, 0)
             r, words = ([x - 45, y - 45, 90, 90], m[3]) if m else (v.thing(rest)['rect'], re.sub(r'^\d+\s*', '', rest))
             if not job.get('ringed'): job['ringed'] = True; d.page({'a': 'clear', 'what': 'rings'})
             d.page({'a': 'ring', 'r': r, 'text': words.strip('"')}, {'a': 'go', 'x': r[0] + r[2] * .8, 'y': r[1] + r[3] * .8}); self.tidy = clock() + 15; return f'ring around "{words}"'
+        if verb == 'board' or verb in board.PARTS and job.get('board'): return self.boards(verb, rest, v, job)
         if verb == 'sketch' and re.fullmatch(r'\W*(?:more|on|clear|off|away)\W*', rest, re.I):     # goes on with the drawing that is there, or takes it away
             if re.search('more|on', rest, re.I): job['inks'] = True; return 'went on with the drawing'
             self.tidy = self.ink = 0; job.pop('pen', None); d.page({'a': 'clear', 'what': 'marks'}); return 'took the drawing away'
@@ -2620,14 +2674,14 @@ class Jarvis:
             ms = min(900, max(90, sum(math.dist(a, b) for a, b in zip(at, at[1:])) / 1.3)); start = max(clock(), job.get('pen', 0))
             if not job.get('pen') and not job.get('inks') and self.ink and not ADDS.search(job.get('said') or ''): d.page({'a': 'clear', 'what': 'marks'})     # another drawing takes the place of the one before
             job['pen'] = start + ms / 1000; self.inked = job['pen']; self.ink = self.inked + STAYS
-            d.page({'a': 'line', 'p': [[round(x, 1), round(y, 1)] for x, y in at], 'color': INKS.get((m[1] or 'white').lower(), m[1] if (m[1] or '').startswith('#') else '#ffffff'), 'w': {'thick': 8, 'thin': 2.5}.get(thin[1].lower() if thin else '', 4.5), 'ms': round(ms), 'delay': round((start - clock()) * 1000)}); return 'drew on the screen'
+            d.page(*v.floor(), {'a': 'line', 'p': [[round(x, 1), round(y, 1)] for x, y in at], 'color': INKS.get((m[1] or 'white').lower(), m[1] if (m[1] or '').startswith('#') else '#ffffff'), 'w': {'thick': 6, 'thin': 2}.get(thin[1].lower() if thin else '', 3.4), 'ms': round(ms), 'delay': round((start - clock()) * 1000)}); return 'drew on the screen'
         if verb == 'note':     # a few words right beside the thing they are about
             m = re.match(r'(\d+)[ ,]+(\d+)\s+(?=\D)(.+)', rest) if v.file and re.match(r'\d+\s*,', rest) else None; n = re.match(r'(\d+)[: ]+(.+)', rest)
             if not (m or n): raise d.Trouble('FAILED', 'note needs a number and then the words')
             (x, y), words = (v.back(int(m[1]), int(m[2])), m[3]) if m else ((0, 0), n[2]); r = [x - 4, y - 4, 8, 8] if m else v.thing(n[1])['rect']; words = words.strip('"')
-            if job.get('pen') or job.get('inks'): d.page({'a': 'note', 'r': r, 'text': words, 'avoid': v.around(r), 'keep': True}); self.ink = max(self.ink, clock() + STAYS); return f'note "{d.cut(words, 60)}"'     # words in a drawing stay as long as the drawing
+            if job.get('pen') or job.get('inks'): d.page(*v.floor(), {'a': 'note', 'r': r, 'text': words, 'avoid': v.around(r), 'keep': True}); self.ink = max(self.ink, clock() + STAYS); return f'note "{d.cut(words, 60)}"'     # words in a drawing stay as long as the drawing
             if not job.get('noted'): job['noted'] = clock() + 30; d.page({'a': 'clear', 'what': 'rings'})
-            d.page({'a': 'note', 'r': r, 'text': words, 'avoid': v.around(r)}); job['noted'] += .06 * len(words); self.tidy = job['noted']; return f'note "{d.cut(words, 60)}"'
+            d.page(*v.floor(), {'a': 'note', 'r': r, 'text': words, 'avoid': v.around(r)}); job['noted'] += .06 * len(words); self.tidy = job['noted']; return f'note "{d.cut(words, 60)}"'
         if verb in ('remember', 'forget'):
             if not KEEPS.search(said): raise d.Trouble('FAILED', 'they did not ask for that')
             if verb == 'forget' and not rest.strip('"\' .'): raise d.Trouble('FAILED', 'forget needs the words that stand in what is to be forgotten')
@@ -3113,12 +3167,12 @@ class Jarvis:
         """Every word that arrives is to be seen, also one that is not for it, and also while it works. So nobody has to wonder whether it listens."""
         busy = self.hand.busy() or self.asking
         if not self.full or now < self.other and not self.named or now - self.changed > 1.6 or self.off or not self.named and self.room.has('dictation', after=1) and (self.eyes.now or {}).get('behind'):     # only what they dictate to Claude is not shown
-            if self.tail and busy and shown and shown[2].startswith('👂'): pill(shown[0], shown[1])
+            if self.tail and busy and shown and shown[2].startswith('I hear'): pill(shown[0], shown[1])
             self.tail = False; return self.sign(now)
         words = self.full if len(self.full) < 58 else '… ' + self.full[-56:].split(' ', 1)[-1]
         if busy:
             self.works(now)
-            if shown and (shown[0] in ('do', 'think') or self.asking): self.tail = True; pill(shown[0], shown[1], '👂 ' + words)
+            if shown and (shown[0] in ('do', 'think') or self.asking): self.tail = True; pill(shown[0], shown[1], 'I hear: ' + words)
         elif now >= self.hold and (self.always or self.stay): self.moved = now; pill('awake', words)
 
     def early(self, first, now, whole, plain=False):
@@ -3345,7 +3399,7 @@ class Jarvis:
     def folder_saves(self, name=''):
         """The same, when they say it and nobody has to think about it."""
         try: self.folder_keeps(name)
-        except d.Stop as e: pill('no', 'No points yet 👂' if 'no points' in str(e) else 'Whose call was that?', '' if 'no points' in str(e) else 'say “this call is with …”'); self.hold = clock() + 2.6
+        except d.Stop as e: pill('no', 'No points yet' if 'no points' in str(e) else 'Whose call was that?', '' if 'no points' in str(e) else 'say “this call is with …”'); self.hold = clock() + 2.6
 
     def folder_asks(self):
         """The call is over. Its points only go into the folder when their owner says yes. It asks once, and without an answer nothing is kept."""
@@ -3521,7 +3575,7 @@ class Jarvis:
     def pointers(self):
         """What the other side wants, so far."""
         if self.call.notes: self.due, self.hurry = True, clock() + 2; pill('done', 'Their points')
-        else: pill('done', 'No points yet 👂', 'I note them as soon as they say something')
+        else: pill('done', 'No points yet', 'I note them as soon as they say something')
         self.hold = clock() + 1.8
 
     def follows(self, now):
@@ -3555,7 +3609,7 @@ class Jarvis:
             pill('no', 'May I hear the other side?', 'press Allow when your Mac asks'); self.hold = clock() + 9
         def ask():
             new, yes = self.far.asks(first), self.far.leave == 'yes'
-            if (new or self.far.leave == 'no') and not (self.off or self.away): pill('done' if yes else 'no', *(('Now I hear them too 👂', 'what to say comes up by itself') if yes else ('I may not hear the other side', 'System Settings, Privacy, Screen & System Audio Recording'))); self.hold = clock() + 4
+            if (new or self.far.leave == 'no') and not (self.off or self.away): pill('done' if yes else 'no', *(('Now I hear them too', 'what to say comes up by itself') if yes else ('I may not hear the other side', 'System Settings, Privacy, Screen & System Audio Recording'))); self.hold = clock() + 4
         threading.Thread(target=ask, daemon=True).start()
 
     def sells(self, on):
@@ -3785,7 +3839,7 @@ class Jarvis:
         elif p.code == 'claude' and not TURN.search(said): j.setdefault('heard', []).append(said); j.setdefault('spans', []).append(span); self.owner.append(said); j.get('step') and threading.Timer(STUCK, self.stuck, [j, j['step']]).start()
         else: return False
         log(said, 'taken along while it works'); self.tail = True
-        if shown: pill(shown[0], shown[1], '👂 ' + d.cut(said, 56))
+        if shown: pill(shown[0], shown[1], 'I hear: ' + d.cut(said, 56))
         return True
 
     def stuck(self, j, step):
