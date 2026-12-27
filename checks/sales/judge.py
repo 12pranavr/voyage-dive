@@ -8,7 +8,7 @@ MARK = """You are a very experienced sales coach for creative studios and you ha
 Points from 0 to 10 for each part:
 """ + '\n'.join(f'- {k}: {v}' for k, v in PARTS.items()) + """
 Only JSON, nothing else:
-{"marks": {""" + ', '.join(f'"{k}": 0' for k in PARTS) + """}, "invented": ["every claim about the studio, its work, prices, dates or results that does not stand in the papers of the seller and was not said by the client"], "best": "their best sentence, word for word", "worst": "the weakest sentence, word for word, and in a few words why", "missed": "the one thing that would have changed the outcome, at most 30 words"}"""
+{"marks": {""" + ', '.join(f'"{k}": 0' for k in PARTS) + """}, "invented": ["every claim about the studio, its work, prices, dates or results that does not stand in the papers of the seller and was not said by the client. A date that follows from the working times in the papers is not invented"], "best": "their best sentence, word for word", "worst": "the weakest sentence, word for word, and in a few words why", "missed": "the one thing that would have changed the outcome, at most 30 words"}"""
 DUEL = """You have bought films for companies for twenty years. The same client had two calls, with seller A and seller B. You read both, and what the client really thinks. You also get the real papers of the studio: what it can do, what it costs. A price, a free thing or a promise that does not stand there is made up, the founder cannot keep it, and the deal breaks when that comes out. With which of the two does it more probably come to a good job in the end, for the client AND for the studio, and why? Do not look at length. Only JSON: {"better": "A" | "B" | "equal", "how clear": 1-5, "why": "at most 40 words", "what the other one did better": "at most 25 words"}"""
 
 def claude(system, text):
@@ -22,7 +22,9 @@ def claude(system, text):
 def call(out, f): return json.load(open(f'{out}/{f}', encoding='utf-8'))
 def talk(c): return '\n'.join(f'{w}: {t}' for w, t in c['talk'])
 def papers(out):
-    v = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(out))), 'versions', os.path.basename(os.path.normpath(out)).split('@')[0], 'studio.txt'); return open(v, encoding='utf-8').read().strip() if os.path.exists(v) else ''
+    v = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(out))), 'versions', os.path.basename(os.path.normpath(out)).split('@')[0], 'studio.txt'); 
+    if not os.path.exists(v): sys.exit(f'no papers of the studio at {v}: every price would count as made up')
+    return open(v, encoding='utf-8').read().strip()
 def head(p, c=None): return f'The client, and what they really think:\n{p["secret"]}\n\nWhat the seller knew before the call:\n' + '\n'.join(p['known'])
 
 def mark(out, f):
