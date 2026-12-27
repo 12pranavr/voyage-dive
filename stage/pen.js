@@ -74,7 +74,7 @@ seatWords=(el,ink=inked())=>{
   const seek=()=>{if(big)for(let d=0;d<=420&&!best;d+=16)for(const [x,y] of d?[[0,-1],[0,1],[1,0],[-1,0],[1,-1],[-1,-1]]:[[0,0]])look(q.r[0]+x*d,q.r[1]+y*d,d);
   else for(let d=9;d<=380&&(!best||d<best.cost+30);d+=13)for(let k=0;k<20;k++){const t=k/20*2*Math.PI,x=Math.cos(t),y=Math.sin(t),away=d+Math.abs(x)*a/2+Math.abs(y)*b/2;look(P[0]+x*away-a/2,P[1]+y*away-b/2,d+16*(1-(x*ox+y*oy)/on)+(Math.abs(x)>.35&&Math.abs(y)>.35?5:0))}
   };
-  seek();let g=best&&lies([best.l,best.o,a,b]);if(!big&&(!g||g.full>.12)){el.classList.add('pad');a=el.offsetWidth;b=el.offsetHeight;best=null;seek()}     // on a full place the words need a ground of their own, and that takes room as well
+  seek();let g=best&&lies([best.l,best.o,a,b]);if(!big&&(!g||g.full>.12)){el.classList.add('pad');a=el.offsetWidth;b=el.offsetHeight;best=null;seek();g=best&&lies([best.l,best.o,a,b]);if(g&&g.full<=.12){el.classList.remove('pad');a=el.offsetWidth;b=el.offsetHeight}}     // on a full place the words need a ground of their own, and that takes room as well
   best=best||{l:clamp(P[0]+20,12,W()-a-12),o:clamp(P[1]+20,40,H()-b-12),from:P,far:0};if(el.style.left)el.classList.add('moves');el.style.left=best.l+'px';el.style.top=best.o+'px';el.at=[best.l,best.o,a,b];
   g=lies([best.l,best.o,a,b]);el.classList.toggle('lit',!!g&&g.lum<.5&&!el.classList.contains('pad'));el.classList.toggle('left',best.l+a<=P[0]-6);
   const was=el.line;was?.remove();el.line=el.lead=null;
