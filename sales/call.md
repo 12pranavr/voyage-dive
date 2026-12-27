@@ -29,6 +29,8 @@ Read the folder. Know four things: their problem in one sentence, the event that
 **4 Conditions** (two minutes, best in passing). The day it has to be live, who else has to like it, what money is planned. After the price each of these is an objection. Before it, it is only information.
 - "When must it be live, and what happens on that day?"
 - "Who else has to like this before you can say yes?"
+- "Where will people see it, how long should it be, and how many do you need?" Before you know that, no sum.
+- "How does a new supplier get paid with you?" In big houses it takes weeks, and that decides the start.
 - "Is there already money planned for it? Roughly which size?" When they hesitate, offer three sizes to choose from.
 
 **5 Say it back** (one minute). Goal, today, what stands in the way, in their words. One or two sentences.
@@ -37,7 +39,7 @@ Read the folder. Know four things: their problem in one sentence, the event that
 
 **6 How we would do it** (three minutes). Only what answers those problems, one piece for each, and at which point they see and approve it. One proof that is close to their case, never a list, and you show it instead of praising it: twenty seconds on the shared screen, then "What do you see?" Somebody who has seen nothing of yours goes silent later. Then let them talk: "Which part of that helps you most?"
 
-**7 Offer and price** (two minutes). The bigger one first, then the one that fits. One sentence each: what they get, by when. Then their goal, the number, and silence. See offers.md. When they ask for the price earlier, at whatever minute: a number in your very next sentence, from-to if it has to be, and what moves it.
+**7 Offer and price** (two minutes). One size, the one that fits, in one sentence: what they get, by when. The complete launch comes first only when they have a big plan. A limit they named counts from your first number on, tax in. At minute twenty a number has been said, also when nobody asked for it. Then their goal, the number, and silence. See offers.md. When they ask for the price earlier, at whatever minute: a number in your very next sentence, from-to if it has to be, and what moves it.
 
 **8 Doubts and next step** (the rest). Doubts one move at a time, see doubts.md. Three minutes before the end, whatever happened: a day and a time in both calendars, who joins, what they get before. Or a friendly no.
 

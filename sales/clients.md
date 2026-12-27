@@ -66,3 +66,15 @@ The call runs the same way with each of them. What differs is what they are afra
 **Has the same tools:** real interest in what he made, how long it took, and what of it is online. No word against his tools. A first step in which his product stays the same in every shot.
 
 **Says yes to everything:** then somebody else decides, and the person is afraid to ask. "What will he say against it?" Give them something they can stand there with: one picture with their own product, or a short call with the boss on a fixed day.
+
+## The one who collects ideas, and the one whose money comes later
+
+**Collects ideas:** many clever questions about tools, steps and prices, big praise, "budget is not the problem", but no film and no day. They are building their own team, or need three offers for a file.
+- **Ask it straight, by minute fourteen:** "Is there a film you want to make with a studio like ours, and is money set aside for it?" Said kindly, it is a relief for both.
+- **If not:** no page, no moodboard, no lesson about the tools. Thank them, one tip, and "Do you know somebody who needs one now?" People who were not caught out like to give a name.
+
+**Money comes later:** "After the funding you are our agency." "We give you reach."
+- **Ask:** "What can you spend altogether this month?" and "On which day is it decided?"
+- **Then:** a friendly no to free work, one thing they can do with their phone tomorrow, and a call on the day after the decision. Nothing is made before the advance is there, not even a page.
+
+**Real, but asks for a free sample:** they were cheated once. Do not refuse stiffly. Ask what went wrong, show twenty seconds of finished work, and offer the small paid step with their own product in it.

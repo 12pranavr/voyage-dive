@@ -30,6 +30,12 @@ Start with the film, the one in the middle. Then:
 
 Round numbers. An oddly exact one makes experts suspicious, unless you can explain it. Tax is named with it. Abroad in their money, and the bank fee is yours to plan for.
 
+## When they count in seconds
+
+Agencies and event people ask "What is your price per second?" Do not dodge it, and do not answer with a number per second alone: ten seconds need the same product sheet as sixty. Say what one film costs and how long it is, then what each costs when they order four together, for the product is built only once. Then ask how many they need. If their number still lies below your floor: one film to begin with, or a kind no.
+
+First ask how long and how many, and then name a sum. A sum for the wrong length that jumps later is what careful buyers fear most, for they have to explain it upstairs.
+
 ## How the money comes
 
 - Half to begin and half before the final files is common and easy to understand. For a large sum three parts, one at each approval.

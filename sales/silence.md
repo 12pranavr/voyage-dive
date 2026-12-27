@@ -52,7 +52,7 @@ Where people only write, nobody gets to know anybody. So with an enquiry, a mail
 3. **A paper is shown, not sent.** You go through it together, and they have it in their mailbox one minute later. If they ask to have it first: "You get it tonight. And on Thursday at four we go through it for ten minutes, for there is always one question. Okay?"
 4. **The one who decides is there, or gets one sentence and one picture** that your contact can show on the phone.
 5. **A no is allowed, out loud.** "If it's not for you, tell me. That's no problem at all, and it helps me more than silence."
-6. **Nothing is made for free before a step is fixed.** An idea in words, yes. A sample, a moodboard, a test shot: only when the day on which you look at it together stands, and the one who decides is there. Bigger than an hour: it is the paid first look.
+6. **Nothing is made for free.** Free are the talk, an idea in one sentence and the written offer. A page of ideas, a moodboard, a sample is work: it is the paid first look, and its price comes off the film. In our practice calls the ones who only collected ideas took every free page and were gone. The real ones who asked for a free sample took the small paid step as soon as they had heard a calm reason and seen something finished.
 
 When they say "send me the details", the way to answer:
 - "Gladly. So that I send the right thing: is it more the price, the look or the time that you want to check?" and then the day.
