@@ -132,7 +132,7 @@ ring X,Y X2,Y2 WORDS   an outline around a whole area of the picture, from its t
 files WORDS           finds files and folders on this Mac by their names, for example files beach wedding. They come back as F1, F2 and so on
 open F1               opens that file or folder (also: open F1 in Photoshop), show F1 shows it in Finder, copy F1 copies it
 attach F1 F2          puts files in: into the chat, mail, board or folder in front where the cursor is, or into the dialog that asks for a file
-shot N NAME           takes a picture of thing N, shot X,Y X2,Y2 NAME one of a part of the picture (two corners), shot window one of the window. It is saved and copied, and attach F0 puts it in right after
+shot N NAME           takes a picture of thing N, shot X,Y X2,Y2 NAME one of a part of the picture (two corners), shot window one of the window. It is saved and copied, and attach F0 puts it in right after. Later on F0 is the newest screenshot when they speak of one: open F0 shows them the picture, show F0 the place where it lies
 wait 5                only for an upload or a render, never for a page, window or menu: every line waits by itself for what the line before brings up
 message NAME | TEXT   a WhatsApp message to the chat with that exact name
 chat NAME             opens the WhatsApp chat with that name, wherever you are. To send a file there, all in one go: chat NAME, attach F1, click "Send". So a film arrives as a video. As a document or file: chat NAME, click "Share media", click "File", attach F1, click "Send"

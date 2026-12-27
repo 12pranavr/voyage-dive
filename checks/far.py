@@ -153,4 +153,24 @@ for what, acts, how, want in (('all is well', calm, {}, ([], False, True)), ('th
 
 for said, want in (('scroll down and let me know which is the most viewed video', True), ('play the first song', True), ('tell me which one is the best', True), ('open the second one', True), ('scroll feature is nice', False), ('close button does not work', False), ('open source version', False), ('show and tell', False), ('is really good', False), ('works for me too', False)):
     check('behind "your Jarvis": ' + said, bool(jarvis.TASK.match(said) and jarvis.REQUEST.match(said)), want)
+
+# ---- the picture of the screen: the one that was just taken, and not the app with that name, no old film, and no new one
+J, where = jarvis, tempfile.mkdtemp() + '/'; code = lambda said: (J.plan(said) or J.buried(said) or type('No', (), {'code': None})).code
+for said in ('show my a screenshot', 'show me the screenshot', 'where a screenshot', 'where is the screenshot', 'can you show me the screenshot you took', 'open the screenshot'):
+    J.taken[:] = [(J.clock(), where + 'x.png')]; check('just taken: ' + said, code(said), 'the screenshot'); J.taken.clear(); check('none was taken, so Claude looks: ' + said, code(said), None)
+J.taken[:] = [(J.clock(), where + 'x.png')]
+for said, want in (('there is no screenshot here', None), ('no screenshot here', None), ('take a screenshot', 'screenshot'), ('no take a screenshot', 'screenshot'), ('no screenshot this', 'screenshot'), ('take a screenshot before it goes', 'screenshot'), ('open the screenshot app', 'open Screenshot' if J.APPS.get('screenshot') else code('open the screenshot app'))): check('the screenshot: ' + said, code(said), want)
+ran, keep = [], (J.subprocess, J.files, J.HOMELY, J.SKIP); J.HOMELY = where; J.SKIP = J.re.compile('never this'); spot = []
+class Run:
+    SubprocessError, DEVNULL = keep[0].SubprocessError, None
+    run = staticmethod(lambda a, **k: (ran.append(a), type('R', (), {'stdout': '\n'.join(spot), 'returncode': 0}))[1])
+J.subprocess = Run; made = lambda name, ago: (open(where + name, 'w').close(), os.utime(where + name, (time.time() - ago,) * 2), where + name)[2]
+mine, macs = made('Screenshot 2026-12-27 at 13.52.48.png', 60), made('Screenshot 2026-12-27 at 11.00.00.png', 9000); J.taken[:] = [(J.clock(), mine)]; spot[:] = [macs]
+for said, want in (('show me the screenshot', ['open', mine]), ('where is the screenshot', ['open', '-R', mine])): ran.clear(); J.plan(said).do(); check('it opens the picture or its folder: ' + said, ran, [want])
+hand = type('H', (), {'filmed': -999, 'files': {}})(); film = lambda said, age, job={}: J.Jarvis.film(hand, dict(job), said)['name']; J.files = lambda words, most=12: [{'path': '/x/Screen Recording 1.mov', 'name': 'film', 'kind': 'video', 'size': 9, 'age': ages[0] / 86400}]
+ages = [80000]; check('an old film of the screen is not the screenshot', (film('where a screenshot', 0), film('show it to me', 0), film('send him the screen recording', 0)), (os.path.basename(mine), os.path.basename(mine), 'film'))
+ages = [5]; check('the film that is newer is meant, unless they say screenshot', (film('send it to him', 0), film('send him the screenshot', 0)), ('film', os.path.basename(mine)))
+newer = made('Screenshot 2026-12-27 at 13.53.30.png', 3); spot.append(newer); check('one that the Mac has made later is the newest', film('send him the screenshot', 0), os.path.basename(newer)); hand.filmed = J.clock(); check('a film that was just ended is meant by it', film('send it to him', 0), 'film')
+J.subprocess, J.files, J.HOMELY, J.SKIP = keep; J.taken.clear()
+
 print('all fine' if not bad else f'{bad} BAD'); sys.exit(bool(bad))

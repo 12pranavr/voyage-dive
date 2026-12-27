@@ -212,7 +212,7 @@ def corner(where):
 
 def screenshot():
     name = time.strftime('Screenshot %-d %b %H.%M.%S.png'); r = d.hands.ask(op='see', scale=2)
-    subprocess.run(['sips', '-s', 'format', 'png', r['file'], '--out', os.path.expanduser('~/Downloads/' + name)], check=True, capture_output=True); print(f'saved in Downloads: {name}')
+    subprocess.run(['sips', '-s', 'format', 'png', r['file'], '--out', os.path.expanduser('~/Downloads/' + name)], check=True, capture_output=True); taken.append((clock(), os.path.expanduser('~/Downloads/' + name))); print(f'saved in Downloads: {name}')
 
 
 def web(url): subprocess.run(['open', url], check=True, timeout=15); settle.page = clock(); print('opened ' + urllib.parse.urlparse(url).netloc)
@@ -386,6 +386,9 @@ def one(c):
     if re.fullmatch(r'(?:show|put|add|give)?(?: me)?(?: the)? ?numbers?(?: on (?:it|everything|the screen))?|number everything', low): return Plan(does('numbers', lambda: tagged('all')))
     if re.fullmatch(r'(?:hide|remove|clear) (?:the |all (?:the )?)?(?:numbers|drawings|everything)|clear', low): return Plan(does('clear', lambda: d.page({'a': 'clear'})))
     if re.fullmatch(r"what(?:'s| is) (?:this|that)(?: thing| button)?(?: here)?", low): return Plan(step('here'))
+    m = None if re.search(r'\b(?:app|application|tool|program)\b', whole) else SHOTS.fullmatch(low)
+    if m and taken and clock() - taken[-1][0] < 1800: return Plan(does('the screenshot', lambda: show_shot(m['where'])))
+    if m and (m['the'] or m['where']): return None     # Claude looks which one they mean
     m = re.fullmatch(r'(?:open|show)(?: me)?(?: the| my| all (?:the|my))?\s*(applications?|apps|desktop|downloads?|documents?|pictures|movies|music)(?: folder)?', low)
     if m and not (m[1] == 'music' and 'folder' not in low): name = {'application': 'applications', 'download': 'downloads', 'document': 'documents'}.get(m[1], m[1]); return Plan(does('folder ' + name, lambda: folder(name)), closed=False)
     if re.fullmatch(r"(?:(?:what(?:'s| is)|tell me|say|check) )?(?:the )?(?:current )?time(?: (?:is it|now|right now|kya (?:hua|hai|ho gaya|ho raha)(?: hai)?))*|what time is it(?: (?:now|right now))*|kitne (?:baje|baj gaye|baj rahe)(?: hain?)?|time (?:entha|enta)(?: ayyindi)?", low): return Plan(does('time', lambda: print(time.strftime('It is %-I:%M %p'))))
@@ -425,6 +428,7 @@ def one(c):
 
 def plan(c):
     """A sentence may hold several commands: "open Notes and type hello"."""
+    if NO_SHOT.search(c): return None
     p = one(c)
     if p: return p
     m = re.match(r'(.+?)[ ,.]+(?:and then|then|and)[ ,]+(.+)', c, re.I) or re.match(r'(.+?)[.,!?] +(.+)', c)
@@ -508,7 +512,7 @@ REASON = re.compile(r"(?:(?:man|bro|yaar|na|please|quickly|fast)[ ,]+)*(?:(?:i|w
 FILLS = re.compile(r"(?:(?:nah|no|nope|man|bro|yaar|ok|okay|so|uh|um|hey|yo|please|now|just|boring|enough|right|alright|and|then|well|actually|wait|oh|jarvis)\b\W*)+", re.I)     # before the command only a reason, one of these, or a pause. "Awkward pause" and "exit full screen" are something else
 def buried(said):
     turn = [m for m in TURNS.finditer(said) if m.end() < len(said)]; late = said[turn[-1].end():] if turn and turn[-1].start() > 2 else said; at = list(re.finditer(r"[^\s,.;!?]+", late)); w = [m[0] for m in at]
-    if not SMALL.search(late) or len(w) > 16: return None
+    if not SMALL.search(late) or len(w) > 16 or NO_SHOT.search(said): return None
     other = lambda x: bool(x) and bool(REQUEST.match(x) or order(x) or HINDI.search(x) or re.search(r'\b(?:other|second|first|that|this) one\b', x, re.I) or sum(n for a, n in HINTS if a.search(x)) >= 1)
     for size in range(min(8, len(w)), 0, -1):
         for i in range(len(w) - size, -1, -1):
@@ -948,6 +952,24 @@ def about_file(n, f):
 
 
 PICTURES = os.path.expanduser('~/Downloads')
+taken = []     # the pictures of the screen that Jarvis has taken since it started: when, and where each lies
+SHOTS = re.compile(r"(?:(?P<where>where(?:'s| is| are| did| was)?|find|locate)|show|open|see|view)(?: (?:up|me|us|you|it|put|save))*(?P<the>(?: (?:the|my|that|this|a|your|last|latest|newest|new|recent|same))*) screen ?shots?(?: (?:you|i|we|that|just|took|taken|made|saved|have|now|again|please|here|go|is))*")     # the picture that was taken, and not the app with that name
+NO_SHOT = re.compile(r"(?<!\bno )\bno screen ?shots?\b(?! (?:this|it|that|please|of)\b)", re.I)     # "there is no screenshot here" is no wish to have one more
+def last_shot():
+    """The newest picture of the screen: the one that Jarvis has taken last, or one that the Mac has made since then. None: there is none."""
+    try: rows = subprocess.run(['mdfind', 'kMDItemFSName == "Screenshot*"cd && kMDItemContentTypeTree == "public.image" && kMDItemFSContentChangeDate > $time.today(-30)'], capture_output=True, text=True, timeout=4).stdout.split('\n')
+    except (OSError, subprocess.SubprocessError): rows = []
+    al = {p: os.path.getmtime(p) for p in rows + [p for _, p in taken] if p.startswith((HOMELY, PICTURES)) and not SKIP.search(p) and os.path.isfile(p)}; p = max(al, key=al.get, default=None)
+    return p and {'path': p, 'name': os.path.basename(p), 'kind': 'photo', 'size': os.path.getsize(p), 'age': (time.time() - al[p]) / 86400, 'own': any(p == x for _, x in taken)}
+
+
+def show_shot(where):
+    """The picture of the screen that was taken last, or the place where it lies."""
+    p = taken[-1][1]
+    if not os.path.isfile(p): raise d.Stop('it is not in that folder any more')
+    subprocess.run(['open'] + (['-R'] if where else []) + [p], check=True, timeout=20); print(f'{"showed where it lies" if where else "opened"}: {os.path.basename(p)}')
+
+
 FILEY = re.compile(r'\b(?:' + '|'.join(ALSO) + r'|attach|upload|import|final|version|v ?\d+)\b', re.I)     # they may mean a file
 SECRET = re.compile(r'passw|keychain|\.env\b|id_rsa|\.(?:pem|p12|kdbx|ovpn)$|recovery.?(?:key|code)|seed.?phrase|credential|secret', re.I)     # never listed, so never opened or sent
 PASTE = """ObjC.import('AppKit');function run(a){const p=$.NSPasteboard.generalPasteboard;p.clearContents;const o=$.NSMutableArray.alloc.init;
@@ -3268,7 +3290,7 @@ class Jarvis:
 
     def file(self, verb, rest, said, job):
         """Opens, shows, copies or puts in files that were found before."""
-        fs = [self.files.get(int(n)) if int(n) else self.film(job) for n in re.findall(r'\bF(\d+)', rest)]
+        fs = [self.files.get(int(n)) if int(n) else self.film(job, said) for n in re.findall(r'\bF(\d+)', rest)]
         if not fs or None in fs: raise d.Trouble('FAILED', 'no file has that number. Look for it with files first')
         paths = [f['path'] for f in fs]; name = d.cut(fs[0]['name'], 40) + (f' and {len(fs) - 1} more' if len(fs) > 1 else '')
         if verb == 'open' and any(RUNS.search(p) for p in paths): verb = 'show'; note = ', because opening it would start or install something'
@@ -3283,12 +3305,15 @@ class Jarvis:
         if own: return do()
         raise Ask(f'Put “{name}” in here?', [('Yes, put it in', Plan(does('attach', lambda: print(do())))), ('No', Plan(does('leave it', lambda: print('left it'))))])     # its owner has not spoken of this file, so a page may have
 
-    def film(self, job):
-        """F0: the picture that shot has just taken, or else the newest film of the screen. When one was ended just now, the Mac needs some seconds to write it, so that one is waited for."""
+    def film(self, job, said=''):
+        """F0: the picture that shot has just taken, or else the newest picture or film of the screen: the one they speak of, or the later one. When a film was ended just now, the Mac needs some seconds to write it, so that one is waited for."""
         if job.get('shot') and job['shot'][0] > self.filmed: return self.files[job['shot'][1]]
-        ended = self.filmed if clock() - self.filmed < 90 else 0
+        ended = self.filmed if clock() - self.filmed < 90 else 0; photo = re.search(r'\b(?:screen ?shots?|pictures?|photos?|pics?|images?)\b', said, re.I); p = last_shot() if photo or not ended and not re.search(r'\b(?:film|video|recording|movie|clip)s?\b', said, re.I) else None
+        if p and photo: return p
         while True:
-            f = next(iter(files('screen recording', 1)), None); new = bool(f and ended and f['age'] * 86400 < clock() - ended + 3)
+            f = next(iter(files('screen recording', 1)), None)
+            if p and not (f and f['age'] < p['age']): return p
+            new = bool(f and ended and f['age'] * 86400 < clock() - ended + 3)
             if new or clock() > ended + 14: break
             pill('do', 'Waiting for the film of the screen'); time.sleep(.3)
             if job.get('off'): raise d.Stop('stopped')
@@ -3317,7 +3342,7 @@ class Jarvis:
         else: words = v.s.get('title') or v.s.get('name') or 'window'
         if area and min(area[2:]) < 8: raise d.Trouble('FAILED', 'that part is too small')
         draw({'a': 'clear', 'what': 'rings'}); r = d.hands.ask(op='see', scale=2, **({'area': [float(a) for a in area]} if area else {'window': True}))
-        path = os.path.join(PICTURES, time.strftime('Screenshot %Y-%m-%d at %H.%M.%S') + '.png'); import cv2; cv2.imwrite(path, cv2.imread(r['file'])); clipboard('picture', path)
+        path = os.path.join(PICTURES, time.strftime('Screenshot %Y-%m-%d at %H.%M.%S') + '.png'); import cv2; cv2.imwrite(path, cv2.imread(r['file'])); taken.append((clock(), path)); clipboard('picture', path)
         k = len(self.files) + 1; name = d.cut(re.sub(r'\s+', ' ', words.strip(' "')) or 'this', 40); self.files[k] = {'path': path, 'name': os.path.basename(path), 'kind': 'photo', 'size': os.path.getsize(path), 'age': 0, 'own': True}; job['shot'] = clock(), k
         if area: d.page({'a': 'ring', 'r': area, 'text': 'got it'}); self.tidy = clock() + 2.5
         pill('do', f'Picture of {name}', 'copied, and saved in Downloads'); return f'took a picture of {name}: F{k}, copied and saved in Downloads'
