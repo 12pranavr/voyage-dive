@@ -294,6 +294,11 @@ def itself():
     fresh(); M.mind = plays; board(); say('Jarvis play against the bot and win', 3); a = J.vigils[0] if J.vigils else None; check('its first move, and it stays', a and a.then.startswith('play every move') and len(pressed) == 1, (pressed, logs)); ok = spin(60, lambda: 'Checkmate' in card()); check('it plays to the end by itself', ok and not J.vigils, (card(), logs[-4:])); check('nobody had to say anything', nobody()); check('no move twice', len(pressed) == 3, pressed); check('and it did not look for nothing', len(asked) <= 5, [x[:90] for x in prompts])
     check('the sign says its last move and what it waits for', any('the other side thinks' in s for s in small()) and any(c.get('text') == 'Move 2, for the middle' for _, c in page if c['a'] == 'jarvis'), [c for _, c in page if c['a'] == 'jarvis'][-9:]); check('Claude hears what it did', any('dragged' in x or 'man number 1' in x for x in prompts[1:]), prompts[-1][:900]); check('and that no second look is needed', 'When a step is due, do it now' in prompts[-1], prompts[-1][:1200])
 
+def twice():
+    """In every look it writes down the place once more, and forgets what it does there by itself."""
+    fresh(); M.mind = lambda words: plays(words) + ([FOLLOW] if words.startswith('Nobody') and world['app'] == 'Google Chrome' and len(world['moves']) in (2, 4) else []); board(); say('Jarvis play against the bot and win', 3); ok = spin(60, lambda: 'Checkmate' in card()); check('it goes on playing all the same', ok and len(pressed) == 3, (card(), pressed, [(a.what, a.then) for a in J.vigils], logs[-4:]))
+    fresh(); M.mind = plays; board(think=600); say('Jarvis play against the bot and win', 4); M.mind = lambda words: ['say Your move.', FOLLOW]; say('Jarvis from now on I play myself', 4); check('but when they want to play themselves, it only helps', len(J.vigils) == 1 and not J.vigils[0].then, [(a.what, a.then) for a in J.vigils])
+
 def lost():
     """A click that went nowhere, a box over the board, and a window that came to the front."""
     fresh(); M.mind = plays; board(lost=(2, 3)); say('Jarvis play against the bot and win', 3); t = j.clock(); ok = spin(70, lambda: 'Checkmate' in card()); check('two clicks are lost: it notices that, and plays on to the end', ok, (card(), logs[-4:], len(asked))); check('Claude knows that it went nowhere', any('went nowhere' in x for x in prompts), [x[:300] for x in prompts]); check('nobody had to say anything', nobody()); check('within a few seconds', j.clock() - t < 40, j.clock() - t)
@@ -319,7 +324,7 @@ def kept():
     q = json.load(open(j.TASKS)); q['at'] -= 1200; json.dump(q, open(j.TASKS, 'w')); n = j.Jarvis(); n.off = 0; n.goes_back(); check('after twenty minutes it does not begin by itself', not n.vigils and n.parted[1], n.vigils); J.keeps(); n = j.Jarvis(); n.off = 1; n.goes_back(); check('and never when it is asleep', not n.vigils)
     J.sleep(); check('closed by its owner, it is over', not J.vigils); n = j.Jarvis(); n.off = 0; n.goes_back(); check('also after a new start', not n.vigils and n.parted[1]); J.off = 0; J.awake = 0; world['moves'] = []; board(); say('Jarvis continue the chess game', 4); check('but it knows what it was, when they come back to it', 'you stayed with this, and it was not over yet' in prompts[-1] or any('it was not over yet' in x for x in prompts[-2:]), prompts[-1][:900]); ok = spin(60, lambda: 'Checkmate' in card()); check('and goes on with it to the end', ok, (card(), logs[-3:]))
 
-parts = {f.__name__: f for f in (game, talk, hidden, private, steps, render, early, behind, shows, clock, work, between, back, stuck, several, life, itself, lost, again, kept)}
+parts = {f.__name__: f for f in (game, talk, hidden, private, steps, render, early, behind, shows, clock, work, between, back, stuck, several, life, itself, twice, lost, again, kept)}
 if not only:     # each in a process of its own, all at the same time
     import subprocess as s
     runs = [(n, s.Popen([sys.executable, '-B', os.path.realpath(__file__), n], stdout=s.PIPE, stderr=s.STDOUT, text=True)) for n in parts]

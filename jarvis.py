@@ -2401,6 +2401,7 @@ class Jarvis:
         b = vigil.Vigil(what, a.words if a else d.cut(job.get('said') or what, 400), now, box, then, app, site(v.s) if app and key(app) == key(v.s.get('name') or '') else '', window, a.who if a else job.get('whom') or '')
         old = a if a in self.vigils else next((x for x in self.vigils if x.what.lower() == what.lower() or box and x.box and x.app == b.app and x.host == b.host), None)
         if old: b.at, b.asks, b.helps, b.told, b.helped, b.done, b.left, b.line = old.at, old.asks, old.helps, old.told, old.helped, old.done, old.left, old.line; b.words = b.words if b.words == old.words or a else d.cut(old.words + ' / ' + b.words, 500)
+        if old and old.then and not then and (a or job.get('moved')): b.then = then = old.then     # it does the next step itself and only writes down the place once more. That does not make it somebody who looks on
         rows = [x for x in self.vigils if x is not old]
         if len(rows) > 2: rows.remove(min(rows, key=lambda x: (bool(x.then), x.stirred)))
         b.free = a.free if a else private(v.s) or bool(IS_THERE.search(f'{what} {then} {b.words}'))
@@ -2456,7 +2457,7 @@ class Jarvis:
         text += f' What you did there yourself, the last of it: {d.cut("; ".join(list(a.done)[-12:]), 1000)}.' if a.done else ''
         text += f' Still to do, as you wrote it: {a.left}.' if a.left else ''
         text += f' Your last look got stuck: {a.trouble}. So take quite another way now.' if a.trouble else ''
-        if a.then: return text + f' When the time for it has come, you do this by yourself and nothing else: {a.then}. When a step is due, do it now, and right after it one line doing with what you did and why, five to ten words. Whatever gets in the way is yours as well, and you never ask and never hand it back. If there is nothing to do yet, write only skip, or skip 5 min when you know how long it takes. When all of it is over, say in one line how it ended, and then follow end.'
+        if a.then: return text + f' When the time for it has come, you do this by yourself and nothing else: {a.then}. When a step is due, do it now, and right after it one line doing with what you did and why, five to ten words. You go on staying with it without another follow line; that is only for when it lies somewhere else now. Whatever gets in the way is yours as well, and you never ask and never hand it back. If there is nothing to do yet, write only skip, or skip 5 min when you know how long it takes. When all of it is over, say in one line how it ended, and then follow end.'
         text += ' You only show and tell here.'
         return text + ' If the next help is due, give it now, all of it new. If there is nothing to do yet, write only skip, or skip 5 min when you know how long it takes. When it is over, say in one line how it ended, and then follow end.'
 
