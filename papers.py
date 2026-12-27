@@ -148,20 +148,20 @@ THE FIRST QUESTION is what the one who decides will ask before anything else, or
 
 THE IDEA stands there only when the call gave something that one can see: a scene, a picture, a feeling. It is told the way a director tells it, and does not repeat what stands above. Otherwise leave this part out.
 
-HOW IT IS MADE. The first page says openly and in passing that the film is made with AI, and what people do in it, as the papers say it. Nobody may find that out later in a list.
+HOW IT IS MADE. The first page says openly and in passing that the film is made with AI, and what people do in it, as the papers say it. Nobody may find that out later in a list. When people, places or products are really filmed as well, one sentence says what is filmed and what is made, for the pictures of a first look too. A name of ours says who that is the first time it comes: "Arjun, who directs your film".
 
 SQUARE BRACKETS
 - They hold only what the client asked or the owner promised to clear up and nobody has said yet, and a price or a name that is needed and that you do not have. Two to six words that name it: [name of the second person]. At most four, often none.
 - A price for this client that the owner has not confirmed stands in brackets with this remark everywhere, such as [₹3.8 lakh, not confirmed yet], and so does every sum that is made from it. These do not count towards the four.
 - A decision that is still open is a plain statement with [yes or no] behind it: "The film may run in cinemas as well: [yes or no]."
 - The sentence reads well once the brackets are filled. No note to the owner, no question.
-- No brackets for what the papers say in other words: what holds for "the film" holds for the ads as well. What "costs extra" costs extra, and its price stands in brackets only when they asked for it or it was promised to them. What nobody asked and nobody promised stays out.
+- No brackets for what the papers say in other words: what holds for "the film" holds for the ads as well. What "costs extra" has its price with it when the papers know one, such as a third round of changes. When they do not, it costs extra, and a gap for the price stands there only when they asked for it or it was promised to them. What nobody asked and nobody promised stays out.
 
 SIZES AND MONEY
-- Three at most, the biggest first. Only sizes that they could really take: not one they turned down, not one far above the money they named. When only one makes sense, only that one, without * and without a recommendation. A first look that is offered is a size of its own.
-- In the table stands only what differs, each with a number, then Ready, then Price as the last row. Ready is the day on which the last promised round of changes is done. When they see it for the first time before that, the cell says both days. A number of rounds stands only where the papers or the call give one, for a first look usually none. The plan shows as many as the offer: a corrected version in the plan is a round as well.
+- Three at most, the biggest first. Only sizes that they could really take: not one they turned down, not one far above the money they named. When only one makes sense, only that one, without * and without a recommendation. A first look that is offered is a size of its own, for it is the easiest thing to say yes to. Rows in which it would only have a "no" are put together into one.
+- In the table stands only what differs, each with a number, then Ready, then Price as the last row. Ready is the day on which the last promised round of changes is done. When they see it for the first time before that, the cell says both days. A number of rounds stands only where the papers or the call give one, for a first look usually none. The plan shows as many as the offer: a corrected version in the plan is a round as well. One of them at least is left for the finished film.
 - For the film they can read how many, how long, the formats by their names, sound and music, and voice and language when somebody has said that. What is still open of this is settled together on a day in the plan ("We settle voice, language and kind of files with you"), and is no gap.
-- Rupees stand as ₹12 lakh, below one lakh as ₹60,000. The tax stands as the papers say. GST is an Indian tax: for a client in another country the price stands without it.
+- All sums stand in one currency, the one that they asked for or live with. What the papers have only in another one is a gap. Rupees stand as ₹12 lakh, below one lakh as ₹60,000. The tax stands as the papers say. GST is an Indian tax: for a client in another country the price stands without it.
 - When the first step counts towards the rest, say how much is left to pay after it.
 - When a size is marked as recommended in the prices for this client, it is the one you recommend.
 - What was paid stays with the studio, for that work is done. Money back is never offered and never left open. If they can stop, say what they have paid by then and that nothing more is due. If they asked for their money back, begin with the most that they can lose, then say calmly that this pays for work that is done, and that the first step is small for this reason.
@@ -180,11 +180,11 @@ DAYS
 - The plan holds every round of changes that is promised, with at least two working days of ours for each. Between their yes to the direction and the first cut lie at least five working days, unless the papers say less. When the calendar is too short for that, say so in one sentence, and which earlier yes would win the time.
 
 WHAT KEEPS THEM SAFE
-- First what happens to their money when they say no: to the first step, and later to the first cut or the film, each time with the sum that they have paid by then, as the papers or the call have it. What stands above already is not told again. What happens when we are late stands there when the papers or the call say it.
-- Then only what this client asked about or needs: on which day they see what, and that nothing goes on before their yes, NDA, who answers and when, who steps in, rights. The last point is what is not included.
+- First what happens to their money when they say no: to the first step, and later to the first cut or the film, each time with the sum that they have paid by then, as the papers or the call have it. What stands above already is not told again. What happens when we are late stands there when the papers or the call say it, and with it what they have in their hands even then, such as the rough version they approved.
+- Then only what this client asked about or needs: on which day they see what, and that nothing goes on before their yes, NDA, who answers and when, who steps in. The last point is always the rights they get and from which payment on, as the papers have them, and what is not included, with its price.
 
 READ BY OTHERS
-- Nothing in it embarrasses the person from the call. Leave out who is against it, who wants to see something first, who laughed or shouted, what was said about a boss or a colleague, their budget, what others quoted, and what they have not told their own people yet. What failed last time becomes what has to be right this time.
+- Nothing in it embarrasses the person from the call. Leave out who is against it, who wants to see something first, who laughed or shouted, what was said about a boss or a colleague, their budget, what others quoted, and what they have not told their own people yet. What failed last time becomes what has to be right this time. The title promises no more than this offer holds: a test of ten seconds is called a test.
 
 WHEN YOU KNOW LITTLE, because there was no call and the folder has only a few lines: one page without any brackets, at most 420 words. The two sentences at the top answer what they wrote: they ask for the price, so the price; they say that they can do it themselves, so what is different with you; they ask for something that nobody can promise, so say that. Then only
 - What you get. Under the table one point with the days as an example: when their files are here on a day, they see the direction on a day, the first cut on a day, and it is ready on a day, no later than the papers promise. When they named an event, count back from it so that all is ready a week before, and say the last day to begin. You do not know their money, so recommend the small first step when there is one and no other size is marked, and then the example begins with its days.
@@ -251,13 +251,14 @@ def broken(text):
 
 
 STOCK = re.compile(r"\b(?:just following up|hope (?:this|you)|passionate|seamless(?:ly)?|elevate|unlock|leverage|cutting[- ]edge|state[- ]of[- ]the[- ]art|world[- ]class|game[- ]chang\w+|do(?: not|n[o'’]t) hesitate|renders?|rendering|prompts?|pipelines?|deliverables?)\b", re.I)
-def faults(text, said=''):
-    """What should not go out like this, in words that Claude understands. said: the call and the folder, for a day or a word of the client is right."""
+def faults(text, said='', papers=''):
+    """What should not go out like this, in words that Claude understands. said: the call and the folder, for a day or a word of the client is right. papers: what the studio wrote about itself."""
     low, rows, out = said.lower(), [d for p in parts(text) if p[0] == 'table' and kind(*p[1:]) == 'when' for r in p[1][1:] for d in [next(dates(r[0]), None)] if d], []
     out += [f'"{t}" is a {DAYS[d.weekday()]}' for t, w, d in dates(text) if w and w != DAYS[d.weekday()][:3]]
     out += [f'nobody works on "{t}"' for t, w, d in rows if not works(d) and d != today() and DAYS[d.weekday()].lower() not in low and d not in [x for _, _, x in dates(said)]] + [f'"{t}" is over already' for t, _, d in rows if d < today()]
     if [d for _, _, d in rows] != sorted(d for _, _, d in rows): out.append('the days in the plan do not follow each other')
     out += [f'"{w}" is a word that they do not use' for w in dict.fromkeys(m[0].lower() for m in STOCK.finditer(text)) if w not in low]
+    if sizes(text) and re.search(r'\brights\b', papers, re.I) and not re.search(r'\brights\b', text, re.I): out.append('the rights are missing. Say in the last point under what keeps them safe what they may use it for and from which payment on, as the papers have it')
     if len(text.split()) > 860: out.append(f'it has {len(text.split())} words and does not fit on two pages. Leave out what this client does not need for a yes, until it has at most 650')
     return list(dict.fromkeys(out))
 
@@ -284,7 +285,7 @@ def proposal(think, name, call='', wish=''):
     if old: say.append(f'The proposal as it is now, perhaps changed by the owner. Its prices and promises hold, unless the call or the wish says something else:\n{old}')
     if wish.strip(): say.append(f'The wish of the owner: {wish.strip()}')
     orders, words = PROPOSAL.replace('{library}', chapter('offers') + '\n\n' + chapter('proposal')) + (CHANGE if old and wish.strip() else ''), '\n\n'.join(say)
-    text, said = tidy(think(orders, words), old), f'{call}\n{say[1]}\n{wish}'; was = faults(old, said) if old and wish.strip() else []; wrong = broken(text) or [w for w in faults(text, said) if w not in was] + [f'"{t}" is not confirmed by the owner. It stands like this: [{t}, not confirmed yet]' for t in dict.fromkeys(t for t, _ in prices.bare(text, open_))]     # what its owner wrote like that stays
+    text, said = tidy(think(orders, words), old), f'{call}\n{say[1]}\n{wish}'; was = faults(old, said, say[2]) if old and wish.strip() else []; wrong = broken(text) or [w for w in faults(text, said, say[2]) if w not in was] + [f'"{t}" is not confirmed by the owner. It stands like this: [{t}, not confirmed yet]' for t in dict.fromkeys(t for t, _ in prices.bare(text, open_))]     # what its owner wrote like that stays
     if wrong: again = tidy(think(orders, f'{words}\n\nYou wrote this:\n{text}\n\nWrite it once more, complete, and change only what is wrong:\n- ' + '\n- '.join(wrong)), old); text = text if broken(again) else again
     if broken(text): return ''
     text = prices.marked(right(text, old), open_); keep(path); clients.write(path, text + '\n'); return text

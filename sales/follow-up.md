@@ -16,7 +16,7 @@ What you promised goes out today. That is the first proof of how you work. A pap
 
 ## What comes first
 
-1. **What you promised, on its day.** Once they have said yes, the messages carry the agreed steps, and nobody sells any more. What legal, purchasing or finance needs goes out first: the contract, the company papers, the invoice. These offices are slow, and most dates are lost there.
+1. **What you promised, on its day.** Once they have said yes, the messages carry the agreed steps, and nobody sells any more. What legal, purchasing or finance needs goes out first: the contract, the company papers, the invoice. These offices are slow, and most dates are lost there. Until they have signed and paid, nothing of their film exists. So no message speaks of work that is going on, asks them to check it, or gives a piece of it away. Say what each day hangs on, for that is the only hurry you need: "With the contract and the first half in by Tuesday the 5th, you see it on Friday the 15th. Every day later moves it by a day."
 2. **Their next fixed day.** What helps them there arrives before it, early enough to be used: the sentence for the boss, the thing to look at. A boss needs more than one day of notice. After the meeting comes what it brought, on the same day.
 3. **Something useful without you.** Small, doable this week, made for their thing. Early, while they still remember your voice.
 4. **The doubt.** Say the uncomfortable part first, with its number. Then the step at which they can check it.

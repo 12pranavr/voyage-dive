@@ -29,7 +29,7 @@ Go through the talk and put a mark at every line that is true.
 **Theirs: nobody could have changed it**
 1. The launch was moved, the budget is gone, the person has left.
 2. They only collected prices, or needed a second offer for the file.
-3. They cannot pay it and are ashamed to say so.
+3. They have bad news and are ashamed to write it: the boss said no, the money is gone, the numbers were worse than they told you. In our practice this was the reason that came up most. So make the bad answer easy, in the call and in the messages: "If he says no, just write me the word no. That helps me too."
 4. They were never the right client.
 
 Two marks or more in the first list, or the very first line alone: it was us, and that is good news. Only marks in the second list: close it kindly, and ask better questions in the first five minutes next time. After ten silent ones count the marks: the line with the most of them is what you change first.
