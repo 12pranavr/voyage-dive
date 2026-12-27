@@ -85,7 +85,7 @@ class Claude:
 J = j.Jarvis(); J.mind = M = Claude(); J.off = 0; J.eyes.now, J.eyes.words, J.eyes.allowed = {**d.scan(), 'name': world['app'], 'at': 0, 'behind': False}, [], True; J.eyes.story = lambda first: ''; J.eyes.forget = lambda: None; J.guide = lambda v: ''; J.brief = lambda who: ''; J.second = False
 J.room.look = lambda *a: None; J.keeper.wire.ask = ask; J.keeper.start(); carry = J.carry
 def does(verb, rest, v, job):
-    if verb not in ('click', 'type', 'open', 'key', 'show', 'tap'): return carry(verb, rest, v, job)
+    if verb not in ('click', 'type', 'open', 'key', 'show', 'tap', 'drag'): return carry(verb, rest, v, job)
     pressed.append(f'{verb} {rest}'); hook = world.get('hook'); hook and hook(verb, rest); return f'{verb} {rest}'
 J.carry = does; act = J.hand.act
 J.hand.act = lambda p: p.do() if p.code in ('claude', 'card away', 'leave it', 'choice') else (pressed.append(p.code), print(p.code)); at = [100.]
@@ -255,9 +255,71 @@ def life():
     fresh(); M.mind = chess; say('Jarvis help me with this chess game', 6); a = J.vigils[0]; a.stirred = a.asked = j.clock() - 41 * 60; spin(1); check('after forty minutes without a move it ends', not J.vigils and any('stays no longer' in l for l in logs), logs[-2:])
     v = vigil.Vigil('x', 'x', 0, None); v.begins(0); n = [v.ends(0, 'skip') or v.wait for _ in range(8)]; check('looks that bring nothing become rarer, but who is helped does not wait long', n == [0, 0, 1, 2, 3, 5, 8, 8], n); w = vigil.Vigil('x', 'x', 0, None, 'tell them'); w.begins(0); n = [w.ends(0, 'skip') or w.wait for _ in range(8)]; check('waiting for a render, it looks less often', n == [0, 0, 2, 5, 10, 20, 30, 30], n);
     w = vigil.Vigil('tea', 'x', 0, None, 'tell them'); w.rests(0, 60); check('a time is a time', not w.ready(59) and w.ready(60) == 'time'); w.begins(60); w.ends(61, 'way'); check('its owner spoke just then: it comes right after that', w.ready(62) == 'time'); w.begins(62); w.ends(63, 'skip', 60); check('and once more in a minute', not w.ready(100) and w.ready(123) == 'time'); w.begins(123); w.ends(124, 'fail'); check('no Claude at that moment: it tries again', w.ready(140) == 'time'); v.ends(0, 'help', told='a'); check('and after a help it is quick again', v.wait == 0 and v.skips == 0)
-    v.fails = 0; n = [v.ends(0, 'fail') or v.wait for _ in range(5)]; check('trouble with Claude: it waits longer and longer', n == [15, 30, 60, 120, 240], n)
+    v.fails = 0; n = [v.ends(0, 'fail') or v.wait for _ in range(5)]; check('trouble: it tries again at once, and then it waits longer and longer', n == [.5, 2, 4, 8, 15], n)
+    v = vigil.Vigil('the chess game', 'x', 0, [0, 0, 90, 90], 'play it', '', '', [0, 0, 90, 90]); import numpy as np; p = np.zeros((64, 64, 3), dtype=np.int16); one, two = p.copy(), p.copy(); one[5:15, 5:15] = 200; two[5:15, 5:15] = two[40:50, 40:50] = 200
+    v.looked(p, .1); v.knows(); v.begins(1); v.steps(2, ['pawn'], p); n = []
+    for t in range(1, 30): v.looked(one if t < 12 else two, 2 + t * .1 + (.2 if t > 11 else 0)); v.ready(v.now) and n.append((round(v.now, 1), v.ready(v.now)))
+    check('its own move is no news, the answer to it is', n and n[0][1] == 'changed' and 3.9 < n[0][0] < 4.4, n[:3])
 
-parts = {f.__name__: f for f in (game, talk, hidden, private, steps, render, early, behind, shows, clock, work, between, back, stuck, several, life)}
+# ---- what it does itself, and what can go wrong with that
+def plays(words):
+    """Claude plays the white men itself, as it would see the board."""
+    n, box = len(world['moves']), world['bar'] is not None
+    if world['app'] != 'Google Chrome': return ['key cmd w', 'doing Back to the board']
+    if box: return ['key escape', 'doing That box is in the way']
+    if n >= 6: return ['say Checkmate. I won!', 'follow end']
+    return ['skip'] if n % 2 else [f'drag 500,500 500,420 man number {n // 2 + 1}', f'doing Move {n // 2 + 1}, for the middle'] + ([] if words.startswith('Nobody') else [FOLLOW + ' | play every move yourself until the game is over'])
+def board(lost=(), box=(), away=(), think=1.5):
+    """The page of the game. In which drags the click is lost, after which own moves a box lies over it, and after which one something else comes to the front."""
+    count = [0]
+    def answers(n):
+        if len(world['moves']) == 2 * n + 1: world['moves'].append(theirs(n))
+    def hook(verb, rest):
+        n = len(world['moves']) // 2
+        if verb == 'drag':
+            count[0] += 1
+            if count[0] in lost or len(world['moves']) % 2 or world['bar'] is not None or n > 2: return
+            world['moves'].append(mine(n))
+            if n + 1 in box: world.update(bar=40, text='Are you still there?')
+            elif n + 1 in away: world.update(app='WhatsApp', title='Chats', url='', behind=['Google Chrome'])
+            else: threading.Timer(think / FAST, answers, [n]).start()
+        elif rest.startswith('escape') and world['bar'] is not None: world.update(bar=None, text=''); threading.Timer(think / FAST, answers, [n]).start()
+        elif rest.startswith('cmd w') and world['app'] == 'WhatsApp': world.update(app='Google Chrome', title='Play Chess Online', url='https://www.chess.example/play', behind=[]); threading.Timer(think / FAST, answers, [n]).start()
+    world['hook'] = hook
+nobody = lambda: sum(x.startswith('They said') for x in prompts) == 1
+small = lambda: [c.get('small') or '' for _, c in page if c['a'] == 'jarvis']
+
+def itself():
+    """It plays the game itself, to the end."""
+    fresh(); M.mind = plays; board(); say('Jarvis play against the bot and win', 3); a = J.vigils[0] if J.vigils else None; check('its first move, and it stays', a and a.then.startswith('play every move') and len(pressed) == 1, (pressed, logs)); ok = spin(60, lambda: 'Checkmate' in card()); check('it plays to the end by itself', ok and not J.vigils, (card(), logs[-4:])); check('nobody had to say anything', nobody()); check('no move twice', len(pressed) == 3, pressed); check('and it did not look for nothing', len(asked) <= 5, [x[:90] for x in prompts])
+    check('the sign says its last move and what it waits for', any('the other side thinks' in s for s in small()) and any(c.get('text') == 'Move 2, for the middle' for _, c in page if c['a'] == 'jarvis'), [c for _, c in page if c['a'] == 'jarvis'][-9:]); check('Claude hears what it did', any('dragged' in x or 'man number 1' in x for x in prompts[1:]), prompts[-1][:900]); check('and that no second look is needed', 'When a step is due, do it now' in prompts[-1], prompts[-1][:1200])
+
+def lost():
+    """A click that went nowhere, a box over the board, and a window that came to the front."""
+    fresh(); M.mind = plays; board(lost=(2, 3)); say('Jarvis play against the bot and win', 3); t = j.clock(); ok = spin(70, lambda: 'Checkmate' in card()); check('two clicks are lost: it notices that, and plays on to the end', ok, (card(), logs[-4:], len(asked))); check('Claude knows that it went nowhere', any('went nowhere' in x for x in prompts), [x[:300] for x in prompts]); check('nobody had to say anything', nobody()); check('within a few seconds', j.clock() - t < 40, j.clock() - t)
+    fresh(); M.mind = plays; board(box=(1,)); say('Jarvis play against the bot and win', 3); ok = spin(90, lambda: 'Checkmate' in card()); check('a box over the board: it puts it away and plays on', ok and 'key escape' in pressed, (card(), pressed, logs[-4:]))
+    fresh(); M.mind = plays; board(away=(2,)); say('Jarvis play against the bot and win', 3); ok = spin(90, lambda: 'Checkmate' in card()); check('something else comes to the front with its own click: it goes back and plays on', ok and 'key cmd w' in pressed, (card(), pressed, logs[-4:], len(J.vigils))); check('and Claude knows why it looks', any('something else is in front of it' in x for x in prompts), [x[:300] for x in prompts])
+    fresh(); M.mind = plays; board(); say('Jarvis play against the bot and win', 3); was, j.pointer = j.pointer, lambda: (400, 300); world.update(app='WhatsApp', title='Chats', url='', behind=['Google Chrome']); k = len(asked); spin(20); j.pointer = was; check('when its owner goes somewhere else, it stays away from there', len(asked) == k and len(J.vigils) == 1, [x[:200] for x in prompts[k:]]); check('and the sign says what it waits for', any('in front again' in s for s in small()), small()[-5:])
+
+def again():
+    """A long task that gets stuck is not over."""
+    fresh(app='Numbers', title='Leads', url='', moves=None); M.slow = .3; no = [6]
+    def hook(verb, rest):
+        if world['rows'] >= 5 and no[0]: no[0] -= 1; raise d.Trouble('FAILED', 'there is nothing that can be written into')
+        row(verb, rest)
+    world['hook'] = hook
+    def mind(words): n = world['rows']; return ['say All 12 rows are done.'] + (['follow end'] if words.startswith('Nobody') else []) if n >= 12 else [f'type {n + 1} Row {n + 1}', 'look rows are left']
+    M.mind = mind; say('Jarvis write the city into all 12 rows', 1); ok = spin(90, lambda: card() == 'All 12 rows are done.'); check('six times it does not work, and it still gets to the end', ok and world['rows'] == 12, (world['rows'], card(), logs[-4:])); check('it said that it tries another way', any('another way' in s for s in small()), small()[-9:]); check('Claude hears that it must be another way', any('Never try the same a third time' in x for x in prompts) and any('got stuck' in x for x in prompts if x.startswith('Nobody')), [x[:200] for x in prompts][-4:]); check('nobody had to say anything', nobody())
+    fresh(app='Numbers', title='Leads', url='', moves=None); world['hook'] = lambda verb, rest: (_ for _ in ()).throw(d.Trouble('FAILED', 'there is no such button')); M.slow = .3; M.mind = lambda words: ['click "Go"', 'look']; say('Jarvis click the go button', 1); spin(30, idle); spin(12); check('a short wish that does not work ends there', not J.vigils and any('NOT DONE' in l for l in logs), (logs[-3:], J.vigils))
+    fresh(); M.mind = plays; board(); say('Jarvis play against the bot and win', 3); world['hook'] = lambda verb, rest: (_ for _ in ()).throw(d.Trouble('FAILED', 'the board does not take it')); vigil.Vigil.AGAIN = (.5, 1, 2, 3, 3, 3, 3, 3, 3); ok = spin(220, lambda: not J.vigils); check('when nothing helps at all, it says at the end what is in the way', ok and 'What is in the way: the board does not take it' in card(), (card(), logs[-3:])); check('and before that it said that it is stuck and keeps trying', any('I am stuck here, and I keep trying' in (c.get('text') or '') for _, c in page if c['a'] == 'card'))
+
+def kept():
+    """Jarvis is started anew in the middle of it, or closed by its owner."""
+    fresh(); M.mind = plays; board(think=600); say('Jarvis play against the bot and win', 4); J.keeps(); n = j.Jarvis(); n.off = 0; n.goes_back(); a = n.vigils[0] if n.vigils else None; check('started anew, it goes on', a and (a.what, a.then) == (J.vigils[0].what, J.vigils[0].then) and list(a.done) == list(J.vigils[0].done) and a.box, (n.vigils, logs[-2:])); check('only its owner can read what it keeps', oct(os.stat(j.TASKS).st_mode)[-3:] == '600')
+    q = json.load(open(j.TASKS)); q['at'] -= 1200; json.dump(q, open(j.TASKS, 'w')); n = j.Jarvis(); n.off = 0; n.goes_back(); check('after twenty minutes it does not begin by itself', not n.vigils and n.parted[1], n.vigils); J.keeps(); n = j.Jarvis(); n.off = 1; n.goes_back(); check('and never when it is asleep', not n.vigils)
+    J.sleep(); check('closed by its owner, it is over', not J.vigils); n = j.Jarvis(); n.off = 0; n.goes_back(); check('also after a new start', not n.vigils and n.parted[1]); J.off = 0; J.awake = 0; world['moves'] = []; board(); say('Jarvis continue the chess game', 4); check('but it knows what it was, when they come back to it', 'you stayed with this, and it was not over yet' in prompts[-1] or any('it was not over yet' in x for x in prompts[-2:]), prompts[-1][:900]); ok = spin(60, lambda: 'Checkmate' in card()); check('and goes on with it to the end', ok, (card(), logs[-3:]))
+
+parts = {f.__name__: f for f in (game, talk, hidden, private, steps, render, early, behind, shows, clock, work, between, back, stuck, several, life, itself, lost, again, kept)}
 if not only:     # each in a process of its own, all at the same time
     import subprocess as s
     runs = [(n, s.Popen([sys.executable, '-B', os.path.realpath(__file__), n], stdout=s.PIPE, stderr=s.STDOUT, text=True)) for n in parts]

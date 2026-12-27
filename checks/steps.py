@@ -17,7 +17,8 @@ class Claude:
             return '0' if not r else f'{r[2]} {r[3]}' if m[1] else r[1]
         return re.sub(r'\{(@?)([^}]+)\}', one, line)
 
-    def ask(self, words, picture=None, stay=False):
+    def ready(self, *a, **k): pass
+    def ask(self, words, picture=None, stay=False, *a):
         self.n += 1; n = self.n; rows = self.script.popleft() if self.script else ['skip']; self.asks.append((time.time(), words, picture))
         def play():
             time.sleep(self.wait)
@@ -119,8 +120,8 @@ def a_long_job(s):
     s.play(page, [y for k in range(1, 9) for y in ([f'click {{{k}}}', 'look'], ['click 9999', 'look'])] + [['say all eight']], wait=.05, most=40)
     check('failures between steps that work end nothing', s.noted() == list(range(1, 9)) and len(s.m.asks) == 17 and 'NOT DONE' not in str(s.rig.logs), (s.noted(), len(s.m.asks), str(s.rig.logs)[-300:]))
     s.play(page, [['click 9999', 'look']] * 9, wait=.05, most=20); check('three one after the other do', len(s.m.asks) == 3 and 'NOT DONE' in str(s.rig.logs), (len(s.m.asks), str(s.rig.logs)[-300:]))
-    s.play(page, [[f'click {{{k}}}', 'look'] for k in range(1, 41)], wait=.05, most=50); left = s.rig.J.left
-    check('a job that is too long for one go says so, and "go on" goes on', len(s.noted()) == 30 and 'Say go on' in str(s.rig.logs) and left and 'was not finished' in left['info'], (len(s.noted()), str(s.rig.logs)[-300:], left))
+    s.play(page, [[f'click {{{k}}}', 'look'] for k in range(1, 41)], wait=.05, most=100); left = s.rig.J.left
+    check('forty steps in one go, and nobody has to say "go on"', len(s.noted()) == 40 and not left, (len(s.noted()), str(s.rig.logs)[-300:], left))
 
 
 def main(args):

@@ -12,12 +12,16 @@ j.draw = draw; j.log = lambda *a: logs.append(str(a[1])); j.files = lambda words
 class View:
     def __init__(self, eyes, forward=False, blind=""): self.s, self.file, self.open, self.behind = {'name': 'Milanote', 'items': []}, None, [], False
     def text(self, most=0): return 'IN FRONT: Milanote'
+    frame = None
+    def floor(self): return []
+    def wall(self): return None
 real_view, j.View = j.View, View
 class Claude:
     """Plays the lines that are next in the script, 0.3 s after it was asked."""
     signed = web = True; trouble = part = apps = ''; cost = asked = n = good = turns = version = 0; told = set(); pen, p = threading.Lock(), None
     def __init__(self): self.lines, self.past, self.script = collections.deque(), collections.deque(maxlen=6), collections.deque()
-    def ask(self, words, picture=None, stay=False):
+    def ready(self, *a, **k): pass
+    def ask(self, words, picture=None, stay=False, *a):
         self.n += 1; prompts.append(words); n, rows = self.n, self.script.popleft() if self.script else ['skip']
         def play():
             time.sleep(self.wait)
@@ -90,6 +94,9 @@ MINE = [('MoonCar_full_v4_FINAL.mp4', 'video', 195e6, .1), ('Moonsday_Porsche_fo
 class V:     # a window with a picture of 1400 x 900 dots, half as large as the screen's points say
     file, open, behind, cursor, k, area = 'x.jpg', [], False, '', .5, (100, 50, 2800, 1800); s = {'name': 'Google Chrome', 'title': 'Watch', 'url': '', 'items': [{'n': 1, 'role': 'button', 'label': 'Play', 'rect': [10, 10, 80, 30]}]}
     def thing(self, n): return self.s['items'][0]
+    frame = None
+    def floor(self): return []
+    def wall(self): return None
     def back(self, x, y): return self.area[0] + x / self.k, self.area[1] + y / self.k
     def around(self, r): return []
 def files_ready(items=()):
@@ -213,7 +220,7 @@ if '4' in group:     # who a sentence is for, when nobody says the name
     for said in ('okay', 'nice man', 'wow that is really good', 'yeah'): g = goes(said, awake=30); check('only a remark: ' + said, true=g is None or print('   got', g))
     J.awake = 0; J.last = -999; was = J.eyes.now; J.eyes.now = {**was, 'name': 'Finder', 'title': 'Downloads', 'url': '', 'items': []}; J.unanswered = [0, 0]; say('tell Rahul we shoot on Monday', after=2.2); check('tell somebody: a small question', true=[r[0] for r in J.offer] == ['Yes, tell Rahul', 'No'] and not did, sign=['Shall I tell Rahul?'])
     M.script.append(['drag told']); say('yes', after=2); check('and a yes does it', did=['told'], prompt=['tell Rahul we shoot on Monday']); J.eyes.now = was; rest()
-    J.awake = 0; J.last = -999; J.unanswered = [0, 0]; was = J.eyes.now; J.eyes.now = {**was, 'name': 'Finder', 'title': 'Downloads', 'url': '', 'items': []}; say('ask my brother if he is coming', after=2.2); shown_ = bool(J.offer); say('no', after=1); check('and a no leaves it', true=shown_ and not J.offer and did in ([], ['choice'], ['leave it']) and not prompts); J.awake = 0; J.unanswered = [2, j.clock()]; check('nobody answered twice: it stops asking', true=J.think_about('tell Rahul we shoot on Monday', False) is None); J.unanswered = [0, 0]
+    J.awake = 0; J.last = -999; J.unanswered = [0, 0]; was = J.eyes.now; J.eyes.now = {**was, 'name': 'Finder', 'title': 'Downloads', 'url': '', 'items': []}; say('ask my brother if he is coming', after=2.2); shown_ = bool(J.offer); say('no', after=1); check('and a no leaves it', true=shown_ and not J.offer and did in ([], ['leave it']) and not prompts); J.awake = 0; J.unanswered = [2, j.clock()]; check('nobody answered twice: it stops asking', true=J.think_about('tell Rahul we shoot on Monday', False) is None); J.unanswered = [0, 0]
     J.eyes.now = {**was, 'name': 'WhatsApp', 'title': 'WhatsApp', 'items': []}; check('tell him, with a chat in front', true=all(goes(x) == 'claude' for x in ('tell him I am leaving now ten minutes', 'ask her if she wants to come', 'let them know that I am late')))
     J.eyes.now = {**was, 'name': 'Finder', 'title': 'x', 'items': [{'n': 1, 'role': 'text', 'label': 'Rahul Menon, invoice', 'rect': [0, 0, 9, 9]}]}; check('tell a name that stands on the screen', true=goes('tell Rahul the invoice is fine') == 'claude'); J.eyes.now = was; rest()
     J.asks = j.clock() + 30; check('yes, after it asked something', true=goes('yes', awake=30) == 'claude' and goes('okay', awake=30) == 'claude'); J.asks = 0
@@ -533,11 +540,11 @@ if '10' in group:     # what Skydive's own recordings taught: the line about the
     M.script.append(['click Save']); M.script.append(['drag Rest']); pictures('a.jpg'); say('Jarvis put it on the other side'); spin(.9); say('open notes', after=1.6); check('a new command does not wait for that look', did=['Save', 'open Notes'], true=len(prompts) == 1); M.script.clear(); pictures(None); rest()
     M.script.append(['click Save']); pictures('b.jpg'); say('Jarvis put it on the other side', after=2); check('a window that has changed needs no second look', did=['Save'], true=len(prompts) == 1); pictures(None); rest()
     M.script.append(['click Save']); say('Jarvis put it on the other side', after=2); check('without a picture there is nothing to compare', did=['Save'], true=len(prompts) == 1); rest()
-    inked, keep_ = [], (d.page, j.DRY); d.page, j.DRY = lambda *c: inked.extend(c), False; job_ = {}; v_ = V(); v_.file = 'x.jpg'; ok_ = [j.Jarvis.carry(J, 'sketch', w, v_, job_) for w in ('white thick 100,200 140,150 200,190', 'thin light blue 10,20 30,40', '#FF8800 5,5', '10,10 20,10', 'yellow: 12.5, 40; 60, 80')]
+    inked, keep_ = [], (d.page, j.DRY); d.page, j.DRY = lambda *c: inked.extend(x for x in c if x.get('a') == 'line'), False; job_ = {}; v_ = V(); v_.file = 'x.jpg'; ok_ = [j.Jarvis.carry(J, 'sketch', w, v_, job_) for w in ('white thick 100,200 140,150 200,190', 'thin light blue 10,20 30,40', '#FF8800 5,5', '10,10 20,10', 'yellow: 12.5, 40; 60, 80')]
     try: j.Jarvis.carry(J, 'sketch', 'a cloud with rain', v_, job_); bad_ = False
     except d.Trouble as t: bad_ = 'needs a colour' in str(t)
     d.page, j.DRY = keep_; check('strokes of a drawing', true=[(c['color'], c['w'], len(c['p'])) for c in inked] == [('#ffffff', 8, 3), ('#64d2ff', 2.5, 2), ('#FF8800', 4.5, 2), ('#ffffff', 4.5, 2), ('#ffd60a', 4.5, 2)] and [c['delay'] for c in inked] == sorted(c['delay'] for c in inked) and inked[1]['delay'] >= inked[0]['ms'] - 60 and inked[0]['p'][0] == [round(x, 1) for x in v_.back(100, 200)] and set(ok_) == {'drew on the screen'} and bad_ or print('   got', inked, ok_, bad_)); rest()
-    inked, keep_ = [], (d.page, j.DRY); d.page, j.DRY = lambda *c: inked.extend(c), False; v_ = V(); v_.file = 'x.jpg'; [j.Jarvis.carry(J, 'sketch', w, v_, {}) for w in ('yellow thick circle 300,200 50', 'red circle 300,200 50,20', 'circle 300, 200 50')]; d.page, j.DRY = keep_
+    inked, keep_ = [], (d.page, j.DRY); d.page, j.DRY = lambda *c: inked.extend(x for x in c if x.get('a') == 'line'), False; v_ = V(); v_.file = 'x.jpg'; [j.Jarvis.carry(J, 'sketch', w, v_, {}) for w in ('yellow thick circle 300,200 50', 'red circle 300,200 50,20', 'circle 300, 200 50')]; d.page, j.DRY = keep_
     far = lambda c, a, b: [math.hypot((x / 1 - 700) / (a * 2), (y - 450) / (b * 2)) for x, y in c['p']]; check('a circle by hand is round, a little uneven, and it closes', true=[c['color'] for c in inked] == ['#ffd60a', '#ff453a', '#ffffff'] and all(.9 < r < 1.1 for c, b in zip(inked, (50, 20, 50)) for r in far(c, 50, b)) and len({round(r, 3) for r in far(inked[0], 50, 50)}) > 9 and math.dist(inked[0]['p'][0], inked[0]['p'][-1]) < 60 or print('   got', inked))
     twice_ = lambda *p: sum(a == b for a, b in zip(j.corners(list(p)), j.corners(list(p))[1:])); check('corners stay sharp, and what is round stays round', true=(twice_((0, 0), (100, 0), (100, 100), (0, 100), (0, 0)), twice_((100, 200), (140, 240), (180, 200)), twice_((100, 200), (150, 110), (200, 200)), twice_((0, 0), (20, -10), (40, 0), (60, 10), (80, 0)), len(j.corners([(5, 5)]))) == (3, 0, 1, 0, 1)); rest()
     ran_, slid_, there_ = [], [], [5]; keep_ = (d.run, j.slide, j.showing, j.gone['at']); d.run, j.slide, j.showing = ran_.append, lambda: (slid_.append(1), there_.__setitem__(0, there_[1] if len(there_) > 1 else there_[0])), lambda: there_[0]

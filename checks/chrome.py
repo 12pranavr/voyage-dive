@@ -211,6 +211,7 @@ def within(r, x, y, a=0, b=0): return r[0] - a <= x <= r[0] + r[2] + a and r[1] 
 class Hands:
     """One line for the hand and for the eyes, as d.hands and as Eyes.wire. `asked` holds the questions of the gate, `went` where the browser was sent, `answer` is its owner's yes or no."""
     name, app, version, shut, extra = 'chrome', 'Voyage Advance', 5, False, dict
+    along, ai = {}, False
 
     def __init__(self, chrome, Trouble, folder):
         self.c, self.Trouble, self.folder, self.pen, self.s, self.rest = chrome, Trouble, folder, threading.RLock(), True, b''
