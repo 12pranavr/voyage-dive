@@ -36,7 +36,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .board.tall .side{grid-template-columns:minmax(0,1fr)}
 .board.line h2{font-size:1.15em}.board.line .row{display:flex;gap:2.7em;margin-top:.5em}.board.line :is(.pic,small,.side){display:none}.board.line h3{margin:0}.board.line strong{font-size:.86em;margin-top:.1em;color:var(--low);font-weight:500}.board.line .ar{top:.2em!important}
 .board.fig section{grid-template:"h h h" auto "l p r" 1fr "s s s" auto "g g g" auto/minmax(0,11.5em) minmax(0,1fr) minmax(0,11.5em);column-gap:1.7em}
-.board.fig .pic{height:var(--ph,21em)}
+.board.fig .pic{height:var(--ph,21em)}.board.fig .pic svg{stroke-width:1.5}
 .board .lb{display:flex;flex-direction:column;justify-content:space-evenly;gap:.7em}.board .lb.l{grid-area:l;text-align:right}.board .lb.r{grid-area:r}
 .board .lb div{font-weight:660;line-height:1.2}.board .lb div i{display:block;font-style:normal;font-weight:450;font-size:.84em;color:var(--low);margin-top:.1em}
 .board .leads{position:absolute;inset:0;width:100%;height:100%;overflow:visible;stroke:var(--thin);stroke-width:1.3;pointer-events:none}
@@ -206,7 +206,7 @@ draw.label=q=>{const b=live();if(!b?.sec)return;const w=b.box[0];let k=q.x<w/2?'
 /** Nothing stands over the edge: the letters get smaller until everything has its room. Then the arrows find their ends. */
 function fit(b){
   const el=b.el,wide=()=>[...el.querySelectorAll('h3,h2')].some(h=>h.scrollWidth>h.clientWidth+1)||b.row&&b.kind==='line'&&b.row.scrollWidth>el.clientWidth+1,pics=[...el.querySelectorAll('.pic')];
-  el.style.setProperty('--ph','21em');for(let i=0;i<9&&b.kind==='fig'&&el.offsetHeight>b.h;i++)el.style.setProperty('--ph',(21-1.5*(i+1))+'em');
+  el.style.setProperty('--ph','21em');for(let i=0;i<3&&b.kind==='fig'&&el.offsetHeight>b.h;i++)el.style.setProperty('--ph',(21-1.5*(i+1))+'em');     // the letters give way before the drawing does
   for(let i=0;i<16&&(el.offsetHeight>b.h||wide())&&16*b.k>9.5;i++){b.k*=.96;el.style.fontSize=(16*b.k).toFixed(2)+'px'}
   for(const p of pics){const s=p.parentNode,a=s.querySelector('.ar'),t=p.offsetHeight?p:s.querySelector('h3')||p;if(a){a.style.top=t.offsetTop+t.offsetHeight/2-8*b.k+'px';const next=s.nextElementSibling;a.style.visibility=b.kind!=='tall'&&next&&next.offsetTop>s.offsetTop+4?'hidden':''}}
   for(const l of b.loops||[]){const c=[...l.row.children],R=l.getBoundingClientRect(),x=e=>{const r=e.getBoundingClientRect();return r.left-R.left+Math.min(r.width,8.4*16*b.k*.92)*.45},s=x(c[c.length-1]),t=x(c[0]),h=R.height*.52,r=9*b.k;l.firstChild.innerHTML=`<path d="M${s} 2V${h-r}Q${s} ${h} ${s-r} ${h}H${t+r}Q${t} ${h} ${t} ${h-r}V3M${t-5*b.k} ${9*b.k}L${t} 2L${t+5*b.k} ${9*b.k}"/>`}
