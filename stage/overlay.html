@@ -329,7 +329,7 @@ function word(q,r){
 // Notes stand in one tidy column: a new one takes the side of the one before. It never lies on another note or the words by a mark, on the sign or on the card, and rather not on other things (q.avoid).
 // One that cannot stand right beside its thing gets a thin line to it. When the card comes later and needs its place, the note moves away, with its line.
 /** The strokes of a drawing, as many small places, so that no note lies on them. */
-function inked(){const out=[];for(const e of marks.querySelectorAll('g[data-kind=inks] text')){const b=e.getBBox(),[dx,dy]=e.closest('g[data-own]')?.shift||[0,0];for(let i=0;i<b.width;i+=14)out.push([b.x+dx+i,b.y+dy,Math.min(14,b.width-i),b.height])}
+function inked(){const out=[];for(const e of marks.querySelectorAll('g[data-kind=inks] text,g[data-kind=tops] text')){const b=e.getBBox(),[dx,dy]=e.closest('g[data-own]')?.shift||[0,0];for(let i=0;i<b.width;i+=14)out.push([b.x+dx+i,b.y+dy,Math.min(14,b.width-i),b.height])}
   for(const p of marks.querySelectorAll('g[data-kind=inks] path')){if(p.light)continue;const [dx,dy]=p.closest('g[data-own]')?.shift||[0,0],L=p.getTotalLength(),ways=p.ways||p.parentNode.sweep||[],had=new Set();for(let i=0;i<=L;i+=13){const a=p.getPointAtLength(i);out.push([a.x+dx-4,a.y+dy-4,8,8]);for(const f of ways){const s=f(a.x,a.y),x=s[0]+dx,y=s[1]+dy,k=Math.round(x/8)+' '+Math.round(y/8);if(!had.has(k))had.add(k),out.push([x-4,y-4,8,8])}}}return out}     // what moves counts wherever it comes
 function seatNote(el){
   if(el.q.keep&&seatWords)return seatWords(el);     // the words of a drawing stand free, see pen.js

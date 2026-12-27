@@ -230,6 +230,7 @@ def play(q):
 # What somebody wants to hear or watch. The words that only say "a song" are not a name.
 VAGUE = set('a an the some any my your this that it one ones song songs music video videos something anything another other next previous first second third last latest new good nice again reel reels clip film movie audio recording file playlist here there now please on in youtube game games'.split())
 TUBE = r'(?:the )?(?:youtube|you tube)(?: app| website| page)?'
+GAMES = r"(?:(?:a|an|the|some|one|another|this|that|our|your|my|with|against|me|you|us|quick|small|little|new|round|game|match|of) )*(?:snakes? (?:and|n|&) ladders?|snake (?:and )?ladder|tic[ -]?tac[ -]?toe|noughts and crosses|x and o|hangman|ludo|chess|checkers|carrom|sudoku|connect four|dots and boxes|bingo|memory|rock paper scissors?|word chain|quiz|games?|match)(?: (?:game|match|with me|with you|together|again|now|against (?:me|you|the computer|the bot)))*$"     # what one plays, and does not listen to
 def tune(low):
     """(the words to look for, whether to play it at once), when somebody asks for a song or a video. ('', True) when it is not clear which one."""
     low = mend(re.sub(r'\s+(?:please|now|for me|man|bro|yaar|once)$', '', low)); there = bool(re.search(r'\b(?:youtube|you tube)\b', low))
@@ -239,7 +240,7 @@ def tune(low):
     if not m and there:
         m = re.fullmatch(rf'(?:open|show|find|get|start|search|look up|look for|give)(?: me)?(?: for)? ([^,;!?]+?){end}', low)
         now = bool(m and re.search(r'\b(?:songs?|trailer|teaser|music|video|remix|lyrics|lyrical)\b', m[1]) and not re.match(r'(?:search|find|look|show)', low))
-    if not m: return None
+    if not m or re.match(GAMES, m[1]) and not there: return None
     if re.match(r'(?:(?:the|that|this) )?(?:(?:first|second|third|fourth|last|next|top|other) )?(?:one|ones|video|song)\b(?! (?:called|named|by|from) )', m[1]) and re.search(r'\b(?:about|with|where|that|which|on|in|at|next to|below|above|there|here)\b', m[1]) and not there: return None     # "the one about the engine" is on the screen
     if re.match(r'(?:it|them|these|those)\b', m[1]) and not there: return None
     q = re.sub(r'^(?:(?:the|a|an|some|this|that|my)\s+)+', '', m[1])
@@ -1180,10 +1181,19 @@ def puts_off(said, verb, text):
     return not (QUESTION.match(said) or re.search(r'\b(?:what|which|who|why|how|tell me|explain|describe|summari[sz]e)\b', said, re.I)) and tail(text).rstrip(' "”)').endswith('?') and bool(OFFER.match(tail(text)))
 # Nothing to do about these, when nothing was asked.
 # A long task is not handed back in the middle, and nobody has to say "next" for it.
-HANDS_BACK = re.compile(r"\b(?:say|tell me|type|write|call|shout)\b(?: me| just| simply)*\W{1,4}(?:next|go on|continue|carry on|more|ready|done|when (?:you|they|it)\b[^.!?]*)\b|\b(?:shall|should|may|can) i (?:just |now )?(?:go on|continue|carry on|keep going|do (?:the )?(?:rest|others|next))\b|\b(?:want|would you like|like) me to (?:go on|continue|carry on|keep going|do (?:the )?(?:rest|others|next))\b|\btell me (?:when|once|as soon as) (?:you|they|he|she|it|your|the)\b", re.I)
+HANDS_BACK = re.compile(r"\b(?:say|tell me|type|write|call|shout)\b(?: me| just| simply)*\W{1,4}(?:next|go on|continue|carry on|ready|done)\b(?=\W*$|[.!”\"'’]|\W+(?:and|when|after|once|each|every|to|for|if|as)\b)|\b(?:shall|should|may|can) i (?:just |now )?(?:go on|continue|carry on|keep going|do (?:the )?(?:rest|others|next))\b|\b(?:want|would you like|like) me to (?:go on|continue|carry on|keep going|do (?:the )?(?:rest|others|next))\b|\btell me (?:when|once|as soon as) (?:you|they|he|she|it|your|the)\b", re.I)
 KEEPS_ON = 'They never want to say next, go on or done, and they are never asked whether you go on. If something is still left for you to do, do all of it now. If they, or somebody else, have to do something first: write only follow X,Y X2,Y2 WHAT, or follow screen WHAT, and you get the next look by yourself. Say nothing more about it.'
-LASTS = re.compile(r"\b(?:every|each|after (?:every|each)|next) (?:single )?(?:move|step|turn|time|round|question|level|one of)\b|\b(?:until|till|unless) (?:the |it |it's |its |i |we |you |this |that |everything )*(?:\w+ )?(?:is |are |am )?(?:over|end|ends|ended|done|finish\w*|complete\w*|ready|won|win|stop)\b|\b(?:guide|walk|take|lead|coach) me\b|\bstep by step\b|\bstay (?:with|on|there)\b|\bkeep (?:on )?(?:helping|telling|going|watching|checking|looking|showing|playing|doing|an eye)\b|\b(?:tell|let|remind|inform|notify|call|show) me (?:know |again )?(?:when|once|as soon as|if|whenever|in \d|every|after)\b|\bautomatic(?:ally)?\b|\bby (?:yourself|itself)\b|\bhelp me (?:in|with|win|play|through) (?:\w+ ){0,4}(?:game|match|chess|puzzle|sudoku|crossword|quiz|level|course|tutorial|setup|form)\b|\b(?:whole|entire|all) (?:the |of )?(?:game|match|time|list|folder|sheet|project|them|these|those)\b|\bone by one\b|\blong (?:task|job|work)\b", re.I)     # what goes on for longer
+LASTS = re.compile(r"\b(?:every|each) (?:single )?(?:move|step|turn|time|round|question|level|one of)\b|\b(?:until|till|unless) (?:the |it |it's |its |i |we |you |this |that |everything )*(?:\w+ )?(?:is |are |am )?(?:over|end|ends|ended|done|finish\w*|complete\w*|ready|won|win|stop)\b|\b(?:guide|coach) me\b|\b(?:walk|take|lead) me through\b|\bstep by step\b|\bstay (?:with|on|there)\b|\bkeep (?:on )?(?:helping|telling|going|watching|checking|looking|showing|playing|doing|an eye)\b|\blet me know (?:when|once|as soon as|if|whenever)\b|\b(?:tell|remind|inform|notify|call|ping) me (?:again )?(?:when|once|as soon as|whenever|in \d|every)\b(?! (?:was|is|did|does|do|were|will|are)\b)|\bautomatic(?:ally)?\b|\bby (?:yourself|itself)\b|\bhelp me (?:in|with|win|play|through) (?:\w+ ){0,4}(?:game|match|chess|puzzle|sudoku|crossword|quiz|level|course|tutorial|setup|form)\b|\b(?:whole|entire|all) (?:the |of the )?(?:game|match|time|list|sheet|project)\b|\bone by one\b|\blong (?:task|job|work)\b", re.I)     # what goes on for longer
 WHAT_NOW = re.compile(r"(?:(?:and|so|then|now)\b\W*)*(?:next(?: (?:one|move|step|please|now))*|what(?:'s| is|s)? (?:the |my )?next(?: (?:move|step|one))?|what now|now what|done|(?:i am|i'm|im) done|i (?:have |did |made |played )(?:it|that|done|moved)?(?: now)?|go on|continue|what (?:should|do|shall|can|must) i (?:do|play|move)(?: (?:now|next))*|(?:it is |it's |its )?(?:my|your) (?:turn|move)(?: now)?|which (?:move|one|piece)(?: now| next)?|where (?:now|next))", re.I)     # said in the middle of something that it stays with
+# How they want a drawing. "Dark board" is the board and things that move on it, "doodles" is the pen on the page and nothing else.
+BOARDS = r"\b(?:dark|black|chalk) ?-?(?:boards?|bored|plates?|slates?)\b|\bdart ?boards?\b"
+NO_BOARD = re.compile(r"\b(?:no|not|without|don'?t (?:use|want|need|do)|never|remove|close|clear|hide|take|instead of)\b[^.!?,]{0,24}?(?:" + BOARDS + ")", re.I)
+DOODLES = re.compile(r"\b(?:doodl\w*|noodles?|dood(?:le)? ?les)\b", re.I)
+def drawn_how(said):
+    if re.search(BOARDS, NO_BOARD.sub(' ', said), re.I): return 'board'
+    return '' if not (DOODLES.search(said) or NO_BOARD.search(said)) else 'doodle, moving' if re.search(r"\banimat\w*|\bmov(?:e|es|ing)\b", said, re.I) and not re.search(r"\b(?:no|not|without|don'?t|stop)\b[^.!?,]{0,30}\b(?:animat|mov)", said, re.I) else 'doodle'
+MODES = {'': '', 'board': '\nIf you draw now, they want it on the dark board and with animation: your first line is board, then you draw on it large, in white and light colours, and at least the part that matters moves (moving KIND, its strokes, still).',
+         'doodle': '\nIf you draw now, they want only doodles: the pen, straight on their page. No board, and nothing moves.', 'doodle, moving': '\nIf you draw now, they want doodles that move: the pen, straight on their page, without the board, and at least the part that matters moves.'}
 THANKS = re.compile(r"\b(?:thank ?(?:you|u)|thanks|that(?:'s| is) all)\b", re.I)
 REMARK = re.compile(r"(?:(?:ok|okay|nice|good|great|wow|cool|h?mm+|ah+|oh+|uh|um|thanks?|thank you|super|perfect|yes|yeah|yep|right|alright|ha+|haha+|very|so|that's|it's|that is|this is|it is|is|man|bro|yaar|jarvis|and|done|fine|exactly|correct|hello|hi|hey|bye|see|look|one|second|minute|moment|just|like|amazing|awesome|really|well|you know)\b\W*)+", re.I)
 HALT = re.compile(r"(?:(?:no|hey|please|it|that|this|man|bro|ok|okay|now|there|right|just|jarvis|wait|stop|hold on|enough)\b\W*)*?\b(?:wait|stop|hold on|enough)\b\W*(?:(?:it|that|this|man|bro|please|now|there|right|jarvis|wait|stop|no|here|hold on)\b\W*)*", re.I)     # only while something is being done
@@ -1377,7 +1387,7 @@ class View:
         except d.Trouble: return
         if d.hands.version > 4 and not self.address(bare(f.get('selected'))): self.chosen = bare(f.get('selected'))
 
-    how, frame, all, why = {'window': True}, None, [], ''     # how its picture is taken, and where the window in front is in it
+    how, frame, all, why, mode, raw = {'window': True}, None, [], '', '', None     # how its picture is taken, and where the window in front is in it. mode: how they want a drawing (drawn_how). raw: the picture as Claude got it
     texts, cursor, poor, chosen, used, seen, size = [], '', False, '', False, None, 1     # used: something was done since this look. seen: its picture in few dots
     def address(self, words):
         """A browser selects the address of its page by itself, with everything behind it. Nobody chose that, and Claude only gets to know the site."""
@@ -1399,7 +1409,9 @@ class View:
         at = ground.places(self.ground, 3, [[self.area[0] + self.area[2] / 2 - 230, self.area[1], 460, 146]]); at = [[x, y, w - 420 if w > 1000 else w, h] for x, y, w, h in at]     # beside a drawing stands the card with what is said
         say = lambda x, y, w, h: f'{round((x - self.area[0]) * self.k)},{round((y - self.area[1]) * self.k)} size {round(w * self.k)}x{round(h * self.k)}'; wall = self.wall() if self.file else None
         out = ['Free places for a drawing, the largest first: ' + '; '.join(say(*r) for r in at)] if at else []
-        if wall: x, y, w, h = wall; out.append(('' if any(a[2] >= 560 and a[3] >= 400 for a in at) else 'There is no room for a drawing beside what is on the screen, so begin a drawing with the line board. ') + 'Room for a drawing on the dark board: ' + say(x + 24, y + 106, w - (440 if w > 1000 else 48), h - 126))
+        room = any(a[2] >= 560 and a[3] >= 400 for a in at)
+        if self.mode.startswith('doodle'): return out + ([] if room or not wall else ['There is no empty place that is large enough, so draw right over the quietest part of the page, without a board'])
+        if wall: x, y, w, h = wall; out.append(('' if room and self.mode != 'board' else 'Begin the drawing with the line board. ' if self.mode == 'board' else 'There is no room for a drawing beside what is on the screen, so begin a drawing with the line board. ') + 'Room for a drawing on the dark board: ' + say(x + 24, y + 106, w - (440 if w > 1000 else 48), h - 126))
         return out
 
     def wall(self):
@@ -1862,11 +1874,10 @@ class Keeper(threading.Thread):
         while True:
             if not self.host.vigils: self.bell.wait(); self.bell.clear(); continue
             try: self.round(clock())
-            except d.Stop as e: 'hung up' in str(e) and self.anew(); time.sleep(.7)     # a page that nobody may look at, or a window that has just been closed
-            except Exception as e: print(f'{time.strftime("%H:%M:%S")} staying with it: {type(e).__name__}: {e}', flush=True); self.anew(); time.sleep(3)     # whatever it was, it looks again
+            except d.Stop as e: 'hung up' in str(e) and self.wire.drop(); time.sleep(.7)     # a page that nobody may look at, or a window that has just been closed
+            except Exception as e: print(f'{time.strftime("%H:%M:%S")} staying with it: {type(e).__name__}: {e}', flush=True); self.wire.drop(); time.sleep(3)     # whatever it was, it looks again
             time.sleep(.28)
 
-    def anew(self): self.wire.s, self.wire.rest = None, b''
     def may(self): h = self.host; return not (h.off or h.away or Sight.off or not h.eyes.allowed or h.hand.busy())
 
     def round(self, now):
@@ -1875,7 +1886,6 @@ class Keeper(threading.Thread):
         if not self.may(): return
         there = bare(self.wire.ask(op='windows', wait=4).get('front')); s = h.eyes.now or {}; page = site(s) if s.get('name') == there and now - s.get('at', -99) < 4 else None
         for a in list(h.vigils):
-            if now < a.next: continue
             if there in MINE or a.app and (key(a.app) != key(there) or a.host and page is not None and page != a.host): self.behind(a, now)     # Claude's own window is never looked at
             else: self.picture(a, there)
 
@@ -1895,7 +1905,7 @@ class Keeper(threading.Thread):
     def behind(self, a, now):
         """Its window lies behind another one. What cannot be seen there can often still be read."""
         a.hidden = a.hidden or now
-        if not (a.then and a.app) or a.app in MINE: return
+        if not (a.then and a.app) or a.app in MINE or now < a.next: return
         a.next = now + 4; w = self.wire.ask(op='words', app=a.app, most=200, wait=8).get('words'); a.told_words([bare(x) for x in w] if isinstance(w, list) else [str(w or '')], clock())
 
 
@@ -2207,7 +2217,7 @@ class Jarvis:
             if chosen: return picked(chosen[1])
             n = number(low) or next((k + 1 for k, w in enumerate(('first', 'second', 'third')) if re.search(rf'\b{w}\b', low)), None)
             if n and n <= len(self.offer): return picked(self.offer[n - 1][1])
-        if self.vigils and WHAT_NOW.fullmatch(low) and self.smart() and not self.call.on: return self.to_claude(said, True)     # "next" in the middle of a game is no media key
+        if any(not a.then for a in self.vigils) and WHAT_NOW.fullmatch(low) and self.smart() and not self.call.on: return self.to_claude(said, True)     # "next" in the middle of a game is no media key
         if self.invited(said) and self.smart() and not self.call.on and not re.fullmatch(r'(?:yes|no|okay|ok|stop|bye)', low): return self.to_claude(said, True)     # "just say next", and then they say it
         if re.fullmatch(r'(?:stay awake|wake up|keep (?:on )?listening|always listen|do not sleep|don.t sleep|listen all the time|listen (?:to me )?(?:always|without (?:your|the) name))', low): return Plan(does('stay awake', lambda: self.keep(True)))
         if talk and SLEEPS.fullmatch(low) or BYE.fullmatch(low) and (called or now - self.byed < 15): return Plan(does('close Jarvis', lambda: setattr(self, 'shut', True)), back=False)
@@ -2323,11 +2333,13 @@ class Jarvis:
         rows = [x for x in self.vigils if x is not old]
         if len(rows) > 2: rows.remove(min(rows, key=lambda x: (bool(x.then), x.stirred)))
         self.known(b, v, at); b.going = b.seen; job['stays'] = b
+        if self.tidy and (job.get('ringed') or job.get('noted')): self.tidy = now + STAYS     # they do that step when they are ready for it, and until then the ring shows them where
         if a: job['along'] = b
         self.vigils = rows + [b]; self.keeper.bell.set(); return f'stays with {d.cut(what, 80)} by itself'
 
     def known(self, a, v, at):
         """What Claude saw of it counts as seen. But it may have changed since then, while Claude was still writing."""
+        a.seen = False if v.file and not v.behind else None     # as long as nobody has compared it, it counts as changed, and Claude looks once more
         try:
             p, where = Keeper.takes(d.hands, a)
             if p is None: return
@@ -2368,7 +2380,7 @@ class Jarvis:
         """What goes along with the words of its owner: with what it stays already, and that they want something that goes on."""
         now = clock(); rows = [f'{a.what} (for {(now - a.at) / 60:.0f} min, {a.helps} times you helped by yourself' + (f', the last time {now - a.helped:.0f} s ago with "{d.cut(a.told, 160)}"' if a.told else '') + ')' for a in self.vigils]
         text = '\nYou stay with this by yourself, and it goes on after your answer without another line: ' + '; '.join(rows) + '. If they want it to end: follow end.' if rows else ''
-        return text + ('\nThey want something that goes on for longer. So nobody may have to say next or go on: carry all of it through yourself, or give the first help and then write follow, and you get every further look by yourself.' if LASTS.search(said) and not self.call.on else '')
+        return text + ('\nThis sounds like something that goes on for longer. If so, nobody may have to say next or go on: carry all of it through yourself, or give the first help and then write follow, and you get every further look by yourself.' if LASTS.search(said) and not self.call.on else '')
 
     def goes_along(self):
         """Something that it stays with has changed and has come to rest, or its time has come. Then it looks by itself, as soon as nobody needs it for anything else."""
@@ -2399,7 +2411,9 @@ class Jarvis:
             elif a.fails > 3 or 'the owner said no' in str(did): self.let_go(a=a); pill('no', 'I stay no longer with it', d.cut(str(did), 60)); self.hold = now + 3
             return
         if job.get('skip'): self.hold = now; return a.ends(now, 'skip', job.get('rest'))
-        a.ends(now, 'help', job.get('rest'), d.cut(job.get('says') or '', 400)); self.last = now; log(name, d.cut(did, 160), (job['end'] - job['ended']) * 1000, (job['began'] - job['ended']) * 1000)
+        if a.card and front.card == a.card and job.get('pen') and not job.get('says'): draw({'a': 'clear', 'what': 'card'})     # the words belong to the step before
+        self.tidy = now + STAYS if self.tidy and (job.get('ringed') or job.get('noted')) else min(self.tidy, now + .2)
+        a.ends(now, 'help', job.get('rest'), d.cut(job.get('says') or '', 400)); a.card = front.card; self.last = now; log(name, d.cut(did, 160), (job['end'] - job['ended']) * 1000, (job['began'] - job['ended']) * 1000)
         pill('done', 'Here'); self.hold = now + .9
         if self.mind.turns >= 20: threading.Thread(target=self.fresh_line, daemon=True).start()     # they are busy with that help now, so nobody waits for the new talk
 
@@ -2729,9 +2743,9 @@ class Jarvis:
         who = job['whom'] = a.who if a else self.whose(said)     # the client that this is about. Its folder goes along, and never into a talk that knows another one
         try: self.mind.ready(who)
         except (OSError, ValueError) as e: raise Gone(f'the line to Claude is broken ({e})')
-        only = job.get('only'); v = View(self.eyes, not a and sight(said, self.eyes.now), INCALL if only else ''); rows = self.found(said, 8, .7) if filey else []
+        only = job.get('only'); job['mode'] = drawn_how(a.words if a else said); v = self.marks(a) or View(self.eyes, not a and sight(said, self.eyes.now), INCALL if only else ''); v.mode = job['mode']; rows = self.found(said, 8, .7) if filey else []
         if v.s.get('name') == 'Finder' and re.search(r'\b(?:this|that|it)\b', said, re.I): job['this'] = bare((v.below() or {}).get('label')); rows = self.pointed(job['this'], v.s.get('title')) or rows     # the file they point at
-        head = self.by_itself(a, job['why'], v) + (self.lies_there(v, not self.mind.turns) if self.ink else '') if a else (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"' + self.also(job.get('span'))) + self.before(job) + ('' if Sight.off else self.eyes.story(not self.mind.turns)) + (self.lies_there(v, not self.mind.turns) if self.ink else '') + (f'\nReal dice, thrown just now, to be used in this order when you need them: {" ".join(str(secrets.randbelow(6) + 1) for _ in range(6))}' if DICE.search(said) or self.ink and self.grid else '') + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '') + self.lying(said) + self.talk(said) + self.stays_text(said)
+        head = self.by_itself(a, job['why'], v) + (self.lies_there(v, not self.mind.turns) if self.ink else '') if a else (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"' + self.also(job.get('span'))) + self.before(job) + ('' if Sight.off else self.eyes.story(not self.mind.turns)) + (self.lies_there(v, not self.mind.turns) if self.ink else '') + (f'\nReal dice, thrown just now, to be used in this order when you need them: {" ".join(str(secrets.randbelow(6) + 1) for _ in range(6))}' if DICE.search(said) or self.ink and self.grid else '') + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '') + self.lying(said) + self.talk(said) + self.stays_text(said) + MODES[job['mode']]
         job['call'] = bool(not a and self.talk(said) or self.others_hear())     # what was said on a call goes along with this one, or somebody is on the line. Then neither the question nor the answer nor what was drawn is written down
         while tries < min(400, 9 + 3 * len(acts)):     # a long task goes on to its end, as long as it gets on
             tries += 1; again = failed = idles = blank = turned = False; did = len(acts); last = '', ''; self.mind.version, self.mind.ai = d.hands.version, d.hands.ai
@@ -2739,9 +2753,10 @@ class Jarvis:
             try:
                 if tries > 1 and v and self.mind.turns >= LONG_TALK:     # a talk that has become long is slow. So a new one goes on with the same task
                     self.mind.drop(False); head = f'You are in the middle of a long task. They said: "{a.words if a else said}". Done so far: {d.cut("; ".join(acts[-80:]), 2600) or "nothing"}. ' + (f'Still to do, as you wrote it: {job["left"]}. ' if job.get('left') else '') + head
+                if v: v.mode = job['mode']
                 self.mind.ready(who, tries > 1); n = self.mind.ask(head + ('\n' + (v.text(60) if a else v.text()) + self.guide(v) if v else ''), v.file if v else None, tries > 1, who, self.brief(who))
             except (OSError, ValueError) as e: raise Gone(f'the line to Claude is broken ({e})')
-            v = v or old; v.raw = raw(v.file) if fresh else v.raw; v.seen = dots(v.file, v.frame) if getattr(v, 'file', None) else None
+            v = v or old; v.mode = job['mode']; v.raw = raw(v.file) if fresh else v.raw; v.seen = dots(v.file, v.frame) if getattr(v, 'file', None) else None
             same = same + 1 if fresh and tries > 1 and job.get('pressed') and calm(job.get('looked'), v.seen) else 0; job['looked'], job['pressed'] = v.seen, False
             if same == 5: job.setdefault('news', []).append('The window has looked exactly the same for five looks now, so what you do there changes nothing. Do it another way, or say in one line what is in the way.')
             if same > 8: raise d.Stop('I do not get on there, nothing changes any more')
@@ -2762,6 +2777,10 @@ class Jarvis:
                 if verb == 'more':
                     if not (acts or told or job.get('more')): job['more'] = True; self.unfinished(said, job)
                     continue
+                if job['mode'].startswith('doodle') and (verb == 'board' or verb in ('moving', 'still') and job['mode'] == 'doodle'): continue     # they want only the pen
+                if job['mode'] == 'board' and not job.get('boarded') and verb in ('sketch', 'piece', 'grid', 'label', 'title', 'moving', 'board') and not re.match(r'sketch\W+(?:more|on|new|clear|off|away)\W*$', line, re.I):     # they want the dark board, so it hangs there before the first stroke
+                    job['boarded'] = True
+                    if verb != 'board' and not job.get('inks') and not job.get('pen') and getattr(v, 'file', None) and v.wall(): self.carry('board', '', v, job)
                 if verb == 'doing' and job.get('pen'): continue     # they see what it draws, and the line would only stand in the drawing
                 if verb == 'doing': self.lined, job['line'] = 0, True; draw({'a': 'task', 'text': d.cut(line[6:].strip(), 110), 'r': v.s.get('window')}); continue
                 with self.hand.pen:     # from here on the sentence is not changed any more
@@ -2779,8 +2798,9 @@ class Jarvis:
                     acts.append(f'"{d.cut(line, 60)}" did not work: {str(t).split(": ", 1)[-1]}'); failed = again = True; fails += 1
             if job.get('part'): self.lives(job)     # it did not write where the part ends
             job['pressed'] = last[0] in PRESSED or last[0] in ('key', 'type', 'menu', 'scroll')
-            if told and not (a or only or again or failed or job.get('kept_on') or job.get('stays') or job['call']) and any(HANDS_BACK.search(x) for x in told):     # "just say next": a long task is not handed back
-                job['kept_on'] = True; told[:] = [x for x in (' '.join(y for y in re.split(r'(?<=[.!?…])\s+', x) if not HANDS_BACK.search(y)) for x in told) if x.strip(' -')]; job.setdefault('news', []).append(KEEPS_ON); told or draw({'a': 'clear', 'what': 'card'})
+            if told and not (only or again or failed or job['call']) and any(HANDS_BACK.search(x) for x in told):     # "just say next": a long task is not handed back
+                told[:] = [x for x in (' '.join(y for y in re.split(r'(?<=[.!?…])\s+', x) if not HANDS_BACK.search(y)) for x in told) if x.strip(' -')]; told or draw({'a': 'clear', 'what': 'card'})
+                if not (a or job.get('stays') or self.vigils or job.get('kept_on')): job['kept_on'] = True; job.setdefault('news', []).append(KEEPS_ON)
             if told: self.card(told, v, again); self.asks = clock() + 60 if told[-1].rstrip(' "').endswith('?') and not only else 0     # a question among the points for a call is for the client
             if not (again or failed or told or job.get('news')) and last[0] in PRESSED and not GRAVE.search(said + ' ' + last[1]) and self.unmoved(v, before, job): blank = again = job['blank'] = True
             while not job.get('over'):
@@ -2984,7 +3004,8 @@ class Jarvis:
             for m in re.finditer(r'\+(\d+)|(-?\d+(?:\.\d+)?) *, *(-?\d+(?:\.\d+)?)', way):
                 to = self.square(last + int(m[1])) if m[1] and last else v.back(float(m[2]), float(m[3])) if m[2] else None
                 if not to: raise d.Trouble('FAILED', 'it stands on no square, so say where it goes')
-                goal = next((q for q in range(1, g['across'] * g['down'] + 1) if math.dist(self.square(q), to) < 3), 0) if g else 0
+                goal = next((q for q in range(1, g['across'] * g['down'] + 1) if abs(self.square(q)[0] - to[0]) <= g['r'][2] / g['across'] / 2 and abs(self.square(q)[1] - to[1]) <= g['r'][3] / g['down'] / 2), 0) if g else 0     # the square in which that spot lies
+                if goal: to = self.square(goal)     # in the middle of it, or beside the one that stands there already
                 if last and goal and 0 < goal - last < 7: stops += [self.square(q) for q in range(last + 1, goal)]     # as on a real board it walks square by square
                 stops.append(to); last = goal
             if not stops: raise d.Trouble('FAILED', 'move needs a piece and then where it goes, such as move red pawn 300,420')
@@ -2993,7 +3014,7 @@ class Jarvis:
                 if taken: q = self.pieces[taken[0]]['box']; side = 1 if (q[0] + q[2]) / 2 <= stops[-1][0] + 1 else -1; stops[-1] = stops[-1][0] + side * w * .27, stops[-1][1]
             job['inks'] = True; start = max(clock(), job.get('pen', 0)); times = [min(1100, max(230, math.dist(a, c) / .42)) for a, c in zip([(x, y)] + stops, stops)]; job['pen'] = start + sum(times) / 1000 + .12; self.inked = job['pen']; self.ink = self.inked + STAYS
             d.page(*v.floor(), {'a': 'glide', 'own': n, 'to': [[round(a - x, 1), round(c - y, 1)] for a, c in stops], 'ms': [round(t) for t in times], 'delay': round((start - clock()) * 1000)}); dx, dy = stops[-1][0] - x, stops[-1][1] - y
-            p.update(was=b, due=start, box=[b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy]); p['lines'] = [t for t in p['lines'] if not t.startswith('(')] + ['(it stands at {},{} now)'.format(*v.spot(*stops[-1]))]; return f'moved {n}' + (f' to square {self.on_square(n)}' if self.on_square(n) else '')
+            p.update(was=b, due=start, box=[b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy]); p['lines'] = [t for t in p['lines'] if not t.startswith('(')] + ['(it stands at {},{} now)'.format(*v.spot(*stops[-1]))]; k = last or self.on_square(n); return f'moved {n}' + (f' to square {k}' if k else '')
         if verb == 'grid':     # the squares of a board
             m = re.match(r'(#[0-9a-f]{3,6}|[a-z][a-z ]*?)?\s*(\d+) *, *(\d+)\s*(?:to|-)?\s*(\d+) *, *(\d+)[ ,]*(\d+) *[x×*] *(\d+)(.*)', rest, re.I)
             if not (m and v.file and 0 < int(m[6]) < 31 and 0 < int(m[7]) < 31): raise d.Trouble('FAILED', 'grid needs two corners and how many squares, such as grid gray 100,150 800,850 10x10 numbers')
@@ -4248,7 +4269,8 @@ class Jarvis:
     def halt(self, said='stop'):
         """Stop, by voice or with Escape: ends what is being done and takes everything off the screen."""
         inking = self.ink and (clock() < self.inked + .3 or (self.hand.job or {}).get('pen')); more = self.hand.busy() or self.offer or self.answer['on'] or self.asking or front.card
-        now_ = (self.hand.job or {}).get('along'); ends = [] if THANKS.search(said) else [now_] * bool(now_ and now_.then) if said == 'Escape' else list(self.vigils)     # Escape often belongs to the program itself, so it only ends what the hands do
+        now_ = (self.hand.job or {}).get('along'); ends = [] if THANKS.search(said) or re.search(r'\b(?:wait|hold on)\b', said, re.I) and not re.search(r'\b(?:stop|enough)\b', said, re.I) else [now_] * bool(now_ and now_.then) if said == 'Escape' else list(self.vigils)     # Escape often belongs to the program itself, so it only ends what the hands do. And who says "wait" thinks about the move
+        for a in self.vigils: a.wait = max(a.wait, clock() + 4)
         self.gives_way(); self.vigils = [a for a in self.vigils if a not in ends]; more = more or ends
         keeps = self.ink and (inking or more or THANKS.search(said))     # the first "stop" lifts the pen or ends something else. Only when nothing else is there to end it takes the drawing away. "thank you" never does
         had = self.hand.stop() or self.answer['on'] or bool(inking); self.answer['on'] = False; self.offer, self.asking, self.near = [], None, 0; self.awake = min(self.awake, clock() + 8)
@@ -4277,7 +4299,9 @@ class Jarvis:
             if job.get('rows') is None: return self.stayed(job)
             job['along'].ends(now, 'help')
         for a, seen_ in job.get('views') or []:
-            if ok and seen_ is not None and (job.get('pen') or job.get('ringed')) and a in self.vigils: a.seen, a.helped, a.helps, a.told = seen_, now, a.helps + 1, d.cut(job.get('says') or a.told, 400)     # its owner asked, and with that the help for this moment is given
+            if ok and a in self.vigils and (job.get('pen') or job.get('ringed') or job.get('noted') or job.get('says') and WHAT_NOW.fullmatch(job['said'].strip(' .,!?'))):     # its owner asked, and with that the help for this moment is given
+                a.helped, a.helps, a.told, a.card, a.skips = now, a.helps + 1, d.cut(job.get('says') or a.told, 400), front.card, 0; a.seen = a.seen if seen_ is None else seen_
+                if self.tidy: self.tidy = now + STAYS
         logged = '(call)' if job.get('call') or job.get('guests') or p.code == 'sales tip' and self.call.on else job['said']     # what goes into the log. With somebody on the line never the words that Claude got
         if job.get('off') and not ok: return None if job.get('went on') else log(logged, 'stopped before it was done')
         if job.get('hung') and not ok: did = 'that did not answer any more'

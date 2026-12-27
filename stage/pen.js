@@ -74,7 +74,8 @@ draw.label=q=>{
   let g=joins()?.els.find(e=>e.dataset.kind==='doodle');if(!g){g=layer('doodle');layer('rims',g);layer('inks',g)}const delay=clamp(+q.delay||0,0,60000),many=q.all.length;
   q.all.forEach(([x,y,t],i)=>{
     const e=document.createElementNS(NS,'text'),under=lies([x-9,y-9,18,18]);e.textContent=t;e.setAttribute('x',x);e.setAttribute('y',y);if(!q.corner)e.setAttribute('text-anchor','middle');e.setAttribute('dominant-baseline',q.corner?'hanging':'central');
-    e.style.cssText=`font-size:${q.size||17}px;font-weight:${q.corner?560:660};letter-spacing:-.1px;stroke:none;fill:${q.color?plain(q.color):under&&under.lum<.5?'#f3f2ee':'#15171A'}`;if(q.own)e.own=q.own;g.children[1].append(e);
+    e.style.cssText=`font-size:${q.size||17}px;font-weight:${q.corner?560:660};letter-spacing:-.1px;stroke:none;fill:${q.color?plain(q.color):under&&under.lum<.5?'#f3f2ee':'#15171A'}`;if(q.own)e.own=q.own;
+    if(q.corner){if(!g.top){g.top=layer('tops',g)}e.style.cssText+=`;paint-order:stroke;stroke:${paper([x,y,18,14],under&&under.lum<.5)};stroke-width:3px;stroke-linejoin:round`;g.top.append(e)}else g.children[1].append(e);
     const at=delay+(many>1?i/many*700:0);if(at){e.due=performance.now()+at;e.animate([{opacity:0},{opacity:0,offset:.01},{opacity:1}],{duration:200,delay:at,fill:'backwards'})}
   });settle();
 };
@@ -82,7 +83,7 @@ draw.label=q=>{
 draw.glide=q=>{
   const now=lifts,begin=()=>{
     const all=ours(q.own);if(lifts!==now||!all.length||!Array.isArray(q.to)||!q.to.length)return;const spots=q.to.map(a=>[+a[0]||0,+a[1]||0]),ms=spots.map((_,i)=>clamp(+q.ms?.[i]||300,30,4000)),whole=ms.reduce((a,b)=>a+b,0),words=said().filter(e=>e.q.own===q.own),last=spots[spots.length-1];
-    for(const side of new Set(all.map(e=>e.closest('g[data-kind=rims],g[data-kind=inks]')))){
+    for(const side of new Set(all.map(e=>e.closest('g[data-kind=rims],g[data-kind=inks],g[data-kind=tops]')))){
       const mine=all.filter(e=>side.contains(e));let g=[...side.children].find(e=>e.dataset.own!=null&&mine.some(m=>e.contains(m)));if(!g){g=document.createElementNS(NS,'g');g.dataset.own='';g.shift=[0,0]}
       for(const e of new Set(mine.map(e=>{while(e.parentNode!==side&&e.parentNode!==g)e=e.parentNode;return e})))if(e!==g)g.append(e);side.append(g);     // what moves lies on top of what stands still
       const [x,y]=g.shift,put=([a,b])=>`translate(${x+a}px,${y+b}px)`;let t=0;const frames=[{transform:put([0,0]),easing:'cubic-bezier(.4,0,.4,1)',offset:0}];spots.forEach((s,i)=>{t+=ms[i];frames.push({transform:put(s),easing:'cubic-bezier(.4,0,.4,1)',offset:Math.min(1,t/whole)})});

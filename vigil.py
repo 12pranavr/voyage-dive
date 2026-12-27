@@ -56,7 +56,8 @@ class Vigil:
         self.at = self.since = self.asked = self.stirred = now     # since when it is looked after, since when nothing moves, the last look of Claude, and when something last changed
         self.seen = self.last = self.count = self.size = None; self.now = now     # the picture that Claude has dealt with, the newest one, and how often each dot changed lately
         self.wait = self.due = 0; self.skips = self.asks = self.fails = self.helps = 0; self.told, self.helped = '', 0     # not before, then in any case, and its last help
-        self.heard, self.read, self.said, self.hidden, self.next, self.hinted = None, None, 0, 0, 0, False     # the words of its window when that lies behind others: those that Claude knows, the newest ones, and since when they stand there like that
+        self.heard, self.read, self.rows, self.said, self.hidden, self.next = None, None, [], 0, 0, 0     # the words of its window when that lies behind others: those that Claude knows, the newest ones, and since when they stand there like that
+        self.rang = self.card = 0     # since when a look is due, and the card with its last help
 
     @property
     def rest(self): return .7 if self.box else 1.
@@ -71,6 +72,7 @@ class Vigil:
         """The newest picture. `where`: which window it shows, and how large that is: another one is something new."""
         import numpy as np
         old, was, self.last, self.now = self.last, self.now, p, now; other = where != self.size; self.size = where; self.hidden = 0
+        if self.seen is None: self.seen = p     # nobody knows better
         if old is None or old.shape != p.shape or other:
             if self.seen is not None and (self.seen.shape != p.shape or other and not self.box): self.seen = False     # nothing to compare with, so it counts as changed
             self.count = np.zeros(p.shape[:2]); self.since = now; self.stirred = now; return
@@ -88,7 +90,7 @@ class Vigil:
 
     def told_words(self, rows, now):
         """The words of its window, while that lies behind others."""
-        new = plain(rows); self.hidden = self.hidden or now
+        new = plain(rows); self.hidden = self.hidden or now; self.rows = rows
         if new != self.read: self.read, self.said, self.stirred = new, now, now
         if self.heard is None: self.heard = new
 

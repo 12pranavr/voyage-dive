@@ -25,6 +25,9 @@ while time.time() < end:
         if e.get('ev') in ('voice', 'words'): spoke = time.time()
     try: last = open(B + 'jarvis.log', errors='replace').read().rstrip().split('\n')[-1][:8]; h, m, s = map(int, last.split(':'))
     except (OSError, ValueError): continue
+    try:
+        if time.time() - os.path.getmtime(B + 'along.on') < 60 and time.time() - spoke < 1800: continue     # it stays with a game or a render right now, and that would be lost
+    except OSError: pass
     n = time.localtime(); age = n.tm_hour * 3600 + n.tm_min * 60 + n.tm_sec - (h * 3600 + m * 60 + s)
     if age < 7 or time.time() - spoke < 4: continue
     try: state = ask('stage.sock', {'id': 1, 'op': 'page', 'cmds': [{'a': 'state'}]})
