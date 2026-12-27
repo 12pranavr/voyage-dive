@@ -78,7 +78,7 @@ seatWords=(el,ink=inked())=>{
   best=best||{l:clamp(P[0]+20,12,W()-a-12),o:clamp(P[1]+20,40,H()-b-12),from:P,far:0};if(el.style.left)el.classList.add('moves');el.style.left=best.l+'px';el.style.top=best.o+'px';el.at=[best.l,best.o,a,b];
   g=lies([best.l,best.o,a,b]);el.classList.toggle('lit',!!g&&g.lum<.5&&!el.classList.contains('pad'));el.classList.toggle('left',best.l+a<=P[0]-6);
   const was=el.line;was?.remove();el.line=el.lead=null;
-  if(!big&&best.far>30){const f=best.from,u=[(P[0]-f[0])/best.far,(P[1]-f[1])/best.far];let n=best.far-3;for(const p of ink){const x=p[0]+4-f[0],y=p[1]+4-f[1],t=x*u[0]+y*u[1];if(Math.abs(x*u[1]-y*u[0])<7&&t>14&&t>best.far*.45&&t-7<n&&t<best.far)n=t-7}const s=[f[0]+u[0]*7,f[1]+u[1]*7],e=[f[0]+u[0]*n,f[1]+u[1]*n],m=[(s[0]+e[0])/2-u[1]*any(n*.07),(s[1]+e[1])/2+u[0]*any(n*.07)];el.lead=[f,P];el.line=stroke(path(sway(walk([s,m,e]))),{color:g&&g.lum<.5?'#c9ccd1':'#7d828a',w:1.6,ms:200,delay:120});el.line.firstChild.style.opacity=0}
+  if(!big&&best.far>30){const f=best.from,u=[(P[0]-f[0])/best.far,(P[1]-f[1])/best.far];let n=best.far-3;for(const p of ink){const x=p[0]+4-f[0],y=p[1]+4-f[1],t=x*u[0]+y*u[1];if(Math.abs(x*u[1]-y*u[0])<7&&t>14&&t>best.far-30&&t-7<n&&t<best.far)n=t-7}const s=[f[0]+u[0]*7,f[1]+u[1]*7],e=[f[0]+u[0]*n,f[1]+u[1]*n],m=[(s[0]+e[0])/2-u[1]*any(n*.07),(s[1]+e[1])/2+u[0]*any(n*.07)];el.lead=[f,P];el.line=stroke(path(sway(walk([s,m,e]))),{color:g&&g.lum<.5?'#c9ccd1':'#7d828a',w:1.6,ms:200,delay:120});el.line.firstChild.style.opacity=0}
   const work=works.find(w=>w.els.includes(el));if(work){work.els=work.els.filter(e=>e!==was);if(el.line)work.els.push(el.line);frame(work)}
 };
 const pill=draw.note;
