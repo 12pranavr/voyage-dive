@@ -501,6 +501,6 @@ def main():
         for what, more in out[k]['bad']: bad += 1; print(f'BAD  {k}: {what}\n       {more[:700]}')
         if loud: print(f'     {k}: {out[k]["good"]} right')
     if loud: [print(f'     {a}: {b}') for o in out.values() for a, b in o['facts'].items()]
-    of = lambda x: f'median {x[len(x) // 2]:.2f} s, worst {x[-1]:.2f} s ({len(x)} times)' if x else 'none came'; print('kept:', base) if os.environ.get('LIVE_KEEP') else shutil.rmtree(base, ignore_errors=True)
+    of = lambda x: f'on average {sum(x) / len(x):.2f} s, worst {x[-1]:.2f} s ({len(x)} times)' if x else 'none came'; print('kept:', base) if os.environ.get('LIVE_KEEP') else shutil.rmtree(base, ignore_errors=True)
     print(f'{"all fine" if not bad else str(bad) + " BAD"}, {good} right, {len(names)} calls in {time.time() - began:.0f} s. From the last word of the client to the answer: {of(instant)}. Of that lost, although they had finished and Claude had begun: {of(first)}'); sys.exit(bool(bad))
 if __name__ == '__main__': main()

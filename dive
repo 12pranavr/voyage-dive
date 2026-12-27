@@ -470,9 +470,9 @@ def install():
     for f in os.listdir(HERE + '/stage'):
         if not f.endswith('.html'): continue
         with open(f'{HERE}/stage/{f}', 'rb') as i: page = i.read()
-        # The page runs only what stands in it (its content policy), so the board is put into it here.
-        if b'<script src="board.js"></script>' in page:
-            with open(HERE + '/stage/board.js', 'rb') as i: page = page.replace(b'<script src="board.js"></script>', b'<script>\n' + i.read() + b'</script>')
+        # The page runs only what stands in it (its content policy), so the pen is put into it here.
+        if b'<script src="pen.js"></script>' in page:
+            with open(HERE + '/stage/pen.js', 'rb') as i: page = page.replace(b'<script src="pen.js"></script>', b'<script>\n' + i.read() + b'</script>')
         there = f'{HOME}stage/{f}'
         if not os.path.exists(there) or open(there, 'rb').read() != page:
             with open(there, 'wb') as o: o.write(page)

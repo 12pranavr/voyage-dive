@@ -1,0 +1,42 @@
+sketch orange fill 850,270 862,225 905,205 945,228 950,275 915,312 870,308 850,270
+sketch green 905,205 912,185 925,172
+sketch green fill 925,175 950,160 972,172 950,186 925,175
+sketch yellow 872,250 885,232 902,226
+note 900,260 Show examples | thousands of mangoes, each with its name
+sketch light blue thick 1010,380 1015,325 1100,308 1185,325 1192,385 1185,445 1100,458 1015,445 1010,380
+sketch light blue 1100,308 1096,280 1108,262
+sketch red fill circle 1108,252 10
+sketch white circle 1062,372 22
+sketch white circle 1142,372 22
+sketch white fill circle 1069,366 8
+sketch white fill circle 1149,366 8
+sketch light blue 1040,338 1060,330 1080,340
+sketch light blue 1125,332 1145,322 1165,334
+sketch pink 1070,420 1088,412 1105,422 1122,412 1138,420
+sketch light blue thick 1040,462 1025,540 1035,610 1100,622 1168,610 1178,540 1162,462
+sketch orange thick 965,275 1000,285 1025,308
+sketch orange 1008,308 1027,310 1024,290
+sketch white 1225,300 1205,250 1240,195 1310,180 1370,215 1372,275 1320,310 1250,308 1205,335 1225,300
+sketch yellow thick 1255,225 1270,262 1305,275 1342,250 1310,255 1280,242 1255,225
+note 1300,250 It guesses | "Banana!" Very sure, very wrong
+sketch purple circle 1290,570 34
+sketch purple 1256,565 1262,528 1295,518 1325,535 1326,570
+sketch white 1276,566 1282,562 1288,566
+sketch white 1298,566 1304,562 1310,566
+sketch white 1280,588 1291,583 1302,588
+sketch purple thick 1290,606 1286,660 1250,715 1335,715 1300,660
+sketch red thick 1335,425 1355,447 1375,470
+sketch red thick 1375,425 1355,447 1335,470
+sketch purple 1300,630 1340,580 1355,490
+note 1355,447 Check the answer | no beta, that one is a mango
+sketch green circle 1070,550 20
+sketch green 1070,550 1080,535
+sketch yellow circle 1132,550 20
+sketch yellow 1132,550 1118,540
+sketch green thick 1245,650 1200,665 1150,650 1130,585
+sketch green 1115,602 1130,583 1147,598
+note 1070,550 Turn the knobs | tiny changes, so the next guess is better
+sketch pink thick 1015,600 930,570 875,480 880,345
+sketch pink 864,365 880,343 898,362
+note 885,460 Again, again! | millions of rounds until it gets it right
+say Training an AI is like teaching a child: show an example, let it guess, correct it, and repeat until it is mostly right. To train your own, you usually take a ready-made model and teach it with your own good examples 🥭

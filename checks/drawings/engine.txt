@@ -1,0 +1,62 @@
+sketch red thick circle 600,650 105
+sketch black thick 435,514 365,392 295,271 320,225 370,195 425,197 495,318 565,440
+doing A V12 cut open, from the bang to the wheel
+sketch black thick 635,440 705,318 775,197 830,195 880,225 905,271 835,392 765,514
+sketch black 435,514 470,560 500,610
+sketch black 765,514 730,560 700,610
+sketch black 565,440 600,465 635,440
+sketch blue fill 337,328 453,262 488,323 372,389 337,328
+sketch blue fill 692,357 808,423 775,479 659,413 692,357
+sketch purple thick 428,350 530,475 635,605
+sketch purple thick 722,440 680,520 635,605
+sketch orange fill 325,285 350,262 345,235 375,250 395,222 405,250 425,255 380,280 325,285
+sketch yellow thick 350,272 372,258 400,250
+sketch black thick 358,212 345,180 335,155
+sketch yellow 315,150 300,165 312,170 296,188
+note 377,255 BANG! | a spark lights the fuel and air
+sketch black circle 395,318 4
+sketch black circle 425,302 4
+sketch black 400,338 418,340 432,325
+note 412,325 Piston | the bang pushes it down hard
+sketch light blue 850,120 835,160 815,205 800,260
+sketch light blue 785,245 800,262 818,250
+sketch light blue circle 790,300 7
+sketch light blue circle 825,315 6
+sketch light blue circle 780,340 5
+note 815,300 Breathing in | this one sips fresh air and fuel
+sketch brown 292,275 235,290 190,330 150,335
+sketch brown 312,310 255,325 205,362 150,365
+sketch brown 135,350 110,325 85,345 60,330 40,350
+note 170,348 Exhaust | burnt smoke gets pushed out here
+sketch purple fill circle 635,605 17
+sketch red thick 600,650 618,628 635,605
+sketch black fill circle 600,650 20
+sketch green thick 535,680 560,715 605,725 650,708 668,670
+sketch green thick 650,682 670,667 684,690
+note 600,665 Crankshaft | turns up and down into round and round
+sketch red thick 705,642 850,640 1040,642
+sketch red thick 705,662 850,664 1040,662
+sketch black thick circle 1130,652 95
+sketch black circle 1130,652 58
+sketch black fill circle 1108,638 6
+sketch black fill circle 1152,638 6
+sketch black 1100,665 1130,690 1160,665
+sketch green thick 1240,590 1262,650 1240,712
+sketch green 1225,695 1240,714 1260,700
+note 1130,600 Happy wheel | all that spinning moves the car
+sketch black 985,215 1160,200 1345,215 1350,300 1345,385 1160,395 985,385 980,300 985,215
+sketch blue circle 1020,255 22
+sketch blue circle 1078,255 22
+sketch orange fill circle 1136,255 22
+sketch blue circle 1194,255 22
+sketch blue circle 1252,255 22
+sketch blue circle 1310,255 22
+sketch blue circle 1020,345 22
+sketch blue circle 1078,345 22
+sketch blue circle 1136,345 22
+sketch blue circle 1194,345 22
+sketch blue circle 1252,345 22
+sketch blue circle 1310,345 22
+sketch red 1000,300 1160,300 1330,300
+note 1165,300 Seen from above | two rows of six, that makes twelve
+say Each cylinder does four steps: breathe in, squeeze, bang, blow out. Twelve of them take turns on one shaft, like 12 friends pedalling one cycle, so it runs super smooth 😄

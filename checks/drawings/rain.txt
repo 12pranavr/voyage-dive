@@ -1,0 +1,51 @@
+sketch yellow thick circle 1180,190 75
+sketch orange thick 1180,95 1185,70 1178,48
+sketch orange thick 1090,130 1068,112 1050,98
+sketch orange thick 1080,205 1055,210 1028,212
+sketch orange thick 1105,265 1085,285 1066,305
+sketch orange thick 1190,285 1194,308 1190,332
+sketch orange thick 1270,240 1292,254 1312,270
+sketch black 1150,175 1158,168 1166,175
+sketch black 1194,175 1202,168 1210,175
+sketch red 1150,210 1165,228 1185,232 1208,212
+sketch blue thick 640,690 720,672 800,692 880,672 960,692 1040,672 1120,692 1200,672 1330,690
+sketch light blue thick 680,735 760,718 840,738 920,718 1000,738 1080,718 1160,738 1290,722
+sketch blue 740,780 830,765 920,782 1010,765 1100,782 1220,768
+sketch orange fill 1130,655 1160,640 1195,642 1215,655 1190,668 1150,668 1130,655
+sketch orange 1215,655 1238,640 1236,670 1215,655
+sketch black 1148,652
+note 1000,690 The sea | the sun warms the water up
+sketch light blue 900,640 880,600 910,560 885,515 905,470
+sketch light blue 980,640 960,595 990,550 965,500 985,450
+sketch light blue 1060,640 1040,600 1070,560 1048,520 1062,480
+sketch light blue 890,488 905,468 922,486
+sketch light blue 970,468 985,448 1002,466
+note 985,550 Water goes up | as vapour, too tiny to see
+sketch purple thick 860,400 800,350 740,300 690,270
+sketch purple thick 722,268 688,268 700,302
+sketch blue thick 200,290 150,250 180,190 250,185 290,120 390,105 450,160 530,150 580,215
+sketch blue thick 580,215 620,265 570,310 470,305 380,320 290,308 200,290
+sketch black thick 310,205 325,215 342,208
+sketch black thick 420,208 437,215 452,205
+sketch black 350,258 380,242 412,258
+sketch pink circle 295,238 14
+sketch pink circle 470,238 14
+note 540,190 A cloud | cold air turns vapour into tiny drops
+sketch blue thick 230,345 222,375 215,400
+sketch blue thick 310,350 302,385 294,415
+sketch blue thick 390,350 382,380 375,405
+sketch blue thick 470,345 462,380 454,412
+sketch blue thick 545,340 538,370 530,398
+sketch light blue 265,430 258,460 250,485
+sketch light blue 500,430 492,460 485,485
+note 460,390 Rain! | drops join, get heavy and fall
+sketch green thick 40,740 140,700 260,690 380,700 500,720 640,690
+sketch red thick 290,560 320,510 375,495 430,512 460,560 375,548 290,560
+sketch brown thick 375,548 376,600 375,640
+sketch black circle 345,600 22
+sketch black 345,622 344,660 330,695
+sketch black 344,660 360,695
+sketch black 345,636 375,628
+sketch light blue thick 480,735 540,752 600,745 650,725
+note 560,745 Back to the sea | and the whole trip starts again
+say Rain is sea water on a round trip: the sun lifts it up, the cold air makes it a cloud, and when the drops get too heavy, down they come. The fish has seen it all before 🐟

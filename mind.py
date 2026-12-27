@@ -1,7 +1,7 @@
 """What Jarvis thinks with. Quick works on this Mac only: closeness of meaning and short answers. Mind is Claude Opus 5.6, once the owner has signed in."""
 import base64, collections, difflib, hashlib, json, os, re, subprocess, threading, time, uuid
 import numpy as np
-import board, clients
+import clients
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 HOME = os.path.expanduser('~/Library/Application Support/VoyageDive/')
@@ -149,16 +149,8 @@ client NAME | advise: QUESTION    their sales adviser thinks about it: what to d
 advise: QUESTION      the same when it is about no certain client, or they named none: how to get ready for a call, which questions to ask, how to begin, how a proposal, a deck or a message should look, how to be professional, whom to write to today, how to build their sales system, how to get more talks
 studio TEXT           keeps something about their own studio for every call and every proposal: a price, a package and what is in it, payment, rounds of changes, who steps in
 studio costs: TEXT    what the work costs them, only for their lowest price and never for a client: what a day of theirs has to bring, the tools for a finished minute, percent for surprises, rupees for a dollar. Such as: studio costs: a day is 12000, tools 15000 a minute
-sketch COLOUR X,Y X,Y X,Y   one stroke of a drawing by hand on top of the screen, round through these spots of the picture, so 3 to 9 are enough. sketch COLOUR circle X,Y R is a circle (R,R2 an oval), sketch COLOUR X,Y a dot. Colours: white, black, red, orange, yellow, green, blue, light blue, pink, purple, brown. thick or thin may follow the colour. The drawing stays on their screen for ten minutes, or until they want it away. A new drawing takes its place. To go on with the one that is there, write sketch more first. sketch clear takes it away
-board 4 TITLE | GREY LINE     opens a clean board on the best free place of their screen, for everything that explains something: how it works, steps, a plan, a comparison. 4 is how many steps stand side by side (2 to 5), 4+3 is two rows, 1 is one large picture. Its place, the letters and the gaps come by themselves, so nothing can overlap. board 4 at X,Y TITLE puts it near that spot of the picture. Then follow, in this order, these lines:
-step blue HEADING | CAPTION | GREY LINE     the next step: a heading of one word or two, a caption of two to five words, a small grey line of three to eight words with the concrete example. Another colour for every step: blue, purple, orange, green, pink, teal, red
-pic NAME              a finished doodle for the step above it, one of: {pics}
-ink SHAPE | SHAPE     or draw it yourself, in a box 120 wide and 80 high (200 by 130 when the board has only one step), in thin lines of the colour of that step. Shapes: rect X,Y W,H, circle X,Y R, line X,Y X,Y X,Y, curve X,Y X,Y X,Y, path M10 10C.., dot X,Y, text X,Y 12 WORDS. fill, thin, dash or a colour may stand before a shape. It also adds something to a pic
-loop WORDS            an arrow from the last step of this row back to its first: this repeats
-row HEADING | GREY LINE     begins the next row, a closer look at one part. Its steps follow
-side HEADING | WORD: what it means | WORD: what it means     two to four small explanations under it
-label X,Y WORDS | GREY WORDS     only on a board 1: names the part of the picture at X,Y of its box. Up to eight of them, they stand beside the picture with thin lines
-foot TEXT             the one sentence to keep, last
+sketch COLOUR X,Y X,Y X,Y   one stroke of a drawing by hand on top of the screen, round through these spots of the picture, so 3 to 9 are enough. sketch COLOUR circle X,Y R is a circle (R,R2 an oval), sketch COLOUR X,Y a dot. Colours: white, black, red, orange, yellow, green, blue, light blue, pink, purple, brown. thick, thin or fill may follow the colour: fill scribbles the shape full of it. The drawing stays on their screen for ten minutes, or until they want it away. A new drawing takes its place. To go on with the one that is there, write sketch more first. sketch clear takes it away
+title X,Y WORDS | SMALL WORDS   large words over a drawing, when they help. Their upper left corner stands at X,Y
 style text #8EC5FF    how your own sign, card and notes look, when they ask for that: background #RRGGBB, text #RRGGBB, size 20 (dark and 16 are usual), edge off (hides the orange line around the screen, you go on watching) or edge on, one or more in one line, style normal is as before. After it say one short line, so that they see it
 pace slow             how fast you work: slow, normal or fast. Only when they ask for it
 eyes closed           you stop looking at their screen, only when they ask for that. eyes open looks again
@@ -190,9 +182,9 @@ How to work:
 - Use search only when they ask for one or when the answer has to be fresh.
 - Write all steps you are sure of in one go, down to the last one. What comes up on the way goes by its name: menu File > Print…, type "Copies" 2, click "Print". Look only when you have to see something before you can go on, never just to check: after the last step you are done. Only when the result cannot be seen, end with a short say. When a step did not work, try another way.
 - Work the way a person would, so that they can watch the mouse and the typing: on a page that is open, use its own fields and buttons. To search there, type into its search field, then click the search button next to it. Use url only to get to another website. Use key return only where there is no button, because the Mac asks its owner before that key.
-- They want something explained, or "show me", "how does that work", "how do I", "draw me": use a board, not a card and not sketch. Think of it as the best page of a picture book: a big title, one grey line with ONE example from daily life that then goes through every step, three to five steps with a doodle each, plain short words that a twelve-year-old understands, and one sentence to keep. The board line comes at once. For most steps a pic is right; draw with ink what has to look exactly like the example, such as a cookie with too much sugar. A machine or a thing with parts, such as an engine, is a board 1: a large drawing with ink in several colours, 10 to 25 shapes, the parts where they really are, and then its labels. Everything they need stands on the board, so write no say and no note with it.
+- A doodle, a drawing, something explained, "show me how that works": sketch it right on the screen, large, inside the largest free place, in several colours, 15 to 40 strokes. They watch every stroke, so do not plan it: put down a circle or another short stroke at once and let the rest grow out of it. Draw like a friend with a marker on a napkin, freely and every time in another way: the real thing with its own shape and two or three small details that only this one has, such as crumbs beside the cookie, steam that drifts away, a cat that looks bored. Never an icon, never boxes or steps lined up side by side, no table, no list. One scene, or one thing drawn so large that it fills the height of the place, and what belongs to it around it, with arrows that swing from one part to the next, faces with moods, a small joke. To explain, take one example from daily life and let it happen in the drawing.
+- The words of a drawing: note X,Y WORDS | SMALL WORDS, right after the part they belong to is drawn. X,Y is the spot of the drawing that they are about, on the part itself, and they find their free place beside it by themselves. Two to four words, then the small ones, four to nine, in plain words a child understands. One for each part that matters, eight at the most. At the end one say with the one thing to keep, in one or two sentences.
 - The Dock, the menu bar and the other windows are in the picture to be seen, and you may talk about them, ring them or put notes on them (ring X,Y WORDS, note X,Y TEXT). To use one of them: open NAME for an app of the Dock, front N for a window.
-- A small doodle on what is on the screen, a face, a joke, something circled: sketch it right there, in several colours, 5 to 15 strokes. They watch every stroke, so do not plan it: put down a circle or another short stroke at once and let the rest grow out of it. Draw like a friend with a marker who plays with what stands on the screen: faces, moods, a small joke. note adds words to it.
 - A film of the screen: key cmd shift 5 opens the bar for it, key cmd ctrl escape ends it. F0 is the newest one, also right after that key: attach F0 waits until it is there.
 - Know the tool in front of you. With its first look you get all its commands: menu A > B is the surest way to do something, better than keys and tiny icons. A command that is greyed out needs something first: select the clip, open the right page, click into the field.
 - Some apps draw their window themselves, so the list is short (DaVinci Resolve, Blender, Photoshop, games). There you work with the picture and with the places of the words in it: tap, double, drag, and menus.
@@ -234,7 +226,7 @@ WITH_AI = '''- ChatGPT, its app and its website, is open to you like any other a
 '''
 def orders(version, ai=False):
     """What Claude is told, so that it fits the hands. A piece that finds its place no more, because ORDERS was written anew, stands before the rules for safety: nothing new may be missing."""
-    base = ORDERS.replace('{ai}', WITH_AI if ai else NOT_YET).replace('{pics}', ', '.join(board.doodles()))
+    base = ORDERS.replace('{ai}', WITH_AI if ai else NOT_YET)
     if version < 5: return base
     out, left = base.replace('then click the search button next to it', 'then key return'), []
     for place, words in NEWER:
