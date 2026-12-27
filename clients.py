@@ -315,16 +315,16 @@ Write only lines of this form, without any other word and without markdown:
 know | TEXT      what to keep in mind, the most important first: 2 to 4 lines. Also the doubt they will probably not say aloud
 start | TEXT     the first words after the greeting, in the words to say, made for this client: 2 lines, the second one is the first question
 ask | TEXT       a question that is still open and decides the sale, in the words to say: 3 lines, from the easy to the deep one
-offer | TEXT     what to offer them and why it fits, the bigger one first, with what they get: 2 or 3 lines
+offer | TEXT     what to offer them: 1 line with the one size that fits their job, what they get and its sum, and 1 line with the first step as a part of it, with its sum and which fear of theirs it checks. A bigger one only for a big plan
 proof | TEXT     the one film or fact from the papers that is closest to them, and what to say about it: 1 line
-next | TEXT      the next step to aim for, in the words to say, with a day when one is known: 1 line
+next | TEXT      the next step to aim for, in the words to say, with a day when one is known: 1 line. The written offer and the talk in which you go through it, never free pages, pictures or ideas
 KIND | TEXT      what to answer in the moment the client says something of this kind: 2 or 3 lines for each kind
 The kinds:
 {kinds}
 - Each line is read in one second while somebody waits: at most 14 words, simple spoken English, one thought.
 - Words to say stand like this: Say: “…” or Ask: “…”. The first line of a kind is always such a line.
 - Make them fit this client: their business, wish, problem, dates and people. Where you know nothing that fits, leave the kind out, then the usual advice is shown.
-- Calm and honest: accept the doubt, ask what is behind it, answer later. Never the same for less money. Never invent numbers, clients, results or promises. A price only when it stands in the papers of the studio, or is confirmed for this client. One that is only suggested never stands in words to say."""
+- Calm and honest: accept the doubt, ask what is behind it, answer later. Never the same for less money. Never invent numbers, clients, results or promises. A price only when it stands in the papers of the studio, or is confirmed for this client. One that is only suggested never stands in words to say. Words to say never hold more than one sum, and it is the one of the size that fits: how long and how many they need is asked before it."""
 def parsed(answer, kinds):
     """The lines of Claude, by kind. Anything that has another form is left out."""
     out = {}

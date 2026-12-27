@@ -28,7 +28,7 @@ Read the folder. Know four things: their problem in one sentence, the event that
 
 **4 Conditions** (two minutes, best in passing). The day it has to be live, who else has to like it, what money is planned. After the price each of these is an objection. Before it, it is only information.
 - "When must it be live, and what happens on that day?"
-- "Who else has to like this before you can say yes?"
+- "Who else has to like this before you can say yes?" Then: "What can you sign yourself?" and "What will they say against it?" Many can sign the small first step alone, and nobody ever asks them.
 - "Where will people see it, how long should it be, and how many do you need?" Before you know that, no sum.
 - "How does a new supplier get paid with you?" In big houses it takes weeks, and that decides the start.
 - "Is there already money planned for it? Roughly which size?" When they hesitate, offer three sizes to choose from.
@@ -37,9 +37,9 @@ Read the folder. Know four things: their problem in one sentence, the event that
 - "So the Arka has to be on screen by mid-February, last time the film came three weeks late, and the design head must not find one wrong wheel. Did I get that right?"
 - Done when they say yes, better "exactly". Not before that comes an offer.
 
-**6 How we would do it** (three minutes). Only what answers those problems, one piece for each, and at which point they see and approve it. One proof that is close to their case, never a list, and you show it instead of praising it: twenty seconds on the shared screen, then "What do you see?" Somebody who has seen nothing of yours goes silent later. Then let them talk: "Which part of that helps you most?"
+**6 How we would do it** (three minutes). Only what answers those problems, one piece for each, and at which point they see and approve it. One proof that is close to their case, never a list, and you show it instead of praising it, by minute fifteen at the latest. It lies open in a tab before the call begins: twenty seconds on the shared screen, then "What do you see?" Somebody who has seen nothing of yours goes silent later. Then let them talk: "Which part of that helps you most?"
 
-**7 Offer and price** (two minutes). One size, the one that fits, in one sentence: what they get, by when. The complete launch comes first only when they have a big plan. A limit they named counts from your first number on, tax in. At minute twenty a number has been said, also when nobody asked for it. Then their goal, the number, and silence. See offers.md. When they ask for the price earlier, at whatever minute: a number in your very next sentence, from-to if it has to be, and what moves it.
+**7 Offer and price** (two minutes). One size, the one that fits, in this order: what they get, why this one, on which day it is finished, and last the one sum. The first step is a part of it and lets them check exactly what they fear. The complete launch comes first only when they have a big plan. A limit they named counts from your first number on, tax in. At minute twenty a number has been said, also when nobody asked for it. Then their goal, the number, and silence. See offers.md. When they ask for the price earlier, at whatever minute: a number in your very next sentence, from-to if it has to be, and what moves it.
 
 **8 Doubts and next step** (the rest). Doubts one move at a time, see doubts.md. Three minutes before the end, whatever happened: a day and a time in both calendars, who joins, what they get before. Or a friendly no.
 
