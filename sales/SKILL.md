@@ -36,6 +36,7 @@ Read the chapter before you write. Do not work from memory.
 | a reason why now, what others charge, what already went wrong elsewhere | market.md | one fact with its source and its date, never a list |
 | to know why a client went silent, or to bring one back | silence.md, follow-up.md | whose side it was, the one thing that was not said, the message about exactly that |
 | to work out a price, because none is fixed | pricing.md, market.md, offers.md | the floor, what others ask, what it is worth to them, one suggestion in three sizes, the sentence to say. The owner says yes before a client hears it |
+| to build or mend the way they sell as a whole: the list of clients, the stages, the weekly hour, what a machine may do, where leads get stuck | system.md, path.md | what to do this week, in three steps, and the one number to watch |
 | to practise | practice.md, clients.md, doubts.md | you play the client, one role, hard but fair. After it: what worked, the one place where it broke, a better sentence |
 | to understand a lost call | practice.md, call.md | where it broke first, their words as proof, one thing to change |
 
@@ -51,4 +52,4 @@ Read the chapter before you write. Do not work from memory.
 
 ## Where this comes from
 
-Learned from public talks by Alex Hormozi, Jeremy Miner, Chris Do, Dan Martell, Sabri Suby, Phil M. Jones, Vinh Giang and Saad (HOS), put into our own words, checked against each other, and tried out in made-up sales calls. What needed a lie, pressure or false hurry was left out.
+Learned from public talks by Alex Hormozi, Jeremy Miner, Chris Do, Dan Martell, Sabri Suby, Phil M. Jones, Vinh Giang, Saad (HOS) and others, put into our own words, checked against each other, and tried out in made-up sales calls. What needed a lie, pressure or false hurry was left out.

@@ -21,6 +21,7 @@ TOPICS = [
     (r"\b(?:reply|respond|answer|mean\w*)\b", ('doubts', 'people')),
     (r"\b(?:call|meeting|talk)\b", ('call',)),
 ]
+TOPICS.insert(0, (r"\b(?:sales (?:system|process|machine|routine)|(?:whole|my|our|a) (?:sales )?system|crm|pipeline|automat\w+|spread ?sheet|track(?:ing)? (?:my|our|the|all)|stages?|every week|weekly|(?:get|find|bring|where|more|new) (?:\w+ )?(?:leads|clients)|(?:leads|clients) (?:come|get stuck)|content|linkedin posts?|qualif\w+)\b", ('system', 'clients')))
 USUAL, ALWAYS = ('silence', 'call', 'doubts'), ('path', 'sending')
 AROUND = re.compile(r"\b(?:today|tomorrow|now|first|next|week|monday|tuesday|wednesday|thursday|friday|who|whom|which (?:client|one|ones|of)|every ?(?:body|one)|all|clients|leads|pending|open|due|list)\b", re.I)     # a question about all of them
 SHOWN = re.compile(r"\b(?:this|that|these|those|it|here|deck|pitch|proposal|quot\w+|estimate|mail|e-?mail|message|page|screen|look\w*|pdf|sheet|mood ?board|board|poster|film|video|draft|wrote|says?|said)\b", re.I)     # a question that may be about what is in front of them

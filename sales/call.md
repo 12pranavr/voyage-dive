@@ -21,6 +21,7 @@ Read the folder. Know four things: their problem in one sentence, the event that
 - Goal: "If this film does its job, what is different for you afterwards?" Then the number or the date in it.
 - Today: "And how does that look right now?" In the same measure, so that both of you see the gap.
 - In the way: "What has stopped you so far?" "What did you try, and what came out of it?"
+- Their own idea: "Have you already a picture of what would solve it?" Then you know what you are measured against, before you say yours.
 - One step deeper every time: "What happened there?" "Since when?" "What did that cost you?" The first answer is hardly ever the real one.
 - Then the next one: "And besides that, what else does not work the way you want?" One problem they can solve alone. Two or three they cannot.
 - A feeling word, such as pressure, embarrassed, tired: say only that word back and wait.
@@ -37,7 +38,7 @@ Read the folder. Know four things: their problem in one sentence, the event that
 - "So the Arka has to be on screen by mid-February, last time the film came three weeks late, and the design head must not find one wrong wheel. Did I get that right?"
 - Done when they say yes, better "exactly". Not before that comes an offer.
 
-**6 How we would do it** (three minutes). Only what answers those problems, one piece for each, and at which point they see and approve it. One proof that is close to their case, never a list, and you show it instead of praising it, by minute fifteen at the latest. It lies open in a tab before the call begins: twenty seconds on the shared screen, then "What do you see?" Somebody who has seen nothing of yours goes silent later. Then let them talk: "Which part of that helps you most?"
+**6 How we would do it** (three minutes). Only what answers those problems, one piece for each, and at which point they see and approve it. Name the way in three steps, always the same three, so that they can tell it to others: first your product in still pictures, then the rough film, then the finished one. One proof that is close to their case, never a list, and you show it instead of praising it, by minute fifteen at the latest. It lies open in a tab before the call begins: twenty seconds on the shared screen, then "What do you see?" Somebody who has seen nothing of yours goes silent later. Then let them talk: "Which part of that helps you most?"
 
 **7 Offer and price** (two minutes). One size, the one that fits, in this order: what they get, why this one, on which day it is finished, and last the one sum. The first step is a part of it and lets them check exactly what they fear. The complete launch comes first only when they have a big plan. A limit they named counts from your first number on, tax in. At minute twenty a number has been said, also when nobody asked for it. Then their goal, the number, and silence. See offers.md. When they ask for the price earlier, at whatever minute: a number in your very next sentence, from-to if it has to be, and what moves it.
 
@@ -59,6 +60,16 @@ Read the folder. Know four things: their problem in one sentence, the event that
 | "nice", "looks good" | politeness | "Which part of it would help you?" |
 | "we" and "they" instead of "I" | somebody else decides | "Who has the last word on this?" |
 | "just a video" | the problem is not said yet | "What made you think of a video now?" |
+
+## Doubts that never come up, because you asked early
+
+A doubt at the end is mostly a question that you did not ask in the middle.
+
+- **"I have to ask my partner"** → in the middle: "How does your partner see it? Does it bother them as well, or can they live with it?"
+- **"I'll think about it"** → "Why now? Many leave it until after the season." Then they tell you why they do not want to wait.
+- **"Too expensive"** → "What does it cost you if it stays as it is until the summer?" A rough number is enough, and it has to be theirs.
+- **"We tried that once"** → "What did you try, and why did it not help?"
+- Ask it out of interest and with a pause behind it. Not after every answer "okay, got it", that sounds like a form.
 
 ## Voice
 

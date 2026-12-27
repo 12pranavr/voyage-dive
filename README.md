@@ -27,7 +27,7 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 - **They wrote back**: "they say it's too expensive, what do I answer?"
 - **They are silent**: "why is Blue Lotus silent?" It says whose side it was, with the proof from the talk, and writes the one message that is still worth sending.
 - **Your studio**: "for my studio: a film alone costs 5 lakh" is known in every call and every proposal from then on. "A day costs us 12 thousand" is only for the lowest price and never goes to a client.
-- What it knows about selling stands in `sales/`: twelve chapters in our own words, with sources, no copies of anybody's course. The Claude app can use them too, through the add-on in `claude-app/`.
+- What it knows about selling stands in `sales/`: thirteen chapters in our own words, with sources, no copies of anybody's course. The Claude app can use them too, through the add-on in `claude-app/`.
 
 **What stays on this Mac, and what goes to Claude**
 - Hearing, watching and all clear commands (open, close, scroll, volume, windows, a named song) are decided on this Mac. Sound is never sent.

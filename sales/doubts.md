@@ -34,6 +34,7 @@ They have almost decided.
 **"Just give me a number."** (early)
 - Do not dodge and do not guess. With a range in the papers: "Sure. Films like this are between [high] and [low] with us. What decides it is how exact your product has to be. Shall we look at that?"
 - Without one: "You get a firm number in writing within a day. Two things change it: the length, and how many versions you need."
+- Or agree first and ask leave: "Sure, you should know that early. It hangs on three things: how long, how many, how exact the product has to be. May I ask you these three, then you have your number?"
 - Asked twice, they get a number or the exact hour at which it comes.
 
 **"I need to think about it."**
