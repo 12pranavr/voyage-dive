@@ -3398,13 +3398,20 @@ class Jarvis:
         lies, files = self.lies, [f['path'] for f in (self.files.get(int(n)) for n in dict.fromkeys(re.findall(r'\bF(\d+)\b', question))) if f and os.path.isfile(f['path'])][:2]
         if lies and lies['kind'] == 'offer' and not files and (not who or lies['who'] == who) and clock() - lies['at'] < 1800 and re.search(r'\b(?:proposal|quot\w+|offer|pdf|this|that|it)\b', question, re.I) and self.files.get(lies['file']): files = [self.files[lies['file']]['path']]     # the one that was just written
         call = self.call.text(40000) if self.desk.by(self.call.file) == who and self.call.recent() and self.sales is not False else ''; seen = '' if files or Sight.off or not self.eyes.allowed or not advise.SHOWN.search(question) else self.eyes.text(); self.pens[key] = what
-        pill('think', begins.format(on), 'a moment, go on with your work'); self.hold = clock() + 3
+        pill('think', begins.format(on), 'a moment, go on with your work'); self.hold = clock() + 3; title, grown, before = who or clients.clean(name) or 'My advice', [], front.what
+        def told(card):
+            """The card grows while it is written. Never over a call, over another card that came in the meantime, or over one that was closed."""
+            if not card or self.call.on or self.others_hear() or grown and (front.put_away > grown[0] or clock() - grown[-1] < .15 or (front.what or {}).get('title') != title) or not grown and front.what is not before: return
+            grown[1:] = [clock()]; grown or grown.append(clock()); draw({'a': 'card', 'title': title, 'text': card, 'more': True, 'r': (self.eyes.now or {}).get('window')})
         def run():
             try:
-                card, step = advise.advise(self.mind.once, who or clients.clean(name), question, call, seen, files)
+                card, step = advise.advise(self.mind.once, who or clients.clean(name), question, call, seen, files, told=told)
                 if not card: raise OSError('no advice came')
-                self.lies = {'who': who or clients.clean(name), 'kind': 'advice', 'step': step, 'card': card, 'known': bool(who), 'at': clock()}; self.pens.pop(key, None); self.lay(who or clients.clean(name) or 'My advice', card, ends.format(on))
-            except Exception as e: print(f'{time.strftime("%H:%M:%S")} the {what}: {type(e).__name__}', flush=True); pill('no', 'I lost that thought', 'ask me once more in a moment'); self.hold = clock() + 3
+                self.lies = {'who': who or clients.clean(name), 'kind': 'advice', 'step': step, 'card': card, 'known': bool(who), 'at': clock()}; self.pens.pop(key, None)
+                if not grown or front.put_away < grown[0]: self.lay(title, card, ends.format(on))     # closed while it was being written: then it stays closed
+            except Exception as e:
+                print(f'{time.strftime("%H:%M:%S")} the {what}: {type(e).__name__}', flush=True); pill('no', 'I lost that thought', 'ask me once more in a moment'); self.hold = clock() + 3
+                if grown and (front.what or {}).get('more') and front.what.get('title') == title: draw({'a': 'clear', 'what': 'card'})
             finally: self.pens.pop(key, None)
         threading.Thread(target=run, daemon=True).start(); return f'began to think about {"their question on " + who if who else "their question"}'
 

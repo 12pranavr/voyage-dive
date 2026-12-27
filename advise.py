@@ -43,30 +43,39 @@ HOW YOU ANSWER
 - When they ask what to send, one message is the answer, and it stands below the rows, finished. When it is better to ring, then the words for the phone stand in a row "Say".
 - What happens if nobody answers belongs to it: one row "If", with the day and the next step.
 - Never invent a number, a client, a result, a day that was agreed on. A price only when it stands in the papers of the studio, or is confirmed for this client. One that is only suggested is no price yet: then the row "Do" is to fix it first. The costs and the lowest price are for the founder alone and never stand in a message.
+- When one of the founder's own sentences about selling fits, remind them of it in a row: their own words count more than yours.
 - What stands about other clients, in the list of what can be sent or anywhere else, is for the founder's eyes. In a message to a client no other client is named, unless the papers say that this one agreed.
 
 THE FORM. Exactly this, nothing before it, nothing after it, no markdown besides it:
 
 # the answer in nine words at most
-LABEL | one thought in simple spoken words, sixteen words at most
+Why | the real reason in simple spoken words, sixteen words at most
+LABEL | one thought more, just as short
 LABEL | ...
 
-- The most important row first. With a message below them two to four rows, for the message is what the founder needs. Without one up to six. LABEL is one of: Why, Do, Change, Ask, Say, Show, Careful, If, I assumed. Use the ones that you need. "Why" stands once and gives the real reason.
+- The most important row first. LABEL is one of: Do, Change, Ask, Say, Show, Careful, If, I assumed. Use the ones that you need. Without a message up to six rows. With a message only the row "Why" stands above it, and one to three others below it, for the message is what the founder needs.
 - Asked for questions: five to seven rows "Ask" in the order in which they are asked, each in the words to say: Ask | “What happens on the day the film goes live?” One row "Why" or "Careful" more, if it helps.
 - Asked whom to write to, or what to do first among several clients: three to five rows "Do" in the order in which it is done. Each begins with the name and says what this client gets and why it cannot wait. No message then: the founder asks for the words of one of them next.
 - Asked how to get ready, how something should look, or how to be professional: the rows are the steps, and each names what to do, not what to be.
 - Words that somebody says or writes stand in “…”.
 
-If a message belongs to the answer, it comes after an empty line, as one block:
+If a message belongs to the answer, it is one block right after the row "Why", or after all the questions when you were asked for questions. A line with three dashes ends it, and then the other rows follow:
+
+# the answer in nine words at most
+Why | the real reason
 
 ## 28 Dec 2026, 10:00 | WhatsApp | open
 The message, every line as it goes out
+---
+Careful | one thought more
+If | the day and the next step
 
-or by E-mail, with the subject as its first line:
+By E-mail the subject is its first line:
 
 ## 28 Dec 2026, 10:00 | E-mail | open
 Subject: Two prices for the film of 14 February
 Hi Meera, ...
+---
 
 - Only one block, and only one message. It goes out the way it stands there, so nothing in it is meant for the founder. What nobody knows yet stands in [square brackets], two at the most.
 - The hour is the next good one from now on. If it is a good hour now, it is now.
@@ -113,24 +122,37 @@ def overview(now):
     return '\n'.join(out)
 
 
-ROW = re.compile(r"^\W*(why|do|change|ask|say|show|careful|if|i assumed)\s*\|\s*(\S.*)$", re.I)
+ROW = re.compile(r"^\W*(why|do|change|ask|say|show|careful|if|i assumed)[\s*_]*[|:][\s*_]*(\S.*)$", re.I)
 USE = re.compile(r'^\W*use\W*(\d+)\s*$', re.I | re.M)
+END = re.compile(r'\s*(?:-{3,}|\*{3,}|_{3,})\s*$')
 def read(text):
-    """The answer, taken apart: the decision, and the rows with their labels. What has another form is left out."""
-    head = next((l for l in text.split('\n') if re.match(r'\s*#(?!#)\s*\S', l)), ''); rows = [(m[1].capitalize(), clients.cut(' '.join(m[2].replace('|', ',').replace('**', '').split()), WORDS)) for m in map(ROW.match, text.split('\n##')[0].split('\n')) if m]
-    asks = [r for r in rows if r[0] == 'Ask']; most = 9 if len(asks) > 3 else FEW + 1; return clients.cut(head.strip().lstrip('# ').replace('**', '').strip(), 90), rows[:most]
+    """The answer, taken apart: the decision, the rows above the message, the block of the message, and the rows below it. What has another form is left out. No row ever gets into the message, for that one goes out to a client."""
+    lines = text.split('\n'); at = next((i for i, l in enumerate(lines) if l.lstrip().startswith('##')), len(lines)); to = next((i for i in range(at + 1, len(lines)) if END.match(lines[i]) or ROW.match(lines[i])), len(lines))
+    rows = lambda some: [(m[1].capitalize(), clients.cut(' '.join(m[2].replace('|', ',').replace('**', '').split()), WORDS)) for m in map(ROW.match, some) if m]
+    head = next((l for l in lines if re.match(r'\s*#(?!#)\s*\S', l)), ''); top, below = rows(lines[:at]), rows(lines[to:]); most = 9 if sum(a == 'Ask' for a, _ in top) > 3 else FEW + 1
+    return clients.cut(head.strip().lstrip('# ').replace('**', '').strip(), 90), top[:most], '\n'.join(lines[at:to]).strip(), below[:max(0, most - len(top))]
 
 
-def card(head, rows, step=None):
-    """The answer in the form that the cards on the screen have. A message stands right below the reason, whole, for it goes out the way it stands there, and whoever asked what to send must not have to scroll for it. Only questions to ask in a call come before it."""
-    show = lambda some: [f'- {a} | {b}' for a, b in some]; top = [f'# {head}'] * bool(head)
-    if not step: return '\n'.join(top + show(rows))
-    n = len(rows) if sum(a == 'Ask' for a, _ in rows) > 3 else 1; when = f'{step.day:%a} {step.day.day} {step.day:%b}, {step.day:%H:%M}' if step.day else 'today'; holes = follow.gaps(step)
-    return '\n'.join(top + show(rows[:n]) + ['---', f'{step.way}, {when}'] + [f'Subject: {step.subject}'] * bool(step.subject) + [l for l in step.text.split('\n') if l.strip()] + [f'- Still missing | {", ".join(holes)}'] * bool(holes) + (['---'] + show(rows[n:]) if rows[n:] else []))
+def card(head, top, message=(), below=()):
+    """The answer in the form that the cards on the screen have. A message stands whole and right below the reason, for whoever asked what to send must not have to look for it."""
+    show = lambda some: [f'- {a} | {b}' for a, b in some]; return '\n'.join([f'# {head}'] * bool(head) + show(top) + (['---', *message] if message else []) + (['---'] * bool(message) + show(below) if below else []))
 
 
-def advise(think, name, question, call='', seen='', files=(), now=None):
-    """One question to the adviser. name: the client that it is about, or nothing. seen: what is on the screen, when the question may be about that. files: the papers that are meant.
+def ready(step):
+    """A message, the way it stands on the card."""
+    when = f'{step.day:%a} {step.day.day} {step.day:%b}, {step.day:%H:%M}' if step.day else 'today'; holes = follow.gaps(step)
+    return [f'{step.way}, {when}'] + [f'Subject: {step.subject}'] * bool(step.subject) + [l for l in step.text.split('\n') if l.strip()] + [f'- Still missing | {", ".join(holes)}'] * bool(holes)
+
+
+def growing(text):
+    """The card as far as the answer is written. A row comes when it is complete, a message word by word."""
+    done, _, last = text.rpartition('\n'); head, top, block, below = read(done); some = [l for l in block.split('\n') if l.strip()]
+    if some and not below and not END.match(done.split('\n')[-1]) and last.strip() and not re.match(r'\W*(?:-|\*|_|#|why|do|change|ask|say|show|careful|if|i a?s?s?u?m?e?d?)\W*$', last, re.I): some.append(last)
+    way = (some[0].split('|') + [''])[1].strip() if some else ''; return card(head, top, [way or 'The message', *some[1:]] if some[1:] else (), below) if head else ''
+
+
+def advise(think, name, question, call='', seen='', files=(), now=None, told=None):
+    """One question to the adviser. name: the client that it is about, or nothing. seen: what is on the screen, when the question may be about that. files: the papers that are meant. told: gets the card as far as it is written.
     Gives back the card and the message that belongs to it, or None in its place. Two empty things when no answer came, and then everything stays as it was."""
     known, now, question = clients.known(name) if name else '', follow.clock(now), follow.safe(question)
     if not question: return '', None
@@ -141,16 +163,17 @@ def advise(think, name, question, call='', seen='', files=(), now=None):
         if last and (not heard or last >= heard): words.append(f'The last message went out on {last:%A}, {follow.stamp(last)}. Since then {sum(follow.works(last + n * follow.DAY) for n in range(1, (now.date() - last.date()).days + 1))} working days have gone by without an answer in the folder.')
         elif heard: words.append(f'They wrote last, on {heard:%A}, {follow.stamp(heard)}, and as far as the folder shows our answer has not gone out.')
     elif AROUND.search(question) and clients.names(): words.append(f'All clients, for a question about what comes first:\n{clients.cut(overview(now), 12000)}')
-    if shelf(): words.append(f'What the studio has to show and to send. Only for the founder, other clients are named in it:\n{clients.both(shelf(), 6000)}')
+    if shelf(): words.append(f'What the studio has to show and to send, and what the founder believes about selling. Only for the founder, other clients are named in it:\n{clients.both(shelf(), 6000)}')
     words += [t for t in map(paper, files) if t]
     if seen and not files: words.append(f'What is on the screen right now. It may be what the question means, or have nothing to do with it:\n{clients.both(follow.safe(seen), 6000)}')
-    text = think(ADVISE.replace('{rules}', follow.RULES).replace('{library}', clients.library(*topics(question))), '\n\n'.join(words + [f'THE QUESTION of the founder: {question}'])) or ''
-    head, rows = read(text); new, z = follow.found(known or '', text, now, z)
-    if not (head or rows): return '', None
+    more = (lambda text: told(growing(text)),) if told else ()
+    text = think(ADVISE.replace('{rules}', follow.RULES).replace('{library}', clients.library(*topics(question))), '\n\n'.join(words + [f'THE QUESTION of the founder: {question}']), *more) or ''
+    head, top, block, below = read(text); new, z = follow.found(known or '', block, now, z)
+    if not (head or top): return '', None
     step, use = None, USE.search(text)
     if new:
         first = max(new[0].day, now); taken = follow.days([s for s in follow.steps(known, now) if s.state == 'sent'], z) if known else set()
         if known and heard and (not last or heard > last): taken -= {follow.there(now, z).date()}     # they wrote last, so an answer on the same day is no second message
         first = new[0]._replace(day=follow.fitting(first, z, taken)); step = follow.into(known, [first], follow.chosen(text, still), now, z) if known else first
     elif use and 0 < int(use[1]) <= len(still): step = still[int(use[1]) - 1]
-    return card(head, rows, step), step
+    return card(head, top, ready(step) if step else (), below), step

@@ -436,14 +436,29 @@ class Mind:
             try: self.drop(False); self.trouble, self.used = '', time.time(); self.post(*self.last); return True
             except (OSError, ValueError): return False
 
-    def once(self, orders, words):
-        """One question on a line of its own, for work that nobody waits for. It knows nothing of the talk, and the talk nothing of it."""
+    def once(self, orders, words, told=None):
+        """One question on a line of its own, for work that nobody waits for. It knows nothing of the talk, and the talk nothing of it. told: gets the answer as far as it is written, again and again, when it shall grow before their eyes."""
         if not self.signed: raise OSError('Claude is not there')
-        r = subprocess.run(self.program + ['-p', '--output-format', 'json', '--model', MODEL, '--effort', EFFORT, '--tools', '', '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--no-chrome', '--system-prompt', orders],
-            input=words, capture_output=True, text=True, timeout=180, cwd=HOME, env=self.env()); m = json.loads(r.stdout or '{}'); m = m[-1] if isinstance(m, list) else m
+        ways = ['--model', MODEL, '--effort', EFFORT, '--tools', '', '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--no-chrome', '--system-prompt', orders]
+        if told: m = self.flows(ways, words, told)
+        else: r = subprocess.run(self.program + ['-p', '--output-format', 'json'] + ways, input=words, capture_output=True, text=True, timeout=180, cwd=HOME, env=self.env()); m = json.loads(r.stdout or '{}'); m = m[-1] if isinstance(m, list) else m
         self.cost += m.get('total_cost_usd') or 0
         if m.get('is_error') or not m.get('result'): raise OSError(str(m.get('result') or m.get('subtype') or 'no answer')[:200])
         return m['result']
+
+    def flows(self, ways, words, told):
+        """The same, letter by letter. The last line is the whole answer, and only that one counts."""
+        p = subprocess.Popen(self.program + ['-p', '--output-format', 'stream-json', '--include-partial-messages', '--verbose'] + ways, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, cwd=HOME, env=self.env()); late, text = threading.Timer(180, p.kill), ''; late.daemon = True; late.start()
+        try:
+            p.stdin.write(words); p.stdin.close()
+            for l in p.stdout:
+                try: m = json.loads(l)
+                except ValueError: continue
+                if m.get('type') == 'result': return m
+                more = ((m.get('event') or {}).get('delta') or {}).get('text')
+                if more: text += more; told(text)
+            return {}
+        finally: late.cancel(); p.kill(); p.stdout.close(); p.wait()
 
     def drop(self, ahead=True):
         """A new talk. It knows in short what came before."""
