@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 load = importlib.machinery.SourceFileLoader('dive', HERE + '/dive')
 d = importlib.util.module_from_spec(importlib.util.spec_from_loader('dive', load)); load.exec_module(d)
 sys.path.insert(0, HERE)
-import advise, clients, follow, ground, papers, plistlib, prices
+import advise, aloud, clients, follow, ground, papers, plistlib, prices
 from call import TACTICS, Call, Far, put_right
 from live import Live
 from mind import SOFT, STOPPED, TIPS, Mind, Quick, forget, light, named, remember, same, seen, stem, tokens
@@ -133,6 +133,7 @@ class Plan:
 
 def does(code, do): do.code = code; return do
 def step(line): return does(line, lambda: d.run(line))
+def picked(p): return Plan(p.do if p.code in ('claude', 'leave it') else does('choice', p.do))     # an answer to a question of Jarvis. That it goes to Claude, or that nothing is to be done, stays known
 
 
 def start(found):
@@ -1241,6 +1242,7 @@ def whom(low):
 
 PIECES = {'piece', 'move', 'erase', 'label', 'grid'}     # with a capital letter they begin a sentence
 DRAWS = {'say', 'note', 'sketch', 'moving', 'still', 'board', 'piece', 'move', 'erase', 'label', 'grid', 'skip', 'look', 'more', 'doing'}     # and this is all that Claude may do then
+LEAVES = {'files', 'read', 'remember', 'forget', 'wait', 'style', 'pace', 'eyes', 'studio', 'client', 'advise', 'choose', 'goodbye', 'sketch', 'title', 'moving', 'still', 'board', 'piece', 'grid'}     # these change nothing on the page that they look at, or they make room for themselves (canvas). So an answer that lies there may stay
 def worded(what):
     """What is to be noted, out of "make a note on the left side that they need it by Friday", and the side. Without words of their own: nothing."""
     m = re.match(_ASIDE, what, re.I); side = m['side'].lower() if m else ''; what = what[m.end():] if m else what
@@ -1593,11 +1595,17 @@ class Painter(threading.Thread):
 
 
 front, shown = d.Wire('stage.sock', 'Voyage Stage'), None
+def lasts(q):
+    """For how many seconds a card stays by itself, the same as in the page (showCard). An answer is there to be read, also aloud and also twice, so it stays until the next question or until its owner closes it. This time is only for one that was forgotten. A question goes sooner."""
+    return 1e9 if q.get('keep') else 90 if q.get('rows') else max(STAYS, len(q.get('text') or ''))
+def answer():
+    """The answer that stands on the card right now, and not a question of Jarvis or the help in a call."""
+    q = front.what if front.card else None; return q if q and not q.get('rows') and not q.get('keep') and not q.get('sales') else None
 def sign(s): return {'a': 'jarvis', 'state': s[0], 'text': s[1], 'small': s[2], 'dot': s[3]}
 def standing():
     """The card that comes back when the page was loaded anew: as long as the page itself would have left it there (showCard)."""
-    q = front.what; t = (q or {}).get('text') or ''
-    if q and (q.get('keep') or clock() - front.card < (90 if q.get('rows') else max(9, 3.5 + .07 * len(t)))): return [q]
+    q = front.what
+    if q and clock() - front.card < lasts(q): return [q]
     if front.what is q: front.card, front.what = 0, None
     return []
 SIGNS, MARKS = Painter(front, lambda: ([sign(shown)] if shown else []) + standing()), Painter(d.stage)
@@ -1616,14 +1624,17 @@ def button(awake):
     except (d.Stop, OSError, ValueError): return False
 
 
-front.card, front.what, front.gone, front.put_away, front.guests = 0, None, -99, -99, False     # since when a card is on the screen, and which, when one last went away by itself, when its owner last closed one, and whether somebody else is on the line
+front.card, front.what, front.gone, front.put_away, front.guests, front.under = 0, None, -99, -99, False, None     # since when a card is on the screen, and which, when one last went away by itself, when its owner last closed one, whether somebody else is on the line, and the answer over which a small question stands
+def uncover():
+    """The small question that stood over an answer is over, and nobody wanted anything. So the answer is there again."""
+    under, front.under = front.under, None; draw(under[1] if under and clock() - under[0] < 120 else {'a': 'clear', 'what': 'card'})
 def draw(cmd):
     if cmd['a'] == 'card':
-        was = front.what or {}
+        was, there = front.what or {}, answer(); front.under = ((clock(), there) if there else front.under) if cmd.get('rows') else None
         if was.get('more') and was.get('side') and 'side' not in cmd: cmd = {**cmd, 'side': was['side']}     # it was put there while it is still being written
         front.card, front.what = clock(), cmd
     elif cmd['a'] == 'clear' and cmd.get('what', 'all') in ('all', 'card'): front.card, front.what = 0, None
-    return SIGNS.draw(cmd, wait=1 if cmd.get('state') == 'gone' else 3.3 if 'idle' in cmd else .7 if cmd['a'] == 'type' and not cmd['on'] else 0)     # the next step may be a key, so the field has to be closed by then. idle: the hands ask that, and they wait until the page has answered or is given up (keyboard)
+    return SIGNS.draw(cmd, wait=1 if cmd.get('state') == 'gone' else 3.3 if 'idle' in cmd else .7 if cmd['a'] == 'type' and not cmd['on'] else .3 if cmd.get('now') else 0)     # now: what is pressed next may lie under the card. The next step may be a key, so the field has to be closed by then. idle: the hands ask that, and they wait until the page has answered or is given up (keyboard)
 
 
 def woken():
@@ -2129,11 +2140,12 @@ class Jarvis:
             self.why = 'they are talking with Claude'; p = plan(said); return p if p and p.sure == 1 and p.closed is not None and not p.named and 1 < len(low.split()) < 6 else None
         if self.offer:
             no = next((r for r in self.offer if r[0].lower().startswith('no')), None); r = self.offer[0] if no and len(self.offer) == 2 and YES.fullmatch(low) else no if no and NO.fullmatch(low) and len(low.split()) < 4 else None     # "yes" and "no" are answers too
-            if r: return Plan(does('choice', r[1].do) if r[1].code != 'claude' else r[1].do)
+            if r: return picked(r[1])
             chosen = next((r for r in self.offer if len(low) > 1 and (key(r[0]) == key(low) or len(key(low)) > 3 and key(low) in key(r[0]) and sum(key(low) in key(o[0]) for o in self.offer) == 1)), None)
-            if chosen: return Plan(does('choice', chosen[1].do) if chosen[1].code != 'claude' else chosen[1].do)
+            if chosen: return picked(chosen[1])
             n = number(low) or next((k + 1 for k, w in enumerate(('first', 'second', 'third')) if re.search(rf'\b{w}\b', low)), None)
-            if n and n <= len(self.offer): return Plan(self.offer[n - 1][1].do if self.offer[n - 1][1].code == 'claude' else does('choice', self.offer[n - 1][1].do))
+            if n and n <= len(self.offer): return picked(self.offer[n - 1][1])
+        if self.invited(said) and self.smart() and not self.call.on and not re.fullmatch(r'(?:yes|no|okay|ok|stop|bye)', low): return self.to_claude(said, True)     # "just say next", and then they say it
         if re.fullmatch(r'(?:stay awake|wake up|keep (?:on )?listening|always listen|do not sleep|don.t sleep|listen all the time|listen (?:to me )?(?:always|without (?:your|the) name))', low): return Plan(does('stay awake', lambda: self.keep(True)))
         if talk and SLEEPS.fullmatch(low) or BYE.fullmatch(low) and (called or now - self.byed < 15): return Plan(does('close Jarvis', lambda: setattr(self, 'shut', True)), back=False)
         if free and re.fullmatch(r'(?:stop listening(?: to everything)?|(?:only )?(?:listen )?(?:only )?when i (?:call|say) (?:you|your name)|wait for your name)', low): return Plan(does('sleep', lambda: self.keep(False)), back=False)
@@ -2146,6 +2158,7 @@ class Jarvis:
         if (front.card or now - front.gone < 3) and unshows(low): return Plan(does('card away', lambda: self.unshow()), closed=len(low.split()) > 2)
         where = self.sided(low)
         if where: return Plan(does('card aside', lambda: self.stands(where)), closed=False)
+        if self.maybe and self.smart(): return self.to_claude(said, called)     # "open Chrome" stands in the answer as well, and who reads it out does not want to have it opened. Claude decides that, and with its name in front it is done at once
         p = self.about_client(low, talk)
         if p: return p
         sells = SALES.fullmatch(low)
@@ -2226,6 +2239,39 @@ class Jarvis:
         if not job.get('inks') and self.ink and (ANOTHER.search(job.get('said') or '') or not ADDS.search(job.get('said') or '')): d.page({'a': 'clear', 'what': 'marks'}); self.ink = 0
         if not self.ink: self.pieces, self.grid = {}, None
         if front.card and not self.call.on: draw({'a': 'clear', 'what': 'card'})
+
+    # ---- what they are reading
+    compared, readout, maybe, offered_words, noted_words = (None, ('', None)), (-99, None, 0), False, {}, []     # the last words that were compared with the card, when they last read something out, where that ended and on which card, whether the words of this moment may only be read out, what an answer told them to say, and the words of the notes that stand beside things
+    def written_there(self):
+        """Everything that Jarvis has written and that they can read right now: the answer on the card, the words of a drawing, and the notes beside things."""
+        q = answer(); rows = [q['text']] if q else []
+        if self.ink: rows += [re.sub(r'^(?:note|title|label)\s+[^A-Za-z\u00c0-\uffff]*', '', x) for p in list(self.pieces.values()) for x in p['lines'] if x.startswith(('note ', 'title ', 'label '))]
+        return '\n'.join(rows + (self.noted_words if self.tidy else []))
+
+    def reads(self, said, now):
+        """Whether they only read out what stands there. Then it stays, Claude is not asked, and nobody is told anything. The question that comes after it counts as always."""
+        text = '' if self.others_hear() or self.offer or self.invited(said) else self.written_there(); self.maybe = False
+        if not text: return False
+        at, end, card = self.readout; key_ = said, text
+        if self.compared[0] != key_: self.compared = key_, aloud.judge(said, text, end if now - at < 12 and card == front.card else None, now < self.asks)
+        how, end = self.compared[1]; self.maybe = how == 'maybe'
+        if how != 'aloud': return False
+        j = self.hand.thinks(); j and j.get('maybe') and not j.get('acted') and self.hand.stop('went on')     # the first words of it had gone to Claude already
+        n = len(said.split())
+        if now - self.changed > .7 or n > 34:
+            if card != front.card and not self.call.on: self.unheard(d.cut(said, 60), 'they read the answer aloud')     # once for every answer
+            self.readout = now, end, front.card; self.done(None if now - self.changed > .7 else n - 8)
+        self.awake = max(self.awake, now + 20); self.sign(now); return True
+
+    def invited(self, said):
+        """Whether these are words that the answer told them to say, such as “next”. Then they mean that, and not the next song."""
+        return clock() < self.offered_words.get(POLITE.sub('', said.lower().strip(' .,!?')), 0)
+
+    def turns_page(self, job, verb=''):
+        """Something is done now, or the new answer stands beside the things themselves: so what they were reading is over. Words that were for nobody never get here, and so they leave it as it is."""
+        q = answer()
+        if q and front.card < job.get('began', 0) and not (verb in ('open', 'url', 'search', 'play', 'show') and re.search(r'\b(?:first|second|third|fourth|fifth|last|other|next) (?:one|link|point|thing)\b|\bnumber (?:\d|one|two|three|four|five)\b|\bthat one\b', job.get('said') or '', re.I)): draw({'a': 'clear', 'what': 'card', 'now': True})     # who picks one thing of a list may want the next one as well
+        if self.tidy and not (job.get('ringed') or job.get('noted')): self.tidy = min(self.tidy, clock() + .2)
 
     # ---- the pieces of a drawing: what has a name can go somewhere else, change or disappear, and everything else stays as it is
     pieces, grid = {}, None     # name: box on the screen, and the lines that drew it. grid: the squares of a board
@@ -2453,7 +2499,8 @@ class Jarvis:
         how = '' if called or d.hands.ai and TO_AI.match(said) and not self.room.has('claude', after=3) else ', without your name, while you were working for them' if busy else ', without your name, but right after you did something for them' if near else ', without your name, while Claude listens as well, so maybe to Claude' if self.room.has('claude', after=3) else ', without your name, and the window of Claude is in front, so maybe to Claude' if (self.eyes.now or {}).get('behind') \
             else ', without your name, and a moment ago they talked with Claude, so maybe not to you' if now - self.hey < 90 else ', without your name'
         if how and self.room.has('dictation', after=1): how += ', while Wispr Flow writes down what they say, so it may only be a text that they dictate'
-        p = Plan(does('claude', lambda: self.with_claude(said, how)), closed='claude'); p.sure = .9; p.loose = not (called or busy or near or REQUEST.match(said)); return p
+        if self.maybe and not self.named: how = (how or ', without your name') + '. These words stand in your last answer, which is still on their screen, so perhaps they only read it out: then write skip, and it stays there'
+        p = Plan(does('claude', lambda: self.with_claude(said, how)), closed='claude'); p.sure = .9; p.loose = self.maybe and not self.named or not (called or busy or near or REQUEST.match(said)); return p
 
     def with_claude(self, said, how='', chose=False, only=False):
         """Claude looks at the window and writes what to do, line by line. Each line is done the moment it is there. Runs on the hand. `only`: it may draw and say something, and nothing else."""
@@ -2533,7 +2580,7 @@ class Jarvis:
                 job.setdefault('first', clock())
                 if failed or idles or not line.strip(): continue
                 if verb in ('choose', 'say') and not (acts or told or job.get('bold')) and puts_off(said, verb, line[len(verb):]):
-                    job['bold'] = idles = True; job.setdefault('news', []).append('They do not want to be asked. Do the most likely thing now.'); draw({'a': 'clear', 'what': 'card'}) if front.card else None; continue
+                    job['bold'] = idles = True; job.setdefault('news', []).append('They do not want to be asked. Do the most likely thing now.'); draw({'a': 'clear', 'what': 'card'}) if front.card and job.get('carded') else None; continue
                 if job.get('only') and verb not in DRAWS: continue     # they said it without the name, in front of somebody else
                 if verb == 'skip':
                     if not (acts or told): job['skip'] = True
@@ -2550,6 +2597,7 @@ class Jarvis:
                 if getattr(v, 'brings', False) and MEANT.match(line): settle(v.s, opens=True)
                 v.brings = brings(line, v.s)
                 if verb == 'say': told.append(line[4:].strip()); self.card(told, v, True); continue
+                if verb not in LEAVES: self.turns_page(job, verb)
                 try: job['step'], job['verb'] = clock(), verb; done = self.carry(verb, line[len(verb):].strip(), v, job); acts += [] if done == 'drew on the screen' and acts[-1:] == [done] else [done]; job['step'] = 0; v.used = True; last = verb, line; job['last'] = done; again = again or 'stops' in job; self.filmed = clock() if ENDS.search(line + ' ' + done) else self.filmed
                 except (Ask, Gone): raise
                 except d.Stop as t:
@@ -2575,7 +2623,8 @@ class Jarvis:
             head = 'While you were reading, the words in the window changed, so nothing of that answer was done. ' * turned + ''.join(x + '\n' for x in news) + f'After your last lines: {"; ".join(acts[-6:]) or "nothing was done yet"}. ' + ('But the window looks exactly as it did before that. If it did not work, do it another way. If that is how it should be, write only skip. ' if blank else '') + 'This is the screen now. ' + (f'Go on with "{said}", or end.' if again else f'"{said}" is done.') + self.more(job)
         else: raise d.Stop('This takes long, so I stopped in between. Say go on, and I go on')     # it never ends as if everything were done
         job['acts'] = acts
-        if job.get('folder') and not told and not front.card: draw({'a': 'card', 'title': 'Next call' if not self.call.on else 'This call', 'text': self.desk.card(), 'r': (self.eyes.now or {}).get('window'), **({'side': self.flank} if self.call.on else {})})
+        if told and not only and not job['call']: self.offered_words = {**{w: t for w, t in self.offered_words.items() if t > clock()}, **{w: clock() + 900 for w in aloud.offers('\n'.join(told)) if getattr(plan(w), 'code', '') != 'stop'}}
+        if job.get('folder') and not told and front.card < job.get('began', 1e9): draw({'a': 'card', 'title': 'Next call' if not self.call.on else 'This call', 'text': self.desk.card(), 'r': (self.eyes.now or {}).get('window'), **({'side': self.flank} if self.call.on else {})})
         self.mind.past.append(f'they said "{d.cut(said, 160)}", you did: {d.cut("; ".join(acts + ["said " + " ".join(told)] if told else acts) or "nothing", 260)}')
         if who and acts: job.setdefault('client', 'did something for a client')     # what it wrote or sent may stand in the folder
         print('answered: about the call' if job['call'] and (told or acts) else 'answered: about their client' if told and (who or job.get('client')) else job['client'] if job.get('client') else 'answered: ' + d.cut(' '.join(told), 90) if told else acts[-1] if acts else 'nothing to do')
@@ -2836,7 +2885,8 @@ class Jarvis:
             (x, y), words = (v.back(int(m[1]), int(m[2])), m[3]) if m else ((0, 0), n[2]); r = [x - 4, y - 4, 8, 8] if m else v.thing(n[1])['rect']; words = words if '|' in words else words.strip('"')
             if job.get('pen') or job.get('inks'): own = own or job.get('own'); self.pieces.setdefault(own or '', {'box': None, 'lines': []})['lines'].append('note ' + rest); d.page(*v.floor(), {'a': 'note', 'r': r, 'text': words, 'avoid': v.around(r), 'keep': True, 'delay': self.pen_in(job), **({'own': own} if own else {})}); self.ink = max(self.ink, clock() + STAYS); return f'note "{d.cut(words, 60)}"'     # words in a drawing stay as long as the drawing
             words = re.sub(r'\s*\|\s*', ': ', words, count=1)
-            if not job.get('noted'): job['noted'] = clock() + 30; d.page({'a': 'clear', 'what': 'rings'})
+            if not job.get('noted'): job['noted'] = clock() + 150; self.noted_words = []; d.page({'a': 'clear', 'what': 'rings'})     # they are there to be read as well
+            self.noted_words.append(words)
             d.page(*v.floor(), {'a': 'note', 'r': r, 'text': words, 'avoid': v.around(r)}); job['noted'] += .06 * len(words); self.tidy = job['noted']; return f'note "{d.cut(words, 60)}"'
         if verb in ('remember', 'forget'):
             if not KEEPS.search(said): raise d.Trouble('FAILED', 'they did not ask for that')
@@ -3221,6 +3271,8 @@ class Jarvis:
         if self.held or self.let: return self.key_held(now)
         for name in NAME.finditer(self.full): pass
         before, said = (self.full[:name.start()].strip(), self.full[name.end():].strip()) if name else ('', self.full); self.named = bool(name)
+        if not said or name or self.asking: self.maybe = False
+        elif self.reads(said, now): return     # before anything else, because every word of an answer could be a command as well
         j = self.hand.thinks()
         if j and not j.get('acted'): j['wait'] = bool(self.heard) and not getattr(j['p'], 'only', False) and j.get('longer', 0) < 2 and now - self.changed < 1.3 and self.heard[0][2] - j.get('began', now) < 2.5     # the sentence goes on: Claude waits for the rest of it, but not for a talk that began later or that has stopped again
         pause = next((n for n in range(len(self.heard) - 1, 0, -1) if self.heard[n][2] - self.heard[n - 1][2] > .7), 0)     # where they paused last
@@ -3285,6 +3337,7 @@ class Jarvis:
         elif called and p and p.sure == 1 and p.closed: most = .95     # complete, and by its name: a voice that goes on is somebody else's
         if p and p.code != 'claude' and CLOSING.match(said): slow = breath(said); need, hush, most = max(need, slow), max(hush, slow), max(most, slow + .7)     # "close", a breath, "all the tabs except the video": what is closed too early is gone
         if soft: need = max(need, .55)     # the next word can take that long
+        if self.maybe: need, hush, most = max(need, 1), max(hush, 1.1), max(most, 2.4)     # perhaps they only begin to read the answer out. One more word tells
         if not called and self.room.has('dictation', after=1): slow = .5 if now < self.awake else .9; need, hush, most = max(need, slow), max(hush, slow), max(most, 2.4)     # perhaps they dictate, and the text goes on
         if self.far.close_by() or self.far.late(): need, most = max(need, 2.8 if self.far.late() else 1.1, self.far.behind + .2), max(most, 2.8)     # the other side speaks as well. Then it waits until it knows that these are not their words
         if p and (still >= need and quiet >= hush or still > most): return self.go(said, p)
@@ -3501,7 +3554,7 @@ class Jarvis:
 
     def unshow(self):
         """Its own card goes away. In a call it comes back when there is something new."""
-        self.offer, self.due, self.tip = [], False, ('', 0); job = self.hand.job
+        self.offer, self.due, self.tip, front.under = [], False, ('', 0), None; job = self.hand.job
         if job and job.get('carded'): job['shut'] = True     # an answer that is still being written does not bring it back (card). The next answer, which is only thought about yet, still comes
         draw({'a': 'clear', 'what': 'card'}); front.put_away = clock(); front.gone = front.put_away - 1     # "close it, close it, man" is said once too often, and for two seconds that is still about the card and not about the window behind it
         if not self.hand.busy(): pill('done', 'Closed'); self.hold = clock() + .9
@@ -3926,7 +3979,7 @@ class Jarvis:
         if self.asking and now - self.asked > 66: self.asking = None     # Voyage Advance takes a question back after a minute
         if self.kept: self.back(now)
         if not self.always and now > self.till: self.always = True
-        if front.card and now - front.card > 240 and not self.offer and not (front.what or {}).get('keep'): front.card, front.what = 0, None     # the page tells when it takes a card away. This is only for a page that did not
+        if front.card and now - front.card > lasts(front.what or {}) + 150 and not self.offer: front.card, front.what = 0, None     # the page tells when it takes a card away. This is only for a page that did not
 
     def invite(self):
         """How the question under the notch can be answered."""
@@ -3955,7 +4008,7 @@ class Jarvis:
         if self.hand.busy(): return self.works(now)
         if now < self.hold or self.answer['on'] or self.off: return
         if self.typing: self.hint = max(self.hint, now + 1)     # it stays big while somebody types below it
-        if self.offer and now >= max(self.awake, self.offered): self.offer = []; draw({'a': 'clear', 'what': 'card'})
+        if self.offer and now >= max(self.awake, self.offered): self.offer = []; uncover()
         guest = self.guests()
         if guest != self.guest: self.guest = guest; self.hint = max(self.hint, now + 5) if guest else self.hint
         if self.always and now >= self.crowd and not guest or self.stay or now < self.awake:
@@ -3981,14 +4034,17 @@ class Jarvis:
                 else: cut = True
                 self.hand.stop('new' if cut else 'went on')
         if p.code == 'ask': return p.do()
-        if front.card and not (front.what or {}).get('keep') and not loose: draw({'a': 'clear', 'what': 'card'})     # what is being read there stays, until it is clear that something was wanted. The help in a call stays
-        if self.tidy and not loose: self.tidy = min(self.tidy, clock() + .7)
+        thinks = p.code == 'claude' or SIDE.match(p.code)     # until Claude has done or said something nobody knows whether anything was wanted at all, and "louder" has nothing to do with it (turns_page)
+        if front.card and not (front.what or {}).get('keep') and not loose and not (thinks and answer()): draw({'a': 'clear', 'what': 'card'})     # what they are reading stays. The help in a call as well
+        if p.code != 'leave it': front.under = None
+        if self.maybe and not typed: self.readout = clock(), self.compared[1][1], front.card     # when the next words go on right there, they do read
+        if self.tidy and not loose and not thinks: self.tidy = min(self.tidy, clock() + .7)
         if re.match(r'open |url |search|play |chat |place |close|minimi|windows back|bigger', p.code) and not loose: self.drift()
         if self.hand.busy() and (self.asking or self.hand.since() > 3 or turn): cut = not self.asking; self.hand.stop('new' if cut else 'instead')     # the owner has moved on, or adds something
         if p.code == 'claude' and not getattr(p, 'only', False): self.near = near if clock() < near and not self.named else clock() + (.6 if self.others_hear() else 2.5)     # what follows right away belongs to it. In a call the next words are soon for the client. But not for ever: what only counted because of that does not make the next words count
         if len(self.hand.waiting) >= 6: log(said, 'NOT DONE: too much is waiting already'); pill('no', 'One moment, I am still busy', 'say it again after this'); self.hold = clock() + 1.6; return
         pill('hear' if loose else 'think' if p.code == 'claude' else 'do', said[0].upper() + said[1:], 'Claude Opus 5.6' if p.code == 'claude' and not loose else ''); self.answer['on'] = False
-        self.hand.give({'said': said, 'p': p, 'ended': ended, 'behind': (self.eyes.now or {}).get('behind'), 'longer': longer, 'called': self.named or typed, 'cut': cut, 'span': span, 'guests': p.code == 'claude' and self.others_hear()})
+        self.hand.give({'said': said, 'p': p, 'ended': ended, 'behind': (self.eyes.now or {}).get('behind'), 'longer': longer, 'called': self.named or typed, 'cut': cut, 'span': span, 'maybe': self.maybe and not typed, 'guests': p.code == 'claude' and self.others_hear()})
 
     def takes(self, j, said, p, span=None):
         """New words while Claude works on something. What only adds to it goes along with its next look, and small commands are done in between, so nothing is broken off. False when the new words must end it."""
@@ -4048,6 +4104,7 @@ class Jarvis:
         if ok and not job.get('skip'): self.last = now; self.shy = self.crowd = 0; self.skips.clear()
         if ok and p.code != 'claude' and not job.get('rows'): self.did = now, job['said'], did
         if getattr(self, 'shut', False): self.shut = False; log(logged, 'closed, as its owner wished'); return self.sleep()
+        if p.code == 'leave it' and front.under: uncover()
         if job.get('skip'):
             self.near = 0; self.hold = now
             if job.get('called'): pill('no', 'I did not get that', job['said'][:60]); self.hold = now + 1.6     # who called it by its name never gets silence
@@ -4212,7 +4269,7 @@ class Jarvis:
         elif self.off: pass
         elif ev == 'choice' and self.offer and e['i'] < len(self.offer): label, p = self.offer[e['i']]; self.ended = now; self.go(label, p, 0)
         elif ev == 'pick': self.ended = now; self.go(f'number {e["n"]}', Plan(does('pick', lambda: d.pick(e['n'], 'open', grace=900))), 0)
-        elif ev == 'close': self.offer = []; front.card, front.what = 0, None
+        elif ev == 'close': self.offer = []; front.card, front.what, front.under = 0, None, None
 
     def hush(self, e):
         ev = e.get('ev')

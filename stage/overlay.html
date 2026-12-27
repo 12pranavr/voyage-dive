@@ -499,8 +499,8 @@ function showCard(q){
   if(!card.classList.contains('on')||!q.more&&q.rows||side!==card.dataset.side){card.dataset.side=side;card.style.left=spot(q.r&&q.r.length===4?q.r:null,side)+'px';card.classList.add('on');seatCard()}else if(!goesOn){seatCard(true);if(!q.more&&!side&&(onInk(stands(card))||card.from&&bar.classList.contains('on'))){card.style.left=spot(q.r&&q.r.length===4?q.r:null,side)+'px';seatCard()}}     // written, it may have become too long for the place it had
   else seatCard(true,from,was);
   b.scrollTop=at;slider();     // a longer answer goes on where they read, a new one begins at its top
-  // A question is taken away by Jarvis itself, so it only goes by itself when that is forgotten. An answer that is still written gets its time anew with every word, and a minute more, in case the end of it never comes.
-  cardEnds=q.keep?Infinity:performance.now()+(q.more?60000:0)+(cardRows.length?90000:Math.max(9000,3500+String(q.text||'').length*70));stay();zones();busy();
+  // A question is taken away by Jarvis itself, so it only goes by itself when that is forgotten. An answer is there to be read, for as long as they want: it stays until the next one comes or until they close it. Only one that nobody looks at any more goes after ten minutes (lasts, in jarvis.py).
+  cardEnds=q.keep?Infinity:performance.now()+(q.more?60000:0)+(cardRows.length?90000:Math.max(600000,String(q.text||'').length*1000));stay();zones();busy();
 }
 /** Right of the window when there is room, else left of it, else over its right end. Not on a drawing, as long as the other side is free. `side` is what its owner wants, and in a call it is the left. */
 function column(r,side){
@@ -643,7 +643,8 @@ const stage=window.stage={
 };
 addEventListener('resize',()=>{seatCard();zones()});
 // Whoever watches says so every few seconds. When that stops, the program has ended, and nothing may look as if it still watched.
-let heard=performance.now();setInterval(()=>{if(performance.now()-heard>40000&&$('edge').classList.contains('on')){$('edge').classList.remove('on');busy()}},8000);
+let heard=performance.now();setInterval(()=>{if(performance.now()-heard>40000){if($('edge').classList.contains('on')){$('edge').classList.remove('on');busy()}if(card.classList.contains('on'))hideCard()}},8000);     // when Jarvis itself is gone, nobody would ever take its card away
+
 </script><script src="pen.js"></script><script>
 post({ev:'ready'});     // a new page knows nothing of the look and the signs of the one before
 // In a normal browser, for testing: the same mouse and clicks the app would send.

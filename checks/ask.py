@@ -324,7 +324,7 @@ if '6' in group:     # hello, "are you listening", what it left alone although i
     say('Hello Jarvis', after=.6); check('hello with its name', sign=['Hi! 👋']); rest()
     say('can you hear me now', after=1); check('can you hear me', sign=['Yes, I hear you'], says=[], true=not prompts); rest()
     M.script.append(['tap Sound']); say('sound bar video', after=1.6); check('not sure: it asks', did=[], sign=['Was that for me?'], true=[r['rows'] for _, r in shows if r['a'] == 'card' and r.get('rows')] == [['Yes, that was for you', 'No']] or print('   got', shows[-3:])); say('yes', after=1.6); check('yes', did=['Sound'], prompt=['"sound bar video"', 'said yes when you asked']); rest()
-    say('sound bar video', after=1.6); say('no', after=1); check('no', did=['choice'], true=not prompts and not J.offer); rest()
+    say('sound bar video', after=1.6); say('no', after=1); check('no', did=['leave it'], true=not prompts and not J.offer); rest()
     M.script.append(['tap Sound']); say('sound bar video', after=1.6); say('Jarvis', after=3.2); check('called right after it: that was for it', did=['Sound'], prompt=['"sound bar video"']); rest()
     M.script.append(['tap Sound']); say('sound bar video', after=1.6); say('why are you not listening', after=2.2); check('a complaint: it does what it had left alone', did=['Sound'], prompt=['"sound bar video"']); rest()
     say('it is not listening to me', after=1); check('a complaint, and nothing was left alone', sign=['Sorry!'], true=not prompts and J.awake > j.clock() + 15); rest()
