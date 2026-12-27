@@ -155,13 +155,14 @@ final class Floor: NSView { override var isFlipped: Bool { true } }
     /// The page hears where the mouse is, and only a mouse over something clickable is taken from the app below.
     private func follow() {
         pump = Task { [weak self] in
-            var was = CGPoint.zero
+            var was = CGPoint.zero, held = false
             while !Task.isCancelled, let self {
                 let m = NSEvent.mouseLocation, p = CGPoint(x: m.x - self.panel.frame.minX, y: self.panel.frame.maxY - m.y)
-                if p != was { was = p; self.call("stage.mouse(\(p.x),\(p.y))") }
-                let free = self.away || !self.hot.contains { $0.contains(p) }     // what nobody sees takes no click
+                let down = NSEvent.pressedMouseButtons & 1 == 1
+                if p != was || down != held { was = p; held = down; self.call("stage.mouse(\(p.x),\(p.y),\(down))") }     // held as well: the bar beside a long answer can be dragged
+                let free = self.away || !(self.hot.contains { $0.contains(p) } || down && !self.panel.ignoresMouseEvents)     // what nobody sees takes no click
                 if self.panel.ignoresMouseEvents != free { self.panel.ignoresMouseEvents = free }
-                let pause = max(16, min(120, Int(self.away(p) / 6)))     // from far away it looks less often, and still in time for the fastest hand: that one makes six points in a thousandth of a second
+                let pause = down ? 16 : max(16, min(120, Int(self.away(p) / 6)))     // from far away it looks less often, and still in time for the fastest hand: that one makes six points in a thousandth of a second
                 try? await Task.sleep(for: .milliseconds(pause), tolerance: .milliseconds(pause / 4))
             }
         }

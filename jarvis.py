@@ -1386,7 +1386,7 @@ class View:
     def free(self):
         """Where a drawing has room, in the measure of the picture. The sign stands at the top in the middle."""
         if self.ground is None and self.file: self.ground = ground.ground(self.file, self.area, self.k)
-        at = ground.places(self.ground, 3, [[self.area[0] + self.area[2] / 2 - 230, self.area[1], 460, 146]])
+        at = ground.places(self.ground, 3, [[self.area[0] + self.area[2] / 2 - 230, self.area[1], 460, 146]]); at = [[x, y, w - 420 if w > 1000 else w, h] for x, y, w, h in at]     # beside a drawing stands the card with what is said
         return ['Free places for a drawing, the largest first: ' + '; '.join(f'{round((x - self.area[0]) * self.k)},{round((y - self.area[1]) * self.k)} size {round(w * self.k)}x{round(h * self.k)}' for x, y, w, h in at)] if at else []
 
     def spot(self, x, y): return round((x - self.area[0]) * self.k), round((y - self.area[1]) * self.k)
@@ -2675,11 +2675,11 @@ class Jarvis:
             if not (job.get('pen') or job.get('inks')) and self.ink and not ADDS.search(job.get('said') or ''): d.page({'a': 'clear', 'what': 'marks'})
             if not job.get('pen') and front.card and not self.call.on: draw({'a': 'clear', 'what': 'card'})
             job['pen'] = max(clock(), job.get('pen', 0)); self.inked = job['pen']; self.ink = self.inked + STAYS
-            d.page(*v.floor(), {'a': 'note', 'r': [*v.back(int(m[1]), int(m[2])), 1, 1], 'text': m[3].strip('"'), 'keep': True, 'big': True}); return 'drew on the screen'
+            d.page(*v.floor(), {'a': 'note', 'r': [*v.back(int(m[1]), int(m[2])), 1, 1], 'text': m[3] if m[3].count('"') > 1 and '|' in m[3] else m[3].strip('"'), 'keep': True, 'big': True}); return 'drew on the screen'
         if verb == 'note':     # a few words right beside the thing they are about
             m = (re.match(r'(\d+),(\d+)\s+(.+)', rest) or re.match(r'(\d+)[ ,]+(\d+)\s+(?=\D)(.+)', rest)) if v.file and re.match(r'\d+\s*,', rest) else None; n = re.match(r'(\d+)[: ]+(.+)', rest)
             if not (m or n): raise d.Trouble('FAILED', 'note needs a number and then the words')
-            (x, y), words = (v.back(int(m[1]), int(m[2])), m[3]) if m else ((0, 0), n[2]); r = [x - 4, y - 4, 8, 8] if m else v.thing(n[1])['rect']; words = words.strip('"')
+            (x, y), words = (v.back(int(m[1]), int(m[2])), m[3]) if m else ((0, 0), n[2]); r = [x - 4, y - 4, 8, 8] if m else v.thing(n[1])['rect']; words = words if '|' in words else words.strip('"')
             if job.get('pen') or job.get('inks'): d.page(*v.floor(), {'a': 'note', 'r': r, 'text': words, 'avoid': v.around(r), 'keep': True}); self.ink = max(self.ink, clock() + STAYS); return f'note "{d.cut(words, 60)}"'     # words in a drawing stay as long as the drawing
             words = re.sub(r'\s*\|\s*', ': ', words, count=1)
             if not job.get('noted'): job['noted'] = clock() + 30; d.page({'a': 'clear', 'what': 'rings'})

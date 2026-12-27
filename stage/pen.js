@@ -1,7 +1,7 @@
 // The pen and the words of a drawing. Claude draws freely, where and what it wants. Here the line only gets what a hand gives it, and the words find a place beside their spot where nothing is.
 (()=>{
 document.head.insertAdjacentHTML('beforeend',`<style>
-.note.free{max-width:250px;text-wrap:balance;padding:0;background:none;box-shadow:none;border-radius:0;color:#15171A;font-size:calc(17px*var(--k,1));font-weight:680;line-height:1.24;letter-spacing:-.15px}
+.note.free{max-width:250px;box-sizing:content-box;text-wrap:balance;padding:0;background:none;box-shadow:none;border-radius:0;color:#15171A;font-size:calc(17px*var(--k,1));font-weight:680;line-height:1.24;letter-spacing:-.15px}
 .note.free::before{content:none}.note.free small{display:block;margin-top:1px;font-size:.79em;font-weight:480;line-height:1.3;color:#62676F}
 .note.free.lit{color:#fff}.note.free.lit small{color:#C3C7CD}
 .note.free.left{text-align:right}
@@ -49,7 +49,7 @@ draw.line=q=>{
   const p=(Array.isArray(q.p)?q.p:[]).map(a=>[+a?.[0],+a?.[1]]).filter(a=>isFinite(a[0])&&isFinite(a[1]));if(q.id!=null||q.d||!p.length)return plainLine(q);
   let g=joins()?.els.find(e=>e.dataset.kind==='doodle');if(!g){g=layer('doodle');layer('rims',g);layer('inks',g)}
   const w=sway(walk(p)),L=long(w),width=clamp(+q.w||4.5,1,60),delay=+q.delay||0,ms=+q.ms||500;stroke(L<3?smooth(p):path(w),{color:q.color,w:width,ms,delay,into:g});
-  const ink=g.children[1].lastChild,rim=g.children[0].lastChild;
+  const ink=g.children[1].lastChild,rim=g.children[0].lastChild;ink.way=w;
   const dry=n=>{if(!ink.isConnected||rim.style.opacity!=='0')return;if(ink.style.strokeDasharray){if(n)setTimeout(()=>dry(n-1),300);return}ink.setAttribute('d',felt(w,width*1.08));ink.style.fill=ink.getAttribute('stroke');ink.setAttribute('stroke-width','.7')};if(L>=12)setTimeout(()=>dry(9),delay+ms+50);
   const xs=w.map(a=>a[0]),ys=w.map(a=>a[1]),small=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))<30;     // a pupil or a button is simply full
   if(q.fill&&small)stroke(path(w)+'Z',{color:q.color,w:width,ms:q.fill,delay:delay+ms,into:g}),g.children[0].lastChild.style.opacity=0,g.children[1].lastChild.style.fill=q.color;
@@ -61,29 +61,43 @@ draw.line=q=>{
 const seat=e=>e.at||stands(e);let late=0;const said=()=>[...things.querySelectorAll('.note.free:not(.out)')];
 /** When the drawing has grown under words, they step aside. */
 function settle(){clearTimeout(late);late=setTimeout(()=>{const ink=inked();for(const e of said()){const [x,y,w,h]=seat(e);if(ink.some(p=>meet(p,[x,y,w,h],1)))seatWords(e,ink)}},40)}
+/** The smallest closed shape round this spot: the head for a word about the face, the heart for a word about the heart. A pointer line ends at its edge. */
+function shape(P){
+  let best=null;for(const p of marks.querySelectorAll('g[data-kind=inks]>path')){
+    const w=p.way;if(!w||w.length<8||Math.hypot(w[0][0]-w[w.length-1][0],w[0][1]-w[w.length-1][1])>.2*long(w))continue;let is=false;
+    for(let i=0,k=w.length-1;i<w.length;k=i++)if(w[i][1]>P[1]!==w[k][1]>P[1]&&P[0]<(w[k][0]-w[i][0])*(P[1]-w[i][1])/(w[k][1]-w[i][1])+w[i][0])is=!is;
+    if(is){const xs=w.map(a=>a[0]),ys=w.map(a=>a[1]),size=(Math.max(...xs)-Math.min(...xs))*(Math.max(...ys)-Math.min(...ys));if(!best||size<best.size)best={size,w}}
+  }return best?.w;
+}
+/** How far a pointer line runs from F towards P until it is there. */
+const reach=(F,P,far,edge)=>{let n=far;if(edge)for(const [a,b] of edge){const x=a-F[0],y=b-F[1],t=(x*(P[0]-F[0])+y*(P[1]-F[1]))/far;if(t>0&&t<n&&Math.abs(x*(P[1]-F[1])-y*(P[0]-F[0]))/far<5)n=t}return n};
 const cross=(a,b,c,d)=>{const o=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));return o(a,b,c)!==o(a,b,d)&&o(c,d,a)!==o(c,d,b)};
 seatWords=(el,ink=inked())=>{
   el.classList.remove('pad');const q=el.q,big=q.big,P=[q.r[0]+q.r[2]/2,q.r[1]+q.r[3]/2],old=said().filter(e=>e!==el),bad=[...old.map(seat),...[...things.querySelectorAll('.word:not(.out),.note:not(.free):not(.out)')].map(stands)];
   if(shows(jarvis)){const [p,r,s,v]=stands(jarvis),m=Math.max(s,420);bad.push([p-m/2,r,m,v])}if(shows(card))bad.push(room());for(const e of [ask,task])if(shows(e))bad.push(stands(e));
-  let mx=P[0],my=P[1];if(ink.length){mx=my=0;for(const p of ink){mx+=p[0]/ink.length;my+=p[1]/ink.length}}const ox=P[0]-mx,oy=P[1]-my,on=Math.hypot(ox,oy)||1;let best=null,a=el.offsetWidth,b=el.offsetHeight;
+  let mx=P[0],my=P[1];if(ink.length){mx=my=0;for(const p of ink){mx+=p[0]/ink.length;my+=p[1]/ink.length}}const ox=P[0]-mx,oy=P[1]-my,on=Math.hypot(ox,oy)||1,edge=big?null:shape(P);let best=null,alt=null,a=el.offsetWidth,b=el.offsetHeight;
   const look=(l,o,cost,near)=>{
-    if(l<12||o<40||l+a>W()-12||o+b>H()-12)return;const r=[l,o,a,b];if(bad.some(x=>meet(r,x,7))||ink.some(p=>meet(p,r,big?8:4)))return;
-    const g=lies(r);cost+=g?230*g.full:0;const from=[clamp(P[0],l,l+a),clamp(P[1],o,o+b)],far=Math.hypot(from[0]-P[0],from[1]-P[1]);
-    if(!big&&far>26){for(const e of old)if(e.lead&&cross(from,P,...e.lead))cost+=90;for(const x of bad)if(cross(from,P,[x[0],x[1]],[x[0]+x[2],x[1]+x[3]])||cross(from,P,[x[0]+x[2],x[1]],[x[0],x[1]+x[3]]))cost+=120;let n=0;for(const p of ink)if(Math.abs((P[0]-from[0])*(p[1]+4-from[1])-(P[1]-from[1])*(p[0]+4-from[0]))/far<4&&(p[0]+4-from[0])*(P[0]-from[0])+(p[1]+4-from[1])*(P[1]-from[1])>0&&Math.hypot(p[0]+4-from[0],p[1]+4-from[1])<far)n++;cost+=5*n}
-    if(!best||cost<best.cost)best={l,o,cost,from,far}};
+    if(l<12||o<40||l+a>W()-12||o+b>H()-12)return;const r=[l,o,a,b];if(bad.some(x=>meet(r,x,7)))return;
+    if(ink.some(p=>meet(p,r,big?8:6))){const hits=ink.reduce((n,p)=>n+meet(p,r,2),0)+cost/200;if(!alt||hits<alt.hits)alt={l,o,hits,from:P,far:0};return}
+    const g=lies(r);cost+=g?230*g.full:0;const from=[clamp(P[0],l,l+a),clamp(P[1],o,o+b)],all=Math.hypot(from[0]-P[0],from[1]-P[1]),far=all&&reach(from,P,all,edge);
+    if(!big&&far>26){for(const e of old)if(e.lead&&cross(from,P,...e.lead))cost+=160;for(const x of bad)if(cross(from,P,[x[0],x[1]],[x[0]+x[2],x[1]+x[3]])||cross(from,P,[x[0]+x[2],x[1]],[x[0],x[1]+x[3]]))cost+=400;let n=0;for(const p of ink)if(Math.abs((P[0]-from[0])*(p[1]+4-from[1])-(P[1]-from[1])*(p[0]+4-from[0]))/all<4&&(p[0]+4-from[0])*(P[0]-from[0])+(p[1]+4-from[1])*(P[1]-from[1])>0&&Math.hypot(p[0]+4-from[0],p[1]+4-from[1])<far)n++;cost+=11*n+Math.max(0,far-110)*.9}     // near what they name, even when the line has to pass a stroke on its way
+    if(!best||cost<best.cost)best={l,o,cost,from,far,all}};
   const seek=()=>{if(big)for(let d=0;d<=420&&!best;d+=16)for(const [x,y] of d?[[0,-1],[0,1],[1,0],[-1,0],[1,-1],[-1,-1]]:[[0,0]])look(q.r[0]+x*d,q.r[1]+y*d,d);
-  else for(let d=9;d<=380&&(!best||d<best.cost+30);d+=13)for(let k=0;k<20;k++){const t=k/20*2*Math.PI,x=Math.cos(t),y=Math.sin(t),away=d+Math.abs(x)*a/2+Math.abs(y)*b/2;look(P[0]+x*away-a/2,P[1]+y*away-b/2,d+16*(1-(x*ox+y*oy)/on)+(Math.abs(x)>.35&&Math.abs(y)>.35?5:0))}
+  else for(let d=9;d<=(best?380:640)&&(!best||d<best.cost+30);d+=13)for(let k=0;k<20;k++){const t=k/20*2*Math.PI,x=Math.cos(t),y=Math.sin(t),away=d+Math.abs(x)*a/2+Math.abs(y)*b/2;look(P[0]+x*away-a/2,P[1]+y*away-b/2,d+16*(1-(x*ox+y*oy)/on)+(Math.abs(x)>.35&&Math.abs(y)>.35?5:0))}
+  // Far away or on the Dock: then every small gap near by is looked at as well.
+  if(!big&&(!best||best.cost>150))for(let l=P[0]-a-190;l<=P[0]+190;l+=11)for(let o=P[1]-b-190;o<=P[1]+190;o+=11)look(l,o,14+Math.hypot(clamp(P[0],l,l+a)-P[0],clamp(P[1],o,o+b)-P[1]));
   };
   seek();let g=best&&lies([best.l,best.o,a,b]);if(!big&&(!g||g.full>.12)){el.classList.add('pad');a=el.offsetWidth;b=el.offsetHeight;best=null;seek();g=best&&lies([best.l,best.o,a,b]);if(g&&g.full<=.12){el.classList.remove('pad');a=el.offsetWidth;b=el.offsetHeight}}     // on a full place the words need a ground of their own, and that takes room as well
-  best=best||{l:clamp(P[0]+20,12,W()-a-12),o:clamp(P[1]+20,40,H()-b-12),from:P,far:0};if(el.style.left)el.classList.add('moves');el.style.left=best.l+'px';el.style.top=best.o+'px';el.at=[best.l,best.o,a,b];
+  best=best||alt||{l:clamp(P[0]+20,12,W()-a-12),o:clamp(P[1]+20,40,H()-b-12),from:P,far:0};if(el.style.left)el.classList.add('moves');el.style.left=best.l+'px';el.style.top=best.o+'px';el.at=[best.l,best.o,a,b];
   g=lies([best.l,best.o,a,b]);el.classList.toggle('lit',!!g&&g.lum<.5&&!el.classList.contains('pad'));el.classList.toggle('left',best.l+a<=P[0]-6);
   const was=el.line;was?.remove();el.line=el.lead=null;
-  if(!big&&best.far>30){const f=best.from,u=[(P[0]-f[0])/best.far,(P[1]-f[1])/best.far];let n=best.far-3;for(const p of ink){const x=p[0]+4-f[0],y=p[1]+4-f[1],t=x*u[0]+y*u[1];if(Math.abs(x*u[1]-y*u[0])<7&&t>14&&t>best.far-30&&t-7<n&&t<best.far)n=t-7}const s=[f[0]+u[0]*7,f[1]+u[1]*7],e=[f[0]+u[0]*n,f[1]+u[1]*n],m=[(s[0]+e[0])/2-u[1]*any(n*.07),(s[1]+e[1])/2+u[0]*any(n*.07)];el.lead=[f,P];el.line=stroke(path(sway(walk([s,m,e]))),{color:g&&g.lum<.5?'#c9ccd1':'#7d828a',w:1.6,ms:200,delay:120});el.line.firstChild.style.opacity=0}
+  if(!big&&best.far>(best.far<best.all?20:30)){const f=best.from,u=[(P[0]-f[0])/best.all,(P[1]-f[1])/best.all];let n=best.far-(best.far<best.all?5:3);if(best.far===best.all)for(const p of ink){const x=p[0]+4-f[0],y=p[1]+4-f[1],t=x*u[0]+y*u[1];if(Math.abs(x*u[1]-y*u[0])<7&&t>14&&t>best.far-30&&t-7<n&&t<best.far)n=t-7}const s=[f[0]+u[0]*7,f[1]+u[1]*7],e=[f[0]+u[0]*n,f[1]+u[1]*n],m=[(s[0]+e[0])/2-u[1]*any(n*.07),(s[1]+e[1])/2+u[0]*any(n*.07)];el.lead=[f,e];const h=lies([m[0]-24,m[1]-24,48,48]);el.line=stroke(path(sway(walk([s,m,e]))),{color:h&&h.lum<.5?'#c9ccd1':'#7d828a',w:1.6,ms:200,delay:120});el.line.firstChild.style.opacity=0}
   const work=works.find(w=>w.els.includes(el));if(work){work.els=work.els.filter(e=>e!==was);if(el.line)work.els.push(el.line);frame(work)}
 };
 const pill=draw.note;
 draw.note=q=>{
   if(!q.keep)return pill(q);const el=document.createElement('div'),[t,s]=String(q.text).split('|').map(x=>x.trim());el.className='note free done'+(q.big?' big':'');el.q=q;
-  el.innerHTML=t.split(' ').map((x,i)=>`<u style="animation-delay:${60+i*40}ms">${esc(x)} </u>`).join('')+(s?`<small><u style="animation-delay:${140+t.split(' ').length*40}ms">${esc(s)}</u></small>`:'');things.append(el);seatWords(el);
+  el.innerHTML=t.split(' ').map((x,i)=>`<u style="animation-delay:${60+i*40}ms">${esc(x)} </u>`).join('')+(s?`<small><u style="animation-delay:${140+t.split(' ').length*40}ms">${esc(s)}</u></small>`:'');things.append(el);
+  const k=el.getBoundingClientRect().width/el.offsetWidth||1,lines=[...el.querySelectorAll('u')].flatMap(u=>[...u.getClientRects()]);el.style.width=Math.min(el.offsetWidth,Math.ceil((Math.max(...lines.map(r=>r.right))-Math.min(...lines.map(r=>r.left)))/k)+2)+'px';seatWords(el);     // as wide as its words, and not as wide as it may be
 };
 })();

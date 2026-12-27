@@ -1,0 +1,34 @@
+#!/usr/bin/python3 -B
+"""Can an answer that is longer than its card be read to its end? The page is drawn by a Chrome of its own that nobody sees, with made-up words. checks/card.py [PICTURE.png]"""
+import json, os, re, shutil, subprocess, sys, tempfile
+W = os.path.dirname(os.path.dirname(os.path.realpath(__file__))); where = tempfile.mkdtemp(prefix='cd'); CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+if not os.path.exists(CHROME): print('no Chrome here, nothing checked'); sys.exit(0)
+page = open(W + '/stage/overlay.html', encoding='utf-8').read().replace('<script src="pen.js"></script>', '<script>\n' + open(W + '/stage/pen.js', encoding='utf-8').read() + '</script>').replace('<body>', '<body style="background:#eee">', 1)
+LONG = '# The story of a cookie\n' + '\n'.join(f'- Step {n}: the baker mixes, waits, tastes a little too much of it, and writes down what was good about number {n}' for n in range(1, 15)) + '\n- And that was the very last line.'
+SIDE = '# Say this\n- One short film first | so they see it move\n- Ask for Friday | one day in the calendar'
+TEST = '''<script>const R=[],T=(what,ok,more='')=>R.push([what,!!ok,String(more)]),nap=ms=>new Promise(r=>setTimeout(r,ms)),LONG=%s,SIDE=%s;addEventListener('error',e=>T('no error: '+e.message,false));setTimeout(async()=>{try{
+const C=t=>({a:'card',title:'Freeform',text:t}),thumb=()=>rect(bar.firstChild),end=()=>long.scrollHeight-long.clientHeight;
+await stage.take([{a:'jarvis',state:'awake',text:'I am listening',small:'',dot:false},C('Heat turns soft dough into a crisp cookie.')]);await nap(400);T('a short answer has no bar',!bar.classList.contains('on')&&!long.matches('.cut,.up')&&!stage.hots().some(h=>h.k==='bar'));
+const half=LONG.split('\\n').slice(0,12).join('\\n');await stage.take([{a:'clear',what:'card'}]);await nap(300);await stage.take([{...C(half),more:true}]);await nap(400);T('a long one has a bar while it is still written',bar.classList.contains('on')&&long.matches('.cut'),long.scrollHeight+' '+long.clientHeight);
+long.scrollTop=90;await nap(60);await stage.take([C(LONG)]);await nap(400);T('more words do not move what they read',Math.abs(long.scrollTop-90)<2,long.scrollTop);T('there is more above and below',long.matches('.cut.up'));
+const b=rect(bar),c=rect(card);T('the bar stands inside the card, beside the words',b[0]+b[2]<=c[0]+c[2]&&b[1]+b[3]<=c[1]+c[3]&&b[0]>=Math.max(...[...long.children].map(e=>{const g=document.createRange();g.selectNodeContents(e);return g.getBoundingClientRect().right}))-1,[b,c]);
+T('the thumb can be seen',thumb()[3]>=34&&thumb()[2]>5&&+getComputedStyle(bar.firstChild).opacity>.3,thumb());T('the app takes clicks and fingers there',stage.hots().some(h=>h.k==='bar')&&stage.hots().some(h=>h.k==='card'));
+const m=document.elementFromPoint(c[0]+c[2]/2,c[1]+c[3]/2);T('two fingers over the words move them',long.contains(m)&&getComputedStyle(long).overflowY==='auto'&&getComputedStyle(m).pointerEvents!=='none',m&&m.outerHTML.slice(0,80));
+let t=thumb(),x=t[0]+t[2]/2,y=t[1]+t[3]/2,was=long.scrollTop;stage.mouse(x,y,false);T('the bar answers the mouse',bar.classList.contains('hot'));stage.click(x,y);T('taken, it does not jump',Math.abs(long.scrollTop-was)<1);stage.mouse(x,y+40,true);await nap(60);T('dragged, the thumb stays under the hand',Math.abs(thumb()[1]+t[3]/2-y-40)<4,[thumb(),y+40]);
+stage.mouse(x+200,y+2000,true);await nap(60);T('dragged to the end, the last line is there and nothing fades',Math.abs(long.scrollTop-end())<2&&!long.matches('.cut')&&long.lastElementChild.getBoundingClientRect().bottom<=rect(long)[1]+rect(long)[3]+1,[long.scrollTop,end()]);
+stage.mouse(x,y,false);stage.mouse(x,y-300,false);await nap(60);T('let go, it stays',Math.abs(long.scrollTop-end())<2);stage.click(x,rect(bar)[1]+3);stage.mouse(x,rect(bar)[1]+3,false);await nap(60);T('a click at the top of the bar goes there',long.scrollTop<3&&!long.matches('.up'),long.scrollTop);
+long.scrollTop=200;await nap(60);T('who scrolls has time to read',cardEnds-performance.now()>19000);if(%s)hideCard=()=>{};else{await stage.take([C(LONG.replace('cookie','cake'))]);await nap(300);T('a new answer begins at its top',long.scrollTop===0,long.scrollTop);await stage.take([{a:'clear',what:'card'}]);await nap(300);T('closed, the bar takes no click',!stage.hots().some(h=>h.k==='bar'));
+const ring=(x,y,r,k)=>({a:'line',p:[...Array(25)].map((_,i)=>[x+r*Math.cos(i/3.8),y+r*Math.sin(i/3.8)]),color:'#0a84ff',w:8,ms:9,delay:0,doodle:true,...k}),put=async list=>{await stage.take([{a:'clear',what:'all'}]);await nap(300);await stage.take(list);await nap(500)},SAY='Heat turns soft dough into a crisp cookie, and butter keeps the middle soft. Take it out while it still looks a little too pale.';
+const full=[];for(let x=100;x<1500;x+=140)for(let y=170;y<900;y+=140)if(x>420||y<430)full.push(ring(x,y,55));await put(full);T('there is a drawing',inked().length>300,inked().length);await stage.take([C(SAY)]);await nap(400);let p=stands(card);T('with a drawing over all columns the card goes to the empty corner',!onInk(p)&&p[0]<80&&p[1]>360,p);
+await put([...full,ring(60,560,40),ring(200,660,40),ring(60,760,40)].slice(0,99));await stage.take([C(SAY)]);await nap(400);p=stands(card);T('with no empty place it stays on the screen',p[0]>=20&&p[1]>=92&&p[0]+p[2]<=1500&&p[1]+p[3]<=982,p);
+await put([ring(600,400,150),ring(300,400,90)]);await stage.take([{...C(LONG.split('\\n')[1]),more:true}]);await nap(300);await stage.take([C(LONG)]);await nap(400);p=stands(card);T('a long answer beside a small drawing covers none of it and has its bar',!onInk(p)&&bar.classList.contains('on'),p);await stage.take([{a:'clear',what:'all'}]);await nap(300);
+await stage.take([{...C(SIDE),side:'left',sales:true,keep:true}]);await nap(400);T('the words of a call have no bar',!bar.classList.contains('on'))}
+}catch(e){T('no error: '+e.message,false,e.stack)}document.body.dataset.res=btoa(unescape(encodeURIComponent(JSON.stringify(R))))},60)</script>''' % (json.dumps(LONG), json.dumps(SIDE), 'true' if len(sys.argv) > 1 else 'false')
+with open(where + '/p.html', 'w', encoding='utf-8') as f: f.write(page.replace('</body>', TEST + '</body>'))
+out = subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--no-first-run', f'--user-data-dir={where}/profile', '--window-size=1512,982', '--virtual-time-budget=40000', '--dump-dom'] + ([f'--screenshot={os.path.abspath(sys.argv[1])}'] if len(sys.argv) > 1 else []) + ['file://' + where + '/p.html'], capture_output=True, text=True, timeout=60).stdout
+shutil.rmtree(where, ignore_errors=True); g = re.search(r'data-res="([^"]*)"', out)
+import base64
+rows = json.loads(base64.b64decode(g[1]).decode()) if g else [['the page answered', False, out[-300:]]]
+for what, ok, more in rows:
+    if not ok: print(f'BAD  {what}\n       {more[:400]}')
+print(f'{sum(r[1] for r in rows)} right, {sum(not r[1] for r in rows)} wrong'); sys.exit(any(not r[1] for r in rows))

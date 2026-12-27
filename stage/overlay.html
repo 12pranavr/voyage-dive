@@ -100,8 +100,10 @@ svg.ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointe
 #card .row b{flex:none;width:27px;height:27px;border-radius:50%;background:var(--coral);color:#fff;font-size:14.5px;line-height:27px;text-align:center}#card .row.hot{background:var(--coral);color:#fff}#card .row.hot b{background:#fff;color:var(--deep)}
 #card .cx{position:absolute;right:15px;top:13px;width:25px;height:25px;border-radius:50%;background:var(--pale,#F1E9E3);color:var(--soft,#7B6E66);font-size:12px;line-height:25px;text-align:center}
 /* The help in a call has groups, and small words behind a point. It is there as long as the call, so its letters are one step smaller, and so are those of an answer that would not fit. What is still too long fades out at the bottom. */
-#card h4{flex:none}#card .b{min-height:0;overflow:hidden}#card p.h{font-weight:700;margin-top:13px}#card p.h:first-child{margin-top:0}#card p small{margin-left:.45em;font-size:.82em;font-weight:520;opacity:.68}#card hr{border:0;height:1px;margin:14px 0 13px;background:currentColor;opacity:.16}
-#card:is(.call,.small) p{font-size:calc(18px*var(--k,1))}#card.small .row{font-size:calc(16px*var(--k,1))}#card .b.cut{-webkit-mask-image:linear-gradient(#000 calc(100% - 54px),transparent);mask-image:linear-gradient(#000 calc(100% - 54px),transparent)}
+#card h4{flex:none}#card .b{min-height:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}#card .b::-webkit-scrollbar{display:none}
+#card .bar{position:absolute;right:5px;width:16px;display:none}#card .bar.on{display:block}#card .bar::before,#card .bar i{content:"";position:absolute;left:5px;width:6px;border-radius:4px;background:currentColor}#card .bar::before{top:0;bottom:0;opacity:.09}#card .bar i{top:0;opacity:.36;transition:opacity .12s,width .12s,left .12s}#card .bar.hot i{opacity:.62;left:4px;width:8px}
+#card p.h{font-weight:700;margin-top:13px}#card p.h:first-child{margin-top:0}#card p small{margin-left:.45em;font-size:.82em;font-weight:520;opacity:.68}#card hr{border:0;height:1px;margin:14px 0 13px;background:currentColor;opacity:.16}
+#card:is(.call,.small) p{font-size:calc(18px*var(--k,1))}#card.small .row{font-size:calc(16px*var(--k,1))}#card .b:is(.cut,.up){--m:linear-gradient(transparent,#000 var(--u,0px),#000 calc(100% - var(--d,0px)),transparent);-webkit-mask-image:var(--m);mask-image:var(--m)}#card .b.cut{--d:54px}#card .b.up{--u:26px}
 /* In a call: the words to say have the letters of a line, not the quiet ones. New words come one by one. When it gets too long the space between the lines gives way first, then the oldest points, never the answer. */
 #card p.say small{margin-left:.32em;font-size:1em;font-weight:inherit;opacity:1}#card p u{text-decoration:none;opacity:0;animation:w .12s ease-out forwards}#card [hidden]{display:none!important}
 #card.tight p.i{margin-top:4px}#card.tight p.h{margin-top:7px}#card.tight p.h:first-child{margin-top:0}#card.tight hr{margin:8px 0 7px}
@@ -133,7 +135,7 @@ svg.ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointe
 <div id="me"><svg viewBox="0 0 34 36"><path d="M4 3.2 28.6 15.4c1.5.8 1.4 3-.2 3.5l-9.7 3-4.6 9.2c-.8 1.5-3 1.3-3.5-.3L2 5.4C1.500 3.900 2.700 2.600 4 3.200Z" fill="#E8734F" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg><b>Jarvis</b></div>
 <div id="say"></div>
 <div id="wipe">✕</div><div id="task"><span></span><i></i><s></s></div><div id="ghost"></div>
-<div id="card"><div class="cx">✕</div><h4></h4><div class="b"></div></div>
+<div id="card"><div class="cx">✕</div><h4></h4><div class="b"></div><div class="bar"><i></i></div></div>
 <div id="jarvis"><div class="bars"><u></u><u></u><u></u><u></u></div><div class="e"></div><div class="t"></div><div class="k"><svg viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x=".9" y=".9" width="16.2" height="12.2" rx="2.9"/><path d="M4.300 4.500h.01M7.400 4.500h.01M10.600 4.500h.01M13.700 4.500h.01M4.300 7.100h.01M7.400 7.100h.01M10.600 7.100h.01M13.700 7.100h.01" stroke-width="1.7"/><path d="M6 9.900h6"/></svg></div><div class="s">■</div></div>
 <div id="ask"><textarea rows="1" maxlength="4000" placeholder="Type what I should do" autocomplete="off" autocorrect="off" spellcheck="false"></textarea><small><b>↑</b> the last one<i></i><b>esc</b> closes</small></div>
 <script>
@@ -471,43 +473,65 @@ function changeCard(b,fresh){
   setTimeout(()=>{for(const a of dots)a.cancel();for(const u of us){const p=u.closest('p');u.replaceWith(u.textContent);p?.normalize()}},560);     // written, it is the same text as in a card that has just come
   return was;
 }
+/** The bar beside an answer that is longer than its card: how much there is, and where in it they are. Two fingers move the text, and so does the bar, clicked or held. */
+const bar=card.querySelector('.bar'),long=card.querySelector('.b');let held=null;
+function slider(){
+  const a=long.clientHeight,all=long.scrollHeight,more=all>a+1,at=long.scrollTop,h=Math.max(36,a*a/all),was=bar.classList.contains('on');bar.classList.toggle('on',more);long.classList.toggle('cut',more&&at+a<all-2);long.classList.toggle('up',more&&at>2);
+  if(more){bar.style.top=long.offsetTop+'px';bar.style.height=a+'px';bar.firstChild.style.height=h+'px';bar.firstChild.style.transform=`translateY(${(a-h)*at/(all-a)}px)`;held&&(held.per=(all-a)/Math.max(1,a-h))}if(more!==was)zones(true);
+}
+/** Who scrolls still reads, so it stays. */
+const reads=()=>{if(cardEnds<Infinity){cardEnds=Math.max(cardEnds,performance.now()+20000);stay()}};
+long.addEventListener('scroll',()=>{slider();reads()});
+/** The bar is pressed at this height. Beside its thumb the text jumps there first. */
+function hold(y){const t=rect(bar.firstChild),a=long.clientHeight,all=long.scrollHeight,per=(all-a)/Math.max(1,a-t[3]);if(y<t[1]||y>t[1]+t[3])long.scrollTop+=(y-t[1]-t[3]/2)*per;held={y,at:long.scrollTop,per};slider();reads()}
 function showCard(q){
   const lines=String(q.text||'').replace(/\*\*|__|`/g,'').split('\n').map(s=>s.trim()),b=card.querySelector('.b'),h=card.querySelector('h4'),side=q.side||'',title=q.title||'';
-  const goesOn=side&&card.classList.contains('on')&&side===card.dataset.side&&title===h.textContent&&!q.more&&!grows&&!q.rows&&!cardRows.length,from=goesOn?card.offsetHeight:0;cardRows=q.rows||[];h.textContent=title;
+  const goesOn=side&&card.classList.contains('on')&&side===card.dataset.side&&title===h.textContent&&!q.more&&!grows&&!q.rows&&!cardRows.length,from=goesOn?card.offsetHeight:0,at=goesOn||grows&&card.classList.contains('on')?b.scrollTop:0;cardRows=q.rows||[];h.textContent=title;
   if(q.more&&/^(?:#+|[-*•+]+|\d+[.)]?)$/.test(lines[lines.length-1]))lines.pop();     // of the last line there is no more than its mark yet
   const fresh=lines.filter(Boolean).map(s=>cardLine(s,side)),was=goesOn?changeCard(b,fresh):b.replaceChildren(...fresh);
   cardRows.forEach((r,i)=>{const e=document.createElement('div'),n=document.createElement('b');e.className='row';e.dataset.i=i;n.textContent=i+1;e.append(n,document.createTextNode(r));b.append(e)});
   card.classList.toggle('call',!!q.sales);grows=!!q.more;
-  if(!card.classList.contains('on')||!q.more&&q.rows||side!==card.dataset.side){card.dataset.side=side;card.style.left=column(q.r&&q.r.length===4?q.r:null,side)+'px';card.classList.add('on');seatCard()}else if(!goesOn)seatCard(true);
+  if(!card.classList.contains('on')||!q.more&&q.rows||side!==card.dataset.side){card.dataset.side=side;card.style.left=spot(q.r&&q.r.length===4?q.r:null,side)+'px';card.classList.add('on');seatCard()}else if(!goesOn){seatCard(true);if(!q.more&&!side&&(onInk(stands(card))||card.from&&bar.classList.contains('on'))){card.style.left=spot(q.r&&q.r.length===4?q.r:null,side)+'px';seatCard()}}     // written, it may have become too long for the place it had
   else seatCard(true,from,was);
+  b.scrollTop=at;slider();     // a longer answer goes on where they read, a new one begins at its top
   // A question is taken away by Jarvis itself, so it only goes by itself when that is forgotten. An answer that is still written gets its time anew with every word, and a minute more, in case the end of it never comes.
   cardEnds=q.keep?Infinity:performance.now()+(q.more?60000:0)+(cardRows.length?90000:Math.max(9000,3500+String(q.text||'').length*70));stay();zones();busy();
 }
 /** Right of the window when there is room, else left of it, else over its right end. Not on a drawing, as long as the other side is free. `side` is what its owner wants, and in a call it is the left. */
 function column(r,side){
   const w=card.offsetWidth,end=W()-w-20,x=side==='left'?20:side==='right'?end:r&&W()-(r[0]+r[2])>w+32?r[0]+r[2]+16:r&&r[0]>w+32?r[0]-w-16:end;if(side)return x;
-  const lines=new Set([...things.querySelectorAll('.note')].map(n=>n.line)),drawn=pieces().filter(e=>!e.matches('.note')&&!lines.has(e)).map(rect).filter(d=>d[2]>0),free=x=>!drawn.some(d=>meet([x,92,w,H()*.72],d,6));
+  const lines=new Set([...things.querySelectorAll('.note')].map(n=>n.line)),drawn=pieces().filter(e=>!e.matches('.note')&&!lines.has(e)&&e.dataset.kind!=='doodle').map(rect).filter(d=>d[2]>0),ink=inked(),low=92+H()*.3,free=x=>!drawn.some(d=>meet([x,92,w,H()*.72],d,6))&&!over(x);
+  const over=x=>ink.reduce((n,p)=>n+(meet(p,[x,92,w,H()*.72],6)?p[1]<low?1:.35:0),0);     // how much of a drawing it would cover there. What stands low counts less, because most answers are short
   if(!lies([x,92,w,99]))return [x,end,20].find(free)??x;
   // The quietest place that is free, wherever on the screen that is, and as near to the usual one as can be.
-  let best=[9,x];for(let k=20;k<=end;k+=30)for(const l of k===20?[x,k]:[k]){const s=(free(l)?0:3)+(lies([l,92,w,H()*.42])?.full||0)+.25*Math.abs(l-x)/W();if(s<best[0]-.02)best=[s,l]}return best[1];
+  let best=[9,x];for(let k=20;k<=end;k+=30)for(const l of k===20?[x,k]:[k]){const n=over(l),s=(free(l)?0:n?.5+Math.min(2.5,n/30):3)+(lies([l,92,w,H()*.42])?.full||0)+.25*Math.abs(l-x)/W();if(s<best[0]-.02)best=[s,l]}return best[1];
+}
+/** So much of a drawing lies under this place. */
+const onInk=(r,ink=inked())=>ink.reduce((n,p)=>n+meet(p,r,8),0);
+/** The column, and beside a drawing that fills every column at its top the emptiest place further down. `card.from`: the card does not begin above this. */
+function spot(r,side){
+  card.from=0;card.style.maxHeight='';const x=column(r,side),ink=inked(),w=card.offsetWidth,h=Math.max(card.offsetHeight,grows?230:0);if(side||!onInk([x,92,w,h],ink))return x;
+  const words=[...things.querySelectorAll('.note:not(.out)')].map(stands),signs=[];if(shows(jarvis)){const [p,o,s,v]=stands(jarvis),m=Math.max(s,460);signs.push([p-m/2,o,m,v])}for(const e of [ask,task])if(shows(e)){const [p,o,s,v]=stands(e);signs.push([p-s/2,o,s,v])}
+  let best=[1e9,x,0];for(let o=92;o<=H()-h-12;o+=24)for(let l=20;l<=W()-w-20;l+=30){const at=[l,o,w,h];if(signs.some(s=>meet(s,at,12)))continue;const s=onInk(at,ink)+4*words.reduce((n,p)=>n+meet(p,at,6),0)+8*(lies(at)?.full||0)+.6*Math.abs(l-x)/W()+(o>92?.6+.4*o/H():0);if(s<best[0])best=[s,l,o]}
+  card.from=best[2];return best[1];
 }
 /** What stays glides to its new place, together with the lower edge. The timer ends it also in a page that nobody sees, where every movement stands still. */
-const calm=(e,from,to)=>{const a=e.animate([from,to],{duration:200,easing:'cubic-bezier(.25,.8,.35,1)'});setTimeout(()=>{a.cancel();if(e===card)zones(true)},260);return a};
+const calm=(e,from,to)=>{const a=e.animate([from,to],{duration:200,easing:'cubic-bezier(.25,.8,.35,1)'});setTimeout(()=>{a.cancel();if(e===card){slider();zones(true)}},260);return a};
 /** It goes when its time is over. */
 function stay(){clearTimeout(cardTimer);if(cardEnds<Infinity)cardTimer=setTimeout(hideCard,cardEnds-performance.now())}
 /** Beside the sign and the field, and under them where they would lie on it. `still`: it may only go down, so that it does not jump with every word in the sign. An answer that would not fit gets smaller letters. Notes and the line about the work make room for it. */
 function seatCard(still,from=runs(slide)?card.offsetHeight:0,was){
-  if(!card.classList.contains('on'))return;const b=card.querySelector('.b'),much=()=>b.scrollHeight>b.clientHeight+1,all=[...b.children];
+  if(!card.classList.contains('on'))return;const b=card.querySelector('.b'),much=()=>b.scrollHeight>b.clientHeight+1,all=[...b.children],read=b.scrollTop;
   was??=new Map(all.filter(e=>runs(e.glide)).map(e=>[e,seenAt(e)]));slide?.cancel();for(const e of all)e.glide?.cancel();b.style.zoom=card.style.maxHeight='';for(const e of all)e.hidden=false;
   const x=card.offsetLeft,w=card.offsetWidth,under=(e,least)=>{const m=Math.max(e.offsetWidth,least)/2+12;return x<W()/2+m&&x+w>W()/2-m?e.offsetTop+e.offsetHeight+12:0};
-  const top=Math.max(still?card.offsetTop:0,92,shows(jarvis)?under(jarvis,460):0,shows(ask)?under(ask,0):0),low=H()-top-12;card.style.top=top+'px';if(low<H()*.76)card.style.maxHeight=Math.max(low,120)+'px';     // it ends on the screen
-  card.classList.remove('small','tight');b.classList.remove('cut');if(much())card.classList.add('small');
+  const top=Math.max(still?card.offsetTop:0,92,card.from||0,shows(jarvis)?under(jarvis,460):0,shows(ask)?under(ask,0):0),low=H()-top-12;card.style.top=top+'px';if(low<H()*.76)card.style.maxHeight=Math.max(low,120)+'px';     // it ends on the screen
+  card.classList.remove('small','tight');if(much())card.classList.add('small');
   if(card.dataset.side&&much()){
     card.classList.add('tight');const at=all.findIndex(e=>e.localName==='hr'||e.s==='# Their points'),rest=at<0?[]:all.slice(at),points=rest.filter(e=>e.matches('.i')).sort((a,b)=>a.no-b.no);
     for(const e of points)if(much())e.hidden=true;if(points.every(e=>e.hidden))for(const e of rest)e.hidden=true;
     for(let z=.94;much()&&z>.6;z-=.06)b.style.zoom=z;     // so long an answer never comes, but it would be read to its end
   }
-  b.classList.toggle('cut',much());const to=card.offsetHeight;
+  b.scrollTop=read;slider();const to=card.offsetHeight;
   if(from&&Math.abs(from-to)>1){slide=calm(card,{height:from+'px'},{height:to+'px'});slide.to=to}
   for(const [e,y] of was){const d=y-e.offsetTop;if(e.isConnected&&!e.hidden&&Math.abs(d)>=1)e.glide=calm(e,{transform:`translateY(${d}px)`},{transform:'none'})}
   if(doing)seatTask();for(const n of things.querySelectorAll('.note:not(.out)'))if(meet(stands(n),room(),0))seatNote(n);
@@ -551,26 +575,28 @@ function hots(){
   if(ask.classList.contains('on'))h.push({k:'ask',r:rect(ask)});
   // Nothing but the ✕ takes a click. The empty place is there so that the app goes on telling where the mouse is.
   if(works.length)h.push(over?{k:'wipe',r:[parseFloat(wipe.style.left)-12,parseFloat(wipe.style.top)-12,24,24]}:{k:'none',r:[-9,-9,0,0]});
-  if(card.classList.contains('on')){h.push({k:'card',r:rect(card)},{k:'cx',r:rect(card.querySelector('.cx'))});for(const p of card.querySelectorAll('.row'))h.push({k:'row',p,r:rect(p)})}
+  if(card.classList.contains('on')){h.push({k:'card',r:rect(card)},{k:'cx',r:rect(card.querySelector('.cx'))});if(bar.classList.contains('on'))h.push({k:'bar',r:rect(bar)});for(const p of card.querySelectorAll('.row'))h.push({k:'row',p,r:rect(p)})}
   return h;
 }
 let lastZones='';
 let counted=0;     // how many drawings Jarvis knows of: "clear that" is only about them while there are some
 function zones(still){if(!still)glaze();if(works.length!==counted)post({ev:'works',n:counted=works.length});const h=hots().map(z=>z.r.map(v=>Math.round(v))),s=JSON.stringify(h);if(s!==lastZones){lastZones=s;post({hot:h})}}
 const inside=(r,x,y)=>x>=r[0]&&y>=r[1]&&x<=r[0]+r[2]&&y<=r[1]+r[3];
-function under(x,y){const h=hots().filter(z=>inside(z.r,x,y)),o={wipe:0,jarvis:0,type:0,x:0,cx:0,pick:1,row:1,ask:2,say:2,card:2,tag:3};return h.sort((a,b)=>o[a.k]-o[b.k]||a.r[2]*a.r[3]-b.r[2]*b.r[3])[0]}
+function under(x,y){const h=hots().filter(z=>inside(z.r,x,y)),o={wipe:0,jarvis:0,type:0,x:0,cx:0,bar:0,pick:1,row:1,ask:2,say:2,card:2,tag:3};return h.sort((a,b)=>o[a.k]-o[b.k]||a.r[2]*a.r[3]-b.r[2]*b.r[3])[0]}
 let hot=null;
-function lit(z){const el=z?.k==='tag'?z.t.el:z?.k==='pick'||z?.k==='row'?z.p:null;if(el!==hot){hot?.classList.remove('hot');el?.classList.add('hot');hot=el}say.classList.toggle('near',z?.k==='say'||z?.k==='x'||z?.k==='pick');jarvis.classList.toggle('hot',z?.k==='jarvis');jarvis.querySelector('.k').classList.toggle('hot',z?.k==='type');wipe.classList.toggle('hot',z?.k==='wipe')}
+function lit(z){const el=z?.k==='tag'?z.t.el:z?.k==='pick'||z?.k==='row'?z.p:null;if(el!==hot){hot?.classList.remove('hot');el?.classList.add('hot');hot=el}say.classList.toggle('near',z?.k==='say'||z?.k==='x'||z?.k==='pick');jarvis.classList.toggle('hot',z?.k==='jarvis');jarvis.querySelector('.k').classList.toggle('hot',z?.k==='type');wipe.classList.toggle('hot',z?.k==='wipe');bar.classList.toggle('hot',z?.k==='bar'||!!held)}
 let lastBusy=null,idle=0;
 function busy(){const b=!!(c.on||glow.className||$('edge').classList.contains('on')||jarvis.classList.contains('on')||[ask,card,task,ghost].some(e=>e.classList.contains('on'))||tags.length||marks.children.length||things.children.length||$('keys').children.length||say.classList.contains('on')||holes);if(b!==lastBusy){lastBusy=b;post({busy:b});if(!b)lastGlass=''}}     // the app has taken all blur away, so the next one is told in any case
 
 const stage=window.stage={
-  mouse(x,y){hover(x,y);lit(under(x,y));if(cardEnds<Infinity&&card.classList.contains('on')&&inside(rect(card),x,y)){cardEnds=Math.max(cardEnds,performance.now()+5000);stay()}},     // it does not go away under a hand that moves on it
+  // `down`: the button of the mouse is held. That is how the bar beside a long answer is dragged.
+  mouse(x,y,down){if(held){if(down){long.scrollTop=held.at+(y-held.y)*held.per;slider();return reads()}held=null}hover(x,y);lit(under(x,y));if(cardEnds<Infinity&&card.classList.contains('on')&&inside(rect(card),x,y)){cardEnds=Math.max(cardEnds,performance.now()+5000);stay()}},     // it does not go away under a hand that moves on it
   click(x,y){const z=under(x,y);if(!z)return;
     // The small sign only opens or wakes. Closing the ears takes the ■, so nobody does it by accident.
     if(z.k==='jarvis'){const k=jarvis.classList;return post({ev:'jarvis',what:k.contains('off')?'wake':k.contains('dot')?'open':k.contains('idle')||k.contains('awake')?'sleep':'stop'})}
     if(z.k==='type')return post({ev:'jarvis',what:'type'});     // Jarvis opens it, because it knows whether its hands are free
     if(z.k==='wipe')return over&&away(over);
+    if(z.k==='bar')return hold(y);
     if(z.k==='cx'){post({ev:'close'});return hideCard()}
     if(z.k==='row'){const i=+z.p.dataset.i,text=cardRows[i];post({ev:'choice',i,text});return hideCard()}
     if(z.k==='x'){post({ev:'close'});return drop('all')}
