@@ -1873,7 +1873,7 @@ SHOT = threading.Lock()     # every picture of the screen lands in the same file
 ALONG = KEPT + 'along.on'     # as long as this file is fresh, it stays with something. Then no new version takes over in the middle of it (tools/quiet.py)
 def site(s): return (urllib.parse.urlparse((s or {}).get('url') or '').hostname or '').replace('www.', '')
 OWN = re.compile(CHATS.pattern + r"|bank|\bupi\b|paytm|phonepe|gpay|razorpay|paypal|wallet|\bphotos\b|facetime|contacts", re.I)     # chats, mails, money: into these it never looks by itself, unless what it stays with is there
-ABOUT = re.compile(OWN.pattern + r"|\b(?:repl(?:y|ies|ied)|answer(?:s|ed)?|messages?|chats?|mails?|e-?mails?|texts?|dms?|pay|paid|payments?|money|transfer\w*|credited)\b", re.I)     # what it stays with is in such a place
+IS_THERE = re.compile(OWN.pattern + r"|\b(?:repl(?:y|ies|ied)|answer(?:s|ed)?|messages?|chats?|mails?|e-?mails?|texts?|dms?|pay|paid|payments?|money|transfer\w*|credited)\b", re.I)     # what it stays with is in such a place
 def private(s): return bool(OWN.search(f'{(s or {}).get("name") or ""} {site(s)}'))
 class Keeper(threading.Thread):
     """Keeps an eye on what Jarvis stays with, a few times a second and in small pictures, as long as nothing else is being done. It has a line of its own, and it never asks Claude: goes_along() does that when the time has come."""
@@ -2342,7 +2342,7 @@ class Jarvis:
         if old: b.at, b.asks, b.helps, b.told, b.helped = old.at, old.asks, old.helps, old.told, old.helped; b.words = b.words if b.words == old.words or a else d.cut(old.words + ' / ' + b.words, 500)
         rows = [x for x in self.vigils if x is not old]
         if len(rows) > 2: rows.remove(min(rows, key=lambda x: (bool(x.then), x.stirred)))
-        b.free = a.free if a else private(v.s) or bool(ABOUT.search(f'{what} {then} {b.words}'))
+        b.free = a.free if a else private(v.s) or bool(IS_THERE.search(f'{what} {then} {b.words}'))
         self.known(b, v, at); b.going = b.seen; job['stays'] = b
         if self.tidy and (job.get('ringed') or job.get('noted')): self.tidy = now + STAYS     # they do that step when they are ready for it, and until then the ring shows them where
         if a: job['along'] = b
@@ -4363,7 +4363,7 @@ class Jarvis:
         if isinstance(job.get('stays'), vigil.Vigil) and job['stays'] in self.vigils:
             a = job['stays']
             if job.get('says'): a.told, a.helped, a.card = d.cut(job['says'], 400), now, front.card
-            if job.get('rest'): a.rests(now, job['rest']); a.free = a.free and bool(a.box or ABOUT.search(f'{a.what} {a.then} {a.words}'))     # "in 20 minutes". For that nobody has to look into the chat that happened to be open
+            if job.get('rest'): a.rests(now, job['rest']); a.free = a.free and bool(a.box or IS_THERE.search(f'{a.what} {a.then} {a.words}'))     # "in 20 minutes". For that nobody has to look into the chat that happened to be open
             pill('done', 'I stay with it 👀', 'until it is over, or you say stop'); self.hold = now + 3.2
 
     # ---- the lines to the other parts
