@@ -274,7 +274,7 @@ THROWS = re.compile(r"\b(?:do(?:n.?t| not) save|discard|revert|without saving|th
 LED = re.compile(r'blender\b', re.I)     # the mouse leads there: a key goes to the part of the window on which the mouse lies, and of all that comes with one key press only the first letter counts
 ONE_KEY = set("abcdefghijklmnopqrstuvwxyz0123456789=-][';,./")
 BUILDS = {'bpy', 'bmesh', 'mathutils', 'math', 'random', 'colorsys', 'itertools', 'functools', 'bpy_extras'}
-BEYOND = re.compile(r"\b(?:exec|eval|compile|open|__import__|system|popen|globals|getattr\s*\(\s*__\w+)\s*\(|\b(?:subprocess|importlib|urllib|requests|socket|shutil)\b|\bbpy\.(?:ops\.(?:wm\.(?!context_|redraw|tool_|call_)|script\.|preferences\.|extensions\.)|utils\.|app\.(?:handlers|timers))|\bbpy\.ops\.export_|\bdata\.libraries\b|__(?!name__|main__)\w+__")
+BEYOND = re.compile(r"\b(?:exec|eval|compile|open|__import__|system|popen|globals|getattr\s*\(\s*__\w+)\s*\(|\b(?:subprocess|importlib|urllib|requests|socket|shutil)\b|\bbpy\.(?:ops\.(?:wm\.(?!context_|redraw|tool_|call_)|script\.|preferences\.|extensions\.)|utils\.|app\.(?:handlers|timers))|\bbpy\.ops\.(?:export_|text\.)|\bas_module\b|\buse_scripts_auto_execute\b|\bdata\.libraries\b|__(?!name__|main__)\w+__")
 def only_builds(text):
     """A script for Blender may build a scene and nothing else: no files, no other program, no internet, and nothing that opens, closes or saves a file. It could do all of that, and nobody would see it."""
     if not re.search(r'\b(?:import|bpy|exec|eval)\b', text): return
