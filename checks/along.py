@@ -153,6 +153,15 @@ def hidden():
     world.update(app='Google Chrome', title='Play Chess Online', url='https://www.chess.example/play', behind=[]); ok = spin(9, lambda: 'Move 2' in card()); check('back at the game: the next help', ok, (card(), logs[-3:]))
     spin(2); k = len(asked); world.update(url='https://mail.example/inbox', title='Inbox', moves=None); spin(6); check('another website in the same window is no news either', len(asked) == k, prompts[k:]); world.update(app='Claude', title='Claude', url=''); spin(4); check('the window of Claude is never looked at', len(asked) == k)
 
+def private():
+    """Chats, mails and money pages: into these it does not look by itself, unless what it stays with is there."""
+    CHROME = dict(app='Google Chrome', moves=None, bar=None); WA = dict(app='WhatsApp', title='Rohan', url='', moves=None)
+    def mind(words): return ['say Time to charge it.', 'follow end'] if words.startswith('Nobody') and 'has come.' in words.split('They wished')[1][:300] else ['say Next step.'] if words.startswith('Nobody') else ['follow screen the way to a title'] if 'step' in words.split('\n')[0] else ['follow screen the clock | tell them to charge the iPad', 'skip 40 s'] if 'iPad' in words.split('\n')[0] else ['follow screen what Rohan answers in WhatsApp | tell them']
+    fresh(app='DaVinci Resolve', title='Project', url='', moves=None, text='Media page'); M.mind = mind; say('Jarvis show me step by step how to make a title', 5); k, s = len(asked), len(sizes)
+    world.update(WA); spin(6); check('a chat in front: no look, although the whole screen counts', len(asked) == k, prompts[k:]); world.update(CHROME, url='https://netbanking.bigbank.example/', title='Accounts'); spin(6); check('a bank as well', len(asked) == k, prompts[k:]); world.update(app='DaVinci Resolve', title='Project', url='', text='Effects open'); ok = spin(9, lambda: len(asked) > k); spin(1); check('back at it, it goes on', ok and len(sizes) == s + 1, (len(asked), logs[-3:]))
+    fresh(**WA); M.mind = mind; say('Jarvis remind me in forty seconds to charge my iPad', 4); s = len(sizes); ok = spin(60, lambda: 'charge' in card()); check('a reminder comes in front of a chat too', ok, (card(), logs[-3:], prompts[-1][:400])); check('but without a picture of the chat, and Claude knows why', len(sizes) == s and 'never look by yourself' in prompts[-1], (len(sizes), s, prompts[-1][-500:]))
+    fresh(**WA); M.mind = mind; say('Jarvis tell me when Rohan answers', 5); k = len(asked); s = len(sizes); world.update(title='Rohan (1)', bar=30, text='Yes, Friday is fine'); ok = spin(12, lambda: len(asked) > k); spin(1); check('asked to watch that chat, it does', ok and len(sizes) == s + 1, (logs[-3:],))
+
 def steps():
     """A way through a program, step by step, that its owner walks."""
     fresh(app='DaVinci Resolve', title='Project', url='', moves=None, text='Media page'); way = ['Edit page', 'Effects open', 'Title on the timeline', 'Title written']
@@ -248,7 +257,7 @@ def life():
     w = vigil.Vigil('tea', 'x', 0, None, 'tell them'); w.rests(0, 60); check('a time is a time', not w.ready(59) and w.ready(60) == 'time'); w.begins(60); w.ends(61, 'way'); check('its owner spoke just then: it comes right after that', w.ready(62) == 'time'); w.begins(62); w.ends(63, 'skip', 60); check('and once more in a minute', not w.ready(100) and w.ready(123) == 'time'); w.begins(123); w.ends(124, 'fail'); check('no Claude at that moment: it tries again', w.ready(140) == 'time'); v.ends(0, 'help', told='a'); check('and after a help it is quick again', v.wait == 0 and v.skips == 0)
     v.fails = 0; n = [v.ends(0, 'fail') or v.wait for _ in range(5)]; check('trouble with Claude: it waits longer and longer', n == [15, 30, 60, 120, 240], n)
 
-parts = {f.__name__: f for f in (game, talk, hidden, steps, render, early, behind, shows, clock, work, between, back, stuck, several, life)}
+parts = {f.__name__: f for f in (game, talk, hidden, private, steps, render, early, behind, shows, clock, work, between, back, stuck, several, life)}
 if not only:     # each in a process of its own, all at the same time
     import subprocess as s
     runs = [(n, s.Popen([sys.executable, '-B', os.path.realpath(__file__), n], stdout=s.PIPE, stderr=s.STDOUT, text=True)) for n in parts]

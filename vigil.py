@@ -67,6 +67,7 @@ class Vigil:
         self.seen = self.last = self.count = self.size = None; self.now = now     # the picture that Claude has dealt with, the newest one, and how often each dot changed lately
         self.wait = self.due = 0; self.skips = self.asks = self.fails = self.helps = 0; self.told, self.helped = '', 0     # not before, then in any case, and its last help
         self.heard, self.read, self.rows, self.said, self.hidden, self.next = None, None, [], 0, 0, 0     # the words of its window when that lies behind others: those that Claude knows, the newest ones, and since when they stand there like that
+        self.free = True     # whether it may look into chats, mails and money pages for that, because it is there
         self.rang = self.card = 0     # since when a look is due, and the card with its last help
 
     @property

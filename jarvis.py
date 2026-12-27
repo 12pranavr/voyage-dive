@@ -1872,6 +1872,9 @@ class Hand(threading.Thread):
 SHOT = threading.Lock()     # every picture of the screen lands in the same file. So nobody takes a small one while a job still needs its large one
 ALONG = KEPT + 'along.on'     # as long as this file is fresh, it stays with something. Then no new version takes over in the middle of it (tools/quiet.py)
 def site(s): return (urllib.parse.urlparse((s or {}).get('url') or '').hostname or '').replace('www.', '')
+OWN = re.compile(CHATS.pattern + r"|bank|\bupi\b|paytm|phonepe|gpay|razorpay|paypal|wallet|\bphotos\b|facetime|contacts", re.I)     # chats, mails, money: into these it never looks by itself, unless what it stays with is there
+ABOUT = re.compile(OWN.pattern + r"|\b(?:repl(?:y|ies|ied)|answer(?:s|ed)?|messages?|chats?|mails?|e-?mails?|texts?|dms?|pay|paid|payments?|money|transfer\w*|credited)\b", re.I)     # what it stays with is in such a place
+def private(s): return bool(OWN.search(f'{(s or {}).get("name") or ""} {site(s)}'))
 class Keeper(threading.Thread):
     """Keeps an eye on what Jarvis stays with, a few times a second and in small pictures, as long as nothing else is being done. It has a line of its own, and it never asks Claude: goes_along() does that when the time has come."""
     def __init__(self, host): super().__init__(daemon=True); self.host, self.wire, self.bell, self.marked = host, d.Wire(d.hands.name, d.hands.app), threading.Event(), -99
@@ -1892,7 +1895,8 @@ class Keeper(threading.Thread):
         if not self.may(): return
         there = bare(self.wire.ask(op='windows', wait=4).get('front')); s = h.eyes.now or {}; page = site(s) if s.get('name') == there and now - s.get('at', -99) < 4 else None
         for a in list(h.vigils):
-            if there in MINE or a.app and (key(a.app) != key(there) or a.host and page is not None and page != a.host): self.behind(a, now)     # Claude's own window is never looked at
+            if there in MINE or a.app and (key(a.app) != key(there) or a.host and page is not None and page != a.host) or not a.app and not a.free and (private(s) if page is not None else OWN.search(there)): self.behind(a, now)     # Claude's own window is never looked at, and a chat only when it stays with that
+            elif page is None and not a.app and not a.free and BROWSERS.search(there): continue     # nobody knows yet which page that is
             else: self.picture(a, there)
 
     def picture(self, a, there):
@@ -2338,6 +2342,7 @@ class Jarvis:
         if old: b.at, b.asks, b.helps, b.told, b.helped = old.at, old.asks, old.helps, old.told, old.helped; b.words = b.words if b.words == old.words or a else d.cut(old.words + ' / ' + b.words, 500)
         rows = [x for x in self.vigils if x is not old]
         if len(rows) > 2: rows.remove(min(rows, key=lambda x: (bool(x.then), x.stirred)))
+        b.free = a.free if a else private(v.s) or bool(ABOUT.search(f'{what} {then} {b.words}'))
         self.known(b, v, at); b.going = b.seen; job['stays'] = b
         if self.tidy and (job.get('ringed') or job.get('noted')): self.tidy = now + STAYS     # they do that step when they are ready for it, and until then the ring shows them where
         if a: job['along'] = b
@@ -2362,6 +2367,10 @@ class Jarvis:
         """Right before Claude gets a new picture: this is what it will know."""
         p = self.glimpse(a) if a else None
         if p is not None: a.going = p
+
+    def no_look(self, a):
+        """Why it does not look now. Empty: it does."""
+        return 'a chat, their mail or a page about money is in front now, and into these you never look by yourself' if a and not a.free and private(self.eyes.now) else ''
 
     def let_go(self, words='', a=None):
         """Stays with it no longer: with the one that these words name, otherwise with the one that it is looking at, otherwise with all."""
@@ -2750,7 +2759,7 @@ class Jarvis:
         who = job['whom'] = a.who if a else self.whose(said)     # the client that this is about. Its folder goes along, and never into a talk that knows another one
         try: self.mind.ready(who)
         except (OSError, ValueError) as e: raise Gone(f'the line to Claude is broken ({e})')
-        only = job.get('only'); job['mode'] = drawn_how(a.words if a else said); v = self.knows_now(a) or View(self.eyes, not a and sight(said, self.eyes.now), INCALL if only else ''); v.mode = job['mode']; rows = self.found(said, 8, .7) if filey else []
+        only = job.get('only'); job['mode'] = drawn_how(a.words if a else said); v = self.knows_now(a) or View(self.eyes, not a and sight(said, self.eyes.now), INCALL if only else self.no_look(a)); v.mode = job['mode']; rows = self.found(said, 8, .7) if filey else []
         if v.s.get('name') == 'Finder' and re.search(r'\b(?:this|that|it)\b', said, re.I): job['this'] = bare((v.below() or {}).get('label')); rows = self.pointed(job['this'], v.s.get('title')) or rows     # the file they point at
         head = self.by_itself(a, job['why'], v) + (self.lies_there(v, not self.mind.turns) if self.ink else '') if a else (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"' + self.also(job.get('span'))) + self.before(job) + ('' if Sight.off else self.eyes.story(not self.mind.turns)) + (self.lies_there(v, not self.mind.turns) if self.ink else '') + (f'\nReal dice, thrown just now, to be used in this order when you need them: {" ".join(str(secrets.randbelow(6) + 1) for _ in range(6))}' if DICE.search(said) or self.ink and self.grid else '') + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '') + self.lying(said) + self.talk(said) + self.stays_text(said) + MODES[job['mode']]
         job['call'] = bool(not a and self.talk(said) or self.others_hear())     # what was said on a call goes along with this one, or somebody is on the line. Then neither the question nor the answer nor what was drawn is written down
@@ -2825,7 +2834,7 @@ class Jarvis:
             news, job['news'] = job.get('news') or [], []; again = again or bool(news); old = v
             if news and not failed and all(a.startswith(('looked for ', 'read ', 'note ', 'ring ', 'remembered ', 'forgot ', 'kept ', 'opened the folder of ', 'took out of ')) for a in acts[did:]) and not job.get('heard'): head, v = '\n'.join(news), None; continue     # nothing has changed on the screen
             if self.names(' '.join(job.get('heard') or [])): d.hands.along = {'claude': True}
-            pill('think', said[0].upper() + said[1:], d.cut(job['left'], 50) if job.get('left') and again else 'looking again'); v = job.pop('stops', None) or settle(None if failed or blank else {**v.s, 'seen': v.seen, 'again': v.now} if last[0] == 'tap' else {**v.s, 'items': []} if turned else v.s, opens=last[0] in OPENS) or self.knows_now(a) or View(self.eyes, not a or bool(a.then))
+            pill('think', said[0].upper() + said[1:], d.cut(job['left'], 50) if job.get('left') and again else 'looking again'); v = job.pop('stops', None) or settle(None if failed or blank else {**v.s, 'seen': v.seen, 'again': v.now} if last[0] == 'tap' else {**v.s, 'items': []} if turned else v.s, opens=last[0] in OPENS) or self.knows_now(a) or View(self.eyes, not a or bool(a.then), self.no_look(a))
             head = 'While you were reading, the words in the window changed, so nothing of that answer was done. ' * turned + ''.join(x + '\n' for x in news) + f'After your last lines: {"; ".join(acts[-6:]) or "nothing was done yet"}. ' + ('But the window looks exactly as it did before that. If it did not work, do it another way. If that is how it should be, write only skip. ' if blank else '') + 'This is the screen now. ' + (f'Go on with "{said}"' + (f' and with what was not finished before that: "{job["before"]}"' if job.get('before') else '') + ', or end.' if again else f'"{said}" is done.') + self.more(job)
         else: raise d.Stop('I did not get any further here, so I stopped. Say go on, and I try again')     # it never ends as if everything were done
         job['acts'], job['says'] = acts, ' '.join(told)
@@ -4354,7 +4363,7 @@ class Jarvis:
         if isinstance(job.get('stays'), vigil.Vigil) and job['stays'] in self.vigils:
             a = job['stays']
             if job.get('says'): a.told, a.helped, a.card = d.cut(job['says'], 400), now, front.card
-            if job.get('rest'): a.rests(now, job['rest'])     # "in 20 minutes"
+            if job.get('rest'): a.rests(now, job['rest']); a.free = a.free and bool(a.box or ABOUT.search(f'{a.what} {a.then} {a.words}'))     # "in 20 minutes". For that nobody has to look into the chat that happened to be open
             pill('done', 'I stay with it 👀', 'until it is over, or you say stop'); self.hold = now + 3.2
 
     # ---- the lines to the other parts
