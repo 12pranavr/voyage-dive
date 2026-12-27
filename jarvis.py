@@ -7,7 +7,7 @@ What needs thinking goes to Claude Opus 5.6, with a picture of the window in fro
  ./jarvis.py hear FILE  the same as listening, with a recording in place of the microphone, for tests
 
 It listens and watches until its owner closes it, and needs no name. "Go to sleep" closes it down to its small sign, "wait for your name" lets it hear only that. Escape stops everything."""
-import collections, datetime, difflib, fcntl, functools, importlib.machinery, importlib.util, io, json, math, os, re, select, signal, subprocess, sys, threading, time, traceback, urllib.parse
+import collections, datetime, difflib, fcntl, functools, importlib.machinery, importlib.util, io, json, math, os, re, secrets, select, signal, subprocess, sys, threading, time, traceback, urllib.parse
 
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -1146,6 +1146,7 @@ def circle(x, y, a, b):
 
 
 VERBS = set('say note click double right tap drag type key menu scroll open url search play front window media ring message remember forget files show copy attach shot wait choose look skip doing more sketch style chat pace eyes goodbye studio advise'.split())
+MOVES = re.compile(r'(?:moving[: ]+(?:spin|swing|slide|shake|rod|travel|beat|flow|blink)\b|still\W*$|board\W*$|piece(?: [\w\'’,.& -]{1,48})?$|move [^|]{1,48}?[ :]+(?:to +)?(?:[#+]\d+|-?\d+ *, *-?\d+)|erase [\w\'’,.& -]{1,90}(?<!\.)$|label (?:[a-z#][\w ]*? )?(?:#\d|-?\d+ *, *-?\d)|grid (?:[a-z#][\w ]*? )?\d+ *, *\d)', re.I)     # the same for what moves in a drawing, for its pieces, and for the dark board behind it
 TITLE = re.compile(r'title \d+\s*,\s*\d+\s+\S')     # the large words of a drawing. Otherwise it is the beginning of a sentence
 # Voyage Advance 5 also holds a key down with the mouse, and reads a whole page. Nothing looser than this counts as such a line, because an answer may go on with "with a smile" or "read it once more".
 NEWER = re.compile(r'with (?:(?:cmd|command|shift|option|alt|ctrl|control)[ +]+)+(?:click|tap|drag|double|right|swipe) +["“\d]|read(?: (?:all|everything|(?:the |this )?(?:whole |full |entire )?(?:page|window|document|text|chat|mail|article|site|website)))?\W*$|page \d\W*$', re.I)
@@ -1238,7 +1239,8 @@ def whom(low):
     return clients.find(' '.join(w[own[0]:own[-1] + 1])) or (clients.find(' '.join(w[own[0] - 1:own[-1] + 1])) if own[0] and w[own[0] - 1] in ('that', 'the', 'this', 'two', 'four', 'be', 'by') else '')     # "that wa gym"
 
 
-DRAWS = {'say', 'note', 'sketch', 'skip', 'look', 'more', 'doing'}     # and this is all that Claude may do then
+PIECES = {'piece', 'move', 'erase', 'label', 'grid'}     # with a capital letter they begin a sentence
+DRAWS = {'say', 'note', 'sketch', 'moving', 'still', 'board', 'piece', 'move', 'erase', 'label', 'grid', 'skip', 'look', 'more', 'doing'}     # and this is all that Claude may do then
 def worded(what):
     """What is to be noted, out of "make a note on the left side that they need it by Friday", and the side. Without words of their own: nothing."""
     m = re.match(_ASIDE, what, re.I); side = m['side'].lower() if m else ''; what = what[m.end():] if m else what
@@ -1352,8 +1354,8 @@ class View:
         w = s['window'] or [0, 0, 1400, 900]
         try: seen = d.hands.ask(op='windows')
         except d.Stop: seen = {}
-        self.all = [x for x in seen.get('windows') or [] if x.get('rect')]; whole = next((r for r in seen.get('screens') or [] if r[0] <= w[0] + w[2] / 2 < r[0] + r[2] and r[1] <= w[1] + w[3] / 2 < r[1] + r[3]), None)
-        if whole and not any(VAULTS.search(bare(x.get('title') or '')) for x in self.all): self.how, wide = {'area': [float(a) for a in whole]}, max(whole[2], 1)
+        self.wins = [x for x in seen.get('windows') or [] if x.get('rect')]; whole = next((r for r in seen.get('screens') or [] if r[0] <= w[0] + w[2] / 2 < r[0] + r[2] and r[1] <= w[1] + w[3] / 2 < r[1] + r[3]), None)
+        if whole and not any(VAULTS.search(bare(x.get('title') or '')) for x in self.wins): self.how, wide = {'area': [float(a) for a in whole]}, max(whole[2], 1)
         self.size = min(2, 1900 / wide) if self.poor else min(1, max(1400, .72 * wide if 'area' in self.how else 0) / wide)
         try: r = d.hands.ask(op='see', scale=self.size, **self.how, **({'texts': True} if self.poor else {}))
         except d.Trouble as t:
@@ -1387,7 +1389,14 @@ class View:
         """Where a drawing has room, in the measure of the picture. The sign stands at the top in the middle."""
         if self.ground is None and self.file: self.ground = ground.ground(self.file, self.area, self.k)
         at = ground.places(self.ground, 3, [[self.area[0] + self.area[2] / 2 - 230, self.area[1], 460, 146]]); at = [[x, y, w - 420 if w > 1000 else w, h] for x, y, w, h in at]     # beside a drawing stands the card with what is said
-        return ['Free places for a drawing, the largest first: ' + '; '.join(f'{round((x - self.area[0]) * self.k)},{round((y - self.area[1]) * self.k)} size {round(w * self.k)}x{round(h * self.k)}' for x, y, w, h in at)] if at else []
+        say = lambda x, y, w, h: f'{round((x - self.area[0]) * self.k)},{round((y - self.area[1]) * self.k)} size {round(w * self.k)}x{round(h * self.k)}'; wall = self.wall() if self.file else None
+        out = ['Free places for a drawing, the largest first: ' + '; '.join(say(*r) for r in at)] if at else []
+        if wall: x, y, w, h = wall; out.append(('' if any(a[2] >= 560 and a[3] >= 400 for a in at) else 'There is no room for a drawing beside what is on the screen, so begin a drawing with the line board. ') + 'Room for a drawing on the dark board: ' + say(x + 24, y + 106, w - (440 if w > 1000 else 48), h - 126))
+        return out
+
+    def wall(self):
+        """Where the dark board hangs: under the menu bar and above the Dock, and the sign and the card stand on it."""
+        x, y, w, h = self.area; return [x + 12, y + 44, w - 24, h - 44 - 84] if 'area' in self.how and w >= 700 and h >= 600 else None
 
     def spot(self, x, y): return round((x - self.area[0]) * self.k), round((y - self.area[1]) * self.k)
     def back(self, x, y): return self.area[0] + x / self.k, self.area[1] + y / self.k
@@ -1407,7 +1416,7 @@ class View:
         if self.file and self.hand and 0 <= self.spot(*self.hand)[0] <= w and 0 <= self.spot(*self.hand)[1] <= h: head.append('their pointer is at {},{}'.format(*self.spot(*self.hand)) + self.under())
         if self.cursor: head.append(f'the cursor is in "{d.cut(self.cursor, 50)}"')
         words = self.chosen[:3000]; words = ['They have selected these words' + (f', and these are only the first 3000 of {len(self.chosen)} characters, so do not write over them' if len(self.chosen) > 3000 else '') + ': “' + '\\n'.join(words.splitlines()) + '”'] if words else []
-        out, named = [' | '.join(x for x in head if x)] + words + (['Open windows, front to back: ' + '; '.join(self.open)] if self.open else []) + self.free() + docked(self.all) + ['Things in the window:'], [i for i in s['items'] if (bare(i['label']) or i['role'] in ('field', 'textarea')) and i['role'] != 'window button']
+        out, named = [' | '.join(x for x in head if x)] + words + (['Open windows, front to back: ' + '; '.join(self.open)] if self.open else []) + self.free() + docked(self.wins) + ['Things in the window:'], [i for i in s['items'] if (bare(i['label']) or i['role'] in ('field', 'textarea')) and i['role'] != 'window button']
         for i in named[:most]:
             x, y = self.spot(i['rect'][0] + i['rect'][2] / 2, i['rect'][1] + i['rect'][3] / 2)
             out.append(f'{i["n"]} {i["role"]} "{d.cut(bare(i["label"]), 70)}"' + {True: ' on', False: ' off'}.get(i.get('on'), '') + (f' {x},{y}' if self.file and 0 <= x <= w and 0 <= y <= h else ''))
@@ -1702,7 +1711,9 @@ WIPE = re.compile(rf"(?:(?:clear|clean|remove|hide|wipe|erase|get rid of)(?: (?:
 # ---- the hand
 DRY = bool(os.environ.get('JARVIS_DRY'))
 STAYS, FIRMLY = 600, 60     # seconds: how long a drawing stays when nobody wants it away, and how long nothing else can take it away
-ADDS = re.compile(r"\b(?:add|also|too|as well|more|another|next to|beside|behind|inside|above|below|under|on top|colou?r|fill|finish|complete|continue|go on|keep going|bigger|give (?:it|him|her|them)|rest of)\b", re.I)     # with these words the drawing that is there goes on, without them a new one takes its place
+ADDS = re.compile(r"^(?:(?:and|now|please|okay|ok|jarvis|also|then|can you|could you) )*(?:add|colou?r|fill|finish|complete|continue|go on|keep going|give (?:it|him|her|them))\b|\b(?:add|put) (?:a|an|the|some|one|two|three|more|another)\b|\b(?:too|as well)\W*$|\brest of (?:it|the drawing)\b", re.I)     # when Claude does not say it itself: with these words the drawing that is there goes on
+ANOTHER = re.compile(r"\b(?:explain|how (?:do|does|is|are|to|can)|what(?:'s| is| are)|why|new (?:one|drawing|doodle|game|board)|another (?:one|way|drawing|doodle|game)|better way|draw (?:me )?an? )", re.I)     # and with these a new one takes its place, also in "explain it in a more simple way"
+DICE = re.compile(r"\b(?:rolls?|dice|die|throws?|turn|play|game|ludo|ladders?|monopoly)\b", re.I)
 
 
 class Line(d.Wire):
@@ -2006,7 +2017,7 @@ class Jarvis:
         self.always, self.last, self.hey, self.other, self.shy, self.skips = True, -LATELY, -LATELY, 0, 0, collections.deque(maxlen=8)     # no name needed, when something was last done, when they last called Claude and until when that talk goes on, and until when only clear commands count
         self.mind, self.alone, self.owner = Mind(), 0, collections.deque(maxlen=8)     # Claude, until when to go on without it, and what the owner said lately
         self.kept, self.did = None, (-99, '', '')     # a wish that Claude did not answer, for the moment when it is back, and the last command that was done without Claude
-        self.drawn, self.inked = 0, -999; self.taste = chosen(); self.j_at = self.veiled = self.kept_out = -99; self.seeing = True; SIGNS.beat = lambda: [self.guard(), self.mark(), self.rim()]; MARKS.beat = lambda: [self.guard()]
+        self.drawn, self.inked = 0, -999; self.pieces, self.grid = {}, None; self.taste = chosen(); self.j_at = self.veiled = self.kept_out = -99; self.seeing = True; SIGNS.beat = lambda: [self.guard(), self.mark(), self.rim()]; MARKS.beat = lambda: [self.guard()]
         self.looks, self.private, self.guarded, self.leaks, self.shared = Onlookers(), False, -999, None, ''     # who else sees this screen, whether its signs are kept out of their picture, when that was last needed, whether they were found in a picture all the same (None: not looked yet), and which program shares the screen now
         self.call, self.sales, self.met, self.joined, self.tip, self.due, self.coached, self.flank = Call(), None, '', '', ('', 0), False, 0, 'left'     # the call that is going on, whether to help in it (None: by itself in Google Meet), which one was seen there and which one was greeted, the last piece of advice, whether the card is to be drawn anew, when it last looked, and on which side its card stands
         self.spared, self.aided, self.door, self.doors = '', '', '', {}     # the call for which they wanted no help, the one that "sales help" was for, and which Google Meet was last in front, and in which call
@@ -2131,7 +2142,7 @@ class Jarvis:
         if called and (re.fullmatch(r'(?:shut|turn|switch|power|close) (?:down|off)|shut', low) or self.at_end and low in ('close', 'quit', 'exit')): return Plan(does('close Jarvis?', lambda: self.leaves()))
         way = speed(low) if talk else None
         if way is not None: return Plan(does('pace', lambda: self.pace(way)), closed=False)
-        if free and self.drawn and WIPE.fullmatch(low) and (self.tidy or now - self.inked < FIRMLY or re.search(_DRAWN, low)): return Plan(does('wipe', lambda: self.wipe()), closed=bool(re.search(_DRAWN, low)))
+        if free and self.drawn and WIPE.fullmatch(low) and not (self.ink and len(self.pieces) > 1 and re.search(r'\b(?:the|this|that) \w+ ', low) and any(w in n.split() for n in self.pieces for w in low.split()[2:])) and (self.tidy or now - self.inked < FIRMLY or re.search(_DRAWN, low)): return Plan(does('wipe', lambda: self.wipe()), closed=bool(re.search(_DRAWN, low)))
         if (front.card or now - front.gone < 3) and unshows(low): return Plan(does('card away', lambda: self.unshow()), closed=len(low.split()) > 2)
         where = self.sided(low)
         if where: return Plan(does('card aside', lambda: self.stands(where)), closed=False)
@@ -2208,6 +2219,67 @@ class Jarvis:
             own, more = named(what['label']); left = [w for w in re.findall(r"[a-z0-9']+", said.lower()) if w not in FILLER and not any(same(stem(w), o) for o in list(own) + list(more))]
             if left or what['role'] == 'menu' and 'menu' not in said.lower(): return None
         p = self.make(kind, what); p.sure = min(sure, .99); return p
+
+    def canvas(self, job):
+        """Before the first stroke: another drawing takes the place of the one before, and what was said is over, so its card does not lie in the way."""
+        if job.get('pen'): return
+        if not job.get('inks') and self.ink and (ANOTHER.search(job.get('said') or '') or not ADDS.search(job.get('said') or '')): d.page({'a': 'clear', 'what': 'marks'}); self.ink = 0
+        if not self.ink: self.pieces, self.grid = {}, None
+        if front.card and not self.call.on: draw({'a': 'clear', 'what': 'card'})
+
+    # ---- the pieces of a drawing: what has a name can go somewhere else, change or disappear, and everything else stays as it is
+    pieces, grid = {}, None     # name: box on the screen, and the lines that drew it. grid: the squares of a board
+    def called(self, words):
+        """The piece whose name stands at the beginning of these words, and what comes behind it."""
+        low = words.strip().lower()
+        for n in sorted(self.pieces, key=len, reverse=True):
+            if n and low.startswith(n) and not low[len(n):len(n) + 1].isalnum(): return n, words.strip()[len(n):].strip(' :,')
+        return None, words
+
+    def drew(self, at, job, line):
+        """Something was drawn there. It belongs to the piece that is open."""
+        n = job.get('own') or ''; p = self.pieces.setdefault(n, {'box': None, 'lines': []}); p['lines'].append(line)
+        if at: b = p['box'] or [9e9, 9e9, -9e9, -9e9]; p['box'] = [min(b[0], *(x for x, _ in at)), min(b[1], *(y for _, y in at)), max(b[2], *(x for x, _ in at)), max(b[3], *(y for _, y in at))]
+        return {'own': n} if n else {}
+
+    def square(self, n):
+        """The middle of this square on the screen. They are counted from the lower left, one row to the right and the next one back."""
+        g = self.grid
+        if not g or not 0 < n <= g['across'] * g['down']: raise d.Trouble('FAILED', 'there is no square ' + str(n))
+        x, y, w, h = g['r']; row, col = divmod(n - 1, g['across']); col = g['across'] - 1 - col if row % 2 else col; return x + w * (col + .5) / g['across'], y + h - h * (row + .5) / g['down']
+
+    def on_square(self, name):
+        """The number of the square on which a piece stands. 0: on none, or it is too large for one."""
+        g, b = self.grid, (self.pieces.get(name) or {}).get('box')
+        if not (g and b) or b[2] - b[0] > g['r'][2] / g['across'] * 1.3 or b[3] - b[1] > g['r'][3] / g['down'] * 1.6: return 0
+        col, row = int(((b[0] + b[2]) / 2 - g['r'][0]) // (g['r'][2] / g['across'])), int((g['r'][1] + g['r'][3] - (b[1] + b[3]) / 2) // (g['r'][3] / g['down']))
+        return row * g['across'] + (g['across'] - 1 - col if row % 2 else col) + 1 if 0 <= col < g['across'] and 0 <= row < g['down'] else 0
+
+    def squares(self, verb, rest, v):
+        """#27 stands for the middle of square 27, and #27+10,-4 for a spot beside it."""
+        if not self.grid or '#' not in rest: return rest
+        def at(m):
+            if len(m[1]) > 2 and verb in ('sketch', 'label', 'grid') and not m.start(): return m[0]     # a colour
+            x, y = v.spot(*self.square(int(m[1]))); return '{},{}'.format(*(a + int(re.sub(r'\+(?=[+-])', '', b or '0')) for a, b in ((x, m[2]), (y, m[3]))))
+        return re.sub(r'#(\d{1,3})(?![0-9a-f])(?: ?([+-]{1,2}\d+) *, *([+-]{0,2}\d+))?', at, rest, flags=re.I)
+
+    def lies_there(self, v, new):
+        """What Claude has to know of the drawing on their screen, because it is not in the picture. In a new talk it gets every line of it once more."""
+        out = []
+        for n, p in self.pieces.items():
+            if not n: continue
+            k = self.on_square(n); b = p['box']; out.append(n + (f' on square {k}' if k else '') + (' at {},{}'.format(*v.spot((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)) if b and v.file else ''))
+        g = self.grid; text = '\nYour drawing still lies on their screen, though it is not in the picture.' + (f' Its board has the squares #1 to #{g["across"] * g["down"]}, {g["across"]} in a row, #1 at the lower left.' if g else '') + (' Its pieces: ' + '; '.join(out) + '.' if out else '')
+        text += ' If they want something changed, moved, added or go on with it: sketch more first, then only what changes' + (' (move, erase, or piece NAME to draw that one anew)' if out else '') + '. Everything else stays there, so never draw it a second time. If it is about something else, or they want it explained in another way: sketch new first, which takes all of it away.'
+        rows = [x for n, p in self.pieces.items() for x in ([f'piece {n}'] if n else []) + p['lines']]
+        return text + ('\nThis is how you drew it:\n' + '\n'.join(rows[:140]) if new and rows else '')
+
+    def pen_in(self, job): return max(0, round((job.get('pen', 0) - clock()) * 1000))     # milliseconds until the pen is there
+
+    def lives(self, job):
+        """The part of the drawing is complete and begins to move when its last stroke is there."""
+        d.page({'a': 'alive', **job.pop('part'), 'delay': self.pen_in(job)})
+    parts = 0
 
     def waits(self, n, job):
         """Waits so many seconds while something loads, uploads or renders, and less when nothing moves any more. Twice at most: after that something is going on that cannot be seen."""
@@ -2446,7 +2518,7 @@ class Jarvis:
         except (OSError, ValueError) as e: raise Gone(f'the line to Claude is broken ({e})')
         only = job.get('only'); v = View(self.eyes, sight(said, self.eyes.now), INCALL if only else ''); rows = self.found(said, 8, .7) if filey else []
         if v.s.get('name') == 'Finder' and re.search(r'\b(?:this|that|it)\b', said, re.I): job['this'] = bare((v.below() or {}).get('label')); rows = self.pointed(job['this'], v.s.get('title')) or rows     # the file they point at
-        head = (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"' + self.also(job.get('span'))) + self.before(job) + ('' if Sight.off else self.eyes.story(not self.mind.turns)) + ('\nYour last drawing still lies on their screen, though it is not in the picture. sketch more goes on with it, sketch clear takes it away.' if self.ink else '') + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '') + self.lying(said) + self.talk(said)
+        head = (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"' + self.also(job.get('span'))) + self.before(job) + ('' if Sight.off else self.eyes.story(not self.mind.turns)) + (self.lies_there(v, not self.mind.turns) if self.ink else '') + (f'\nReal dice, thrown just now, to be used in this order when you need them: {" ".join(str(secrets.randbelow(6) + 1) for _ in range(6))}' if DICE.search(said) or self.ink and self.grid else '') + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '') + self.lying(said) + self.talk(said)
         job['call'] = bool(self.talk(said) or self.others_hear())     # what was said on a call goes along with this one, or somebody is on the line. Then neither the question nor the answer nor what was drawn is written down
         while tries < (9 if len(acts) < 6 else 30):     # a big task, such as tidying a whole board, may take longer as long as it gets on
             tries += 1; again = failed = idles = blank = turned = False; did = len(acts); last = '', ''; self.mind.version, self.mind.ai = d.hands.version, d.hands.ai
@@ -2457,7 +2529,7 @@ class Jarvis:
             for line in self.written(n, job, told, v):
                 if line == ANEW: again = turned = True; break
                 verb = line.split(' ', 1)[0].lower().rstrip(':')
-                if verb not in VERBS and not TITLE.match(line) and not (d.hands.version > 4 and NEWER.match(line)) and not FILED.match(line) or told and line.startswith('- '): verb, line = 'say', 'say ' + line     # an answer that goes on
+                if verb not in VERBS and not TITLE.match(line) and not (MOVES.match(line) and (line[0].islower() or verb not in PIECES)) and not (d.hands.version > 4 and NEWER.match(line)) and not FILED.match(line) or told and line.startswith('- '): verb, line = 'say', 'say ' + line     # an answer that goes on
                 job.setdefault('first', clock())
                 if failed or idles or not line.strip(): continue
                 if verb in ('choose', 'say') and not (acts or told or job.get('bold')) and puts_off(said, verb, line[len(verb):]):
@@ -2484,6 +2556,7 @@ class Jarvis:
                     if 'the owner moved the mouse' in str(t) and not job.get('off') and pauses < 5: pauses += 1; self.rests(job); acts.append(f'"{d.cut(line, 60)}" was not done, because they moved the mouse themselves for a moment. Respect what they changed'); failed = again = True; continue
                     if isinstance(t, d.Trouble) and (t.kind != 'FAILED' or t.rule and not d.passing(t)) or job.get('off') or re.search('hung up|does not answer|does not start', str(t)): raise
                     acts.append(f'"{d.cut(line, 60)}" did not work: {str(t).split(": ", 1)[-1]}'); failed = again = True; fails += 1
+            if job.get('part'): self.lives(job)     # it did not write where the part ends
             if told: self.card(told, v, again); self.asks = clock() + 60 if told[-1].rstrip(' "').endswith('?') and not only else 0     # a question among the points for a call is for the client
             if not (again or failed or told or job.get('news')) and last[0] in PRESSED and not GRAVE.search(said + ' ' + last[1]) and self.unmoved(v, before, job): blank = again = job['blank'] = True
             while not job.get('over'):
@@ -2654,33 +2727,114 @@ class Jarvis:
             r, words = ([x - 45, y - 45, 90, 90], m[3]) if m else (v.thing(rest)['rect'], re.sub(r'^\d+\s*', '', rest))
             if not job.get('ringed'): job['ringed'] = True; d.page({'a': 'clear', 'what': 'rings'})
             d.page({'a': 'ring', 'r': r, 'text': words.strip('"')}, {'a': 'go', 'x': r[0] + r[2] * .8, 'y': r[1] + r[3] * .8}); self.tidy = clock() + 15; return f'ring around "{words}"'
-        if verb == 'sketch' and re.fullmatch(r'\W*(?:more|on|clear|off|away)\W*', rest, re.I):     # goes on with the drawing that is there, or takes it away
+        if verb in ('sketch', 'note', 'title', 'moving', 'move', 'label') and v and v.file: rest = self.squares(verb, rest, v)
+        if verb == 'sketch' and re.fullmatch(r'\W*(?:more|on|new|clear|off|away)\W*', rest, re.I):     # goes on with the drawing that is there, or takes it away
             if re.search('more|on', rest, re.I): job['inks'] = True; return 'went on with the drawing'
-            self.tidy = self.ink = 0; job.pop('pen', None); d.page({'a': 'clear', 'what': 'marks'}); return 'took the drawing away'
+            if re.search('new', rest, re.I) and not self.ink: return 'drew on the screen'     # there is nothing to take away
+            self.tidy = self.ink = 0; self.pieces, self.grid = {}, None; job.pop('pen', None); job.pop('inks', None); d.page({'a': 'clear', 'what': 'marks'}); return 'took the drawing away'
+        if verb == 'piece':     # what is drawn from here on has this name. A name that is there already: the new one takes the place of the old one
+            n = re.sub(r'\s+', ' ', rest.strip(' "\'.:,').lower())
+            if n in ('', 'end'): job.pop('own', None); return 'drew on the screen'
+            if self.ink and not job.get('pen') and not ANOTHER.search(job.get('said') or '') and n in self.pieces: job['inks'] = True
+            self.canvas(job); job['pen'] = max(clock(), job.get('pen', 0)); job['own'] = n
+            if n in self.pieces and n not in job.setdefault('mine', set()): d.page({'a': 'rub', 'own': n, 'delay': self.pen_in(job)}); self.pieces.pop(n)
+            job.setdefault('mine', set()).add(n); return 'drew on the screen'
+        if verb == 'erase':
+            job['inks'] = True; gone = []
+            for part in re.split(r'\s*(?:,|;)\s*', rest.strip(' ".')):
+                n, left = self.called(part)
+                if n is None or left: raise d.Trouble('FAILED', f'the drawing has no piece "{d.cut(part, 40)}"' + ('. It has: ' + ', '.join(x for x in self.pieces if x) if any(self.pieces) else ''))
+                d.page({'a': 'rub', 'own': n, 'delay': self.pen_in(job)}); self.pieces.pop(n); gone.append(n)
+            return 'erased ' + ', '.join(gone)
+        if verb == 'move':     # one piece glides somewhere else, and nothing is drawn again
+            n, way = self.called(rest); p = self.pieces.get(n)
+            if not (p and p['box'] and v.file): raise d.Trouble('FAILED', 'the drawing has no such piece' + ('. It has: ' + ', '.join(x for x in self.pieces if x) if any(self.pieces) else ''))
+            b, g, here = p['box'], self.grid, self.on_square(n); x, y = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2; stops, last = [], here
+            for m in re.finditer(r'\+(\d+)|(-?\d+(?:\.\d+)?) *, *(-?\d+(?:\.\d+)?)', way):
+                to = self.square(last + int(m[1])) if m[1] and last else v.back(float(m[2]), float(m[3])) if m[2] else None
+                if not to: raise d.Trouble('FAILED', 'it stands on no square, so say where it goes')
+                goal = next((q for q in range(1, g['across'] * g['down'] + 1) if math.dist(self.square(q), to) < 3), 0) if g else 0
+                if last and goal and 0 < goal - last < 7: stops += [self.square(q) for q in range(last + 1, goal)]     # as on a real board it walks square by square
+                stops.append(to); last = goal
+            if not stops: raise d.Trouble('FAILED', 'move needs a piece and then where it goes, such as move red pawn 300,420')
+            if g:     # two on one square stand beside each other
+                w = g['r'][2] / g['across']; taken = [o for o in self.pieces if o and o != n and self.pieces[o]['box'] and self.on_square(o) and math.dist(((self.pieces[o]['box'][0] + self.pieces[o]['box'][2]) / 2, (self.pieces[o]['box'][1] + self.pieces[o]['box'][3]) / 2), stops[-1]) < w * .3]
+                if taken: q = self.pieces[taken[0]]['box']; side = 1 if (q[0] + q[2]) / 2 <= stops[-1][0] + 1 else -1; stops[-1] = stops[-1][0] + side * w * .27, stops[-1][1]
+            job['inks'] = True; start = max(clock(), job.get('pen', 0)); times = [min(1100, max(230, math.dist(a, c) / .42)) for a, c in zip([(x, y)] + stops, stops)]; job['pen'] = start + sum(times) / 1000 + .12; self.inked = job['pen']; self.ink = self.inked + STAYS
+            d.page(*v.floor(), {'a': 'glide', 'own': n, 'to': [[round(a - x, 1), round(c - y, 1)] for a, c in stops], 'ms': [round(t) for t in times], 'delay': round((start - clock()) * 1000)}); dx, dy = stops[-1][0] - x, stops[-1][1] - y
+            p.update(was=b, due=start, box=[b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy]); p['lines'] = [t for t in p['lines'] if not t.startswith('(')] + ['(it stands at {},{} now)'.format(*v.spot(*stops[-1]))]; return f'moved {n}' + (f' to square {self.on_square(n)}' if self.on_square(n) else '')
+        if verb == 'grid':     # the squares of a board
+            m = re.match(r'(#[0-9a-f]{3,6}|[a-z][a-z ]*?)?\s*(\d+) *, *(\d+)\s*(?:to|-)?\s*(\d+) *, *(\d+)[ ,]*(\d+) *[x×*] *(\d+)(.*)', rest, re.I)
+            if not (m and v.file and 0 < int(m[6]) < 31 and 0 < int(m[7]) < 31): raise d.Trouble('FAILED', 'grid needs two corners and how many squares, such as grid gray 100,150 800,850 10x10 numbers')
+            self.canvas(job); start = max(clock(), job.get('pen', 0)); (a, b), (c, e) = v.back(int(m[2]), int(m[3])), v.back(int(m[4]), int(m[5])); x, y, w, h = min(a, c), min(b, e), abs(c - a), abs(e - b); across, down = int(m[6]), int(m[7]); w = w or 1; h = h or 1
+            rows = [[[x, y + h * k / down], [x + w, y + h * k / down]] for k in range(down + 1)] + [[[x + w * k / across, y], [x + w * k / across, y + h]] for k in range(across + 1)]; colour = INKS.get((m[1] or 'gray').strip().lower(), m[1] if (m[1] or '').startswith('#') else '#8e8e93')
+            self.grid = {'r': [x, y, w, h], 'across': across, 'down': down}; tag = {'own': job['own']} if job.get('own') else {}; self.pieces.setdefault(job.get('own') or '', {'box': None, 'lines': []})['lines'].append('grid ' + rest); base = round((start - clock()) * 1000)
+            put = [{'a': 'line', 'p': p, 'color': colour, 'w': 2.2, 'ms': 240, 'delay': base + 42 * k, **tag} for k, p in enumerate(rows)]
+            if re.search(r'\bnumber', m[8], re.I):
+                size = max(9, min(17, min(w / across, h / down) * .27)); put.append({'a': 'label', 'keep': True, 'size': round(size, 1), 'corner': True, 'all': [[round(self.square(n)[0] - w / across / 2 + 5, 1), round(self.square(n)[1] - h / down / 2 + 4, 1), str(n)] for n in range(1, across * down + 1)], 'delay': base + 300, **tag})
+            job['pen'] = start + (42 * len(rows) + 240) / 1000; self.inked = job['pen']; self.ink = self.inked + STAYS; d.page(*v.floor(), *put); return 'drew on the screen'
+        if verb == 'label':     # words exactly on a spot: in a box, on a square, under a bar
+            m = re.match(r'(#[0-9a-f]{3,6}|(?:light )?[a-z]+)?\s*(-?\d+) *, *(-?\d+)\s+(.+)', rest, re.I)
+            if not (m and v.file):
+                if job.get('pen'): return 'drew on the screen'
+                raise d.Trouble('FAILED', 'label needs X,Y and then the words')
+            self.canvas(job); job['pen'] = max(clock(), job.get('pen', 0)); self.inked = job['pen']; self.ink = self.inked + STAYS; x, y = v.back(int(m[2]), int(m[3])); words = d.cut(m[4].strip('"'), 60); own = job.get('own')
+            away = lambda n: math.hypot(max(self.pieces[n]['box'][0] - x, 0, x - self.pieces[n]['box'][2]), max(self.pieces[n]['box'][1] - y, 0, y - self.pieces[n]['box'][3])) if (self.pieces.get(n) or {}).get('box') else 9e9
+            size = lambda n: max(self.pieces[n]['box'][2] - self.pieces[n]['box'][0], self.pieces[n]['box'][3] - self.pieces[n]['box'][1]); near = min([n for n in job.get('mine') or [] if away(n) < 40 and away(own) < 9e9 and size(n) < 1.7 * size(own) + 6] or [own], key=away)
+            if own and near != own and away(near) + 8 < away(own): job = {**job, 'own': near}     # "You" and "Me" written one after the other: each belongs to the pawn that it stands at
+            d.page(*v.floor(), {'a': 'label', 'keep': True, 'all': [[round(x, 1), round(y, 1), words]], 'delay': self.pen_in(job), **({'color': INKS.get(m[1].lower(), m[1] if m[1].startswith('#') else '')} if m[1] else {}), **self.drew([(x - 4 * len(words), y - 9), (x + 4 * len(words), y + 9)], job, 'label ' + rest)}); return 'drew on the screen'
+        if verb == 'sketch' and '/' in rest:     # several strokes of one colour in one line
+            head = re.match(r'(?:#[0-9a-f]{3,6}\b|[a-z]+\b(?<!circle)|\s)+', rest, re.I); head = head[0].strip() + ' ' if head else ''
+            round_ = False
+            for k, one in enumerate(x.strip() for x in rest.split('/')):
+                if not one: continue
+                if k and round_ and not re.match(r'[a-z#]', one, re.I) and len(re.findall(r'\d+(?:\.\d+)?', one)) in (3, 4): one = 'circle ' + one     # circle 80,90 5 / 120,90 5 are two circles
+                round_ = bool(re.search(r'\bcircle\b', one, re.I)); self.carry('sketch', head + one if k else one, v, job)
+            return 'drew on the screen'
         if verb == 'sketch':     # one stroke of a drawing by hand, on top of the screen. One follows the other, as with a pen
-            fill, thin = bool(re.search(r'\bfill(?:ed)?\b', rest, re.I)), re.search(r'\b(thick|thin)\b', rest, re.I); rest = re.sub(r'\b(?:thick|thin|fill(?:ed)?)\b', ' ', rest, flags=re.I).strip()     # before the colour or behind it
+            line = rest; fill, thin = bool(re.search(r'\bfill(?:ed)?\b', rest, re.I)), re.search(r'\b(thick|thin)\b', rest, re.I); rest = re.sub(r'\b(?:thick|thin|fill(?:ed)?|dot|line|curve|stroke)\b', ' ', rest, flags=re.I).strip()     # before the colour or behind it
             m = re.match(r'(#[0-9a-f]{3,6}|(?:light )?(?!circle)[a-z]+)?[ :,]*(?:(circle) (-?[\d.]+) *, *(-?[\d.]+)[ ,]+([\d.]+)(?:[ ,x]+([\d.]+))?|((?:-?\d+(?:\.\d+)? *, *-?\d+(?:\.\d+)?(?:[ ;,]+|$))+))$', rest.rstrip(' .;,'), re.I)
+            if not m and job.get('pen'): return 'drew on the screen'     # one stroke that nobody can read is no reason to begin the whole drawing again
             if not (m and v.file): raise d.Trouble('FAILED', 'sketch needs a colour and then the spots in the picture, such as sketch yellow 120,80 140,60 160,80')
             if m[2]: at = circle(*v.back(float(m[3]), float(m[4])), float(m[5]) / v.k, float(m[6] or m[5]) / v.k)
             else: at = corners([v.back(float(a), float(b)) for a, b in re.findall(r'(-?\d+(?:\.\d+)?) *, *(-?\d+(?:\.\d+)?)', m[7])]); at += [(at[0][0] + 1, at[0][1] + 1)] if len(at) == 1 else []
             ms = min(900, max(90, sum(math.dist(a, b) for a, b in zip(at, at[1:])) / 1.3)); start = max(clock(), job.get('pen', 0))
-            if not job.get('pen') and not job.get('inks') and self.ink and not ADDS.search(job.get('said') or ''): d.page({'a': 'clear', 'what': 'marks'})     # another drawing takes the place of the one before
-            if not job.get('pen') and front.card and not self.call.on: draw({'a': 'clear', 'what': 'card'})     # what was said before is over, and its card would only lie in the way
+            self.canvas(job)
             inside = min(500, max(160, round((max(a for a, _ in at) - min(a for a, _ in at)) * (max(b for _, b in at) - min(b for _, b in at)) / 24))) if fill else 0     # colour scribbled into the shape takes its time as well
             job['pen'] = start + (ms + inside) / 1000; self.inked = job['pen']; self.ink = self.inked + STAYS
-            d.page(*v.floor(), {'a': 'line', 'p': [[round(x, 1), round(y, 1)] for x, y in at], 'color': INKS.get((m[1] or 'white').lower(), m[1] if (m[1] or '').startswith('#') else '#ffffff'), 'w': {'thick': 8, 'thin': 2.5}.get(thin[1].lower() if thin else '', 4.5), 'ms': round(ms), 'delay': round((start - clock()) * 1000), **({'fill': inside} if fill else {})}); return 'drew on the screen'
+            d.page(*v.floor(), {'a': 'line', 'p': [[round(x, 1), round(y, 1)] for x, y in at], 'color': INKS.get((m[1] or 'white').lower(), m[1] if (m[1] or '').startswith('#') else '#ffffff'), 'w': {'thick': 8, 'thin': 2.5}.get(thin[1].lower() if thin else '', 4.5), 'ms': round(ms), 'delay': round((start - clock()) * 1000), **({'fill': inside} if fill else {}), **({'part': job['part']['id']} if job.get('part') else {}), **self.drew(at, job, 'sketch ' + line)}); return 'drew on the screen'
+        if verb == 'board':     # a dark board behind the drawing, when there is no room beside what is on the screen, or when they want one
+            wall = v.wall() if v.file else None
+            if not wall: raise d.Trouble('FAILED', 'there is no picture of the whole screen, so no board')
+            self.canvas(job); job['pen'] = max(clock(), job.get('pen', 0)) + .25; self.inked = job['pen']; self.ink = self.inked + STAYS; self.drew(None, {}, 'board'); d.page(*v.floor(), {'a': 'board', 'r': wall}); return 'drew on the screen'
+        if verb == 'moving':     # the strokes that follow are one part, and it moves as soon as it is drawn
+            if job.get('part'): self.lives(job)
+            m = re.match(r'[: ]*(spin|swing|slide|shake|rod|travel|beat|flow|blink)\b(.*)', rest, re.I); kind, more = m[1].lower(), m[2].lower(); n = [float(x) for x in re.findall(r'-?\d+(?:\.\d+)?', more)]; self.parts += 1
+            part = {'id': self.parts, 'kind': 'slide' if kind == 'shake' else kind, 'pace': 'fast' if kind == 'shake' or 'fast' in more else 'slow' if 'slow' in more else '', 'back': 'back' in more, 'each': bool(re.search(r'\beach\b', more))}
+            if part['kind'] in ('slide', 'travel'): part['dx'], part['dy'] = ((n + [0, 0])[:2] if len(n) > 1 else (0, n[0] if n else -40)); part['dx'] /= v.k; part['dy'] /= v.k
+            elif len(n) > 1: part['x'], part['y'] = v.back(n[0], n[1])
+            if part['kind'] == 'rod' and len(n) > 3: part['x2'], part['y2'] = v.back(n[2], n[3])
+            if part['kind'] == 'swing' and len(n) in (1, 3): part['deg'] = n[-1]
+            job['part'] = part; d.page({'a': 'part', **part}); return 'drew on the screen'
+        if verb == 'still':
+            if job.get('part'): self.lives(job); return 'drew on the screen'
+            if not job.get('pen'): d.page({'a': 'calm'}); return 'let the drawing stand still'
+            return 'drew on the screen'
         if verb == 'title':     # the large words of a drawing. They stand where Claude puts them, or as near to that as there is room
             m = re.match(r'(\d+)\s*,\s*(\d+)\s+(.+)', rest)
             if not (m and v.file): raise d.Trouble('FAILED', 'title needs X,Y and then the words')
-            if not (job.get('pen') or job.get('inks')) and self.ink and not ADDS.search(job.get('said') or ''): d.page({'a': 'clear', 'what': 'marks'})
-            if not job.get('pen') and front.card and not self.call.on: draw({'a': 'clear', 'what': 'card'})
+            self.canvas(job)
             job['pen'] = max(clock(), job.get('pen', 0)); self.inked = job['pen']; self.ink = self.inked + STAYS
-            d.page(*v.floor(), {'a': 'note', 'r': [*v.back(int(m[1]), int(m[2])), 1, 1], 'text': m[3] if m[3].count('"') > 1 and '|' in m[3] else m[3].strip('"'), 'keep': True, 'big': True}); return 'drew on the screen'
+            d.page(*v.floor(), {'a': 'note', 'r': [*v.back(int(m[1]), int(m[2])), 1, 1], 'text': m[3] if m[3].count('"') > 1 and '|' in m[3] else m[3].strip('"'), 'keep': True, 'big': True, 'delay': self.pen_in(job), **self.drew(None, job, 'title ' + rest)}); return 'drew on the screen'
         if verb == 'note':     # a few words right beside the thing they are about
+            own, words = self.called(rest) if self.ink and (job.get('pen') or job.get('inks')) else (None, rest)
+            if own and words and self.pieces[own]['box']: b = self.pieces[own]['box']; rest = '{},{} '.format(*v.spot((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)) + words; d.page({'a': 'rub', 'own': own, 'words': True, 'delay': self.pen_in(job)})     # words that belong to a piece take the place of those it had, and go where it goes
+            else: own = None
             m = (re.match(r'(\d+),(\d+)\s+(.+)', rest) or re.match(r'(\d+)[ ,]+(\d+)\s+(?=\D)(.+)', rest)) if v.file and re.match(r'\d+\s*,', rest) else None; n = re.match(r'(\d+)[: ]+(.+)', rest)
+            if not (m or n) and job.get('pen'): return 'drew on the screen'
             if not (m or n): raise d.Trouble('FAILED', 'note needs a number and then the words')
             (x, y), words = (v.back(int(m[1]), int(m[2])), m[3]) if m else ((0, 0), n[2]); r = [x - 4, y - 4, 8, 8] if m else v.thing(n[1])['rect']; words = words if '|' in words else words.strip('"')
-            if job.get('pen') or job.get('inks'): d.page(*v.floor(), {'a': 'note', 'r': r, 'text': words, 'avoid': v.around(r), 'keep': True}); self.ink = max(self.ink, clock() + STAYS); return f'note "{d.cut(words, 60)}"'     # words in a drawing stay as long as the drawing
+            if job.get('pen') or job.get('inks'): own = own or job.get('own'); self.pieces.setdefault(own or '', {'box': None, 'lines': []})['lines'].append('note ' + rest); d.page(*v.floor(), {'a': 'note', 'r': r, 'text': words, 'avoid': v.around(r), 'keep': True, 'delay': self.pen_in(job), **({'own': own} if own else {})}); self.ink = max(self.ink, clock() + STAYS); return f'note "{d.cut(words, 60)}"'     # words in a drawing stay as long as the drawing
             words = re.sub(r'\s*\|\s*', ': ', words, count=1)
             if not job.get('noted'): job['noted'] = clock() + 30; d.page({'a': 'clear', 'what': 'rings'})
             d.page(*v.floor(), {'a': 'note', 'r': r, 'text': words, 'avoid': v.around(r)}); job['noted'] += .06 * len(words); self.tidy = job['noted']; return f'note "{d.cut(words, 60)}"'
@@ -2714,6 +2868,8 @@ class Jarvis:
             return self.pace(way)
         if verb in ('show', 'copy', 'attach') or verb == 'open' and re.match(r'F\d', rest): return self.file(verb, rest, said, job)
         if verb == 'shot': return self.shot(rest, v, job)
+        if verb == 'wait' and job.get('pen'):     # between two steps of a drawing only the pen rests
+            job['pen'] = max(clock(), job['pen']) + max(.5, min(6, float((re.search(r'[\d.]+', rest) or [2])[0]))); self.inked = job['pen']; self.ink = self.inked + STAYS; return 'drew on the screen'
         if verb == 'wait':
             return self.waits(max(1, min(30, float((re.search(r'[\d.]+', rest) or [3])[0]))), job)
         if verb == 'choose':
@@ -3856,7 +4012,10 @@ class Jarvis:
         inking = self.ink and (clock() < self.inked + .3 or (self.hand.job or {}).get('pen')); more = self.hand.busy() or self.offer or self.answer['on'] or self.asking or front.card
         keeps = self.ink and (inking or more or THANKS.search(said))     # the first "stop" lifts the pen or ends something else. Only when nothing else is there to end it takes the drawing away. "thank you" never does
         had = self.hand.stop() or self.answer['on'] or bool(inking); self.answer['on'] = False; self.offer, self.asking, self.near = [], None, 0; self.awake = min(self.awake, clock() + 8)
-        if inking: draw({'a': 'lift'}); self.inked = clock()
+        if inking:
+            draw({'a': 'lift'}); self.inked = clock()
+            for p in self.pieces.values():
+                if p.get('due', 0) > clock(): p['box'], p['due'] = p['was'], 0     # it never got there
         for what in ('tags', 'rings', 'say', 'task', 'card', 'keys', 'me') if keeps else (None,): draw({'a': 'clear', **({'what': what} if what else {})})
         if not keeps: self.ink = 0
         if BYE.fullmatch(said.lower().strip(' .,!?')): self.byed = clock()
@@ -4030,7 +4189,9 @@ class Jarvis:
         """What the owner did with the mouse or the keys."""
         ev, now = e.get('ev'), clock()
         if ev == 'ready': self.anew(None)
-        elif ev == 'works': self.drawn = e.get('n') or 0     # so many drawings lie on the screen now
+        elif ev == 'works':
+            self.drawn = e.get('n') or 0     # so many drawings lie on the screen now
+            if not self.drawn and self.ink and now > self.inked + .5: self.ink = 0; self.pieces, self.grid = {}, None     # the owner took it away with the cross: then Claude must not believe that it is still there
         elif ev == 'jarvis' and e.get('what') in ('typed', 'typing'): self.typed(e, now)
         elif ev == 'jarvis':
             what = e.get('what', 'open')

@@ -109,6 +109,7 @@ svg.ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointe
 #card.tight p.i{margin-top:4px}#card.tight p.h{margin-top:7px}#card.tight p.h:first-child{margin-top:0}#card.tight hr{margin:8px 0 7px}
 /* on glass: an edge that catches the light, and quiet words dark enough for what may shine through */
 .glass :is(#card,.note:not(.free),#say){background-image:linear-gradient(155deg,rgba(255,255,255,.30),rgba(255,255,255,0) 52%)}
+.glass #card.firm{--white:97%}     /* the blur lies under the page, so over the board there is nothing to shine through */
 .glass #card{box-shadow:0 22px 60px rgba(20,8,2,.36),0 0 0 1px rgba(60,30,15,.09),0 0 0 1px rgba(255,255,255,.55) inset,0 1px 0 rgba(255,255,255,.6) inset}
 .glass :is(.note:not(.free),#say){box-shadow:0 11px 32px rgba(20,8,2,.32),0 0 0 1px rgba(60,30,15,.10),0 0 0 1px rgba(255,255,255,.5) inset}
 .glass :is(#jarvis:not(.dot),#task){box-shadow:0 12px 34px rgba(20,8,2,.40),0 0 0 1px rgba(255,255,255,.18) inset,0 1px 0 rgba(255,255,255,.16) inset}
@@ -242,7 +243,7 @@ function seatTag(t){
 function move(q){for(const m of q.items||[]){const t=tags.find(t=>t.n===m.n);if(!t)continue;const ok=m.r&&m.r.length===4&&m.r[2]>0;t.el.classList.toggle('gone',!ok);t.off=!ok;if(ok){t.r=m.r;seatTag(t)}}zones()}
 
 // ---- drawn marks, with a slightly human line
-const NS='http://www.w3.org/2000/svg';let holes=0,lies=()=>null,seatWords=null;     // lies: what is under a place, see pen.js
+const NS='http://www.w3.org/2000/svg';let holes=0,lies=()=>null,seatWords=null,boarded=()=>false,lifts=0;     // lies: what is under a place, boarded: whether that is the dark board, see pen.js
 const paint=document.createElement('canvas').getContext('2d'),plain=c=>{paint.fillStyle='#E8734F';if(c)paint.fillStyle=c;return paint.fillStyle};     // any way to write a colour, as #rrggbb
 /** The thin rim: white round strong and dark colours, dark round white and yellow. So every stroke can be seen on every window. */
 const rim=c=>{const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255).map(v=>v<.04?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b>.42?'rgba(34,22,15,.82)':'rgba(255,255,255,.92)'};
@@ -291,7 +292,7 @@ function draws(s){
 let works=[],over=null,leaves=0;const wipe=$('wipe'),pieces=()=>[...marks.children,...things.querySelectorAll('.word,.hand,.note'),...$('holes').children].filter(e=>!e.classList.contains('out'));
 const joins=()=>{const w=works[works.length-1];return w&&w.doodle&&performance.now()<w.until?w:null};
 function own(els,q){
-  const doodle=q.a==='line'||q.a==='write'||!!q.keep;let w=doodle&&(works.find(w=>w.els.some(e=>e.contains(pens.get(q.id)?.two[0]??null)))||joins());
+  const doodle=q.a==='line'||q.a==='write'||q.a==='board'||!!q.keep;let w=doodle&&(works.find(w=>w.els.some(e=>e.contains(pens.get(q.id)?.two[0]??null)))||joins());
   if(!w){if(!els.length)return;works.push(w={els:[],doodle})}
   w.els.push(...els);if(doodle)w.last=performance.now(),w.until=Math.max(w.until||0,performance.now()+(+q.delay||0)+(+q.ms||500)+6000);
   frame(w);
@@ -311,7 +312,10 @@ let gone=0;const PAUSE=2500,rest=w=>{const t=performance.now();if(w?.doodle&&t-w
 function away(w){rest(w);works=works.filter(x=>x!==w);if(over===w)cross(null);for(const e of w.els){if(e.parentNode===$('holes')){e.remove();holes--}else{e.classList.add('out');setTimeout(()=>e.remove(),220)}}if(!holes)$('dim').classList.remove('on');zones();setTimeout(busy,260)}
 /** The pen stops where it is: a stroke that is half done stays so, and what was to come after it does not come any more. */
 function lift(){
+  lifts++;     // nothing begins to move any more
+  for(const e of things.querySelectorAll('.note.free'))if(e.due>performance.now()){e.line?.remove();e.remove()}
   rest(works.find(w=>w.doodle&&performance.now()-w.last<PAUSE));
+  for(const e of marks.querySelectorAll('g[data-kind=doodle] text'))if(e.due>performance.now())e.remove();
   for(const e of marks.querySelectorAll('g[data-kind=doodle] path')){const a=e.getAnimations()[0];if(a){if((a.currentTime??0)<a.effect.getTiming().delay)e.remove();else a.pause()}else if(e.style.visibility==='hidden')e.remove()}
 }
 const j=n=>(Math.random()-.5)*n;
@@ -325,7 +329,8 @@ function word(q,r){
 // Notes stand in one tidy column: a new one takes the side of the one before. It never lies on another note or the words by a mark, on the sign or on the card, and rather not on other things (q.avoid).
 // One that cannot stand right beside its thing gets a thin line to it. When the card comes later and needs its place, the note moves away, with its line.
 /** The strokes of a drawing, as many small places, so that no note lies on them. */
-function inked(){const out=[];for(const p of marks.querySelectorAll('g[data-kind=doodle] path')){if(p.parentNode.previousSibling==null&&p.parentNode.nextSibling)continue;const L=p.getTotalLength();for(let i=0;i<=L;i+=13){const a=p.getPointAtLength(i);out.push([a.x-4,a.y-4,8,8])}}return out}
+function inked(){const out=[];for(const e of marks.querySelectorAll('g[data-kind=inks] text')){const b=e.getBBox(),[dx,dy]=e.closest('g[data-own]')?.shift||[0,0];for(let i=0;i<b.width;i+=14)out.push([b.x+dx+i,b.y+dy,Math.min(14,b.width-i),b.height])}
+  for(const p of marks.querySelectorAll('g[data-kind=inks] path')){if(p.light)continue;const [dx,dy]=p.closest('g[data-own]')?.shift||[0,0],L=p.getTotalLength(),ways=p.ways||p.parentNode.sweep||[],had=new Set();for(let i=0;i<=L;i+=13){const a=p.getPointAtLength(i);out.push([a.x+dx-4,a.y+dy-4,8,8]);for(const f of ways){const s=f(a.x,a.y),x=s[0]+dx,y=s[1]+dy,k=Math.round(x/8)+' '+Math.round(y/8);if(!had.has(k))had.add(k),out.push([x-4,y-4,8,8])}}}return out}     // what moves counts wherever it comes
 function seatNote(el){
   if(el.q.keep&&seatWords)return seatWords(el);     // the words of a drawing stand free, see pen.js
   const q=el.q,[x,y,w,h]=q.r,wide=w>620,a=el.offsetWidth,b=el.offsetHeight,mid=y+h/2-Math.min(b,36)/2,notes=[...things.querySelectorAll('.note')].filter(n=>n!==el&&!n.classList.contains('out')),old=notes.map(stands);
@@ -500,7 +505,7 @@ function showCard(q){
 /** Right of the window when there is room, else left of it, else over its right end. Not on a drawing, as long as the other side is free. `side` is what its owner wants, and in a call it is the left. */
 function column(r,side){
   const w=card.offsetWidth,end=W()-w-20,x=side==='left'?20:side==='right'?end:r&&W()-(r[0]+r[2])>w+32?r[0]+r[2]+16:r&&r[0]>w+32?r[0]-w-16:end;if(side)return x;
-  const lines=new Set([...things.querySelectorAll('.note')].map(n=>n.line)),drawn=pieces().filter(e=>!e.matches('.note')&&!lines.has(e)&&e.dataset.kind!=='doodle').map(rect).filter(d=>d[2]>0),ink=inked(),low=92+H()*.3,free=x=>!drawn.some(d=>meet([x,92,w,H()*.72],d,6))&&!over(x);
+  const lines=new Set([...things.querySelectorAll('.note')].map(n=>n.line)),drawn=pieces().filter(e=>!e.matches('.note')&&!lines.has(e)&&e.dataset.kind!=='doodle'&&e.dataset.kind!=='board').map(rect).filter(d=>d[2]>0),ink=inked(),low=92+H()*.3,free=x=>!drawn.some(d=>meet([x,92,w,H()*.72],d,6))&&!over(x);
   const over=x=>ink.reduce((n,p)=>n+(meet(p,[x,92,w,H()*.72],6)?p[1]<low?1:.35:0),0);     // how much of a drawing it would cover there. What stands low counts less, because most answers are short
   if(!lies([x,92,w,99]))return [x,end,20].find(free)??x;
   // The quietest place that is free, wherever on the screen that is, and as near to the usual one as can be.
@@ -525,7 +530,7 @@ function seatCard(still,from=runs(slide)?card.offsetHeight:0,was){
   was??=new Map(all.filter(e=>runs(e.glide)).map(e=>[e,seenAt(e)]));slide?.cancel();for(const e of all)e.glide?.cancel();b.style.zoom=card.style.maxHeight='';for(const e of all)e.hidden=false;
   const x=card.offsetLeft,w=card.offsetWidth,under=(e,least)=>{const m=Math.max(e.offsetWidth,least)/2+12;return x<W()/2+m&&x+w>W()/2-m?e.offsetTop+e.offsetHeight+12:0};
   const top=Math.max(still?card.offsetTop:0,92,card.from||0,shows(jarvis)?under(jarvis,460):0,shows(ask)?under(ask,0):0),low=H()-top-12;card.style.top=top+'px';if(low<H()*.76)card.style.maxHeight=Math.max(low,120)+'px';     // it ends on the screen
-  card.classList.remove('small','tight');if(much())card.classList.add('small');
+  card.classList.toggle('firm',boarded([x,top,w,60]));card.classList.remove('small','tight');if(much())card.classList.add('small');
   if(card.dataset.side&&much()){
     card.classList.add('tight');const at=all.findIndex(e=>e.localName==='hr'||e.s==='# Their points'),rest=at<0?[]:all.slice(at),points=rest.filter(e=>e.matches('.i')).sort((a,b)=>a.no-b.no);
     for(const e of points)if(much())e.hidden=true;if(points.every(e=>e.hidden))for(const e of rest)e.hidden=true;
@@ -631,7 +636,7 @@ const stage=window.stage={
       case'wait':await wait(q.ms);break;
       case'clear':if(q.rest)rest(works.find(w=>w.doodle&&performance.now()-w.last<PAUSE));else if(!q.what||q.what==='marks'||q.what==='all')gone=0;drop(q.what);break;     // rest: also what is still being drawn
       case'state':out={tags:tags.length,marks:marks.children.length,words:things.children.length,works:works.length,task:doing,say:say.classList.contains('on'),me:c.on,edge:$('edge').classList.contains('on'),size:[W(),H()]};break;
-      default:{if(!Object.hasOwn(draw,q.a))throw new Error('unknown drawing '+q.a);if((q.a==='line'||q.a==='write')&&performance.now()<gone){gone=performance.now()+PAUSE;break}const was=new Set(pieces()),drawn=draw[q.a](q);own(pieces().filter(e=>!was.has(e)),q);await drawn}}}
+      default:{if(!Object.hasOwn(draw,q.a))throw new Error('unknown drawing '+q.a);if((q.a==='line'||q.a==='write'||q.a==='board'||q.a==='label')&&performance.now()<gone){gone=performance.now()+PAUSE;break}const was=new Set(pieces()),drawn=draw[q.a](q);own(pieces().filter(e=>!was.has(e)),q);await drawn}}}
     // Left alone, my arrow goes away by itself.
     clearTimeout(idle);idle=setTimeout(()=>{if(!tags.length&&!marks.children.length&&!things.children.length&&!say.classList.contains('on'))drop('me')},4500);
     return out},
