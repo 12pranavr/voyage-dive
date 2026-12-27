@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 load = importlib.machinery.SourceFileLoader('dive', HERE + '/dive')
 d = importlib.util.module_from_spec(importlib.util.spec_from_loader('dive', load)); load.exec_module(d)
 sys.path.insert(0, HERE)
-import clients, follow, papers, prices
+import advise, clients, follow, papers, prices
 from call import TACTICS, Call, Far, put_right
 from live import Live
 from mind import SOFT, STOPPED, TIPS, Mind, Quick, forget, light, named, remember, same, seen, stem, tokens
@@ -1145,7 +1145,7 @@ def circle(x, y, a, b):
     return [(x + a * r * math.cos(t), y + b * r * math.sin(t)) for t, r in ((k * .27 - 2, 1 + .03 * math.sin(k * .54 + x + y) + k * .0015) for k in range(26))]
 
 
-VERBS = set('say note click double right tap drag type key menu scroll open url search play front window media ring message remember forget files show copy attach shot wait choose look skip doing more sketch style chat pace eyes goodbye studio'.split())
+VERBS = set('say note click double right tap drag type key menu scroll open url search play front window media ring message remember forget files show copy attach shot wait choose look skip doing more sketch style chat pace eyes goodbye studio advise'.split())
 # Voyage Advance 5 also holds a key down with the mouse, and reads a whole page. Nothing looser than this counts as such a line, because an answer may go on with "with a smile" or "read it once more".
 NEWER = re.compile(r'with (?:(?:cmd|command|shift|option|alt|ctrl|control)[ +]+)+(?:click|tap|drag|double|right|swipe) +["“\d]|read(?: (?:all|everything|(?:the |this )?(?:whole |full |entire )?(?:page|window|document|text|chat|mail|article|site|website)))?\W*$|page \d\W*$', re.I)
 TIMES = re.compile(r'\s*(?:\bx\s*|[×*]\s*)(\d+)\W*$|\s+(\d+)\s*(?:x|times)\W*$', re.I)     # scroll down 12 x6: so many times, with a picture of every stop
@@ -1936,7 +1936,7 @@ def alike(a, b): return 1 if a == b else .5 if len(min(a, b, key=len)) > 1 and (
 
 # what is written for a client: what it is called, and what the sign says when it begins and when it is there
 PAPERWORK = {'price': ('price', 'Working out the price for {} 🧮', 'The price for {} lies ready 🧮'), 'yes': ('price', 'Taking that price for {} ✍️', 'That is the price for {} now ✅'), 'offer': ('proposal', 'Writing the proposal for {} ✍️', 'The proposal for {} is ready 📄'),
-             'after': ('messages', 'Writing the messages for {} ✍️', 'The messages for {} are ready 📄'), 'reply': ('answer', 'Writing the answer to {} ✍️', 'The answer to {} is ready 📄'), 'why': ('reason', 'Looking why {} is silent 🔎', 'What I think about {} 🔎')}
+             'after': ('messages', 'Writing the messages for {} ✍️', 'The messages for {} are ready 📄'), 'reply': ('answer', 'Writing the answer to {} ✍️', 'The answer to {} is ready 📄'), 'why': ('reason', 'Looking why {} is silent 🔎', 'What I think about {} 🔎'), 'advice': ('advice', 'Thinking about {} 🤝', 'My advice on {} 🤝')}
 
 
 class Jarvis:
@@ -2635,6 +2635,7 @@ class Jarvis:
             if not remember(unquoted(rest)): raise d.Trouble('FAILED', 'passwords and long numbers are not kept')
             pill('do', f'I will remember: {d.cut(rest, 60)}'); return f'remembered "{d.cut(rest, 80)}"'
         if verb == 'client': return self.folder_line(rest, said, job)
+        if verb == 'advise': job['client'] = self.advises('', unquoted(rest.lstrip(' :|,-')) or said); return job['client']
         if verb == 'studio':
             costs = re.match(r'costs?\b[ :|,-]*(\S.*)', rest, re.I | re.S)
             if costs:     # what a day of theirs costs is only for the lowest price, so it never lies with the papers that a call or a proposal reads
@@ -3390,6 +3391,23 @@ class Jarvis:
             finally: self.pens.pop(who, None)
         threading.Thread(target=run, daemon=True).start(); return f'began to write the {what} for {who}'
 
+    def advises(self, name, question):
+        """A question to their sales adviser: what to send, whether a paper may go out, how it should look, how to get ready, what comes next. It thinks in the background. Then the answer lies on the card, and with it the message that belongs to it. With a client who has a folder that message is the next open one there."""
+        who = clients.known(name) if name else ''; key, (what, begins, ends), on = who or '?', PAPERWORK['advice'], who or clients.clean(name) or 'that'
+        if self.pens.get(key): raise d.Trouble('FAILED', f'the {self.pens[key]} for {on} is being written already')
+        lies, files = self.lies, [f['path'] for f in (self.files.get(int(n)) for n in dict.fromkeys(re.findall(r'\bF(\d+)\b', question))) if f and os.path.isfile(f['path'])][:2]
+        if lies and lies['kind'] == 'offer' and not files and (not who or lies['who'] == who) and clock() - lies['at'] < 1800 and re.search(r'\b(?:proposal|quot\w+|offer|pdf|this|that|it)\b', question, re.I) and self.files.get(lies['file']): files = [self.files[lies['file']]['path']]     # the one that was just written
+        call = self.call.text(40000) if self.desk.by(self.call.file) == who and self.call.recent() and self.sales is not False else ''; seen = '' if files or Sight.off or not self.eyes.allowed or not advise.SHOWN.search(question) else self.eyes.text(); self.pens[key] = what
+        pill('think', begins.format(on), 'a moment, go on with your work'); self.hold = clock() + 3
+        def run():
+            try:
+                card, step = advise.advise(self.mind.once, who or clients.clean(name), question, call, seen, files)
+                if not card: raise OSError('no advice came')
+                self.lies = {'who': who or clients.clean(name), 'kind': 'advice', 'step': step, 'card': card, 'known': bool(who), 'at': clock()}; self.pens.pop(key, None); self.lay(who or clients.clean(name) or 'My advice', card, ends.format(on))
+            except Exception as e: print(f'{time.strftime("%H:%M:%S")} the {what}: {type(e).__name__}', flush=True); pill('no', 'I lost that thought', 'ask me once more in a moment'); self.hold = clock() + 3
+            finally: self.pens.pop(key, None)
+        threading.Thread(target=run, daemon=True).start(); return f'began to think about {"their question on " + who if who else "their question"}'
+
     def lay(self, who, card, sign=''):
         """Something that was written comes onto the card, unless a call is on: then it waits in the folder."""
         if self.call.on or self.others_hear(): return
@@ -3409,6 +3427,9 @@ class Jarvis:
             if l['kind'] == 'offer': return f'\nThe proposal for {l["who"]} lies ready: F{l["file"]}, a PDF.' + (f' Before it can go out these are missing: {", ".join(l["gaps"])}. Ask for them when they want it sent.' if l['gaps'] else '') + f' To change it: client {l["who"]} | write proposal: WHAT. To send it on WhatsApp: chat PERSON, attach F{l["file"]}, click "Send". By mail: a new mail in Gmail with two lines and attach F{l["file"]}.'
             if l['kind'] == 'price':
                 some = '; '.join(f'{n}: {p}{" (recommended)" if best else ""}' for n, p, best in prices.sizes(prices.saved(l['who']))); return f'\nThe price for {l["who"]} lies on the card, ' + ('confirmed by them' if prices.state(l['who']) == 'confirmed' else 'only a suggestion so far') + f': {some}. They say yes to it: client {l["who"]} | price ok. With a change: client {l["who"]} | price ok: THE SIZE AND ITS NEW PRICE. To work it out in another way: client {l["who"]} | write price: WHAT. The proposal with it: client {l["who"]} | write proposal.'
+            if l['kind'] == 'advice':     # what was advised, so that "why", "shorter", "and if he says no" and "send it" have something to be about
+                step, who, folder = l['step'], l['who'], l['known']; order = f'client {who} | advise' if folder else 'advise'
+                return f'\nYour advice{" on " + who if who else ""} lies on the card:\n' + "\n".join(x for x in l["card"].split("\n") if x.startswith(("#", "- "))) + (f'\nWith a message by {step.way}' + (f' (still missing in it: {", ".join(follow.gaps(step))}, ask for that first)' if follow.gaps(step) else '') + (f', subject "{step.subject}"' if step.subject else '') + f':\n"{step.text}"\nIt is their own text. When they want it sent, send exactly this: on WhatsApp message PERSON | TEXT, by mail a new one in Gmail' + (f', and right after it client {who} | message sent. Not today: client {who} | message tomorrow' if folder else '') + '.' if step else '') + f'\nThey ask on about it, doubt it, or want it different: {order}: THEIR QUESTION, with what it is about.'
             step = l['step']; return f'\nThe next message for {l["who"]} lies ready, by {step.way}' + (f' (still missing in it: {", ".join(follow.gaps(step))}, ask for that first)' if follow.gaps(step) else '') + (f', subject "{step.subject}"' if step.subject else '') + f':\n"{step.text}"\nIt is their own text. When they want it sent, send exactly this: on WhatsApp message PERSON | TEXT, by mail a new one in Gmail, and right after it client {l["who"]} | message sent. To change it: client {l["who"]} | write messages: WHAT. Not today: client {l["who"]} | message tomorrow.'
         if not re.search(r'\b(?:follow|remind|due|pending|proposals?|quotes?|messages?|write to|clients?)\b', said, re.I) or self.call.on: return ''
         rows = [f'{s.name}, {s.way}' for s in follow.due()][:8]; return '\nMessages to clients that are due: ' + '; '.join(rows) if rows else ''
@@ -3451,6 +3472,8 @@ class Jarvis:
         """One line of Claude for the folder of a client: a fact, a file, the points of a call, or the folder itself. What stands in there never gets into the log."""
         name, _, what = (x.strip().strip('"“” ') for x in rest.partition('|')); low, own = what.lower().strip(' .'), clients.known(name)
         if not clients.clean(name) or not what: raise d.Trouble('FAILED', 'client needs NAME | TEXT, or NAME | next')
+        asks = re.match(r'advi[sc]e\b[ :|,-]*(.*)', what, re.I | re.S)     # it keeps nothing, so nobody has to have named a client
+        if asks: job['client'] = self.advises(name, asks[1].strip() or said); return job['client']
         if not CLIENTLY.search(said) and not (own == self.desk.name and (KEEPS.search(said) or clock() < self.telling)) and not any(clients.near(a, b) >= .8 for a in clients.sounds(name) for b in clients.sounds(said)): raise d.Trouble('FAILED', 'they did not speak of a client')
         if low in ('next', 'now', 'new', 'open', 'this call', 'next call'):
             who = self.folder_opens(name, self.owner[-1] if self.owner else said, low == 'new', False); job['client'] = f'opened the folder of {who}'

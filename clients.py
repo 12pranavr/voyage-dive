@@ -17,6 +17,7 @@ ROOT = os.environ.get('JARVIS_CLIENTS') or (os.environ['JARVIS_KEPT'] + 'Jarvis/
 CLIENTS, STUDIO, NEXT = ROOT + 'Clients/', ROOT + 'Our studio/', ROOT + 'Next call.txt'
 ABOUT, CALLS, READY, OFFER, AFTER, PRICE = 'About.txt', 'Calls.txt', 'For the call.txt', 'Proposal.txt', 'Follow-ups.txt', 'Price.txt'     # the last three are written by papers.py, follow.py and prices.py
 COSTS = 'Costs.txt'     # in the folder of the studio
+SHELF = 'What we can send.txt'     # there as well: which decks and films there are, for whom, and what must change first. Other clients are named in it, so only advise.py reads it
 PLAN = {'know': 'Keep in mind', 'start': 'Start with', 'ask': 'Ask them', 'offer': 'Offer them', 'proof': 'Show them', 'next': 'Next step'}     # the first parts of what Claude prepares. The others are called like the advice in call.py
 SAID = 'What we said.txt'     # in the folder of the studio
 LIBRARY = HERE + '/sales/'     # how to sell, by chapters: what everybody may read who has this program. Nothing about clients or prices
@@ -201,7 +202,7 @@ def files(where):
         dirs[:] = [x for x in dirs if not x.startswith('.') and x != 'Old'] if root[len(where):].count('/') < 1 else []
         for n in some:
             p = os.path.join(root, n)
-            if n.startswith(('.', '~$')) or n.endswith('.new') or where != STUDIO and root.rstrip('/') == where.rstrip('/') and own(n) or where == STUDIO and n.lower() == COSTS.lower(): continue     # an About.txt of the studio is a paper like any other. Only what a day costs them is nobody's business but theirs
+            if n.startswith(('.', '~$')) or n.endswith('.new') or where != STUDIO and root.rstrip('/') == where.rstrip('/') and own(n) or where == STUDIO and n.lower() in (COSTS.lower(), SHELF.lower()): continue     # an About.txt of the studio is a paper like any other. Only what a day costs them is nobody's business but theirs
             try: s = os.lstat(p); stat.S_ISREG(s.st_mode) and out.append((s.st_mtime, p))
             except OSError: pass
     return [p for _, p in sorted(out, reverse=True)][:40]
