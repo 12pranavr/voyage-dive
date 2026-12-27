@@ -113,7 +113,7 @@ try:
     t = fresh(); M.script.append(['click 4']); J.carry, was = (lambda verb, rest, v, job: pressed.append(verb) or f'{verb} {rest}'), J.carry; say('Jarvis press the blue button on the page', 3); J.carry = was; check('Claude does something on the page: then the card does not lie in the way', not card() and pressed == ['click'], (pressed, card()))
     t = fresh(); M.script.append(['remember they like short answers']); J.carry = lambda verb, rest, v, job: pressed.append(verb) or f'{verb} {rest}'; say('Jarvis remember that I like short answers', 3); J.carry = was; check('something that changes nothing on the screen leaves it there', card() == NEWS and pressed == ['remember'], (pressed, card()))
     # ---- words that the answer offers
-    t = fresh('Knight to f3.\nJust say “next” after each move.', 'Jarvis help me with this chess game'); M.script.append(['say Bishop to c4.']); say('next', 3); check('"next" means what the answer said, and not the next song', not pressed and card().startswith('Bishop'), (pressed, card(), prompts))
+    t = fresh('Hold the shift key.\nSay “next tip” and you get another one.', 'Jarvis give me a tip for this board'); M.script.append(['say Use the arrow keys.']); say('next tip', 3); check('"next tip" means what the answer said, and not the next song', not pressed and card().startswith('Use the arrow'), (pressed, card(), prompts))
     t = fresh(); say('Jarvis next', 2.5); check('without that it is what it always was', 'media' in ' '.join(pressed) or prompts, (pressed, prompts))
     # ---- a small question over the answer
     def quiet(): J.awake = J.near = 0; J.last = -999     # a while ago

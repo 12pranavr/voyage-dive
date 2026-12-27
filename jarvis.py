@@ -1187,11 +1187,17 @@ LASTS = re.compile(r"\b(?:every|each) (?:single )?(?:move|step|turn|time|round|q
 WHAT_NOW = re.compile(r"(?:(?:and|so|then|now)\b\W*)*(?:next(?: (?:one|move|step|please|now))*|what(?:'s| is|s)? (?:the |my )?next(?: (?:move|step|one))?|what now|now what|done|(?:i am|i'm|im) done|(?:i|he|she|they|it|the (?:bot|computer|other side)) (?:have |has |just |already )*(?:moved|played|went|did (?:it|that)|made (?:it|that|the move|a move)|done (?:it|that))(?: now)?|go on|continue|what (?:should|do|shall|can|must) i (?:do|play|move)(?: (?:now|next))*|(?:it is |it's |its )?(?:my|your) (?:turn|move)(?: now)?|which (?:move|one|piece)(?: now| next)?|where (?:now|next))", re.I)     # said in the middle of something that it stays with
 # How they want a drawing. "Dark board" is the board and things that move on it, "doodles" is the pen on the page and nothing else.
 BOARDS = r"\b(?:dark|black|chalk) ?-?(?:boards?|bored|plates?|slates?)\b|\bdart ?boards?\b"
-NO_BOARD = re.compile(r"\b(?:no|not|without|don'?t (?:use|want|need|do)|never|remove|close|clear|hide|take|instead of)\b[^.!?,]{0,24}?(?:" + BOARDS + ")", re.I)
-DOODLES = re.compile(r"\b(?:doodl\w*|noodles?|dood(?:le)? ?les)\b", re.I)
+NO_BOARD = re.compile(r"\b(?:no|not|without|don'?t (?:use|want|need|do)|never|remove|close|clear|hide|take(?=[^.!?,]{0,40}\b(?:away|off|down)\b)|instead of)\b[^.!?,]{0,24}?(?:" + BOARDS + ")", re.I)
+DOODLES = re.compile(r"(?<!\bno )(?<!\bnot )(?<!\bwithout )(?<!\bstop )\b(?:doodl\w*|noodles?|dood(?:le)? ?les)\b", re.I)
 def drawn_how(said):
     if re.search(BOARDS, NO_BOARD.sub(' ', said), re.I): return 'board'
     return '' if not (DOODLES.search(said) or NO_BOARD.search(said)) else 'doodle, moving' if re.search(r"\banimat\w*|\bmov(?:e|es|ing)\b", said, re.I) and not re.search(r"\b(?:no|not|without|don'?t|stop)\b[^.!?,]{0,30}\b(?:animat|mov)", said, re.I) else 'doodle'
+def singly(lines):
+    """"sketch new orange 330,190 ..." is two lines in one."""
+    for line in lines:
+        m = isinstance(line, str) and re.match(r'(sketch)\W+(new|more)\s+(?=\S.*\d)(.*)', line, re.I)
+        if m: yield f'{m[1]} {m[2]}'; yield f'{m[1]} {m[3]}'
+        else: yield line
 MODES = {'': '', 'board': '\nIf you draw now, they want it on the dark board and with animation: your first line is board, then you draw on it large, in white and light colours, and at least the part that matters moves (moving KIND, its strokes, still).',
          'doodle': '\nIf you draw now, they want only doodles: the pen, straight on their page. No board, and nothing moves.', 'doodle, moving': '\nIf you draw now, they want doodles that move: the pen, straight on their page, without the board, and at least the part that matters moves.'}
 THANKS = re.compile(r"\b(?:thank ?(?:you|u)|thanks|that(?:'s| is) all)\b", re.I)
@@ -2761,10 +2767,10 @@ class Jarvis:
             if same == 5: job.setdefault('news', []).append('The window has looked exactly the same for five looks now, so what you do there changes nothing. Do it another way, or say in one line what is in the way.')
             if same > 8: raise d.Stop('I do not get on there, nothing changes any more')
             before = None if job.get('blank') else v.seen     # Claude has the picture by now, and the next one takes its place
-            for line in self.written(n, job, told, v):
+            for line in singly(self.written(n, job, told, v)):
                 if line == ANEW: again = turned = True; break
                 verb = line.split(' ', 1)[0].lower().rstrip(':')
-                if verb not in VERBS and not TITLE.match(line) and not (MOVES.match(line) and (line[0].islower() or verb not in PIECES)) and not (d.hands.version > 4 and NEWER.match(line)) and not FILED.match(line) or told and line.startswith('- '): verb, line = 'say', 'say ' + line     # an answer that goes on
+                if verb not in VERBS and not TITLE.match(line) and not (MOVES.match(line) and (line[0].islower() or verb not in PIECES)) and not (d.hands.version > 4 and NEWER.match(line)) and not FILED.match(line) or told and line.startswith(('- ', 'Say ', 'Say:')): verb, line = 'say', 'say ' + line     # an answer that goes on
                 job.setdefault('first', clock())
                 if failed or idles or not line.strip(): continue
                 if verb in ('choose', 'say') and not (a or acts or told or job.get('bold')) and puts_off(said, verb, line[len(verb):]):
