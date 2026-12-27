@@ -1,0 +1,121 @@
+"""Staying with something that goes on: a game, a way through a program step by step, a render, an answer they wait for.
+Here is only what it looks like in few dots, and when the time for the next look has come. Nothing in here sees the screen or asks Claude: jarvis.py does that (Keeper, goes_along)."""
+import re
+
+MINUTE = 60.
+WAIT = re.compile(r'\W*(?:for |in |again in |another )?(\d+(?:[.,]\d+)?) ?(s|sec|secs|seconds?|m|min|mins|minutes?|h|hrs?|hours?)\b', re.I)
+def pause(words):
+    """How many seconds "5 min" are. None: no time stands there."""
+    m = WAIT.match(words or '')
+    if not m: return None
+    n = float(m[1].replace(',', '.')) * {'s': 1, 'm': MINUTE, 'h': 60 * MINUTE}[m[2][0].lower()]; return max(3., min(12 * 60 * MINUTE, n))
+
+
+LINE = re.compile(r'follow +(?:screen|window|end|over|stop|\d+ *, *\d+(?: *(?:to|-|→))? +\d+ *, *\d+)\b', re.I)     # a line of Claude, and not a sentence such as "Follow the arrow"
+def read(words):
+    """What stands behind `follow`: ('end', what), or (None or the two corners in the picture, what, what to do then)."""
+    m = re.match(r'(?:(screen|window)|(end|over|stop)|(\d+) *, *(\d+)(?: *(?:to|-|→))? +(\d+) *, *(\d+))\b\W*(.*)', words.strip(), re.I | re.S)
+    if not m: return None
+    if m[2]: return 'end', m[7].strip(' ".')
+    what, _, then = m[7].partition('|'); at = None if m[1] else [int(m[3]), int(m[4]), int(m[5]), int(m[6])]
+    if at: at = [min(at[0], at[2]), min(at[1], at[3]), max(at[0], at[2]), max(at[1], at[3])]
+    return at, ' '.join(what.split()).strip(' ".:') or 'this', ' '.join(then.split()).strip(' ".:')
+
+
+def small(file, box=None, most=128):
+    """A picture, or a part of it, in few dots with their colours. None: there is none."""
+    try:
+        import numpy as np
+        from PIL import Image
+        with Image.open(file) as i:
+            i = i.convert('RGB')
+            if box:
+                a, b, c, e = max(0, round(box[0])), max(0, round(box[1])), min(i.width, round(box[2])), min(i.height, round(box[3]))
+                if c - a < 4 or e - b < 4: return None
+                i = i.crop((a, b, c, e))
+            k = most / max(i.width, i.height); return np.asarray(i.resize((max(1, round(i.width * k)), max(1, round(i.height * k))), Image.BOX) if k < 1 else i, dtype=np.int16)
+    except (OSError, ValueError, TypeError, AttributeError, ImportError): return None
+
+
+def apart(a, b):
+    """Which dots of two pictures are different, and not only a little."""
+    return abs(a - b).max(axis=2) > 18
+
+
+def plain(words):
+    """The words of a window without the numbers in them. A bar that counts up is no news, "Export finished" is."""
+    return {re.sub(r'\d+', '#', ' '.join(w.split()).lower()) for w in words if re.search(r'[^\W\d_]{2,}', w)}
+
+
+class Vigil:
+    GAPS = (0, 0, 2, 5, 10, 20, 30)     # seconds without a look, after so many looks in a row that brought nothing
+    MOST = 300     # looks
+    def __init__(self, what, words, now, box=None, then='', app='', host='', window=None, who=''):
+        self.what, self.words, self.then, self.app, self.host, self.who = what, words, then, app, host, who     # what it is, the wish of its owner in their words, what may be done when the time has come, and where it is
+        self.box = [box[0] - window[0], box[1] - window[1], box[2] - box[0], box[3] - box[1]] if box and window else None     # its place inside the window, so that it goes along when that is moved. None: whatever is in front
+        self.at = self.since = self.asked = self.stirred = now     # since when it is looked after, since when nothing moves, the last look of Claude, and when something last changed
+        self.seen = self.last = self.count = self.size = None; self.now = now     # the picture that Claude has dealt with, the newest one, and how often each dot changed lately
+        self.wait = self.due = 0; self.skips = self.asks = self.fails = self.helps = 0; self.told, self.helped = '', 0     # not before, then in any case, and its last help
+        self.heard, self.read, self.said, self.hidden, self.next, self.hinted = None, None, 0, 0, 0, False     # the words of its window when that lies behind others: those that Claude knows, the newest ones, and since when they stand there like that
+
+    @property
+    def rest(self): return .7 if self.box else 1.
+    def scale(self, long): return max(.25, min(1, 176 / max(1, long)))     # how small a picture is enough for that
+
+    def part(self, area, k):
+        """Its place in a picture of the window that shows `area` of the screen."""
+        return [self.box[0] * k, self.box[1] * k, (self.box[0] + self.box[2]) * k, (self.box[1] + self.box[3]) * k] if self.box else None
+    def place(self, area): return [area[0] + self.box[0], area[1] + self.box[1], self.box[2], self.box[3]] if self.box else None     # on the screen
+
+    def looked(self, p, now, where=None):
+        """The newest picture. `where`: which window it shows, and how large that is: another one is something new."""
+        import numpy as np
+        old, was, self.last, self.now = self.last, self.now, p, now; other = where != self.size; self.size = where; self.hidden = 0
+        if old is None or old.shape != p.shape or other:
+            if self.seen is not None and (self.seen.shape != p.shape or other and not self.box): self.seen = False     # nothing to compare with, so it counts as changed
+            self.count = np.zeros(p.shape[:2]); self.since = now; self.stirred = now; return
+        moved = apart(p, old); self.count = self.count * np.exp(-(now - was) / 4) + moved     # a clock, a cursor or a film changes again and again, and that is nothing to wait for
+        if (moved & (self.count < 3)).sum() > 3: self.since = self.stirred = now
+
+    def knows(self, p=None): self.seen = self.last if p is None else p     # Claude has seen that
+
+    def differs(self, p, q=None, all_=False):
+        """Whether this picture shows something else than the one that Claude knows."""
+        q = self.seen if q is None else q
+        if p is None or q is None: return False
+        if q is False or q.shape != p.shape: return True
+        d = apart(p, q); return int((d if all_ or self.count is None or self.count.shape != d.shape else d & (self.count < 3)).sum()) > (10 if self.box else 14)
+
+    def told_words(self, rows, now):
+        """The words of its window, while that lies behind others."""
+        new = plain(rows); self.hidden = self.hidden or now
+        if new != self.read: self.read, self.said, self.stirred = new, now, now
+        if self.heard is None: self.heard = new
+
+    def ready(self, now):
+        """Why Claude should look now. Empty: there is no reason."""
+        if self.due and now >= self.due: return 'time'
+        if now < self.wait: return ''
+        if self.hidden: return 'words' if self.then and self.read is not None and self.read != self.heard and now - self.said > 3.5 else ''
+        if self.last is None: return ''
+        if now - self.now < 2 and self.differs(self.last) and now - self.since >= self.rest: return 'changed'
+        if self.then and now - self.asked > (20, 40, 80, 120)[min(self.skips, 3)] and now - self.now < 2 and self.differs(self.last, all_=True): return 'moves on'     # it never comes to rest, such as a bar that grows
+        return ''
+
+    def begins(self, now): self.asks += 1; self.asked = now; self.due = 0; self.going = self.last; self.going_words = self.read
+
+    def ends(self, now, how, rest=None, told=''):
+        """What came of a look. 'help', 'skip', 'way': somebody needed it for something else, so it looks once more. 'fail': it could not."""
+        if how == 'way': self.wait = now + .3; return
+        if how == 'fail': self.fails += 1; self.wait = now + min(300, 15 * 2 ** (self.fails - 1)); self.due = self.wait if self.then else 0; return
+        self.fails = 0; self.seen = self.going; self.heard = self.going_words if self.going_words is not None else self.heard
+        if how == 'help': self.skips, self.wait, self.helps, self.told, self.helped = 0, 0, self.helps + 1, told or self.told, now
+        else: self.skips += 1; self.wait = now + self.GAPS[min(self.skips, len(self.GAPS)) - 1]
+        if rest: self.wait = self.due = now + rest
+    going = going_words = None
+
+    def over(self, now):
+        """Why nobody needs this any more. Empty: it goes on."""
+        if self.asks >= self.MOST: return 'I looked at it 300 times now'
+        if self.due > now: return ''
+        return 'nothing happened there any more' if now - max(self.stirred, self.asked) > (240 if self.then else 40) * MINUTE else ''
