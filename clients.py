@@ -30,12 +30,15 @@ HOW = """This folder belongs to Jarvis. Everything in it stays on this Mac. To C
 Clients      one folder for each client. Put in whatever helps: PDF, Word, text, pictures of a chat.
              About.txt has one fact in a line. You may change it like any other text.
 Our studio   your own prices, packages and examples. Jarvis uses them with every client.
+Workflows    what you have taught Jarvis to do, one folder for each. SKILL.md has the steps. You may change it like any other text.
 
 Ways to add something: tell Jarvis, put a file into the folder, or tell a chat in the Claude app.
 """
 def begin():
     for f in (ROOT, CLIENTS, STUDIO): os.makedirs(f, 0o700, exist_ok=True)
-    if not os.path.exists(ROOT + 'Read me.txt'): write(ROOT + 'Read me.txt', HOW)
+    try: old = open(ROOT + 'Read me.txt', encoding='utf-8', errors='replace').read()
+    except OSError: old = ''
+    if not old or old.startswith(HOW.split('\n')[0]) and 'Workflows  ' not in old and old == HOW.replace(HOW[HOW.index('Workflows  '):HOW.index('\nWays')], ''): write(ROOT + 'Read me.txt', HOW)     # one that its owner changed stays as it is
 
 
 # ---- names

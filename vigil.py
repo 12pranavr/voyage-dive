@@ -165,6 +165,7 @@ class Vigil:
         if rest: self.rests(now, rest)
         elif how == 'skip' and self.had > now: self.due = self.had     # it looked before the time was over, and the time still counts
     hand = None     # where its own last step left the mouse
+    flow = None     # the workflow that it is doing there (workflows.py)
     going = going_words = None; had = 0; secret = False     # secret: it began while somebody else was on the line, so it is never written down
 
     def rests(self, now, rest):
