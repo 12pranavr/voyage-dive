@@ -106,7 +106,7 @@ def choose():
     try: h = w.connect().ask(op='hello')
     except Stop: return False
     finally: w.drop()
-    with hands.pen: hands.version, hands.reflex, hands.ai = h.get('version', 4), bool(h.get('reflex')), bool(h.get('ai'))
+    with hands.pen: hands.version, hands.reflex, hands.ai = h.get('version', 4), bool(h.get('reflex')), bool(h.get('ai')) or h.get('version', 4) >= 5     # hands from version 5 on can write in the ChatGPT and Claude apps, whether or not the hello says so
     return True
 
 

@@ -2206,7 +2206,7 @@ IDLE = 'Just say what you want'
 CALL = 'Say “Jarvis” and what you want'
 CLAUDE = re.compile(r"(?:(?:hey|yo|hi|hello|ok|okay|so|and|see|no|yeah|yes|but|listen|look|man|bro|now|thanks|thank you|please|wait|well|alright|also|again),? )*(?:claude|cloud|clod)\b", re.I)     # who talks to Claude does not talk to Jarvis
 AI = re.compile(r"\b(?:claude|claud|clod|cloud)(?:['’]?s)?\b", re.I)     # the owner's own words name Claude. Only then its window is read, see Jarvis.names
-TO_AI = re.compile(START + r"(?:and |then |also )*(?:(?:ask|tell|write|type|send|paste|put|message|open|show|read|check|go|look|scroll|start|make|create|see|switch|bring)\b.{0,80}?\b(?:claude|claud|clod|cloud)\b|(?:what|has|did|does|is)\b.{0,30}?\b(?:claude|claud|clod)\b)", re.I)     # "ask Claude how far it is", "what does Claude say": that is for Jarvis, although Claude's window is in front
+TO_AI = re.compile(START + r"(?:and |then |also )*(?:(?:ask|tell|write|type|send|paste|put|message|open|show|read|check|go|look|scroll|start|make|create|see|switch|bring|interact|talk|chat)\b.{0,80}?\b(?:claude|claud|clod|cloud)\b|(?:what|has|did|does|is)\b.{0,30}?\b(?:claude|claud|clod)\b)", re.I)     # "ask Claude how far it is", "interact with Claude", "what does Claude say": that is for Jarvis, although Claude's window is in front
 # How long the words have stood still, how long it has been quiet, and how long at most when it never gets quiet, before something is done.
 # A sentence that cannot go on is done as soon as the voice stops. Where more words may follow, a short silence decides.
 PACE = {True: (.05, .19, 1.2), False: (.25, .5, 1.6), 'guess': (.3, .6, 2), None: (.4, .95, 2.4), 'claude': (.2, .36, 2), 'loose': (.35, .75, 2.6)}     # Claude may start early: when the sentence goes on, it gets the whole of it before it has done anything
@@ -4939,7 +4939,7 @@ class Jarvis:
     def open_keys(self):
         """Voyage Advance tells when Escape is pressed and when it asks something. No other key, ever."""
         if self.keys and self.keys.s: return
-        w = d.Wire(d.hands.name, d.hands.app).connect(); h = w.ask(wait=3, op='hello'); d.hands.version, d.hands.reflex, d.hands.ai = h.get('version', 4), bool(h.get('reflex')), bool(h.get('ai')); w.ask(op='listen', wait=5, quiet=True); self.keys = w     # this line breaks when it is replaced by a newer one, so the version is asked for here
+        w = d.Wire(d.hands.name, d.hands.app).connect(); h = w.ask(wait=3, op='hello'); d.hands.version, d.hands.reflex, d.hands.ai = h.get('version', 4), bool(h.get('reflex')), bool(h.get('ai')) or h.get('version', 4) >= 5; w.ask(op='listen', wait=5, quiet=True); self.keys = w     # this line breaks when it is replaced by a newer one, so the version is asked for here
 
     def check(self):
         """Ears that are closed although nobody closed them are opened again, before anybody has to notice. The bars of the sign come all the time while they hear, so a line without any of them is dead."""

@@ -43,4 +43,15 @@ for x in ('it is so loud here', 'very loud', 'so loud'): p = j.plan(x); check('t
 p = j.plan('it is too loud'); check('too loud is a wish', p and p.code == 'media quieter' and not p.named, p and p.code)
 for x in ('Format the card?', 'Merge the two layers?', 'Leave the meeting?', 'Block this number?', 'Wipe the disk?'): check('may be asked: ' + x, j.GRAVE.search(x))
 
+# 28 Dec 2026: "interact with Claude/ChatGPT" opened Chrome, because the running Voyage Advance (version 5) sends no "ai" in its hello, so the website orders were used. Hands from version 5 on can write in the apps, so the flag is derived from the version too.
+import mind
+root = os.path.dirname(j.__file__)
+for where in ('jarvis.py', 'dive'):
+    src = open(os.path.join(root, where)).read()
+    check(f'{where} turns the AI apps on for version 5', "h.get('ai')) or h.get('version', 4) >= 5" in src)
+check('version 5 hands write in the apps, even with no ai in the hello', (bool({'version': 5}.get('ai')) or {'version': 5}.get('version', 4) >= 5) is True)
+check('so the orders are the ones with hands in the apps', 'open to you like any other app' in mind.orders(5, True) and 'but not write' not in mind.orders(5, True))
+check('older hands still go to the website', 'but not write' in mind.orders(4, False))
+for x in ('interact with claude', 'talk to claude', 'ask claude what it thinks'): check('for Claude the app: ' + x, bool(j.TO_AI.match(x)), x)
+
 print(f'== found: {good} good, {bad} bad'); sys.exit(bool(bad))
