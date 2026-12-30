@@ -1,6 +1,6 @@
 # What the independent review of 25 December 2026 found, one case each, so that it never comes back. Nothing is done, and Claude is not asked.
 import os, re, sys, threading, time, types
-os.environ['JARVIS_DRY'] = '1'; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import jarvis as j
+os.environ['JARVIS_DRY'] = '1'; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import jarvis as j; j.d.HOME, j.d.mem.d = __import__('tempfile').mkdtemp() + '/', {}     # the numbers that its owner had on the screen last stay out of this, and nothing is written over them
 bad = good = 0
 def check(what, ok, got=''):
     global bad, good

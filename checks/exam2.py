@@ -2,7 +2,7 @@ import json, re, sys, time, importlib.util
 sys.dont_write_bytecode = True; sys.argv = ['x'] + sys.argv[1:]
 import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-spec = importlib.util.spec_from_file_location('jarvis', ROOT + '/jarvis.py'); j = importlib.util.module_from_spec(spec); spec.loader.exec_module(j)
+spec = importlib.util.spec_from_file_location('jarvis', ROOT + '/jarvis.py'); j = importlib.util.module_from_spec(spec); spec.loader.exec_module(j); j.d.HOME, j.d.mem.d = __import__('tempfile').mkdtemp() + '/', {}     # the numbers that its owner had on the screen last stay out of this, and nothing is written over them
 src = open(ROOT + '/checks/exam.py').read(); g = {}; exec(src[src.index('S = {'):src.index('p = subprocess')], g); S, Q = g['S'], g['Q']
 codes = {'scroll down': 'scroll down 12', 'scroll up': 'scroll up 12', 'top': 'scroll up end', 'bottom': 'scroll down end', 'louder': 'media louder', 'quieter': 'media quieter', 'mute': 'media mute', 'play': 'media play', 'next': 'media next', 'brighter': 'media brighter', 'darker': 'media darker', 'hide all': 'minimize all', 'left': 'place left', 'right': 'place right', 'full': 'place full', 'undo': 'key cmd z', 'copy': 'key cmd c', 'paste': 'key cmd v', 'select all': 'key cmd a', 'new tab': 'key cmd t', 'back': 'key cmd ['}
 old = {('scroll', 'down'): 'scroll down', ('scroll', 'bottom'): 'bottom', ('media', 'louder'): 'louder', ('key', 'new tab'): 'new tab', ('key', 'undo'): 'undo', ('window', 'right'): 'right', ('window', 'full'): 'full', ('window', 'close'): 'close', ('window', 'min|hide'): 'minimize'}

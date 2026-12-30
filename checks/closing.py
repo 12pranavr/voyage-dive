@@ -1,7 +1,7 @@
 # Closing an app and "make it bigger", played on a made-up menu bar. Nothing on the screen is touched.
 import contextlib, importlib.util, io, os, sys
 sys.dont_write_bytecode = True; os.environ['JARVIS_DRY'] = '1'; os.environ['JARVIS_KEPT'] = __import__('tempfile').mkdtemp() + '/'; sys.argv = ['x']; O = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-spec = importlib.util.spec_from_file_location('jarvis', O + '/jarvis.py'); j = importlib.util.module_from_spec(spec); spec.loader.exec_module(j); d = j.d; bad = 0
+spec = importlib.util.spec_from_file_location('jarvis', O + '/jarvis.py'); j = importlib.util.module_from_spec(spec); spec.loader.exec_module(j); d = j.d; bad = 0; d.HOME, d.mem.d = os.environ['JARVIS_KEPT'], {}     # the numbers that its owner had on the screen last stay out of this, and nothing is written over them
 j.running = lambda f: f[0] not in off; j.start = lambda f: did.append('front ' + f[0]); j.time.sleep = lambda s: None
 def act(line):
     """Answers like Voyage Advance: a menu that is not there comes back with the names that are."""

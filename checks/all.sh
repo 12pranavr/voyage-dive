@@ -10,5 +10,6 @@ for k in $(seq 1 $N); do /usr/bin/python3 sim2.py $k/$N > "$O/speech.$k" 2>&1 & 
 /usr/bin/python3 twice.py; cat "$O/found" "$O/exam"
 for x in closing page reflex; do echo "== $x: $(grep -c "^ok " "$O/$x") good"; grep -v "^ok \|ALL GOOD\|^ " "$O/$x"; done
 cat "$O"/speech.* "$O"/ask.* "$O"/steps.* "$O"/sense.* | grep -v "^ok \|^    \|ALL GOOD"
-for x in "speech $N" "ask $M" "steps 4"; do set -- $x; echo "== $1: $(cat "$O/$1".* | grep -c '^ok ') good, $(cat "$O/$1".* | grep -c '^BAD') bad, $(grep -l 'ALL GOOD\| BAD$' "$O/$1".* | wc -l | tr -d ' ') of $2 parts finished"; done
-echo "== sentences: $(cat "$O"/sense.* | sed -n 's/^\([0-9]*\) good.*/\1/p' | paste -sd+ - | bc) good, $(grep -l 'ALL GOOD' "$O"/sense.* | wc -l | tr -d ' ') of 7 parts finished"; echo "== hours of use: $(tail -1 "$O/soak")"
+ENDED='ALL GOOD|^[0-9]+ BAD( \([0-9]+ good\))?$|^[0-9]+ good, [0-9]+ bad'     # the last line of a part that ran to its end, also with something BAD in it
+for x in "speech $N" "ask $M" "steps 4"; do set -- $x; echo "== $1: $(cat "$O/$1".* | grep -c '^ok ') good, $(cat "$O/$1".* | grep -c '^BAD') bad, $(grep -lE "$ENDED" "$O/$1".* | wc -l | tr -d ' ') of $2 parts finished"; done
+echo "== sentences: $(cat "$O"/sense.* | sed -n 's/^\([0-9]*\) good.*/\1/p' | paste -sd+ - | bc) good, $(cat "$O"/sense.* | sed -n 's/^[0-9]* good, \([0-9]*\) bad.*/\1/p' | paste -sd+ - | bc) bad, $(grep -lE "$ENDED" "$O"/sense.* | wc -l | tr -d ' ') of 7 parts finished"; echo "== hours of use: $(tail -1 "$O/soak")"

@@ -81,7 +81,7 @@ def changed_wish(s):
     s.play('<h2>Switch off the lamp in the kitchen.</h2>' + lamps + '<p id=q>0 seconds have gone by</p><p id=r>Saving</p><canvas id=c width=300 height=100></canvas><script>let k=0;setInterval(()=>{q.textContent=++k+" seconds have gone by";r.textContent=k%2?"Saving":"Saved";const g=c.getContext("2d");g.fillStyle=`hsl(${k*40} 90% 50%)`;g.fillRect(0,0,300,100)},100)</script>', [['click {Kitchen}'], ['click {Bedroom}']], wait=1.2)
     check('numbers that count, one new word and a video are no reason to ask again', s.noted() == ['kitchen'] and len(m.asks) == 1, (s.noted(), len(m.asks)))
     s.play('<h2 id=p>The first of many different lines of text</h2>' + lamps + '<script>const w="apple river stone cloud window garden letter mountain".split(" ");let k=0;setInterval(()=>p.textContent=[0,1,2,3].map(i=>w[(k+i*3)%8]+w[k++%8]).join(" "),150)</script>', [['click {Kitchen}']] * 9, wait=1, most=20)
-    check('where the words never stand still it does it all the same', s.noted() == ['kitchen'] and 2 < len(m.asks) < 8, (s.noted(), len(m.asks)))
+    check('where the words never stand still it asks once more, and then it does it all the same', s.noted() == ['kitchen'] and len(m.asks) == 2, (s.noted(), len(m.asks)))
 
 
 @scene
@@ -119,7 +119,7 @@ def a_long_job(s):
     page = '<h2>Press the number that is asked for</h2><p id=p>1</p>' + ''.join(f'<button onclick="go({k})">{k}</button>' for k in range(1, 41)) + '<script>let n=1;function go(k){if(k===n){said(k);p.textContent=++n}}</script>'
     s.play(page, [y for k in range(1, 9) for y in ([f'click {{{k}}}', 'look'], ['click 9999', 'look'])] + [['say all eight']], wait=.05, most=40)
     check('failures between steps that work end nothing', s.noted() == list(range(1, 9)) and len(s.m.asks) == 17 and 'NOT DONE' not in str(s.rig.logs), (s.noted(), len(s.m.asks), str(s.rig.logs)[-300:]))
-    s.play(page, [['click 9999', 'look']] * 9, wait=.05, most=20); check('three one after the other do', len(s.m.asks) == 3 and 'NOT DONE' in str(s.rig.logs), (len(s.m.asks), str(s.rig.logs)[-300:]))
+    s.play(page, [['click 9999', 'look']] * 9, wait=.05, most=20); told = [s.rig.j.ANOTHER_WAY in a[1] for a in s.m.asks]; check('five one after the other do, and after the second it is told to find another way', told == [False, False, True, False, False] and 'NOT DONE' in str(s.rig.logs), (told, str(s.rig.logs)[-300:]))
     s.play(page, [[f'click {{{k}}}', 'look'] for k in range(1, 41)], wait=.05, most=100); left = s.rig.J.left
     check('forty steps in one go, and nobody has to say "go on"', len(s.noted()) == 40 and not left, (len(s.noted()), str(s.rig.logs)[-300:], left))
 

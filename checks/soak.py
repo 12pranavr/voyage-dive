@@ -95,7 +95,7 @@ class World:
         class Thread:
             def __init__(self, group=None, target=None, name=None, args=(), kwargs=None, *, daemon=None): self._what, self._task, self.daemon, self.name = (target, args, kwargs or {}), None, daemon, name or getattr(target, '__qualname__', type(self).__name__).split('.')[-1]
             def run(self): f, a, k = self._what; f and f(*a, **k)
-            def start(self): self._task = w.spawn(self.run, self.name)
+            def start(self): self._task = w.spawn(self.run, self.name or type(self).__name__)
             def is_alive(self): return self._task in w.tasks
             def join(self, timeout=None): w.block(None if timeout is None else w.now + timeout, lambda: not self.is_alive())
 
@@ -219,6 +219,7 @@ class World:
         elif name == 'pgrep': code = 0
         elif name == 'pmset': out = 'Battery 81%'
         elif name == 'ps': out = ''
+        elif name == 'sysctl': out = f'{{ sec = {int(self.start + self.wall) - 3600}, usec = 0 }}'     # the Mac was started an hour before the day begins
         if timeout is not None and took > timeout: self.sleep(timeout); raise true_subprocess.TimeoutExpired(a, timeout)
         self.sleep(took)
         if check and code: raise true_subprocess.CalledProcessError(code, a)
@@ -229,14 +230,15 @@ class World:
         name = os.path.basename(a[0]); self.stir = self.now
         if name == 'claude': return Claude(self)
         if name == 'brain': return Brain(self)
+        if name == 'log': return Watchers(self)
         if name == 'afplay': self.at(.25, self.heard_itself, os.path.basename(a[-1]).split('.')[0]); self.note('speaks', a[-1].split('/')[-1])
         if name == 'open': app = next((x for x in self.apps.values() if a[-1].endswith(f'/{x.name}.app')), None); app and app.wanted()
         return types.SimpleNamespace(poll=lambda: 0, wait=lambda timeout=None: 0, kill=lambda: None, returncode=0, pid=1)
-    signed, lost, stuck_open = True, 0, 0
+    signed, lost, stuck_open, echoed = True, 0, 0, -99
 
     def heard_itself(self, word):
         """Now and then the ears hear its own voice after all."""
-        if self.chance(.3): self.ears.words_at_once({'understood': 'understood', 'okay': 'okay', 'here': 'I am here'}.get(word, word))
+        if self.chance(.3): self.echoed = self.now; self.ears.words_at_once({'understood': 'understood', 'okay': 'okay', 'here': 'I am here'}.get(word, word))
 
 
 true_timeout = __import__('socket').timeout
@@ -472,7 +474,7 @@ class Claude(Process):
             return
         self.n += 1; n = self.open = self.n; words = m['message']['content'][-1]['text']; test = 'only a test of the line' in words
         x = w.rng.random(); mood = 'well' if test and w.lost < w.now else 'limit' if w.limit > w.now else 'mute' if w.lost > w.now else w.moody or ('mute' if x < .02 else 'dies' if x < .035 else 'nonsense' if x < .06 else 'slow' if x < .08 else 'error' if x < .085 else 'well'); w.moody = None
-        if not test: w.count['claude'] += 1; w.note('claude', f'is asked ({mood}): {words.splitlines()[0][:150]!r}')
+        if not test: w.count['claude'] += 1; w.asked.append((w.now, words)); w.note('claude', f'is asked ({mood}): {words.splitlines()[0][:150]!r}')
         if mood == 'mute': return
         if mood == 'limit': return w.at(.8, self.ends, n, True, "You've hit your limit · resets 7pm")
         if mood == 'error': return w.at(.8, self.ends, n, True, 'API Error: 529 overloaded')
@@ -486,6 +488,11 @@ class Claude(Process):
     def ends(self, n, bad=False, why=''):
         if self.open == n: self.open = 0; self.out({'type': 'result', 'is_error': bad, 'result': why, 'total_cost_usd': .001 * self.n})
     def dies(self, n): self.w.note('trouble', 'Claude dies in the middle'); self.kill()
+
+
+class Watchers(Process):
+    """The list of macOS of who takes the picture of this screen. Here nobody does, and now and then the list breaks off."""
+    def __init__(self, w): super().__init__(w); w.at(.2, self.rows.append, 'Sorted active attributions from SystemStatus update: []\n'); w.chance(.3) and w.at(w.between(5, 4000), self.kill)
 
 
 WORDS = {}
@@ -509,6 +516,7 @@ class Brain(Process):
 
 
 # ---- the owner, the others in the room, and everything that goes wrong
+STAY = collections.Counter('main life writes read read Hand Painter Painter tend tend tend Eyes Room Onlookers Call Far Desk Live Keeper Pupil warm'.split())     # the threads that are there all the time
 NAMES = 'Notes Safari Calendar Photos Reminders Calculator Preview Keynote Blender Spotify Slack Telegram Podcasts Freeform Milanote Shazam Figma Audacity Inkscape Zotero Skitch Todoist Evernote Bear Obsidian Raycast Cyberduck Kindle'.split()
 PLAIN = ['scroll down', 'scroll up', 'go to the top', 'make it louder', 'mute', 'open a new tab', 'go back', 'undo', 'put this on the left', 'show my desktop', 'copy that', 'next song', 'make it full screen']
 WISHES = ['can you move the picture to the left side', 'make this a bit nicer please', 'what is written in the second mail', 'reply that I am on my way', 'arrange all the images in a row', 'summarize this page for me', 'click on the blue car', 'can you find the latest mooncar video', 'show me the red one', 'write something nice under it', 'I want the background to be darker', 'tell him that I will be late today']
@@ -566,10 +574,15 @@ class Life:
         w.hands.mood = w.hands.mood if busy else 'well'; last = self.say(f'Jarvis open {app}', ends=ends, gap=gap); row = None
         while w.now < last + most and not row: w.sleep(.02); row = next((x for x in w.hands.did[n:] if x['step'] == f'open {app}'), None)
         if not self.able() or w.ears.opened != on or not w.ears.on: self.lost['trouble began meanwhile'] += 1; return     # the ears started over in the middle of it: nobody can have heard that
+        if not row and w.echoed > began and self.told_claude(f'open {app}', began): self.lost['its own voice fell into it'] += 1; return     # "Jarvis I am here open Bear": then Claude sees what was meant
         t = row['at'] - last if row else 99; self.times.append((t, why, busy)); self.good['probe'] += 1
         limit += sum(t for at, t, _ in w.stood if at > began) + 5 * (busy and w.now - w.hung < 9)     # another app hangs, and what was wished before has to end first
         if not row: w.fault(f'not done: "Jarvis open {app}", {why}', self.state())
         elif t > limit + (1.6 if busy else 0): w.fault(f'done only after {t:.1f} s: "Jarvis open {app}", {why}' + (', while it worked' if busy else ''), self.state())
+
+    def told_claude(self, words, since):
+        """When Claude got a sentence with these words in it."""
+        return next((at for at, x in self.w.asked if at > since and words in x), None)
 
     def hello(self, why):
         w = self.w
@@ -579,8 +592,8 @@ class Life:
         if self.able() and w.ears.opened == on and not w.stage.broken() and not self.greeted(t0, free): w.fault(f'no sign after "{text}", {why}', self.state())
         self.good['hello'] += 1
     def greeted(self, since, free):
-        """Something on the screen says that it was heard: an answer, the words themselves, or what it made of them."""
-        return any(t > since and (HELLO.search(a + ' ' + b) or s in ('do', 'think') or s == 'done' and free or s == 'no' and 'did not get' in a or s == 'hear' and re.search(r'jarvis|hello|hear me|there|morning', a, re.I)) for t, s, a, b in self.w.stage.signs) or bool(self.w.stage.card and self.w.stage.card[0] > since)
+        """Something on the screen says that it was heard: an answer, the words themselves, or what it made of them. A name right after a sentence is its end, so the answer to that sentence counts, also that Claude cannot be asked. And a "Yes?" that still stands there needs no second one."""
+        return any(t > since and (HELLO.search(a + ' ' + b) or s in ('do', 'think') or s == 'done' and free or s == 'no' and re.search('did not get|Claude', a) or s == 'hear' and re.search(r'jarvis|hello|hear me|there|morning', a + ' ' + b * b.startswith('I hear: '), re.I)) for t, s, a, b in self.w.stage.signs) or any(s == 'hear' and a == 'Yes?' for _, s, a, _ in list(self.w.stage.signs)[-1:]) or bool(self.w.stage.card and self.w.stage.card[0] > since)
 
     def state(self):
         J, w = self.w.J, self.w; keep = {k: (round(v - w.now, 1) if isinstance(v, float) and abs(v - w.now) < 1e5 else v) for k, v in vars(J).items() if k in ('full', 'awake', 'near', 'other', 'hold', 'held', 'let', 'asking', 'always', 'crowd', 'shy', 'speaking', 'off', 'away', 'over', 'guest', 'alone') and v}
@@ -590,8 +603,9 @@ class Life:
         """When nothing goes on any more, nothing may be left over."""
         w, J = self.w, self.w.J; w.sleep(wait); left = {k: v for k, v in (('full', J.full), ('heard', J.heard), ('offer', J.offer), ('asking', J.asking), ('answer', J.answer['on']), ('job', J.hand.job), ('waiting', len(J.hand.waiting)), ('done', len(J.hand.done)), ('held', J.held), ('let', J.let)) if v}
         if left and not self.quiet_broken(): w.fault('it does not come to rest', str(left)[:300])
-        names = collections.Counter(t.name for t in w.tasks); many = {k: v for k, v in names.items() if v > (3 if k in ('tend', 'read') else 2)}
-        if many or len(w.tasks) > 20: w.fault('threads pile up', str(dict(names)))
+        names = collections.Counter(t.name for t in w.tasks); many = {k: v for k, v in names.items() if v > (3 if k in ('tend', 'read') else 2)}; gone = STAY - names - collections.Counter({'Hand': names['run']})     # a hand that hung is left behind, and another one goes on
+        if many or sum((names - STAY).values()) > 5: w.fault('threads pile up', str(dict(names)))
+        if set(gone) - {'read'}: w.fault('a thread is gone', str(dict(gone)))     # only the readers come and go with their programs
         for k in ('finals', 'old', 'starts', 'free', 'hunts', 'owner', 'skips', 'lately'):
             if len(getattr(J, k, ())) > 90: w.fault(f'{k} grows', str(len(getattr(J, k))))
         for k, x in (('lines of Claude', J.mind.lines), ('open turns', J.mind.open), ('answers', J.quick.answers), ('vectors', J.quick.got)):
@@ -649,10 +663,10 @@ class Life:
         for a, what in ((w.hands, 'Escape'), (w.stage, 'a click on the sign')):
             gone = not a.listeners and a.up and a.frozen <= now and now - a.well > 9 and (a is w.stage or not (w.locked or self.closed)); n = self.missing[a.name] = self.missing.get(a.name, 0) + 1 if gone else 0
             if n == 4: w.fault(f'{what} would not arrive any more', self.state())
-        if now - w.started > 5:
+        if now - w.started > 5:     # asleep it hears nothing, so there it may wait for its J until the app of the signs is there again, which connect() gives 7.2 s
             while w.stood and w.stood[0][0] < now - 1.01: w.stood.popleft()
-            long = max(w.stood, key=lambda x: x[1], default=None)
-            if long and long[1] > .8: w.fault(f'it stood still for {long[1]:.1f} s', long[2]); w.stood.clear()
+            long = max((x for x in w.stood if x[1] > (9 if 'leave_j' in x[2] else .8)), key=lambda x: x[1], default=None)
+            if long: w.fault(f'it stood still for {long[1]:.1f} s', long[2]); w.stood.clear()
         if len(J.hand.waiting) > 3: w.fault('too much waits', str(len(J.hand.waiting)))
     missing, clicked = {}, -99
 
@@ -691,7 +705,7 @@ class Life:
         elif x < .8: w.ears.voice(True); w.sleep(self.rng.uniform(5, 90)); w.ears.voice(False) if self.rng.random() < .7 else None
         elif w.ears.on: w.ears.tells([]); w.ears.tells([], True); w.ears.words_at_once('uh')
     def crowd(self):
-        """Others talk all the time, and in the middle of it somebody wants something."""
+        """Others talk all the time, and in the middle of it somebody wants something. After a short pause it is done at once. When the others go on without one it is one sentence, and Claude gets all of it. Without Claude it is done all the same."""
         w, e, r = self.w, self.w.ears, self.rng; e.voice(True); end, k, at = w.now + r.uniform(15, 150), 0, r.randint(8, 60); words, own = [], ''
         while w.now < end:
             if not words: words = r.choice(TALK).split()
@@ -701,12 +715,12 @@ class Life:
             elif k == at and self.able():
                 w.J.hand.job or setattr(w.hands, 'mood', 'well'); on = e.opened; app = self.names.pop(0); self.names.append(app); own = f'Jarvis open {app}'; self.may[app] += 1; n = len(w.hands.did); busy = w.J.hand.job; self.said.append((w.now, own))
                 for x in own.split(): w.sleep(r.uniform(.15, .35)); e.grow(x)
-                last = w.now; w.sleep(r.uniform(0, .3)); words = r.choice([t for t in TALK if not re.match(r'(?:the|it|that|please)\b', t)]).split(); row = None     # "open Notes the client ..." may still go on
-                while w.now < last + 5 and not row:
-                    w.sleep(r.uniform(.2, .4)); words = words or r.choice(TALK).split(); e.grow(words.pop(0)); row = next((x for x in w.hands.did[n:] if x['step'] == f'open {app}'), None)
+                last = w.now; pause = r.random() < .5; w.sleep(r.uniform(.6, 1) if pause else r.uniform(0, .3)); most = 8.6 if w.J.smart() and not pause else 3.6; words = r.choice([t for t in TALK if not re.match(r'(?:the|it|that|please)\b', t)]).split(); row = None     # "open Notes the client ..." may still go on
+                while w.now < last + most + 1.4 + 1.6 * bool(busy) and not row:
+                    w.sleep(r.uniform(.2, .4)); words = words or r.choice(TALK).split(); e.grow(words.pop(0)); row = next((x for x in w.hands.did[n:] if x['step'] == f'open {app}'), None); told = most > 5 and not row and self.told_claude(f'open {app}', last); row = {'at': told} if told else row
                 if self.able() and e.opened == on and e.on:
                     t = row['at'] - last if row else 99; self.waits.append(t); self.good['crowd'] += 1
-                    if t > 3.6 + (1.6 if busy else 0): w.fault(('not done' if t == 99 else f'done only after {t:.1f} s') + f': "{own}" while others talk', self.state())
+                    if t > most + (1.6 if busy else 0): w.fault(('not done' if t == 99 else f'done only after {t:.1f} s') + f': "{own}" while others talk', self.state())
         e.last = w.now; e.voice(False); w.sleep(.4); e.text and e.close(e.text[-1]); self.pause(.8, 2)     # "he said Jarvis open Notes" in one breath only tells about it
     def room(self):
         """Another program takes the microphone, and gives it back."""
@@ -725,7 +739,10 @@ class Life:
         if x < .5 and w.J.offer: w.stage.tell(ev='choice', i=r.randrange(4), text='x')
         elif x < .7: w.stage.tell(ev='close')
         elif x < .85: w.stage.tell(ev='pick', n=r.randint(1, 9), label='x')
-        else: self.click(r.choice(('open', 'stop')))
+        elif x < .93: self.click('open')
+        else:     # with nothing there to end it closes at once
+            self.asked_close = w.now; self.click('stop'); w.sleep(r.uniform(.5, 20))
+            if w.J.off: self.closed = True; self.opens()
         self.pause(.1, 3)
     def close(self):
         """Its owner closes it. Then it stays closed, whatever happens, until they open it again."""
@@ -733,7 +750,10 @@ class Life:
         if not self.able() or w.stage.broken(): return
         self.asked_close = w.now; x = r.random(); w.hands.mood = 'well'
         if x < .5: self.say('Jarvis close yourself', mood='well'); w.sleep(3)
-        elif x < .75: self.click('sleep'); w.sleep(.8); self.asked_close = w.now; self.say('yes', mood='well'); w.sleep(3)
+        elif x < .75:     # one click closes it, unless it has just done something: then it takes a second one
+            self.click('sleep'); w.sleep(.8)
+            if not w.J.off: self.click('sleep')
+            w.sleep(3)
         else: self.say('Jarvis shut down', mood='well'); w.sleep(2.5); self.asked_close = w.now; self.say('yes', mood='well'); w.sleep(3)
         self.asked_close = w.now
         if not w.J.off: self.lost['close'] += 1; return
@@ -824,11 +844,12 @@ def day(seed, hours=2, say=False, enough=1):
     """One day. Gives back what went wrong, and the numbers."""
     w = World(seed, say); home = tempfile.mkdtemp(prefix='soak.', dir=os.environ.get('TMPDIR') or None); os.environ['HOME'] = home; os.environ.pop('JARVIS_KEPT', None); os.environ.pop('JARVIS_DRY', None); began = real.time()
     folder = home + '/Library/Application Support/VoyageDive/'; os.makedirs(folder); open(folder + 'claude-allowed', 'w').close(); w.picture = home + '/shot.jpg'; Image.new('RGB', (140, 85), (90, 120, 150)).save(w.picture)
-    fakes = w.modules(); keep = {k: sys.modules[k] for k in fakes if k in sys.modules}; sys.modules.update(fakes); sys.modules.pop('mind', None); out = sys.stdout
+    fakes = w.modules(); keep = {k: sys.modules[k] for k in fakes if k in sys.modules}; sys.modules.update(fakes); out = sys.stdout
+    for n in [n for n, m in sys.modules.items() if n != '__main__' and os.path.dirname(getattr(m, '__file__', None) or '') == ROOT]: del sys.modules[n]     # its own modules took the clock and the folder of the day before along
     try: spec = importlib.util.spec_from_file_location('jarvis', ROOT + '/jarvis.py'); j = importlib.util.module_from_spec(spec); spec.loader.exec_module(j)
     finally: sys.modules.update(keep)
     j.APPS = {n.lower(): (n, f'/Applications/{n}.app', True) for n in NAMES + ['Finder', 'Mail', 'Messages', 'Music']} | {'googlechrome': ('Google Chrome', '/Applications/Google Chrome.app', True), 'whatsapp': ('WhatsApp', '/Applications/WhatsApp.app', True), 'davinciresolve': ('DaVinci Resolve', '/Applications/DaVinci Resolve/DaVinci Resolve.app', False)}
-    w.j, w.mics, w.locked, w.full, w.limit, w.moody, w.claude, w.brain, w.mouse, w.touched, w.opened, w.started = j, set(), False, 0, 0, None, None, None, (300, 300), 0, collections.deque(maxlen=50), w.now
+    w.j, w.mics, w.locked, w.full, w.limit, w.moody, w.claude, w.brain, w.mouse, w.touched, w.opened, w.started = j, set(), False, 0, 0, None, None, None, (300, 300), 0, collections.deque(maxlen=50), w.now; w.asked = collections.deque(maxlen=20)
     j.microphones = lambda: None if w.mics is None else set(w.mics); j.locked = lambda: w.locked; j.pointer = lambda: w.mouse; j.idle = lambda: w.now - w.touched
     class Os:     # the disk may be full
         def __getattr__(self, k): return getattr(os, k)
@@ -847,7 +868,9 @@ def day(seed, hours=2, say=False, enough=1):
                     if m and w.now - w.garbled > .3 and m[1] not in ('Stop', 'OSError', 'BrokenPipeError', 'ConnectionRefusedError', 'ConnectionResetError', 'timeout'): w.fault(f'{m[1]}: {m[2]}', 'in the middle of a round')
             return len(s)
     w.ears, w.hands, w.stage = Ears(w), Hands(w), Stage(w); life = Life(w); life.hours, life.enough = hours, enough
-    if w.chance(.1): open(folder + 'jarvis.closed', 'w').close(); life.closed = True
+    x = w.rng.random(); life.closed = x < .15
+    if x < .1: open(folder + 'jarvis.closed', 'w').close()
+    if x > .05: open(folder + 'jarvis.open', 'w').close(); os.utime(folder + 'jarvis.open', (w.start + w.wall - (7200 if x < .15 else 60),) * 2)     # its owner woke it a minute ago, or before the Mac was started: then it begins asleep
     if w.chance(.15): w.ears.up = False
     if w.chance(.15): w.stage.up = False
     def program():
