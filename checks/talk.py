@@ -3,7 +3,7 @@
 import os, sys, time, contextlib, io, importlib.util, re
 os.environ['JARVIS_DRY'] = '1'; os.environ['JARVIS_KEPT'] = __import__('tempfile').mkdtemp() + '/'; sys.dont_write_bytecode = True; group = sys.argv[1:] or ['a', 'b', 'c', 'd', 'e', 'f', 'g']; sys.argv = ['x']; O = B = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, O)
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-spec = importlib.util.spec_from_file_location('jarvis', 'jarvis.py'); j = importlib.util.module_from_spec(spec); spec.loader.exec_module(j); d = j.d
+spec = importlib.util.spec_from_file_location('jarvis', 'jarvis.py'); j = importlib.util.module_from_spec(spec); spec.loader.exec_module(j); d = j.d; d.HOME, d.mem.d = os.environ['JARVIS_KEPT'], {}     # the numbers that its owner had on the screen last stay out of this, and nothing is written over them
 did, shows, logs, notes, bad = [], [], [], [], 0; T = lambda: j.clock(); asked, wrote, marks, spent, over = [], [], [], 0, 0     # for the table: when Claude was asked, every line it wrote and when, when notes came, what it had cost before this scene, and when the scene was over
 class Mind(j.Mind):
     def ask(self, *a, **k): asked.append(T()); return super().ask(*a, **k)

@@ -1,5 +1,6 @@
 """No name may be defined twice at the top of a file: the second one silently takes the place of the first."""
-import ast, collections, os, sys
+import ast, builtins, collections, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import parts
 bad = 0
 for f in ('jarvis.py', 'mind.py', 'dive'):
     seen = collections.defaultdict(list)
@@ -20,4 +21,7 @@ for f in ('ask.py', 'talk.py', 'sim2.py'):
     walk(tree.body, True)
     for x, line in made.items():
         if len(set(seen[x])) > 1: bad += 1; print('BAD', f, x, 'is a function and is given again in the lines', sorted(set(seen[x])))
+# parts.py gives every part only some of the blocks between two rest(). A block that reads a value which only another block sets works in one go and breaks as a part: there it needs rest(on=True) before it, or its own value.
+for f in ('ask.py', 'talk.py', 'sim2.py'):
+    for g, x, line in parts.missing(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), f)).read(), dir(builtins)): bad += 1; print('BAD', f, 'the group', g, 'needs', x, 'in line', line, 'out of an earlier block')
 print('== names: ' + ('ALL GOOD' if not bad else f'{bad} BAD')); sys.exit(bool(bad))

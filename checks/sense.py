@@ -43,7 +43,8 @@ youtube | close | close this tab; close the tab; close this window; close the wi
 youtube | minimize | minimise; minimize it; minimise this; hide this window; hide it; minimize the window; minimise chrome; minimize this thing
 finder | minimize all | show desktop; go to the desktop; hide everything; minimise all windows; show me the desktop; minimize all; hide all the windows; desktop dikhao
 youtube | place left | put this on the left side; move this window to the left; left half; snap it to the left; put the window on the left; this window left side; keep this on the left; left side
-youtube | place right | place this on the right; move it to the right side; put chrome on the right; right half
+youtube | place right | place this on the right; move it to the right side; right half
+youtube | open Google Chrome right | put chrome on the right; move chrome to the right side
 youtube | place full | full screen; make it full screen; make this window full screen; maximise; maximize this; go full screen; full screen karo; make it full
 youtube | place center | put it in the center; center the window; put this window in the middle
 youtube | scroll down | scroll down; go down; scroll; ~little down; ~down; scroll down more; scroll a bit more; ~more down; neeche jao; scroll karo; keep scrolling; go down man; scroll down a little bit please; uh scroll down no; just scroll down; scroll further

@@ -2199,7 +2199,7 @@ def voices():
 # ---- Jarvis
 BASE = ['Jarvis', 'yes', 'no', 'yes, send it', 'WhatsApp', 'minimise', 'minimise everything', 'Chrome', 'Chrome profiles', 'YouTube', 'Dhurandhar', 'desktop', 'Milanote', 'LinkedIn', 'Instagram', 'write to', 'scroll down', 'close it']     # names it must never miss
 BASE += 'maadu maadi open maadu close maadu pause maadu play maadu torsu helu nodu kalisu haaku tegi mucchu nillisu saaku beda beku hudku idannu adannu kooda ella illi alli mele kelage munde hinde swalpa jaasti kadime dodda chikka hosa eega ivaga aamele eshtu yaake hege yenu nanna nange aagide cheyyi chupinchu cheppu pampinchu karo kholo dikhao'.replace(' maadu', '_maadu').replace('maadu_maadu', 'maadu').split()     # Kannada first, then Telugu and Hindi: its ears are English, and write what they do not know as something that only sounds like it
-BASE = list(dict.fromkeys(w.replace('_', ' ').strip() for w in BASE))
+BASE[:] = dict.fromkeys(w.replace('_', ' ').strip() for w in BASE)
 try: BASE += [w for w in open(KEPT + 'words.txt').read().split('\n') if w.strip()][:60]     # names its owner says often, one in a line. They stay on this Mac
 except OSError: pass
 IDLE = 'Just say what you want'
