@@ -574,9 +574,9 @@ class Life:
         w.hands.mood = w.hands.mood if busy else 'well'; last = self.say(f'Jarvis open {app}', ends=ends, gap=gap); row = None
         while w.now < last + most and not row: w.sleep(.02); row = next((x for x in w.hands.did[n:] if x['step'] == f'open {app}'), None)
         if not self.able() or w.ears.opened != on or not w.ears.on: self.lost['trouble began meanwhile'] += 1; return     # the ears started over in the middle of it: nobody can have heard that
+        if not row and w.echoed > began and self.told_claude(f'open {app}', began): self.lost['its own voice fell into it'] += 1; return     # "Jarvis I am here open Bear": then Claude sees what was meant
         t = row['at'] - last if row else 99; self.times.append((t, why, busy)); self.good['probe'] += 1
         limit += sum(t for at, t, _ in w.stood if at > began) + 5 * (busy and w.now - w.hung < 9)     # another app hangs, and what was wished before has to end first
-        if not row and w.echoed > began and self.told_claude(f'open {app}', began): self.lost['its own voice fell into it'] += 1; return     # "Jarvis I am here open Bear": then Claude sees what was meant
         if not row: w.fault(f'not done: "Jarvis open {app}", {why}', self.state())
         elif t > limit + (1.6 if busy else 0): w.fault(f'done only after {t:.1f} s: "Jarvis open {app}", {why}' + (', while it worked' if busy else ''), self.state())
 
