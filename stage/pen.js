@@ -11,7 +11,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 // ---- the ground: how light and how full every part of the screen is
 let floor=null;const FULL=3;
-draw.ground=q=>{const [h,w]=q.n,nums=s=>Uint8Array.from(s,c=>parseInt(c,16));floor={x:q.at[0],y:q.at[1],c:q.c,h,w,lum:nums(q.lum),full:nums(q.full)}};
+draw.ground=q=>{const [h,w]=q.n,nums=s=>Uint8Array.from(s,c=>parseInt(c,16));floor={x:q.at[0],y:q.at[1],c:q.c,h,w,lum:nums(q.lum),full:nums(q.full),since:performance.now()}};
 // The dark board behind a drawing. As long as it hangs there, the ground is dark and empty.
 let boards=[];const SLATE=.12,hung=()=>boards.length?boards=boards.filter(b=>b.g.isConnected&&!b.g.classList.contains('out')):boards,slated=(x,y)=>hung().some(b=>inside(b.r,x,y));
 boarded=([x,y,w,h])=>slated(x+w/2,y+h/2);
@@ -23,6 +23,18 @@ lies=([x,y,w,h])=>{
   const f=floor,dark=hung().length>0;if(!f)return dark&&slated(x+w/2,y+h/2)?{lum:SLATE,full:0}:null;const a=clamp(Math.floor((x-f.x)/f.c),0,f.w-1),b=clamp(Math.floor((y-f.y)/f.c),0,f.h-1),c=clamp(Math.ceil((x+w-f.x)/f.c),a+1,f.w),d=clamp(Math.ceil((y+h-f.y)/f.c),b+1,f.h);let n=0,l=0,u=0;
   for(let j=b;j<d;j++)for(let i=a;i<c;i++){const k=j*f.w+i;n++;if(dark&&slated(f.x+(i+.5)*f.c,f.y+(j+.5)*f.c)){l+=SLATE;continue}l+=f.lum[k]/15;u+=f.full[k]>=FULL}
   return {lum:l/n,full:u/n};
+};
+/** Tells of every place how much it would cover there, in square points. Beside the window in front (r) that counts less. Null: nobody has looked for a while, or the dark board hangs there. */
+hides=r=>{
+  const f=floor;if(!f||performance.now()-f.since>90000||hung().length)return null;const n=f.w+1,sum=new Float64Array(n*(f.h+1));
+  for(let j=0;j<f.h;j++)for(let i=0,row=0;i<f.w;i++){if(f.full[j*f.w+i]>=FULL)row+=!r||inside(r,f.x+(i+.5)*f.c,f.y+(j+.5)*f.c)?1:.35;sum[(j+1)*n+i+1]=sum[j*n+i+1]+row}
+  return ([x,y,w,h])=>{const a=clamp(Math.floor((x-f.x)/f.c),0,f.w),b=clamp(Math.floor((y-f.y)/f.c),0,f.h),c=clamp(Math.ceil((x+w-f.x)/f.c),a,f.w),d=clamp(Math.ceil((y+h-f.y)/f.c),b,f.h);return Math.max(0,sum[d*n+c]-sum[b*n+c]-sum[d*n+a]+sum[b*n+a])*f.c*f.c};
+};
+/** Tells of every place how much of it lies on another tone than the rest of it, from 0 to a half: across the edge of a film, a picture or a dark column. And whether that is not the tone of the page, but a picture without anything on it. */
+mingles=()=>{
+  const f=floor,n=f.w+1,sums=[],all=[];for(let t=0;t<15;t++){const s=new Float64Array(n*(f.h+1));for(let j=0;j<f.h;j++)for(let i=0,row=0;i<f.w;i++){const k=j*f.w+i;if(f.full[k]<FULL&&(f.lum[k]===t||f.lum[k]===t+1))row++;s[(j+1)*n+i+1]=s[j*n+i+1]+row}sums.push(s);all.push(s[s.length-1])}
+  const page=all.indexOf(Math.max(...all));
+  return ([x,y,w,h])=>{const a=clamp(Math.floor((x-f.x)/f.c),0,f.w),b=clamp(Math.floor((y-f.y)/f.c),0,f.h),c=clamp(Math.ceil((x+w-f.x)/f.c),a,f.w),d=clamp(Math.ceil((y+h-f.y)/f.c),b,f.h),size=(c-a)*(d-b),of=s=>s[d*n+c]-s[b*n+c]-s[d*n+a]+s[b*n+a];if(!size)return[0,0];const most=Math.max(...sums.map(of));let full=size;for(let t=0;t<15;t+=2)full-=of(sums[t]);if(most<=0)return[0,0];return[Math.max(0,size-full-most)/size,of(sums[page])*2<most?1:0]};
 };
 /** The page itself there, without what is written on it: its lightest tone on a light page, its darkest on a dark one. Words on a full place wipe it clean in this tone, without an edge. */
 const paper=(r,dark)=>{const f=floor;if(boarded(r))return'#1d1f23';if(!f)return'#fff';const all=[];for(let y=r[1]-64;y<=r[1]+r[3]+64;y+=f.c)for(let x=r[0]-64;x<=r[0]+r[2]+64;x+=f.c){const i=Math.floor((x-f.x)/f.c),j=Math.floor((y-f.y)/f.c);if(i>=0&&j>=0&&i<f.w&&j<f.h)all.push(f.lum[j*f.w+i]*17)}all.sort((a,b)=>a-b);const t=dark?Math.min(all[Math.floor(all.length*.12)]??0,46):Math.max(all[Math.floor(all.length*.97)]??255,222);return`rgb(${t},${t},${t})`};

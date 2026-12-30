@@ -1851,7 +1851,7 @@ def sales(kind, points=(), own=()):
 
 # ---- how the signs look
 LOOK = KEPT + 'look.json'     # what its owner chose: the colours and the size of the sign, the card and the notes
-DARK, WHITE, WEAK = '#18110E', '#FFFFFF', 4.3     # one of the two is always clear enough behind any colour
+DARK, WHITE, NAVY, WEAK = '#18110E', '#FFFFFF', '#172133', 4.3     # one of the two is always clear enough behind any colour
 def chosen():
     try: return {k: v for k, v in json.load(open(LOOK)).items() if isinstance(v, (str, int))}
     except (OSError, ValueError, AttributeError): return {}
@@ -3063,6 +3063,7 @@ class Jarvis:
     def more(self, job):
         """What was said while it worked, for its next look."""
         with self.hand.pen: new, job['heard'], spans, job['spans'] = job.get('heard') or [], [], job.get('spans') or [], []
+        if new: job['halfway'] = True     # what it says to that stands alone, and not below the answer before
         return f' Meanwhile they said, without your name: "{" / ".join(new)}". If that is for you, do it as well. If not, go on as if nobody had said it.' + ''.join(map(self.also, spans)) if new else ''
 
     def also(self, span):
@@ -3150,7 +3151,7 @@ class Jarvis:
                 if getattr(v, 'brings', False) and MEANT.match(line): settle(v.s, opens=True)
                 v.brings = brings(line, v.s)
                 if verb == 'say':
-                    if job.pop('halfway', None): told.clear()     # what it had said before it went on
+                    if job.pop('halfway', None) and told and not line[4:].startswith('- '): job.setdefault('earlier', []).extend(told); told.clear(); job['turn'] = clock()     # what it had said before it went on. A point goes on with the answer that stands there
                     told.append(line[4:].strip()); self.card(told, v, True); continue
                 if verb not in LEAVES: self.turns_page(job, verb)
                 try: job['step'], job['verb'] = clock(), verb; done = self.carry(verb, line[len(verb):].strip(), v, job); acts += [] if done == 'drew on the screen' and acts[-1:] == [done] else [done]; job['step'] = 0; v.used = True; last = verb, line; job['last'] = done; again = again or 'stops' in job; verb in HANDLES and self.note_step(job, a, done, tries); self.filmed = clock() if ENDS.search(line + ' ' + done) else self.filmed
@@ -3187,10 +3188,10 @@ class Jarvis:
             pill('think', said[0].upper() + said[1:], d.cut(job['left'], 50) if job.get('left') and again else 'looking again'); v = job.pop('stops', None) or settle(None if failed or blank else {**v.s, 'seen': v.seen, 'again': v.now} if last[0] == 'tap' else {**v.s, 'items': []} if turned else v.s, opens=last[0] in OPENS) or self.knows_now(a) or View(self.eyes, not a or bool(a.then), self.no_look(a))
             head = 'While you were reading, the words in the window changed, so nothing of that answer was done. ' * turned + ''.join(x + '\n' for x in news) + f'After your last lines: {"; ".join(acts[-6:]) or "nothing was done yet"}. ' + ('But the window looks exactly as it did before that. If it did not work, do it another way. If that is how it should be, write only skip. ' if blank else '') + 'This is the screen now. ' + (f'Go on with "{said}"' + (f' and with what was not finished before that: "{job["before"]}"' if job.get('before') else '') + ', or end.' if again else f'"{said}" is done.') + self.more(job)
         else: raise d.Stop('I did not get any further here, so I stopped. Say go on, and I try again')     # it never ends as if everything were done
-        job['acts'], job['says'] = acts, ' '.join(told)
+        earlier = job.get('earlier') or []; job['acts'], job['says'] = acts, ' '.join(earlier + told)
         if told and not only and not job['call']: self.offered_words = {**{w: t for w, t in self.offered_words.items() if t > clock()}, **{w: clock() + 900 for w in aloud.offers('\n'.join(told)) if getattr(plan(w), 'code', '') != 'stop'}}
         if job.get('folder') and not told and front.card < job.get('began', 1e9): draw({'a': 'card', 'title': 'Next call' if not self.call.on else 'This call', 'text': self.desk.card(), 'r': (self.eyes.now or {}).get('window'), **({'side': self.flank} if self.call.on else {})})
-        if not a or told or acts: self.mind.past.append((f'by yourself, staying with {d.cut(a.what, 80)}' if a else f'they said "{d.cut(said, 160)}"') + f', you did: {d.cut("; ".join(acts + ["said " + " ".join(told)] if told else acts) or "nothing", 260)}')
+        if not a or told or acts: self.mind.past.append((f'by yourself, staying with {d.cut(a.what, 80)}' if a else f'they said "{d.cut(said, 160)}"') + f', you did: {d.cut("; ".join(acts + ["said " + " ".join(told) + (", and before that " + " ".join(earlier) if earlier else "")] if told else acts) or "nothing", 260)}')
         if who and acts: job.setdefault('client', 'did something for a client')     # what it wrote or sent may stand in the folder
         print('answered: about the call' if job['call'] and (told or acts) else 'answered: about their client' if told and (who or job.get('client')) else job['client'] if job.get('client') else 'answered: ' + d.cut(' '.join(told), 90) if told else acts[-1] if acts else 'nothing to do')
 
@@ -3281,7 +3282,7 @@ class Jarvis:
                 if words and isinstance(now, list) and anew(words, now): job['anew'] = job.get('anew', 0) + 1; self.mind.hush(); yield ANEW; return
                 words = words or now
             part = self.mind.writing(n)
-            if (part.startswith('say ') and len(part) > 14 or told and part.startswith(('- ', '# ', '+ '))) and clock() - drawn > .08 and not (part.startswith('say ') and not (told or job.get('bold')) and re.match(r'\W*(?:(?:so|and|ok|okay)\W+)?(?:shall|should|may|can|could|do you|would you|want me)\b', tail(part[4:]), re.I)): drawn = clock(); job['acted'] = True; self.card(told + [part[4:] if part.startswith('say ') else part], v, True)
+            if (part.startswith('say ') and len(part) > 14 or told and part.startswith(('- ', '# ', '+ '))) and clock() - drawn > .08 and not (part.startswith('say ') and not (told or job.get('bold')) and re.match(r'\W*(?:(?:so|and|ok|okay)\W+)?(?:shall|should|may|can|could|do you|would you|want me)\b', tail(part[4:]), re.I)): drawn = clock(); job['acted'] = True; self.card((told if not job.get('halfway') or part.startswith('- ') or part.startswith('say - ') else []) + [part[4:] if part.startswith('say ') else part], v, True)
             still, begun = self.mind.calm(n)
             if still > (25 if begun else 12 if job.get('renewed') else 7) and (came or begun or not self.renew(n, job)): self.mind.drop(False); raise Gone('it took too long')     # it may think for long, but it begins soon. A line that hangs gets no second question
             time.sleep(.01)
@@ -3298,7 +3299,7 @@ class Jarvis:
         if job.get('shut'): return     # they closed it while it was written
         job['carded'] = True
         for g in v.floor(): SIGNS.draw(g)
-        pill('done', 'Here'); self.hold = max(self.hold, clock() + .9); draw({'a': 'card', 'title': v.s.get('name', ''), 'text': '\n'.join(told), 'more': more, 'r': v.s.get('window'), **({'side': self.flank} if job.get('only') else {})})
+        pill('done', 'Here'); self.hold = max(self.hold, clock() + .9); draw({'a': 'card', 'title': v.s.get('name', ''), 'text': '\n'.join(told), 'bubble': True, 'turn': job.get('turn') or job.get('began', 0), 'more': more, 'r': v.s.get('window'), **({'side': self.flank} if job.get('only') else {}), **({'draws': True} if v.mode else {})})     # draws: the free space is for the drawing they want, so the card keeps to its column
 
     def carry(self, verb, rest, v, job):
         """Does one line that Claude wrote, and says in a few words what was done. Everything goes through Voyage Advance with its questions."""
@@ -3811,7 +3812,7 @@ class Jarvis:
         a['on'] = True; pill('think', said[0].upper() + said[1:]); self.write(True)
 
     def blind(self, said):
-        s = self.eyes.now or {}; draw({'a': 'card', 'title': s.get('name', ''), 'text': 'I can read words on the screen, but I cannot see pictures yet. For that I need Claude Opus 5.6 behind me.', 'r': s.get('window')})
+        s = self.eyes.now or {}; draw({'a': 'card', 'title': s.get('name', ''), 'text': 'I can read words on the screen, but I cannot see pictures yet. For that I need Claude Opus 5.6 behind me.', 'bubble': True, 'r': s.get('window')})
         pill('no', 'I cannot see pictures yet'); log(said, 'needs eyes for pictures'); self.hold = clock() + 2; self.awake = max(self.awake, clock() + 30)
 
     def prepare(self, said): self.answer = {'id': self.quick.ask(OVERVIEW if BROAD.match(said.strip()) else said, self.eyes.text()), 'said': said, 'text': '', 'end': False, 'on': False, 'drawn': 0, 'at': clock(), 'heard': self.spoken or self.ended or self.changed}
@@ -3827,7 +3828,7 @@ class Jarvis:
         if not a['on'] or not (a['text'] or a['end']) or not now and clock() - a['drawn'] < .07: return
         if a['end'] and not a['text']: a['on'] = False; pill('no', 'I have no answer to that', a['said'][:60]); self.hold = clock() + 1.6; return log(a['said'], 'no answer: ' + a['why'])
         if not a['drawn']: pill('done', 'Here', f'{clock() - a["heard"]:.1f} s'); self.hold = clock() + 1.2
-        a['drawn'] = clock(); s = self.eyes.now or {}; draw({'a': 'card', 'title': s.get('name', ''), 'text': a['text'], 'more': not a['end'], 'r': s.get('window')})
+        a['drawn'] = clock(); s = self.eyes.now or {}; draw({'a': 'card', 'title': s.get('name', ''), 'text': a['text'], 'bubble': True, 'turn': a['at'], 'more': not a['end'], 'r': s.get('window')})
         if a['end']: a['on'] = False; log(a['said'], 'answered: ' + d.cut(a['text'], 80), (clock() - a['heard']) * 1000); self.awake = max(self.awake, clock() + (NEAR_CLAUDE if s.get('behind') else AWAKE))
 
     def ask_back(self, said):
@@ -4034,7 +4035,7 @@ class Jarvis:
     # ---- how it looks, and how fast it goes
     def dress(self):
         """Tells the page how its owner wants the signs, and how fast. A page that was just loaded knows nothing of it."""
-        t = self.taste; colours = {'sign': readable(t, DARK, WHITE), 'card': readable(t, WHITE, '#15110F')} if 'text' in t or 'background' in t else {}
+        t = self.taste; colours = {'sign': readable(t, DARK, WHITE), 'card': readable(t, NAVY, WHITE)} if 'text' in t or 'background' in t else {}
         self.edge(); draw({'a': 'style', **colours, 'k': t.get('size', 16) / 16}); draw({'a': 'pace', 'v': t.get('pace', 'normal')}); page.most = 1.2 if t.get('pace') == 'slow' else .2; return colours
 
     def edge(self):
