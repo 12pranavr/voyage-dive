@@ -14,12 +14,13 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 load = importlib.machinery.SourceFileLoader('dive', HERE + '/dive')
 d = importlib.util.module_from_spec(importlib.util.spec_from_loader('dive', load)); load.exec_module(d)
 sys.path.insert(0, HERE)
-import advise, aloud, clients, follow, ground, papers, plistlib, prices, vigil, workflows
+import advise, aloud, clients, follow, ground, papers, plistlib, prices, reminders, vigil, workflows
 from call import TACTICS, Call, Far, put_right
 from live import Live
 from mind import SOFT, STOPPED, TIPS, Mind, Quick, forget, light, named, remember, same, seen, stem, tokens
 KEPT = os.environ.get('JARVIS_KEPT') or d.HOME     # the tests keep their notes somewhere else
 LOG, IGNORED = KEPT + 'jarvis.log', KEPT + 'ignored.log'     # what it did, and what it heard but left alone. Both are short and stay on this Mac
+REMIND = reminders.Shelf(KEPT + 'reminders.json')     # what its owner wants to be reminded of (reminders.py)
 CLOSED = KEPT + 'jarvis.closed'     # what its owner closed stays closed, also when the program is started again
 OPENED = KEPT + 'jarvis.open'     # its owner woke it. It begins asleep, with its J in the menu bar, and hears and sees nothing before a click. Only when this program is started anew in between it goes on being awake
 UNSEEN = KEPT + 'eyes.closed'     # "do not look at my screen" holds until they say otherwise, also when the program is started again
@@ -2190,6 +2191,13 @@ def speak(word):
     except OSError: pass
 
 
+def bell():
+    """A small sound of macOS, for a reminder."""
+    if DRY: return
+    try: subprocess.Popen(['afplay', '-v', '.7', '/System/Library/Sounds/Glass.aiff'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError: pass
+
+
 def voices():
     os.makedirs(VOICE, mode=0o700, exist_ok=True)
     for word, text in SAYS.items():
@@ -2375,7 +2383,7 @@ class Jarvis:
         self.call, self.sales, self.met, self.joined, self.tip, self.due, self.coached, self.flank = Call(), None, '', '', ('', 0), False, 0, 'left'     # the call that is going on, whether to help in it (None: by itself in Google Meet), which one was seen there and which one was greeted, the last piece of advice, whether the card is to be drawn anew, when it last looked, and on which side its card stands
         self.spared, self.aided, self.door, self.doors = '', '', '', {}     # the call for which they wanted no help, the one that "sales help" was for, and which Google Meet was last in front, and in which call
         self.far = Far(self.call, lambda: d.Wire('calls.sock', 'Jarvis Calls'), HERE + '/Jarvis Calls.app'); self.far.names = SOLD + clients.heard()[:60] + folks(); self.meets, self.phone, self.helped, self.begged = -9999, ('', -9999, ''), -9999, ''     # hears the other side of a call. When a Google Meet was last in front, which program has the microphone, since when and how that call is named, when they last asked for help in a call, and the call in which macOS was asked
-        self.pens, self.lies, self.reminded, self.told_due = {}, None, -999, set()     # for which clients something is being written, what lies ready for one of them, when it last looked for messages that are due, and which ones it spoke of already
+        self.rung, self.rang, self.belled, self.hinted = None, -999, (0, 0), None; self.pens, self.lies, self.reminded, self.told_due = {}, None, -999, set()     # for which clients something is being written, what lies ready for one of them, when it last looked for messages that are due, and which ones it spoke of already
         self.desk = clients.Desk(lambda orders, words: self.mind.once(orders, words), {k: t[1] for k, t in TACTICS.items() if k in ('price', 'discount', 'charge', 'deliver', 'more', 'time', 'others', 'decides', 'think', 'later', 'trust', 'budget')}, self.folder_told, self.priced)     # the folder of the client that the next call, or this one, is with
         self.aide = Live(self.call, lambda: (self.brief(self.desk.here(self.call.file)) or ('', self.studio()))[1], self.redraw); self.aide.whose = lambda: self.desk.here(self.call.file)     # what to say to the client, by itself, with every new thing they say
         self.telling, self.briefed, self.asked_for, self.titled, self.counted, self.told_of, self.freshened, self.hurry, self.placed, self.tipped, self.halted = -99, None, '', '', 0, '', 0, 0, -99, ('', 0), 0     # until when they may be telling something about a client, which preparation the card shows, the call whose points it asked about, how the window of the last meeting was called, which answer of Claude in a call was shown last, for which client something was kept last, when the card of a call last got something new, until when its owner waits to see it change, when it last showed another answer, which general one that was, and since when a new one waits because its owner speaks
@@ -2484,6 +2492,9 @@ class Jarvis:
         if (called or now >= self.other and not self.room.has('claude')) and (HELLO.fullmatch(said.strip()) and GREETS.search(said) or HEARS.match(said.strip()) or DEAF.match(said.strip()) and len(low.split()) < 12 or COMING.fullmatch(said.strip())): return Plan(does('hello', lambda: self.greet(said)), closed=False)
         if not called and now < self.other:     # they talk with Claude. Only a short, complete command still counts
             self.why = 'they are talking with Claude'; p = plan(said); return p if p and p.sure == 1 and p.closed is not None and not p.named and 1 < len(low.split()) < 6 else None
+        r = self.rung and (self.offer or len(low.split()) > 6 and now < self.offered or called or now < self.awake) and not self.call.on and reminders.reply(low)
+        if r: return Plan(does('reminder', lambda: self.heeds(r[1])), closed=len(low.split()) > 1)
+        if (called or talk) and reminders.SHELF.fullmatch(said.strip()): return Plan(does('reminders', lambda: self.shows_reminders()), closed=False)
         if self.offer:
             no = next((r for r in self.offer if r[0].lower().startswith('no')), None); r = self.offer[0] if no and len(self.offer) == 2 and YES.fullmatch(low) else no if no and NO.fullmatch(low) and len(low.split()) < 4 else None     # "yes" and "no" are answers too
             if r: return picked(r[1])
@@ -2963,7 +2974,7 @@ class Jarvis:
 
     def answers(self, low):
         """Whether that answers the small question that stands on the card."""
-        return bool(self.offer and len(low.split()) < 6 and (YES.fullmatch(low) or NO.fullmatch(low) or number(low) or re.search(r'\b(?:first|second|third|last)\b', low) or any(len(key(low)) > 2 and key(low) in key(r[0]) for r in self.offer)))
+        return bool(self.offer and len(low.split()) < 6 and (self.rung and reminders.reply(low) or YES.fullmatch(low) or NO.fullmatch(low) or number(low) or re.search(r'\b(?:first|second|third|last)\b', low) or any(len(key(low)) > 2 and key(low) in key(r[0]) for r in self.offer)))
 
     def touches(self, said):
         """Whether this is about the words that are selected."""
@@ -3103,7 +3114,7 @@ class Jarvis:
         except (OSError, ValueError) as e: raise Gone(f'the line to Claude is broken ({e})')
         only = job.get('only'); job['flow'] = a.flow if a else self.takes_up(said, chose or clock() < self.asks); job['mode'] = drawn_how(a.words if a else said); v = self.knows_now(a) or View(self.eyes, not a and sight(said, self.eyes.now), INCALL if only else self.no_look(a)); v.mode = job['mode']; rows = self.found(said, 8, .7) if filey else []
         if v.s.get('name') == 'Finder' and re.search(r'\b(?:this|that|it)\b', said, re.I): job['this'] = bare((v.below() or {}).get('label')); rows = self.pointed(job['this'], v.s.get('title')) or rows     # the file they point at
-        head = self.by_itself(a, job['why'], v) + (self.lies_there(v, not self.mind.turns) if self.ink else '') if a else (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"' + self.also(job.get('span'))) + self.before(job) + ('' if Sight.off else self.eyes.story(not self.mind.turns)) + (self.lies_there(v, not self.mind.turns) if self.ink else '') + (f'\nReal dice, thrown just now, to be used in this order when you need them: {" ".join(str(secrets.randbelow(6) + 1) for _ in range(6))}' if DICE.search(said) or self.ink and self.grid else '') + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '') + self.lying(said) + self.talk(said) + self.stays_text(said) + MODES[job['mode']]
+        head = self.by_itself(a, job['why'], v) + (self.lies_there(v, not self.mind.turns) if self.ink else '') if a else (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"' + self.also(job.get('span'))) + self.before(job) + ('' if Sight.off else self.eyes.story(not self.mind.turns)) + (self.lies_there(v, not self.mind.turns) if self.ink else '') + (f'\nReal dice, thrown just now, to be used in this order when you need them: {" ".join(str(secrets.randbelow(6) + 1) for _ in range(6))}' if DICE.search(said) or self.ink and self.grid else '') + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '') + self.lying(said) + self.rung_text() + self.talk(said) + self.stays_text(said) + MODES[job['mode']]
         job['call'] = bool(not a and self.talk(said) or self.others_hear())     # what was said on a call goes along with this one, or somebody is on the line. Then neither the question nor the answer nor what was drawn is written down
         while tries < min(400, 9 + 3 * len(acts)):     # a long task goes on to its end, as long as it gets on
             tries += 1; job['tries'] = tries; again = failed = idles = blank = turned = False; did = len(acts); last = '', ''; self.mind.version, self.mind.ai = d.hands.version, d.hands.ai
@@ -3123,7 +3134,7 @@ class Jarvis:
             for line in singly(self.written(n, job, told, v)):
                 if line == ANEW: again = turned = True; break
                 verb = line.split(' ', 1)[0].lower().rstrip(':')
-                if verb not in VERBS and not TITLE.match(line) and not (MOVES.match(line) and (line[0].islower() or verb not in PIECES)) and not (d.hands.version > 4 and NEWER.match(line)) and not FILED.match(line) and not FLOWED.match(line) or told and line.startswith(('- ', 'Say ', 'Say:')): verb, line = 'say', 'say ' + line     # an answer that goes on
+                if verb not in VERBS and not TITLE.match(line) and not (MOVES.match(line) and (line[0].islower() or verb not in PIECES)) and not (d.hands.version > 4 and NEWER.match(line)) and not FILED.match(line) and not FLOWED.match(line) and not reminders.LINE.match(line) or told and line.startswith(('- ', 'Say ', 'Say:')): verb, line = 'say', 'say ' + line     # an answer that goes on
                 job.setdefault('first', clock())
                 if failed or idles or not line.strip(): continue
                 if verb in ('choose', 'say') and not (a or acts or told or job.get('bold')) and puts_off(said, verb, line[len(verb):]):
@@ -3154,7 +3165,7 @@ class Jarvis:
                     if job.pop('halfway', None) and told and not line[4:].startswith('- '): job.setdefault('earlier', []).extend(told); told.clear(); job['turn'] = clock()     # what it had said before it went on. A point goes on with the answer that stands there
                     told.append(line[4:].strip()); self.card(told, v, True); continue
                 if verb not in LEAVES: self.turns_page(job, verb)
-                try: job['step'], job['verb'] = clock(), verb; done = self.carry(verb, line[len(verb):].strip(), v, job); acts += [] if done == 'drew on the screen' and acts[-1:] == [done] else [done]; job['step'] = 0; v.used = True; last = verb, line; job['last'] = done; again = again or 'stops' in job; verb in HANDLES and self.note_step(job, a, done, tries); self.filmed = clock() if ENDS.search(line + ' ' + done) else self.filmed
+                try: job['step'], job['verb'] = clock(), verb; done = self.carry(verb, line[len(verb):].strip(), v, job); acts += [] if done == 'drew on the screen' and acts[-1:] == [done] else [done]; job['step'] = 0; v.used = True; last = verb, line; job['last'] = done; again = again or 'stops' in job; 'tells' in job and (told.append(job.pop('tells')), self.card(told, v, True)); verb in HANDLES and self.note_step(job, a, done, tries); self.filmed = clock() if ENDS.search(line + ' ' + done) else self.filmed
                 except (Ask, Gone): raise
                 except d.Stop as t:
                     if 'the owner moved the mouse' in str(t) and not job.get('off') and pauses < 5 + len(acts) // 5: pauses += 1; self.rests(job, 300 if a or len(acts) > 7 else 25); acts.append(f'"{d.cut(line, 60)}" was not done, because they moved the mouse themselves for a moment. Respect what they changed'); failed = again = True; continue
@@ -3477,6 +3488,7 @@ class Jarvis:
             pill('do', f'I will remember: {d.cut(rest, 60)}'); return f'remembered "{d.cut(rest, 80)}"'
         if verb == 'client': return self.folder_line(rest, said, job)
         if verb == 'workflow': return self.flow_line(rest, said, job)
+        if verb == 'remind': return self.remind_line(rest, job)
         if verb == 'advise': job['client'] = self.advises('', unquoted(rest.lstrip(' :|,-')) or said); return job['client']
         if verb == 'studio':
             costs = re.match(r'costs?\b[ :|,-]*(\S.*)', rest, re.I | re.S)
@@ -4509,6 +4521,72 @@ class Jarvis:
         if low in ('forget', 'delete', 'remove'): workflows.drop(own); pill('done', f'Forgotten: {own}'); return f'forgot the workflow {own}'
         raise d.Trouble('FAILED', 'workflow needs NAME | do, watch, learn: STEPS, change: WHAT, show, name NEW or forget')
 
+    # ---- reminders
+    def remind_line(self, rest, job):
+        """One line of Claude about a reminder: a new one, one less, the list, or what becomes of the one on the card."""
+        if job.get('along'): raise d.Trouble('FAILED', 'they did not ask for that')     # it looked by itself, so nobody wished anything
+        now = time.time(); there = lambda: '; '.join(f'“{d.cut(r["text"], 60)}” {when(r["at"], now)}' for r in REMIND.rows[:20]) or 'none'; when = reminders.when
+        try: q = reminders.read(rest, now)
+        except ValueError as e: raise d.Trouble('FAILED', str(e))
+        if not q: raise d.Trouble('FAILED', 'remind needs a day and a time and then what it is about, such as remind 2026-12-31 11:00 | Call Rohan, or remind in 20 min | Call Rohan')
+        if q[0] == 'all': self.shows_reminders(); return 'showed their reminders'
+        if q[0] in ('done', 'again'):
+            if not self.rung: raise d.Trouble('FAILED', f'no reminder stands on the card. There are: {there()}')
+            self.heeds(q[1] if q[1:] else None); return 'put the reminder away' if q[0] == 'done' else 'put off the reminder'
+        if q[0] == 'off':
+            rows = REMIND.find(q[1])
+            if not rows: raise d.Trouble('FAILED', f'no reminder has these words. There are: {there()}')
+            if len(rows) > 1 and len(rows) < len(REMIND.rows): raise d.Trouble('FAILED', 'these words fit several, so use more of them: ' + '; '.join(f'“{r["text"]}”' for r in rows[:9]))
+            REMIND.off({r['id'] for r in rows}); job['tells'] = f'Taken away: {rows[0]["text"]}' if len(rows) == 1 else f'All {len(rows)} reminders are taken away'; return 'took away a reminder'
+        try: r = REMIND.add(*q[1:], now=now)
+        except ValueError as e: raise d.Trouble('FAILED', str(e))
+        except OSError: raise d.Trouble('FAILED', 'it could not be written down on this Mac, so they will not be reminded. Tell them that')
+        job['tells'] = f'I will remind you {REMIND.told(r, now)} ⏰\n- {r["text"]}'; return 'set a reminder'
+
+    def shows_reminders(self): self.last = clock(); pill('done', 'Here'); self.hold = clock() + 1; draw({'a': 'card', 'title': 'Your reminders', 'text': REMIND.card(time.time()), 'r': (self.eyes.now or {}).get('window')})
+
+    def rung_text(self):
+        """For Claude, so that "do that tomorrow" has something to be about."""
+        r = self.rung and REMIND.get(self.rung[0]); return f'\nA reminder of theirs stands on the card: “{r["text"]}”. They have seen it: remind done. They want it later: remind again in 10 min, or for another day remind done and then a new one.' if r and not self.others_hear() else ''
+
+    def rings(self):
+        """The time of a reminder has come. It comes onto the card with a small sound, also while Jarvis is asleep, and stays there until they have seen it. When something else takes its place it comes up again later.
+        While somebody is on the line there is no sound and no card, only a small sign when Jarvis is awake. The card comes after the call. While the Mac is locked it waits."""
+        now, wall = clock(), time.time()
+        if now - self.belled[0] < 1: return
+        self.belled = now, self.belled[1]
+        if self.rung:
+            if (front.what or {}).get('reminder') == self.rung[0] and front.card:
+                if not self.off: return     # awake it is kept out of the picture of others by itself (cover)
+                self.room.look()
+                if self.room.has('call', after=3) or self.looks.on: self.rung, self.offer = None, []; draw({'a': 'clear', 'what': 'card'}); pill('gone')     # a call begins, and asleep everybody would see it. It comes again after the call
+                return
+            REMIND.unanswered(self.rung[0], wall); self.rung = None
+            if self.offer and self.offer[0][0] in reminders.WAYS: self.offer = []     # what stands there now is something else
+            return
+        r = REMIND.due(wall)
+        if not r: self.belled = now, 0; return
+        since = self.belled[1] or now; self.belled = now, since
+        if self.off: self.room.look()     # asleep nobody looks after that
+        if self.others_hear() or self.looks.on or self.room.has('call', after=3) or self.private:
+            if not self.off and self.hinted != r['id'] and not self.hand.busy(): self.hinted = r['id']; pill('ring', d.cut(r['text'], 60), 'a reminder, more of it after the call'); self.hold = now + 6
+            return
+        if not self.off and (self.asking or self.offer or self.typing or self.held or self.let or self.lesson and now - since < 600 or self.hand.busy() and now - since < 120 or self.talking(now) and now - since < 20): return     # first what they are in the middle of
+        late = wall - r['at'] > 180 and not r.get('again'); self.rung = r['id'], now; self.belled = now, 0; self.hinted = None
+        self.offer = [(w, Plan(does('reminder', lambda s=s: self.heeds(s)), back=False)) for w, s in reminders.WAYS.items()] if not self.off else []; self.offered = now + 90
+        pill('ring', 'A reminder', '' if self.off else self.ways('say done, later, or click')); self.hold = now + 4
+        draw({'a': 'card', 'title': f'Reminder, it was due {reminders.when(r["at"], wall)}' if late else 'Reminder', 'text': r['text'], 'rows': list(reminders.WAYS), 'keep': True, 'reminder': r['id'], 'r': None if self.off else (self.eyes.now or {}).get('window')})
+        if not self.room.has('recording', 'dictation'): bell()
+        log('(the clock)', 'reminded: ' + d.cut(r['text'], 90))
+
+    def heeds(self, later=None):
+        """They have seen it, or want it once more later."""
+        if not self.rung: return
+        (n, _), self.rung, self.offer, wall = self.rung, None, [], time.time()
+        if later: REMIND.later(n, wall + later)
+        else: REMIND.done(n, wall)
+        uncover(); pill('done', f'Again {reminders.when(wall + later, wall)}' if later else 'Okay 👍'); self.hold = self.rang = clock() + 1.6
+
     # ---- help in a sales call
     def marks(self, what, side=''):
         """A note in a call, in their own words, or what the other side said last."""
@@ -4744,7 +4822,7 @@ class Jarvis:
         if now < self.hold or self.answer['on'] or self.off: return
         if self.lesson: return self.lesson_sign()
         if self.typing: self.hint = max(self.hint, now + 1)     # it stays big while somebody types below it
-        if self.offer and now >= max(self.awake, self.offered): self.offer = []; uncover()
+        if self.offer and now >= max(self.awake, self.offered): self.offer = []; self.rung or uncover()     # a reminder stays until they have seen it
         guest = self.guests()
         if guest != self.guest: self.guest = guest; self.hint = max(self.hint, now + 5) if guest else self.hint
         if self.always and now >= self.crowd and not guest or self.stay or now < self.awake:
@@ -4758,7 +4836,7 @@ class Jarvis:
     def go(self, said, p, used=None, cut=False, typed=False):
         span = (self.start, self.place) if used is None and self.start is not None and self.place > self.start else None     # where in the sound it was said, for the second ears
         ended = self.spoken or self.ended or self.changed; self.spoken = 0; self.done(used); self.thought = (None, None); near, self.near = self.near, 0
-        if p.code in ('hello', 'pace', 'wipe', 'eyes closed', 'eyes open', 'card away', 'card aside', 'lesson', 'lesson over', 'lesson away', 'workflows', 'sales help', 'note it', 'their points', 'client', 'other client', 'keep points'): p.do(); p.code != 'hello' and log('(call)' if p.code == 'note it' else said, p.code); return     # at once, and what is being done goes on. What is noted in a call is never written down
+        if p.code in ('hello', 'pace', 'wipe', 'eyes closed', 'eyes open', 'card away', 'card aside', 'lesson', 'lesson over', 'lesson away', 'workflows', 'reminder', 'reminders', 'sales help', 'note it', 'their points', 'client', 'other client', 'keep points'): p.do(); p.code != 'hello' and log('(call)' if p.code == 'note it' else said, p.code); return     # at once, and what is being done goes on. What is noted in a call is never written down
         if p.code == 'stop': return self.halt(said)
         longer = 0; loose = getattr(p, 'loose', False); turn = False
         with self.hand.pen:
@@ -4803,6 +4881,8 @@ class Jarvis:
 
     def halt(self, said='stop'):
         """Stop, by voice or with Escape: ends what is being done and takes everything off the screen."""
+        r = self.rung and front.card and (front.what or {}).get('reminder') == self.rung[0] and said not in ('Escape', 'a click on stop') and not self.hand.busy() and reminders.reply(POLITE.sub('', said.lower().strip(' .,!?')))
+        if r: self.heeds(r[1]); return log(said, 'reminder')     # "okay thanks" and "not now" are about the reminder on the card
         inking = self.ink and (clock() < self.inked + .3 or (self.hand.job or {}).get('pen')); more = self.hand.busy() or self.offer or self.answer['on'] or self.asking or front.card
         now_ = (self.hand.job or {}).get('along'); ends = [] if THANKS.search(said) or re.search(r'\b(?:wait|hold on)\b', said, re.I) and not re.search(r'\b(?:stop|enough)\b', said, re.I) else [now_] * bool(now_ and now_.then) if said == 'Escape' else list(self.vigils)     # Escape often belongs to the program itself, so it only ends what the hands do. And who says "wait" thinks about the move
         for a in self.vigils: a.wait = max(a.wait, clock() + 4)
@@ -4995,7 +5075,7 @@ class Jarvis:
         self.away = gone
         if self.off: return     # closed by its owner, and so it stays
         self.edge()
-        if gone: self.lay_down(); print(f'{time.strftime("%H:%M:%S")} the Mac is locked, so I rest', flush=True)
+        if gone: self.rung = None; self.lay_down(); print(f'{time.strftime("%H:%M:%S")} the Mac is locked, so I rest', flush=True)
         else: self.eyes.open = self.room.open = self.call.open = self.desk.open = True; self.open_ears(); self.done(); self.eyes.wake.set(); self.hint = clock() + 5; pill('awake', IDLE); print(f'{time.strftime("%H:%M:%S")} unlocked, I listen and watch again', flush=True)
 
     def told(self, e):
@@ -5023,6 +5103,8 @@ class Jarvis:
             if tap: self.awake = max(self.awake, now + 15); self.field()
         elif ev == 'jarvis_card':     # the page took the card away by itself. What it says about the one before may arrive when the next one is there already
             if not e.get('on') and now - front.card > .6: front.put_away = now if front.card else front.put_away; front.card, front.what, front.gone = 0, None, now if front.card else front.gone     # when they closed it themselves, the next "close it" is for the window
+        elif self.rung and ev == 'choice' and e.get('text') in reminders.WAYS: self.heeds(reminders.WAYS[e['text']])     # also while it is asleep
+        elif self.rung and ev == 'close' and e.get('card'): self.heeds()
         elif self.off: pass
         elif ev == 'choice' and self.offer and e['i'] < len(self.offer): label, p = self.offer[e['i']]; self.ended = now; self.go(label, p, 0)
         elif ev == 'pick': self.ended = now; self.go(f'number {e["n"]}', Plan(does('pick', lambda: d.pick(e['n'], 'open', grace=900))), 0)
@@ -5053,8 +5135,9 @@ class Jarvis:
                 if isinstance(e, dict): self.safely(f, e)
                 if not w.s or b'\n' not in w.rest and not select.select([w.s], [], [], 0)[0]: break
         while self.hand.done: self.safely(self.finished, self.hand.done.popleft())
+        if not self.away: self.safely(self.rings)
         if self.off:
-            if clock() - self.off > 2.5: self.safely(self.cover); self.safely(self.leave_j)
+            if clock() - self.off > 2.5: self.safely(self.cover); self.rung or clock() < self.rang or self.safely(self.leave_j)
             return
         if self.away: return
         self.safely(self.cover)

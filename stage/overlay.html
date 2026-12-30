@@ -69,7 +69,7 @@ svg.ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointe
 #jarvis .bars{flex:none;display:flex;align-items:center;justify-content:center;gap:3px;width:30px;height:30px;border-radius:50%;background:var(--coral)}
 #jarvis .bars u{width:3px;height:14px;border-radius:2px;background:#fff;transform:scaleY(.22);transition:transform .07s linear}
 #jarvis .e{flex:none;display:none;width:30px;font-size:23px;line-height:30px;text-align:center}
-#jarvis:is(.do,.think,.done,.no,.off) .bars{display:none}#jarvis:is(.do,.think,.done,.no,.off) .e{display:block}
+#jarvis:is(.do,.think,.done,.no,.ring,.off) .bars{display:none}#jarvis:is(.do,.think,.done,.no,.ring,.off) .e{display:block}
 #jarvis.think .e{animation:beat .7s ease-in-out infinite alternate}#jarvis.do .e{animation:beat .35s ease-in-out infinite alternate}
 @keyframes beat{from{transform:scale(.88)}to{transform:scale(1.12)}}
 #jarvis .t{padding:10px 0 11px;line-height:1.3;white-space:pre-wrap}
@@ -378,7 +378,7 @@ function style(q){
   if(ask.classList.contains('on')){seatAsk();grow()}if(doing)seatTask();counted=-1;zones();     // whoever tells the look has just come, and does not know yet what lies here
 }
 // ---- Jarvis's capsule: idle, hear, think, do, done, no, off
-const jarvis=$('jarvis'),bars=[...jarvis.querySelectorAll('u')],card=$('card'),FACE={think:'🧠',do:'🖐️',done:'✅',no:'🤔',off:'💤',awake:''};
+const jarvis=$('jarvis'),bars=[...jarvis.querySelectorAll('u')],card=$('card'),FACE={think:'🧠',do:'🖐️',done:'✅',no:'🤔',ring:'⏰',off:'💤',awake:''};
 // The orange edge: on as soon as it looks or acts, and long enough to be seen also when a command takes only a blink.
 const glow=$('glow');let glowEnd=0,glowOff=0;
 function shine(state){
@@ -658,7 +658,7 @@ const stage=window.stage={
     if(z.k==='type')return post({ev:'jarvis',what:'type'});     // Jarvis opens it, because it knows whether its hands are free
     if(z.k==='wipe')return over&&away(over);
     if(z.k==='bar')return hold(y);
-    if(z.k==='cx'){post({ev:'close'});return hideCard()}
+    if(z.k==='cx'){post({ev:'close',card:true});return hideCard()}
     if(z.k==='row'){const i=+z.p.dataset.i,text=cardRows[i];post({ev:'choice',i,text});return hideCard()}
     if(z.k==='x'){post({ev:'close'});return drop('all')}
     if(z.k==='pick'){const i=+z.p.dataset.i;z.p.classList.add('hot');post({ev:'choice',i,text:choices[i]});return}
