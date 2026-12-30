@@ -3014,7 +3014,7 @@ class Jarvis:
         """The ■ ends what is being done, or what is there. With nothing to end it closes Jarvis at once, without a question: one click on the small sign opens it again. A moment after something was done it only ends that, because the hand was still on its way. But who presses it once more wants it closed."""
         since = now - self.pressed
         if since < .5: return     # the second half of a double click
-        there = now - self.worked < 3 or what == 'stop' and (self.heard or self.offer or self.asking or self.answer['on'] or self.ink or front.card or self.tidy or d.mem.tags)
+        there = now - self.worked < 3 or what == 'stop' and (self.heard or self.offer or self.asking or self.answer['on'] or self.ink or front.card or self.tidy or d.mem.tags and time.time() - (d.mem.tagged or {}).get('at', 0) < 120)     # the numbers of days ago are still written down, and they are nothing to end
         self.pressed = now
         if self.lesson and not self.hand.busy(): return self.ends_lesson()     # what they have taught so far is kept
         if self.hand.busy() or self.hand.done or there and since > 6: return self.halt('a click on stop')
@@ -3998,12 +3998,12 @@ class Jarvis:
             if text in self.free or now - max(s for _, s, _ in words[:n]) <= 1.8: continue
             self.quick.late = False; p = self.think_about(text, True)
             if self.quick.late and long < 10: break     # the next round asks again
-            self.free[text] = (text, p, n)
-        found = [f for f in self.free.values() if f[1] and ' '.join(w for w, *_ in words[:f[2]]) == f[0]]
+            self.free[text] = (text, p, n, bool(self.best) and self.best[0][0] >= .7 and self.best[0][1] not in ('none', 'stop', 'plan'))
+        all = [f for f in self.free.values() if ' '.join(w for w, *_ in words[:f[2]]) == f[0]]; found = [f for f in all if f[1]]
         if found:
-            top = max(f[1].sure for f in found); text, p, n = max((f for f in found if f[1].sure >= top - .12), key=lambda f: f[2])
-            if p.sure > .74 or long > 6.5: return text, p, n
-        elif long > 6.5: text = ' '.join(w for w, *_ in words[:12]); self.think_about(text, True); self.ask_back(text); self.done()
+            top = max(f[1].sure for f in found); text, p, n, _ = max((f for f in found if f[1].sure >= top - .12), key=lambda f: f[2])
+            if p.sure > .74: return text, p, n     # a weak guess is never done: "I want to see the things I ..." minimized every window
+        if long > 6.5: text = max((f for f in all if f[3]), key=lambda f: f[2], default=(' '.join(w for w, *_ in words[:12]),))[0]; self.think_about(text, True); self.ask_back(text); self.done()
         return None
 
     def key_held(self, now):
