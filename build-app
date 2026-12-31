@@ -24,7 +24,7 @@ claude) python3 claude-app/pack.py; exit;;
 start)     # It lies outside of Downloads, so that macOS can start it before its owner has said yes to that folder.
     app="$HOME/Library/Application Support/VoyageDive/Jarvis Start.app"; new="build/new/Jarvis Start.app"
     if [ -d "$app" ] && [ "$2" != again ]; then echo "$app is there already. A new build loses the yes for its folders, and macOS asks again. If that is meant: ./build-app start again"; exit 1; fi
-    rm -rf "$new"; mkdir -p "$new/Contents/MacOS" "$(dirname "$app")"; cp Support/Start.plist "$new/Contents/Info.plist"
+    rm -rf "$new"; mkdir -p "$new/Contents/MacOS" "$(dirname "$app")"; cp Support/Start.plist "$new/Contents/Info.plist"; plutil -insert JarvisFolder -string "$PWD" "$new/Contents/Info.plist"
     swiftc -O Sources/Start/main.swift -o "$new/Contents/MacOS/JarvisStart"; codesign --force --sign - --options runtime "$new"; codesign --verify --strict "$new"
     rm -rf "$app"; mv "$new" "$app"; echo "Built $app"; exit;;
 *) sed -n 2,11p "$0"; exit 1;; esac
@@ -53,6 +53,10 @@ cp "Support/$name.plist" "$new/Contents/Info.plist"
 if [ -n "$ears" ]; then plutil -insert VoyageEars -string "$ears" "$new/Contents/Info.plist"; fi
 if [ -n "$owner" ]; then plutil -insert JarvisStart -string "$owner" "$new/Contents/Info.plist"; fi
 cp LICENSE NOTICES.md "$new/Contents/Resources/"
+if [ "$1" = jarvis ]; then     # the Kannada ears: a program of their own, which may make machine code and has no microphone
+    swift build -c release --product Words >/dev/null; cp "$(swift build -c release --show-bin-path)/Words" "$new/Contents/MacOS/JarvisWords"
+    codesign --force --sign - --identifier in.voyage.jarvis.words --options runtime --entitlements Support/Words.entitlements "$new/Contents/MacOS/JarvisWords"
+fi
 if [ -d "Resources/$name" ]; then cp -R "Resources/$name/" "$new/Contents/Resources/"; fi
 rights="Support/$name.entitlements"
 if [ -f "$rights" ]; then codesign --force --sign - --options runtime --entitlements "$rights" "$new"; else codesign --force --sign - --options runtime "$new"; fi

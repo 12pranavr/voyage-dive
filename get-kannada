@@ -1,0 +1,27 @@
+#!/usr/bin/python3 -I
+"""Fetches the Kannada ears, about 42 MB: TinyASR by Telegram, Apache 2.0, with the small voice finder Silero VAD, MIT.
+Only these files, only this version, and each one only when it is exactly the one that is written down here. The engine is WebAssembly: it can reckon and nothing else. Nothing is ever sent.
+./get-kannada FOLDER takes the files from there, when they were fetched before."""
+import gzip, hashlib, os, shutil, sys, tempfile, urllib.request
+MODEL = 'https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/'; ENGINE = 'https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/web/'
+HOME = os.path.expanduser('~/Library/Application Support/VoyageDive/')
+FILES = {
+    'tinyasr.wasm': (ENGINE, 885977, 'feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7'),
+    'silero_vad.onnx.gz': (MODEL, 1936861, '4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13'),
+    'ta-te-kn-ml.tzf.gz': (MODEL, 38749394, '650a602c38c3472f0edc7aed79419fa059dc1b8887dc2e49e2333503add04853'),
+}
+
+def main():
+    if os.path.exists(HOME + 'kannada'): sys.exit('The Kannada ears are here already.')
+    if shutil.disk_usage(HOME).free < 5e8: sys.exit('There is too little room on this Mac.')
+    new = tempfile.mkdtemp(prefix='kannada.new.', dir=HOME)
+    try:
+        for name, (where, size, sha) in FILES.items():
+            with open(os.path.join(sys.argv[1], name), 'rb') if len(sys.argv) > 1 else urllib.request.urlopen(urllib.request.Request(where + name, headers={'User-Agent': 'curl/8'}), timeout=60) as r: b = r.read(size + 1)
+            if len(b) != size or hashlib.sha256(b).hexdigest() != sha: raise SystemExit(f'{name} is not the file that was expected, so nothing was kept.')
+            with open(os.path.join(new, name.removesuffix('.gz')), 'xb') as o: o.write(gzip.decompress(b) if name.endswith('.gz') else b)
+            print(f'{name}: right', flush=True)
+        os.rename(new, HOME + 'kannada'); print('The Kannada ears are here.')
+    finally: shutil.rmtree(new, ignore_errors=True)
+
+if __name__ == '__main__': main()

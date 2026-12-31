@@ -11,7 +11,7 @@
 	<key>CFBundleVersion</key><string>1</string>
 	<key>LSMinimumSystemVersion</key><string>26.0</string>
 	<key>LSUIElement</key><true/>
-	<key>NSDownloadsFolderUsageDescription</key><string>Jarvis itself lies in this folder. Without it Jarvis cannot start.</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>Jarvis finds files here when you ask for it. When Jarvis itself lies in this folder, it cannot start without it.</string>
 	<key>NSDocumentsFolderUsageDescription</key><string>So that Jarvis finds a file here when you ask for it.</string>
 	<key>NSDesktopFolderUsageDescription</key><string>So that Jarvis finds a file here when you ask for it.</string>
 	<key>NSRemovableVolumesUsageDescription</key><string>So that Jarvis finds a file on this disk when you ask for it.</string>

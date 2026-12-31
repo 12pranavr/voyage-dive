@@ -13,6 +13,8 @@ let package = Package(
         // The better second ears, a speech model for the languages of India. Without its files nothing of it is used.
         .target(name: "Listening"),
         .executableTarget(name: "Jarvis", dependencies: ["HandsCore", "Listening"]),
+        // The Kannada ears, a program of their own inside Jarvis.app. Holds no permission.
+        .executableTarget(name: "Words"),
         // Hears the other side of a call: what the program of the call plays. It holds a switch of its own, so it is changed as rarely as possible.
         .executableTarget(name: "Calls", dependencies: ["HandsCore"]),
         // Writes down one recording with them, on the command line. It belongs to no app.

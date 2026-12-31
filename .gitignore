@@ -1,4 +1,5 @@
 .build/
+bin/
 .swiftpm/
 build/
 *.app/

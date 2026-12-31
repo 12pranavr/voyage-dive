@@ -1833,6 +1833,12 @@ def only():
     return False
 
 
+class Ahead(threading.Thread):
+    """Does something beside the rest, and hands over what came of it when it is needed. What went wrong counts as nothing."""
+    def __init__(self, what, *a): super().__init__(daemon=True); self.what, self.a, self.got = what, a, ''; self.start()
+    def run(self): self.got = self.what(*self.a) or ''
+    def __call__(self): self.join(3); return self.got
+
 TONGUES = {'kn': 'Kannada', 'te': 'Telugu', 'hi': 'Hindi', 'ta': 'Tamil', 'en': 'English'}
 
 
@@ -3078,14 +3084,15 @@ class Jarvis:
         return f' Meanwhile they said, without your name: "{" / ".join(new)}". If that is for you, do it as well. If not, go on as if nobody had said it.' + ''.join(map(self.also, spans)) if new else ''
 
     def also(self, span):
-        """The same words from the second ears, which know Kannada, Telugu, Hindi and Tamil. The sound stays with the ears, only words come back."""
+        """The same words from the second ears, which know Kannada, and the big ones also Telugu, Hindi and Tamil. The sound stays with the ears, only words come back."""
         if not self.second or not span: return ''
-        try: r = self.ears.ask(op='also', wait=2, **{'from': span[0] - .3, 'to': span[1] + .5})
+        try: r = self.ears.ask(op='also', wait=2.8, **{'from': span[0] - .3, 'to': span[1] + .5})
         except (d.Stop, OSError, ValueError): return ''
-        rows = [t for t in r.get('texts') or [] if t['share'] > .03]; rows = [t for t in rows if t['sure'] > rows[0]['sure'] - .06][:2]     # neighbours sound alike, so the second one counts when it is nearly as sure
+        rows = [t for t in r.get('texts') or [] if t['share'] > .03]; rows = [t for t in rows if t.get('sure', 1) > rows[0].get('sure', 1) - .06][:2]     # neighbours sound alike, so the second one counts when it is nearly as sure
         if not rows: return ''
-        text = ', or '.join(f'{TONGUES.get(t["lang"], t["lang"])} "{d.cut(t["text"], 400)}" ({t["sure"]:.2f})' for t in rows)
-        log('(second ears)', text, r.get('ms', 0)); return f'\nThe same words from the second ears: {text}.'
+        text = ', or '.join(f'{TONGUES.get(t["lang"], t["lang"])} "{d.cut(t["text"], 400)}"' + (f' ({t["sure"]:.2f})' if 'sure' in t else '') for t in rows)
+        log('(second ears)', '(on a call)' if front.guests or self.call.on or self.others_hear() else text, r.get('ms', 0))     # what is said on a call is never written down
+        return f'\nThe same words from the second ears: {text}.'
 
     def rests(self, job, most=25):
         """The owner has the mouse. Like somebody at the same table it waits until the hand is off it for a moment, and then goes on. In the middle of long work it waits longer."""
@@ -3107,14 +3114,14 @@ class Jarvis:
                 if not isinstance(t, d.Trouble) or t.kind != 'FAILED': raise
 
     def steps(self, said, how, chose, job, acts, told):
-        tries = fails = overs = pauses = same = 0; a = job.get('along'); filey = not a and FILEY.search(said) and self.hunt(said)     # a file they may mean is there with the first look. along: nobody said anything, it looks by itself at something that it stays with
+        tries = fails = overs = pauses = same = 0; a = job.get('along'); second = None if a else Ahead(self.also, job.get('span')); filey = not a and FILEY.search(said) and self.hunt(said)     # a file they may mean is there with the first look. along: nobody said anything, it looks by itself at something that it stays with
         who = job['whom'] = a.who if a else self.whose(said)     # the client that this is about. Its folder goes along, and never into a talk that knows another one
         if a and a.fails: self.mind.drop(False)     # somebody who is stuck gets on with a fresh head
         try: self.mind.ready(who)
         except (OSError, ValueError) as e: raise Gone(f'the line to Claude is broken ({e})')
         only = job.get('only'); job['flow'] = a.flow if a else self.takes_up(said, chose or clock() < self.asks); job['mode'] = drawn_how(a.words if a else said); v = self.knows_now(a) or View(self.eyes, not a and sight(said, self.eyes.now), INCALL if only else self.no_look(a)); v.mode = job['mode']; rows = self.found(said, 8, .7) if filey else []
         if v.s.get('name') == 'Finder' and re.search(r'\b(?:this|that|it)\b', said, re.I): job['this'] = bare((v.below() or {}).get('label')); rows = self.pointed(job['this'], v.s.get('title')) or rows     # the file they point at
-        head = self.by_itself(a, job['why'], v) + (self.lies_there(v, not self.mind.turns) if self.ink else '') if a else (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"' + self.also(job.get('span'))) + self.before(job) + ('' if Sight.off else self.eyes.story(not self.mind.turns)) + (self.lies_there(v, not self.mind.turns) if self.ink else '') + (f'\nReal dice, thrown just now, to be used in this order when you need them: {" ".join(str(secrets.randbelow(6) + 1) for _ in range(6))}' if DICE.search(said) or self.ink and self.grid else '') + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '') + self.lying(said) + self.rung_text() + self.talk(said) + self.stays_text(said) + MODES[job['mode']]
+        head = self.by_itself(a, job['why'], v) + (self.lies_there(v, not self.mind.turns) if self.ink else '') if a else (f'They chose: "{said}"' if chose else f'They said{how}: "{said}"' + second()) + self.before(job) + ('' if Sight.off else self.eyes.story(not self.mind.turns)) + (self.lies_there(v, not self.mind.turns) if self.ink else '') + (f'\nReal dice, thrown just now, to be used in this order when you need them: {" ".join(str(secrets.randbelow(6) + 1) for _ in range(6))}' if DICE.search(said) or self.ink and self.grid else '') + ('\nFiles on this Mac that may fit, if they mean one:\n' + '\n'.join(rows) if rows else '') + self.lying(said) + self.rung_text() + self.talk(said) + self.stays_text(said) + MODES[job['mode']]
         job['call'] = bool(not a and self.talk(said) or self.others_hear())     # what was said on a call goes along with this one, or somebody is on the line. Then neither the question nor the answer nor what was drawn is written down
         while tries < min(400, 9 + 3 * len(acts)):     # a long task goes on to its end, as long as it gets on
             tries += 1; job['tries'] = tries; again = failed = idles = blank = turned = False; did = len(acts); last = '', ''; self.mind.version, self.mind.ai = d.hands.version, d.hands.ai

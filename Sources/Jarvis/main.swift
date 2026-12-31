@@ -93,7 +93,7 @@ final class Ears: @unchecked Sendable {
     private(set) var second = "none"
     private let keeper = Keeper()
     /// How the second ears are. When the better ones are on this Mac, the others are not used.
-    var others: String { Bodhan.there ? keeper.state : second }
+    var others: String { Keeper.there ? keeper.state : second }
 
     static var allowed: Bool { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
     var on: Bool { lock.withLock { analyzer != nil } }
@@ -134,7 +134,7 @@ final class Ears: @unchecked Sendable {
             }
             if let file {
                 let f = try AVAudioFile(forReading: file), from = f.processingFormat, funnel = try Funnel(rate: from.sampleRate, format: format, feed: feed, tune: tune, tape: tape)
-                funnel.say = { [weak self] in self?.tell($0) }; try await a.start(inputSequence: stream); lock.withLock { analyzer = a; self.funnel = funnel }; listen(); if Bodhan.there { wake() }; tell(["ev": "ears", "on": true])
+                funnel.say = { [weak self] in self?.tell($0) }; try await a.start(inputSequence: stream); lock.withLock { analyzer = a; self.funnel = funnel }; listen(); if Keeper.there { wake() }; tell(["ev": "ears", "on": true])
                 let step = Int(from.sampleRate / 50); var next = ContinuousClock.now
                 guard let all = AVAudioPCMBuffer(pcmFormat: from, frameCapacity: AVAudioFrameCount(f.length)) else { throw Trouble("cannot read it") }
                 try f.read(into: all); let n = Int(all.frameLength), quiet = [Float](repeating: 0, count: step)
@@ -169,7 +169,7 @@ final class Ears: @unchecked Sendable {
     }
     /// The second ears are loaded beside the first, which hear at once. The very first time the Neural Engine needs some seconds to get ready for them.
     private func wake() {
-        if Bodhan.there { if lock.withLock({ tune.also }) { keeper.open() }; return }
+        if Keeper.there { if lock.withLock({ tune.also }) { keeper.open() }; return }
         guard Indic.there, lock.withLock({ if tune.also, indic == nil, second != "loading" { second = "loading"; return true }; return false }) else { return }
         Task.detached(priority: .utility) { [self] in
             do {
@@ -180,7 +180,7 @@ final class Ears: @unchecked Sendable {
     }
     /// What was said between two moments, on the clock of the words, in the languages that the first ears do not know. The surest comes first.
     func also(_ q: [String: Any]) -> [String: Any] {
-        let (it, state) = lock.withLock { (indic, second) }, now = CACurrentMediaTime(), better = Bodhan.there
+        let (it, state) = lock.withLock { (indic, second) }, now = CACurrentMediaTime(), better = Keeper.there
         if !better, it == nil { return ["error": "FAILED", "why": state == "none" ? "there are no second ears on this Mac" : state] }
         guard let from = q["from"] as? Double, let to = q["to"] as? Double else { return ["error": "FAILED", "why": "from when to when?"] }
         guard !better, let it else { return keeper.also(tape.cut(from, to, most: 18), q) }     // the tape forgets after 20 seconds, and the question comes a little late

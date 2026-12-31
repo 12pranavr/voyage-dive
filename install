@@ -1,0 +1,81 @@
+#!/bin/sh
+# ./install                sets Jarvis up on this Mac: looks what is missing, builds the apps from their source, fetches the Kannada ears (42 MB). It starts nothing yet, and it can be run again at any time.
+# ./install no-kannada     the same without the Kannada ears
+# ./install allow-claude   only after its owner said yes: what they say to Jarvis, and a picture of the window in front, go to Claude through their own sign-in, and count toward the limits of their plan
+# ./install start          starts Jarvis, now and together with this Mac. macOS then asks a few things, and only the owner of the Mac answers them
+# ./install check          tells what works and what is still missing
+# ./install stop           ends Jarvis, and it no longer starts with this Mac
+cd "$(dirname "$0")" || exit 1
+KEPT="$HOME/Library/Application Support/VoyageDive"; NAME=in.voyage.start; miss=0
+say() { printf '%s\n' "$*"; }
+lacks() { miss=1; say "MISSING  $1"; say "         $2"; }
+claude_at() { for c in "$HOME/.local/bin/claude" /opt/homebrew/bin/claude /usr/local/bin/claude; do [ -x "$c" ] && { say "$c"; return; }; done; return 1; }
+signed_in() { c=$(claude_at) && "$c" auth status 2>/dev/null | /usr/bin/python3 -c 'import json, sys; sys.exit(not json.load(sys.stdin).get("loggedIn"))' 2>/dev/null; }
+packages() { /usr/bin/python3 -c 'import numpy, PIL, cv2' 2>/dev/null; }
+
+needs() {     # what has to be there before anything can be built
+    [ "$(uname -m)" = arm64 ] && say "ok       a Mac with Apple silicon" || lacks "a Mac with Apple silicon" "Jarvis does not run on Intel Macs."
+    v=$(sw_vers -productVersion); [ "${v%%.*}" -ge 26 ] && say "ok       macOS $v" || lacks "macOS 26 or newer" "This Mac has $v. System Settings > General > Software Update."
+    if xcode-select -p >/dev/null 2>&1 && swift --version >/dev/null 2>&1; then say "ok       Apple's tools for building"; else lacks "Apple's tools for building" "Run: xcode-select --install      (or install Xcode), then ./install again."; fi
+}
+
+case "$1" in
+''|no-kannada)
+    needs; [ $miss = 0 ] || { say "Nothing was changed yet."; exit 1; }
+    mkdir -p "$KEPT" build/new
+    if ! packages; then say "--- fetching three Python packages (requirements.txt)"; /usr/bin/python3 -m pip install --user --quiet --no-warn-script-location --disable-pip-version-check -r requirements.txt && packages || { say "The Python packages did not arrive. Is this Mac online?"; exit 1; }; fi
+    say "ok       Python and its packages"
+    say "--- building, this takes a few minutes the first time"
+    log=$(mktemp); swift build -c release >"$log" 2>&1 || { grep -E "error" "$log" | head -20; say "The build failed. The whole report: $log"; exit 1; }; rm -f "$log"
+    # An app that is there already stays as it is, because a new build costs it its switches in macOS.
+    new=""; [ -d "$KEPT/Jarvis Start.app" ] || ./build-app start || exit 1
+    [ -d Jarvis.app ] || { ./build-app jarvis || exit 1; new=again; }
+    if [ ! -d "Voyage Advance.app" ] || [ "$new" ]; then ./build-app advance again || exit 1; fi     # it knows the ears by their signature
+    [ -d "Jarvis Calls.app" ] || ./build-app calls || exit 1
+    [ -d "Voyage Stage.app" ] || ./build-app stage || exit 1
+    [ -x bin/brain ] || ./build-app brain || exit 1
+    [ -x bin/reader ] || ./build-app reader || exit 1
+    if [ "$1" != no-kannada ] && [ ! -d "$KEPT/kannada" ]; then say "--- fetching the Kannada ears"; ./get-kannada || say "Without them Jarvis hears too, only Kannada less well. Later: ./get-kannada"; fi
+    say ""; say "Everything is built. What comes next:"
+    signed_in || say "  - Claude: install Claude Code (https://claude.com/claude-code) if it is not there, and sign in with: claude auth login"
+    [ -e "$KEPT/claude-allowed" ] || say "  - ./install allow-claude    if you want Jarvis to think with Claude (read above what goes there)"
+    say "  - ./install start";;
+allow-claude)
+    mkdir -p "$KEPT"; : > "$KEPT/claude-allowed"; say "Jarvis may ask Claude. To take that back: rm \"$KEPT/claude-allowed\" and start Jarvis again."
+    signed_in || say "Claude is not signed in yet: claude auth login";;
+start)
+    [ -d "$KEPT/Jarvis Start.app" ] && [ -d Jarvis.app ] && [ -d "Voyage Advance.app" ] && [ -d "Voyage Stage.app" ] || { say "First: ./install"; exit 1; }
+    if launchctl print "gui/$(id -u)/$NAME" 2>/dev/null | grep -q "state = running"; then say "Jarvis is running already."; exit; fi
+    say "macOS now asks for Downloads, Documents and Desktop in the name of Jarvis Start, then for the microphone. Please answer that at the Mac."
+    tools/at-login.sh on && tools/begin.sh && say "Jarvis is asleep in the menu bar. A click on its J wakes it. Then: ./install check";;
+check)
+    needs; packages && say "ok       Python packages" || lacks "Python packages" "Run: ./install"
+    for a in "Jarvis.app" "Voyage Advance.app" "Voyage Stage.app" "Jarvis Calls.app" "$KEPT/Jarvis Start.app"; do [ -d "$a" ] && say "ok       ${a##*/}" || lacks "${a##*/}" "Run: ./install"; done
+    [ -d "$KEPT/kannada" ] && say "ok       Kannada ears" || say "without  Kannada ears (./get-kannada fetches them)"
+    claude_at >/dev/null && say "ok       Claude Code" || lacks "Claude Code" "https://claude.com/claude-code"
+    signed_in && say "ok       Claude is signed in" || lacks "Claude is not signed in" "Run: claude auth login"
+    [ -e "$KEPT/claude-allowed" ] && say "ok       Jarvis may ask Claude" || lacks "your yes to Claude" "Run: ./install allow-claude"
+    /usr/bin/python3 - "$KEPT" <<'END' || miss=1
+import json, socket, sys
+def ask(name):
+    try:
+        s = socket.socket(socket.AF_UNIX); s.settimeout(5); s.connect(f'{sys.argv[1]}/{name}.sock'); s.sendall(b'{"id":1,"op":"hello"}\n'); b = b''
+        while not b.endswith(b'\n'):
+            more = s.recv(65536)
+            if not more: break
+            b += more
+        return json.loads(b)
+    except (OSError, ValueError): return None
+bad, ears, hands = False, ask('jarvis'), ask('advance')
+for there, name, how in ((ears, 'Jarvis runs', './install start'), (ears and ears.get('mic'), 'microphone', 'System Settings > Privacy & Security > Microphone: switch on Jarvis'),
+        (hands and hands.get('hands'), 'hands (Accessibility)', 'System Settings > Privacy & Security > Accessibility: switch on Voyage Advance'),
+        (hands and hands.get('eyes'), 'eyes (Screen Recording)', 'System Settings > Privacy & Security > Screen & System Audio Recording: switch on Voyage Advance, then Restart in its window'),
+        (hands and hands.get('allowed'), 'your yes in Voyage Advance', 'click Allow in the window of Voyage Advance')):
+    print(('ok       ' if there else 'MISSING  ') + name + ('' if there else '\n         ' + how)); bad = bad or not there
+sys.exit(bad)
+END
+    [ $miss = 0 ] && say "" && say "All set. A click on the J in the menu bar wakes Jarvis."; exit $miss;;
+stop)
+    tools/at-login.sh off; launchctl bootout "gui/$(id -u)/$NAME" 2>/dev/null; say "Jarvis has ended. ./install start brings it back.";;
+*) sed -n 2,7p "$0"; exit 1;;
+esac

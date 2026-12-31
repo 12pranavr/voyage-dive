@@ -2,6 +2,33 @@
 
 Talk to this Mac and it acts at once. Just say what you want, in your own words. It waits asleep in the menu bar, and one click on its J, left of the battery and the Wi-Fi symbol, wakes it. Then it listens and watches the window you are in **until you close it**, without a name, so you can name anything you see there. The name **Jarvis** still works. It helps when it should be sure that you mean it: for a single word, or while you talk with Claude.
 
+## Install it with Claude
+
+You need a Mac with Apple silicon, macOS 26 or newer, and [Claude Code](https://claude.com/claude-code), signed in with a plan that has Claude Opus 5.6. It was made and tried with Claude Max. Jarvis uses your own sign-in, there is no key to copy.
+
+Open Claude Code and say:
+
+> Clone https://github.com/12pranavr/voyage-dive and install Jarvis for me. Follow its CLAUDE.md.
+
+Claude builds everything on your Mac and tells you what to press. The permissions of macOS you give yourself.
+
+Or by hand:
+
+```
+git clone https://github.com/12pranavr/voyage-dive.git
+cd voyage-dive
+./install                # looks what is missing and builds the apps, a few minutes
+./install allow-claude   # your yes: your words and a picture of the window in front may go to Claude
+./install start          # macOS asks for a few permissions
+./install check          # tells what works and what is missing
+```
+
+Then click the J in the menu bar and talk. `./install stop` ends it.
+
+**Before you let it in, know this:** Jarvis hears the microphone, sees your screen and can click and type while it is awake. It asks before it sends, deletes or pays, but it can make mistakes. It comes as it is, without any warranty (see `LICENSE`), and it is not made or approved by Anthropic, Apple, OpenAI or Marvel.
+
+## What it does
+
 - **Do**: open apps, websites, folders, drives and Chrome profiles, press anything that has a name on the screen, scroll, volume, undo, copy, close, minimise, arrange windows, show the wallpaper and bring everything back, drag things, sort a board, type something, write a post or a text by itself, a WhatsApp message, a film or a screen recording to a friend.
 - **Ask**: what am I seeing, how does the person in Photo Booth look, what does this person want, how much battery do I have. The answer is short: one to three lines in a dark blue bubble with round corners, as wide as its words, with nothing else on it. The ✕ comes with the mouse. It is longer only when you ask for more. The bubble stands in the free space of the screen, left when there is room, so it covers no words and no buttons, and only on a screen without any room it lies where it covers the least. It has one place and keeps it: while it is written, when it is done, and for the next answers. It moves only when it would lie on something that Jarvis marks for you, or when the next answer would cover a good deal of your page there. A new answer takes the place of the one before. What belongs to a thing on the screen stands right beside it, as a small note. Nothing lies on top of each other. "Close it" takes the card away, and never the window behind it. "Keep it on the left side" moves the card that is there.
 - **Whole tasks**: "find me a good video about interview lighting", "open all Chrome profiles and put one into each corner". A line on the screen says what it is doing. It types, clicks, looks again and goes on until it is done. When a click changed nothing, it notices and tries another way.
@@ -57,8 +84,11 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 - `Voyage Stage.app`: draws the arrow, cards, numbers and the capsule. It has no permission at all.
 
 **Languages**
-- macOS can write down English and Hindi, but no Kannada, Telugu or Tamil. So the ears write everything in English letters by its sound, and Claude reads the other languages out of that. It answers in the mix you used.
-- Real ears for these languages are written (`Sources/Jarvis/Indic.swift`) but not in use. They would need a speech model of 600 MB (`./get-indic`), which the owner did not want on 25 December, and a new build of `Jarvis.app` and `Voyage Advance.app`.
+- macOS can write down English and Hindi, but no Kannada, Telugu or Tamil. So the first ears write everything in English letters by its sound, and Claude reads the other languages out of that. It answers in the mix you used.
+- Beside them are small Kannada ears: TinyASR by Telegram, 42 MB, all on this Mac. Claude gets both lines, the first for English words and names, the second for the Kannada. They are only asked when Claude is, so small commands stay as quick as before. On 31 December, with computer voices, Claude understood 47 of 48 mixed sentences with them and 37 without; English and pure Kannada stayed the same.
+- They write Hindi, Marathi, Tamil and Telugu down as well, by their sound in Kannada letters, and Claude reads the language out of that. On 31 December, with computer voices and 26 sentences for each language, two or three times each: Marathi 58 of 60 instead of 48, Tamil 48 instead of 41, Telugu 57 instead of 56, Hindi 47 instead of 46. The same file also knows Tamil and Telugu in their own letters; asking it for all three took three times as long and was hardly better. Hindi and Marathi have a file of their own at Telegram (`hi-mr-ur.tzf`, 32 MB), which is not here.
+- `./get-kannada` fetches their three files into `Application Support/VoyageDive/kannada`. Without that folder, or when they fall over, Jarvis hears as it did before. They run as a program of their own inside `Jarvis.app` (`JarvisWords`, `Sources/Words`), take about 170 MB while the microphone is open, and go half a minute after it closed.
+- Bigger ears for more languages are written (`Sources/Jarvis/Indic.swift`) but not in use. They would need a speech model of 600 MB (`./get-indic`), which the owner did not want on 25 December, and a new build of `Jarvis.app` and `Voyage Advance.app`.
 - Better ones are written too (`Sources/Listening`, `Sources/Jarvis/Bodhan.swift`), and only their model is missing: Indic-Transcribe-Flex by Bodhan AI / AI4Bharat knows 27 languages, Kannada, Telugu, Hindi, Tamil and Indian English among them, also mixed in one sentence, and can write all of them in English letters. `./get-bodhan` would fetch it (1.2 GB from Hugging Face, free for own use), and the two apps would have to be built anew. Nothing of it was tried yet: the owner has not said yes to the model. When it is there it takes the place of the first one, and it is only in memory while the microphone is open.
 - `swift run -c release SecondEars FILE.wav` shows what that model makes of one recording, without Jarvis and without a microphone (`mixed` or `native` behind it for other letters). One word in `units.txt` beside the model says what it runs on: `gpu`, `ane`, `all` or `cpu`.
 
@@ -70,11 +100,12 @@ Talk to this Mac and it acts at once. Just say what you want, in your own words.
 - It never touches password apps, permission windows or the Claude app, and never types into password fields. With Claude in front it watches the window behind it. "Open Claude" only brings that app to the front.
 - Move the mouse and it waits until you are done. Click or press a key and it hands over to you, and finishes when you say go on. The menu bar sign pauses or quits it.
 
-**Start**: by itself, together with the Mac, once `tools/at-login.sh on` was run (`off` ends that). macOS then asks for three folders in the name of "Jarvis Start", a small app that does nothing but start Jarvis and start it again should it break down. By hand: `./jarvis.py` (then without hearing the other side of a call). The other apps start by themselves. It begins asleep, with its J in the menu bar, and waits for your click. `./jarvis.py log` shows the last sixty things it did. Ordinary talk is never written down.
+**Start**: by itself, together with the Mac, once `tools/at-login.sh on` was run (`off` ends that). `./install start` does that too. macOS then asks for three folders in the name of "Jarvis Start", a small app that does nothing but start Jarvis and start it again should it break down. By hand: `./jarvis.py` (then without hearing the other side of a call). The other apps start by themselves. It begins asleep, with its J in the menu bar, and waits for your click. `./jarvis.py log` shows the last sixty things it did. Ordinary talk is never written down.
 
 **Never rebuild `Voyage Advance.app` or `Jarvis.app` without a reason**: macOS then forgets their switches and you have to allow them again.
 
 **For Claude**
+- Setting Jarvis up on a Mac: `CLAUDE.md`.
 - `main` is what runs on the Mac, `next` is what comes after it. Branches that begin with `work/` are unfinished and were never tried.
 - **No checks without the owner's word** (since 25 December, 12:50): some of them move windows on the screen. What came after that was only read and compiled.
 - `tools/switch.sh NUMBER` lets a new version take over in a quiet moment, `tools/hands.sh` puts in a new Voyage Advance, `tools/overlay.sh` a new overlay app, `tools/follow.py` watches the log for trouble, `tools/moves.js` tells what moves on the screen. `checks/words.py .` only checks how sentences are understood and touches no screen.

@@ -533,6 +533,19 @@ if '8' in group:     # it must never stop listening. Most of these were found by
         while time.time() < end: B_.looks(); time.sleep(.05)
         n = len(Model.starts); hung_ = (n, B_.patience, B_.well)
     j.Quick.__init__ = keep; check('a small model that is only slow is waited for and not ended, one that hangs is, and then has more time', true=(slow_, hung_) == ((1, 4, True, True), (2, .8, True)) or print('   got', slow_, hung_, [round(x, 2) for x in waits])); rest()
+    def second(texts, slow=0, breaks=False):     # second ears that hear this
+        def ask(s, **k):
+            asked2.append(k); time.sleep(slow)
+            if breaks: raise OSError('gone')
+            return {'ok': True, 'texts': texts, 'ms': 9}
+        asked2 = []; J.ears, J.second = type('E', (), {'ask': ask})(), True; return asked2
+    a = second([{'lang': 'kn', 'text': 'ಈ ಫೈಲ್ ಮೂವ್ ಮಾಡು.', 'share': 1}]); M.script.append(['tap File']); say('Jarvis ee file move Maadu', after=1.6); check('the Kannada ears write the same words below, without a number they do not have', did=['File'], prompt=['They said: "', '\nThe same words from the second ears: Kannada "ಈ ಫೈಲ್ ಮೂವ್ ಮಾಡು.".'], true=len(a) == 1 and a[0]['op'] == 'also' and a[0]['to'] > a[0]['from'] or print('   got', a)); J.ears, J.second = None, False; rest()
+    second([{'lang': 'te', 'text': 'idi', 'share': 1, 'sure': .91}, {'lang': 'kn', 'text': 'idu', 'share': 1, 'sure': .88}, {'lang': 'hi', 'text': 'yeh', 'share': 1, 'sure': .5}]); M.script.append(['tap File']); say('Jarvis what is idu here', after=1.6); check('the big ones say how sure they are, and only neighbours count', prompt=['Telugu "idi" (0.91), or Kannada "idu" (0.88).'], never=['yeh']); J.ears, J.second = None, False; rest()
+    second([{'lang': 'kn', 'text': 'secret', 'share': 1}]); M.script.append(['tap File']); keep = J.others_hear; J.others_hear = lambda *a, **k: True; line = J.also((1, 2)); J.others_hear = keep; a = list(logs); logs.clear(); J.also((1, 2)); b = list(logs); check('on a call Claude gets their words and the log does not', true='secret' in line and a == ['(on a call)'] and 'secret' in str(b) or print('   got', line, a, b)); M.script.clear(); J.ears, J.second = None, False; rest()
+    second([]); M.script.append(['tap File']); say('Jarvis what is this file here', after=1.6); check('they heard nothing: no line about them', did=['File'], never=['second ears']); J.ears, J.second = None, False; rest()
+    second([], breaks=True); M.script.append(['tap File']); say('Jarvis what is this file here', after=1.6); check('they are gone: the wish is done all the same', did=['File'], never=['second ears']); J.ears, J.second = None, False; rest()
+    second([{'lang': 'kn', 'text': 'late', 'share': 1}], slow=5); M.script.append(['tap File']); say('Jarvis what is this file here', after=4.6); check('they hang: the wish waits three seconds at most', did=['File'], never=['second ears']); J.ears, J.second = None, False; rest()
+    a = second([{'lang': 'kn', 'text': 'x', 'share': 1}]); say('Jarvis scroll down', after=.8); check('a small command does not ask them', true=not a and not prompts); J.ears, J.second = None, False; rest()
 if '10' in group:     # what Skydive's own recordings taught: the line about the task, a sentence that breaks off, a click that went nowhere, doodles, the wallpaper
     M.script.append(['click One', 'doing Dark blue, and a bigger headline', 'click Two']); say('Jarvis make the poster dark blue and the headline bigger', after=1.4); check('a line about the task', did=['One', 'Two'], true=tasks()[:1] == ['Dark blue, and a bigger headline'] and len(prompts) == 1); spin(1.5); check('and it goes away by itself', true=tasks() == ['Dark blue, and a bigger headline', '']); rest()
     M.script.append(['click One']); say('Jarvis make the poster red', after=2.6); check('no line, nothing to take off', did=['One'], true=not tasks()); rest()

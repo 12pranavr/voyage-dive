@@ -9,7 +9,10 @@ public final class Bodhan {
     /// latin: everything in English letters, "chrome open maadi". mixed: English words in English letters, the others in their own. native: all in the letters of the language.
     public enum Form: String, Sendable { case latin, mixed, native }
     /// `sure` is how certain the model is of the pieces it wrote, from 0 to 1. Without a text, `why` says what was wrong.
-    public struct Heard: Sendable { public var lang = "", text = "", sure = 0.0, share = 1.0, pieces = 0, why = "" }
+    public struct Heard: Sendable {
+        public var lang = "", text = "", sure = 0.0, share = 1.0, pieces = 0, why = ""
+        public init(lang: String = "", text: String = "", sure: Double = 0, share: Double = 1, pieces: Int = 0, why: String = "") { self.lang = lang; self.text = text; self.sure = sure; self.share = share; self.pieces = pieces; self.why = why }
+    }
     public struct Trouble: LocalizedError { public let errorDescription: String?; init(_ s: String) { errorDescription = s } }
     private struct Words: Decodable { let pieces: [String], special_count: Int, eos_id: Int, prompts: [String: [Int]], mixed_prompts: [String: [Int]]? }
 
