@@ -1330,7 +1330,7 @@ SAY_NOW = re.compile(_SOON + r"(?:tell me |show me )?(?:what (?:should|do|shall|
                      r"(?: (?:now|here|to|for|this|that|it|him|her|them|please|man|bro|quickly|back|in|on|the|a|call|with|about|right|next|one|client|prospect|customer|question|objection|again))*\W*", re.I)
 THEIR_POINTS = re.compile(_SOON + r"(?:(?:show|give|display|pull up|let me see|bring(?: up)?)(?: me)?(?: (?:the|my|their|his|her|all|those|these|sales))* (?:points?|notes?)|what (?:do they|does (?:he|she|the client)) (?:want|need))(?: (?:now|again|here|please|on|the|left|right|side|screen|back|up|of|call|this|man|bro))*\W*", re.I)
 _ASIDE = r"\W*(?:(?:only|just|there|here) )?(?:on|at|to|in) (?:the |my )?(?P<side>left|right)\b(?: (?:side|hand|corner))?(?: of (?:the |my )?screen)?(?: only)?"
-SOLD = ['Voyage Filmmakers', 'reel', 'reels', 'lakh', 'lakhs', 'crore', 'crores', 'rupees', 'Diwali', 'Pongal', 'Sankranti', 'Ugadi', 'Instagram', 'YouTube', 'quotation', 'rate card', 'case study']     # what is often said in such a call, for the ears
+SOLD = ['reel', 'reels', 'lakh', 'lakhs', 'crore', 'crores', 'rupees', 'Diwali', 'Pongal', 'Sankranti', 'Ugadi', 'Instagram', 'YouTube', 'quotation', 'rate card', 'case study']     # what is often said in such a call, for the ears
 # ---- workflows: a task that they teach it once, and that it does from then on when they call it (workflows.py)
 FLOWED = re.compile(r'workflow +[^|]{2,80}\|\s*\S', re.I)     # a line of Claude about one of them
 TAUGHT = re.compile(r"\b(?:work ?-?(?:flows?|floors?)|skills?|teach\w*|taught|learn\w*|train\w*|show (?:you|u)|steps?|next time|from now on|always|never|every time|whenever|remember|save|keep|store|change[ds]?|different\w*|instead|rename|call (?:it|this|that)|forget|delete|remove|add|this way|like (?:this|that)|how (?:i|we|you))\b", re.I)     # words without which no workflow is made or changed
@@ -2211,10 +2211,10 @@ def voices():
 
 
 # ---- Jarvis
-BASE = ['Jarvis', 'yes', 'no', 'yes, send it', 'WhatsApp', 'minimise', 'minimise everything', 'Chrome', 'Chrome profiles', 'YouTube', 'Dhurandhar', 'desktop', 'Milanote', 'LinkedIn', 'Instagram', 'write to', 'scroll down', 'close it']     # names it must never miss
+BASE = ['Jarvis', 'yes', 'no', 'yes, send it', 'WhatsApp', 'minimise', 'minimise everything', 'Chrome', 'Chrome profiles', 'YouTube', 'desktop', 'Milanote', 'LinkedIn', 'Instagram', 'write to', 'scroll down', 'close it']     # names it must never miss
 BASE += 'maadu maadi open maadu close maadu pause maadu play maadu torsu helu nodu kalisu haaku tegi mucchu nillisu saaku beda beku hudku idannu adannu kooda ella illi alli mele kelage munde hinde swalpa jaasti kadime dodda chikka hosa eega ivaga aamele eshtu yaake hege yenu nanna nange aagide cheyyi chupinchu cheppu pampinchu karo kholo dikhao'.replace(' maadu', '_maadu').replace('maadu_maadu', 'maadu').split()     # Kannada first, then Telugu and Hindi: its ears are English, and write what they do not know as something that only sounds like it
 BASE[:] = dict.fromkeys(w.replace('_', ' ').strip() for w in BASE)
-try: BASE += [w for w in open(KEPT + 'words.txt').read().split('\n') if w.strip()][:60]     # names its owner says often, one in a line. They stay on this Mac
+try: OFTEN = [w for w in open(KEPT + 'words.txt').read().split('\n') if w.strip()][:60]; BASE += OFTEN; SOLD[:0] = OFTEN     # names its owner says often, such as the one of their studio, one in a line. They stay on this Mac
 except OSError: pass
 IDLE = 'Just say what you want'
 CALL = 'Say “Jarvis” and what you want'

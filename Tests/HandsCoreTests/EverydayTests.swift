@@ -43,7 +43,7 @@ private let day: [Place] = [
                  .type("Hi Rohan,\n\nthe film is done.", field("", "AXWebArea")), .key("return", field("", "AXWebArea")), .key("cmd+n")],
           asks: [.click("button", "Send"), .key("return", field("Reply to Rohan", "textarea")), .key("cmd+shift+d"), .menu("Message > Send"), .click("button", "Delete"), .menu("Mailbox > Erase Deleted Items…"), .menu("Mailbox > Erase Junk Mail"), .key("return", Target(role: "button", label: "Send"))]),
     Place(name: "YouTube", app: chrome, page: "https://www.youtube.com/watch?v=abc",
-          free: [.key("space"), .key("f"), .key("shift+n"), .click("button", "Skip Ad"), .click("link", "How to install Unreal"), .click("link", "Why nobody will buy films any more"), .click("text", "How to delete a layer in Photoshop"), .click("button", "Share"), .click("button", "Subscribe to Voyage Filmmakers."), .click("button", "Remove from Watch later"),
+          free: [.key("space"), .key("f"), .key("shift+n"), .click("button", "Skip Ad"), .click("link", "How to install Unreal"), .click("link", "Why nobody will buy films any more"), .click("text", "How to delete a layer in Photoshop"), .click("button", "Share"), .click("button", "Subscribe to Harbour Films."), .click("button", "Remove from Watch later"),
                  .click("button", "Like this video along with 4 thousand other people"), .key("return", field("Search")), .click("tab", "How to delete a layer - YouTube"), .click("button", "Reject all")],
           asks: [.click("button", "Comment and post"), .click("button", "Delete"), .click("button", "Buy"), .click("button", "Subscribe"), .click("button", "Subscribe to YouTube Premium"), .click("button", "Accept all"), .click("button", "Remove from watch history")]),
     Place(name: "YouTube Studio", app: chrome, page: "https://studio.youtube.com/video/abc/edit",
@@ -94,7 +94,7 @@ private let day: [Place] = [
     #expect(Safety.check(.key(["cmd", "delete"]), target: nil, focus: nil, bundle: "com.apple.FinalCut") != .allow)
     // Only where a film is watched, and only outside a box.
     #expect(Policy.place("https://www.youtube.com/watch?v=abc") == .film); for u in ["https://studio.youtube.com/", "https://youtube.com.example.com/", "https://music.youtube.com/"] { #expect(Policy.place(u) == .other, "\(u)") }
-    for l in ["Share", "Subscribe to Voyage", "Remove from Edits"] { #expect(!ask("button", l, web, .film)); #expect(ask("button", l, web)); #expect(ask("button", l, web, .film, said: "Continue?")) }
+    for l in ["Share", "Subscribe to Harbour", "Remove from Edits"] { #expect(!ask("button", l, web, .film)); #expect(ask("button", l, web)); #expect(ask("button", l, web, .film, said: "Continue?")) }
     #expect(ask("button", "Share", web, .notes)); #expect(ask("button", "Share", wa)); #expect(!ask("button", "Share", "com.apple.finder")); #expect(ask("button", "Share", "com.apple.finder", said: "Share with 3 people?"))
     // Below a film words reach people as everywhere.
     let box = Target(role: "textarea", label: "Add a comment…")

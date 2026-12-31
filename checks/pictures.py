@@ -3,7 +3,7 @@ import os
 from PIL import Image, ImageDraw, ImageFont
 O = os.path.dirname(os.path.abspath(__file__)); f = lambda n: ImageFont.truetype('/System/Library/Fonts/Helvetica.ttc', n)
 im = Image.new('RGB', (1400, 900), (15, 15, 15)); g = ImageDraw.Draw(im); g.rectangle((300, 14, 900, 54), fill=(35, 35, 35)); g.text((320, 22), 'Search', fill=(170, 170, 170), font=f(22))
-for i, t in enumerate(['V12 engine explained', 'How to price a biscuit', 'Relaxing rain sounds', 'Dhurandhar title track', 'Camera moves for beginners', 'Goa in 4K']):
+for i, t in enumerate(['V12 engine explained', 'How to price a biscuit', 'Relaxing rain sounds', 'Samudra title track', 'Camera moves for beginners', 'Goa in 4K']):
     x, y = 200 + (i % 3) * 400, 100 + (i // 3) * 380; g.rectangle((x, y, x + 370, y + 210), fill=(60 + i * 25, 90, 160 - i * 20)); g.text((x, y + 225), t, fill='white', font=f(22))
 for i, t in enumerate(('Home', 'Shorts', 'Subscriptions')): g.text((20, 90 + i * 50), t, fill='white', font=f(20))
 im.save(O + '/page.jpg', quality=80)
@@ -34,8 +34,8 @@ WORDS = {}
 def editor(file, inspector, bottom, page, more=()):
     im = Image.new('RGB', (1400, 900), (33, 33, 38)); g = ImageDraw.Draw(im); words = WORDS[file] = []
     def w(x, y, t, size=15, fill=(200, 200, 205)): g.text((x, y), t, fill=fill, font=f(size)); a = g.textbbox((x, y), t, font=f(size)); words.append([t, [a[0], a[1], a[2] - a[0], a[3] - a[1]]])
-    for x, t in ((20, 'Media Pool'), (130, 'Effects'), (210, 'Index'), (620, 'Porsche promo'), (1130, 'Mixer'), (1200, 'Metadata'), (1300, 'Inspector')): w(x, 14, t)
-    for k, t in enumerate(('doom_shot_01.mov', 'doom_shot_02.mov', 'doom_shot_03.mov', 'music_bed.wav', *more)): x, y = 20 + (k % 2) * 180, 70 + (k // 2) * 140; g.rectangle((x, y, x + 160, y + 90), fill=(70 + 30 * k, 60, 50)); w(x, y + 98, t, 13)
+    for x, t in ((20, 'Media Pool'), (130, 'Effects'), (210, 'Index'), (620, 'Falcon promo'), (1130, 'Mixer'), (1200, 'Metadata'), (1300, 'Inspector')): w(x, 14, t)
+    for k, t in enumerate(('ridge_shot_01.mov', 'ridge_shot_02.mov', 'ridge_shot_03.mov', 'music_bed.wav', *more)): x, y = 20 + (k % 2) * 180, 70 + (k // 2) * 140; g.rectangle((x, y, x + 160, y + 90), fill=(70 + 30 * k, 60, 50)); w(x, y + 98, t, 13)
     g.rectangle((400, 60, 1060, 430), fill=(12, 12, 14)); g.polygon([(520, 330), (600, 250), (820, 245), (940, 330)], fill=(150, 25, 25)); w(700, 445, '01:00:06:12', 16)
     for k, t in enumerate(inspector): w(1090, 70 + k * 34, t, 14)
     bottom(g, w)
@@ -43,7 +43,7 @@ def editor(file, inspector, bottom, page, more=()):
     im.save(O + '/' + file, quality=82)
 def tracks(g, w):
     for k, t in enumerate(('V2', 'V1', 'A1')): g.rectangle((0, 560 + k * 80, 90, 634 + k * 80), fill=(45, 45, 50)); w(16, 585 + k * 80, t, 16)
-    for x, x2, t, c in ((100, 420, 'doom_shot_01.mov', (60, 90, 130)), (424, 900, 'doom_shot_02.mov', (150, 90, 60)), (904, 1290, 'doom_shot_03.mov', (60, 90, 130))): g.rectangle((x, 642, x2, 712), fill=c); w(x + 10, 650, t, 13)
+    for x, x2, t, c in ((100, 420, 'ridge_shot_01.mov', (60, 90, 130)), (424, 900, 'ridge_shot_02.mov', (150, 90, 60)), (904, 1290, 'ridge_shot_03.mov', (60, 90, 130))): g.rectangle((x, 642, x2, 712), fill=c); w(x + 10, 650, t, 13)
     g.rectangle((100, 722, 1290, 790), fill=(50, 110, 70)); w(110, 730, 'music_bed.wav', 13)
     for k, t in enumerate(('01:00:00:00', '01:00:04:00', '01:00:08:00', '01:00:12:00')): w(110 + k * 300, 520, t, 12)
     g.rectangle((424, 642, 900, 712), outline=(230, 90, 60), width=3); g.line((640, 515, 640, 800), fill=(230, 60, 50), width=2)
@@ -51,8 +51,8 @@ def wheels(g, w, temp='0.0'):
     for k, t in enumerate(('Lift', 'Gamma', 'Gain', 'Offset')): g.ellipse((60 + k * 220, 590, 200 + k * 220, 730), outline=(150, 150, 155), width=3); w(110 + k * 220, 560, t); w(80 + k * 220, 745, '0.00  0.00  0.00' if t in ('Lift', 'Gamma') else '1.00  1.00  1.00' if t == 'Gain' else '25.00  25.00  25.00', 12)
     for k, t in enumerate(('Temp', temp, 'Tint', '0.00', 'Contrast', '1.000', 'Pivot', '0.435', 'Mid/Detail', '0.00')): w(60 + k * 85, 520, t, 14)
     for k, t in enumerate(('Color Boost', '0.00', 'Shadows', '0.00', 'Highlights', '0.00', 'Saturation', '50.00', 'Hue', '50.00')): w(60 + k * 85, 800, t, 14)
-editor('resolve.jpg', ['doom_shot_02.mov', 'Transform', 'Zoom      X 1.000   Y 1.000', 'Position  X 0.000   Y 0.000', 'Rotation Angle   0.000', 'Cropping', 'Dynamic Zoom', 'Composite', 'Speed Change'], tracks, 'Edit')
-editor('footage.jpg', ['doom_shot_02.mov', 'Transform', 'Zoom      X 1.000   Y 1.000', 'Position  X 0.000   Y 0.000', 'Rotation Angle   0.000', 'Cropping', 'Dynamic Zoom', 'Composite', 'Speed Change'], tracks, 'Edit', ('Moonsday_Porsche_footage', 'porsche_take_1.mov'))
+editor('resolve.jpg', ['ridge_shot_02.mov', 'Transform', 'Zoom      X 1.000   Y 1.000', 'Position  X 0.000   Y 0.000', 'Rotation Angle   0.000', 'Cropping', 'Dynamic Zoom', 'Composite', 'Speed Change'], tracks, 'Edit')
+editor('footage.jpg', ['ridge_shot_02.mov', 'Transform', 'Zoom      X 1.000   Y 1.000', 'Position  X 0.000   Y 0.000', 'Rotation Angle   0.000', 'Cropping', 'Dynamic Zoom', 'Composite', 'Speed Change'], tracks, 'Edit', ('Moonsday_Falcon_footage', 'falcon_take_1.mov'))
 editor('warm.jpg', ['Clip', 'Node 01'], lambda g, w: wheels(g, w, '620.0'), 'Color')
 editor('color.jpg', ['Clip', 'Node 01'], wheels, 'Color')
 import json; json.dump(WORDS, open(O + '/words.json', 'w'))
@@ -141,12 +141,12 @@ p = Page('poster.jpg', (60, 60, 64)); p.g.rectangle((430, 40, 970, 860), fill=(1
 # The film editor after a cut and after more contrast, a folder with files, a notebook, a board with one more note.
 def shorter(g, w):
     tracks(g, w); g.rectangle((92, 640, 1300, 714), fill=(33, 33, 38))
-    for x, x2, t, c in ((100, 576, 'doom_shot_02.mov', (150, 90, 60)), (580, 966, 'doom_shot_03.mov', (60, 90, 130))): g.rectangle((x, 642, x2, 712), fill=c); w(x + 10, 650, t, 13)
+    for x, x2, t, c in ((100, 576, 'ridge_shot_02.mov', (150, 90, 60)), (580, 966, 'ridge_shot_03.mov', (60, 90, 130))): g.rectangle((x, 642, x2, 712), fill=c); w(x + 10, 650, t, 13)
 def trimmed(g, w):
     tracks(g, w); g.rectangle((92, 640, 1300, 714), fill=(33, 33, 38))
-    for x, x2, t, c in ((100, 420, 'doom_shot_01.mov', (60, 90, 130)), (424, 640, 'doom_shot_02.mov', (150, 90, 60)), (644, 1030, 'doom_shot_03.mov', (60, 90, 130))): g.rectangle((x, 642, x2, 712), fill=c); w(x + 10, 650, t, 13)
+    for x, x2, t, c in ((100, 420, 'ridge_shot_01.mov', (60, 90, 130)), (424, 640, 'ridge_shot_02.mov', (150, 90, 60)), (644, 1030, 'ridge_shot_03.mov', (60, 90, 130))): g.rectangle((x, 642, x2, 712), fill=c); w(x + 10, 650, t, 13)
 def punch(g, w): wheels(g, w); g.rectangle((60, 500, 1060, 550), fill=(33, 33, 38)); [w(60 + k * 85, 520, t, 14) for k, t in enumerate(('Temp', '0.0', 'Tint', '0.00', 'Contrast', '1.180', 'Pivot', '0.435', 'Mid/Detail', '0.00'))]; g.rectangle((60, 795, 1060, 830), fill=(33, 33, 38)); [w(60 + k * 85, 800, t, 14) for k, t in enumerate(('Color Boost', '0.00', 'Shadows', '0.00', 'Highlights', '0.00', 'Saturation', '62.00', 'Hue', '50.00'))]; g.ellipse((138, 660, 150, 672), fill=(90, 130, 230)); g.rectangle((60, 742, 280, 764), fill=(33, 33, 38)); w(80, 745, '-0.01  0.00  0.03', 12)
-side = ['doom_shot_02.mov', 'Transform', 'Zoom      X 1.000   Y 1.000', 'Position  X 0.000   Y 0.000', 'Rotation Angle   0.000', 'Cropping', 'Dynamic Zoom', 'Composite', 'Speed Change']
+side = ['ridge_shot_02.mov', 'Transform', 'Zoom      X 1.000   Y 1.000', 'Position  X 0.000   Y 0.000', 'Rotation Angle   0.000', 'Cropping', 'Dynamic Zoom', 'Composite', 'Speed Change']
 editor('shorter.jpg', side, shorter, 'Edit'); editor('trimmed.jpg', side, trimmed, 'Edit'); editor('punch.jpg', ['Clip', 'Node 01'], punch, 'Color')
 def folder(file, names, title):
     p = Page(file); p.g.rectangle((0, 0, 220, 900), fill=(236, 236, 238)); [p.put(40, 90 + k * 36, t, 16, INK, 'row') for k, t in enumerate(('AirDrop', 'Recents', 'Applications', 'Desktop', 'Documents', 'Downloads'))]; p.put(250, 22, title, 20); p.box(1180, 14, 200, 32, (240, 240, 242), role='field', name='Search', t='Search', ink=GREY, size=15)
@@ -168,7 +168,7 @@ def window(file, base, title, fields=(), picks=(), rows=(), buttons=(), at=(410,
     p.save()
 night = dict(ink=(225, 225, 230), back=(44, 44, 50), low=(28, 28, 32))
 window('compose.jpg', 'mail.jpg', 'New Message', [('To recipients', '', 36), ('Subject', '', 36), ('Message Body', '', 210)], buttons=('Discard draft', 'Attach files', 'Send'), at=(780, 360, 600))
-window('quick.jpg', 'resolve.jpg', 'Quick Export', picks=('H.264 Master', 'H.265 Master', 'ProRes', 'YouTube', 'Vimeo'), rows=('Porsche promo, 3840 x 2160, 24 fps',), buttons=('Cancel', 'Export'), **night); window('exporting.jpg', 'resolve.jpg', 'Rendering in progress', rows=('Porsche promo.mp4 for YouTube', '6 %, about 1:40 left'), buttons=('Stop Render',), **night)
+window('quick.jpg', 'resolve.jpg', 'Quick Export', picks=('H.264 Master', 'H.265 Master', 'ProRes', 'YouTube', 'Vimeo'), rows=('Falcon promo, 3840 x 2160, 24 fps',), buttons=('Cancel', 'Export'), **night); window('exporting.jpg', 'resolve.jpg', 'Rendering in progress', rows=('Falcon promo.mp4 for YouTube', '6 %, about 1:40 left'), buttons=('Stop Render',), **night)
 window('clipspeed.jpg', 'resolve.jpg', 'Change Clip Speed', [('Speed', '100.00 %', 36), ('Frames per second', '24.000', 36)], rows=('Ripple Timeline: off', 'Reverse Speed: off'), buttons=('Cancel', 'Change'), **night)
 window('pick.jpg', 'rohan.jpg', 'Open', rows=('Recents', 'Desktop', 'Downloads', 'Documents'), buttons=('Cancel', 'Open'), at=(520, 220, 620)); window('save.jpg', 'poster.jpg', 'Export as PDF', [('Save As:', 'Bakery_poster_v3_final', 34), ('Tags:', '', 34)], rows=('Where: Downloads',), buttons=('Cancel', 'Save')); window('named.jpg', 'notes.jpg', 'New Folder', [('Name:', 'New Folder', 34)], rows=('Make into Smart Folder: off',), buttons=('Cancel', 'OK'))
 json.dump(WORDS, open(O + '/words.json', 'w')); json.dump(THINGS, open(O + '/things.json', 'w'))

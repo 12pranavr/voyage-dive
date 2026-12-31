@@ -110,7 +110,7 @@ def heard(): return list(dict.fromkeys(p for n in names() for p in parts(n)))   
 
 
 def within(title):
-    """The one client whose name stands in the title of a window, such as "Meet - Tattva Gym and Voyage". For "Meera (Blue Lotus Cafe)" one of the two is enough, but not when it can be somebody else as well."""
+    """The one client whose name stands in the title of a window, such as "Meet - Tattva Gym and Harbour Films". For "Meera (Blue Lotus Cafe)" one of the two is enough, but not when it can be somebody else as well."""
     plain = lambda s: ' ' + ' '.join(re.findall(r'\w+', s.lower())) + ' '; words = plain(title)
     hits = [(plain(p), n) for n in names() for p in parts(n) if len(p) > 3 and plain(p).strip() not in ('meet', 'zoom', 'call', 'google', 'meeting', 'google meet') and plain(p) in words]; who = {n for p, n in hits if not any(p != q and p in q for q, _ in hits)}     # with "Tattva" and "Tattva Gym" the longer one
     return who.pop() if len(who) == 1 else ''

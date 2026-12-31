@@ -98,7 +98,7 @@ private func asks(_ step: Step, _ t: Target? = nil, focus: Target? = nil, _ app:
     #expect(scene("https://mail.google.com/mail/u/0/#inbox?compose=new") == scene("https://mail.google.com/mail/u/0/#inbox?compose=AbC12")); #expect(scene("https://www.youtube.com/watch?v=abc&t=10s") == scene("https://www.youtube.com/watch?v=abc&t=12s"))
     // In an app the window says who it is with. Counts in it do not matter.
     func app(_ title: String) -> Scene { scene(nil, title, nil, [], browser: false) }
-    #expect(app("Rohan (DM) - Voyage - Slack") != app("Priya (DM) - Voyage - Slack")); #expect(app("Rohan (DM) - Voyage - Slack") == app("Rohan (DM) - Voyage - 2 new messages - Slack")); #expect(app("Film") == app("Film — Edited"))
+    #expect(app("Rohan (DM) - Harbour - Slack") != app("Priya (DM) - Harbour - Slack")); #expect(app("Rohan (DM) - Harbour - Slack") == app("Rohan (DM) - Harbour - 2 new messages - Slack")); #expect(app("Film") == app("Film — Edited"))
 }
 
 @Test func heldKeysAndDragsGoThroughTheSameRules() {

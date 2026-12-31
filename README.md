@@ -27,6 +27,17 @@ Then click the J in the menu bar and talk. `./install stop` ends it.
 
 **Before you let it in, know this:** Jarvis hears the microphone, sees your screen and can click and type while it is awake. It asks before it sends, deletes or pays, but it can make mistakes. It comes as it is, without any warranty (see `LICENSE`), and it is not made or approved by Anthropic, Apple, OpenAI or Marvel.
 
+## It begins with an empty memory
+
+A new Jarvis knows nothing about anybody: no names, no clients, no prices, no reminders, no workflows. What it learns, it learns from you, and it stays in two folders on your Mac that are not part of this project:
+
+- `~/Library/Application Support/VoyageDive`: what you told it about yourself (`about.txt`), reminders, the look you chose, its log. Names that you say often, such as the one of your company, can go into `words.txt` there, one in a line, and its ears write them better.
+- `~/Jarvis`: your clients, your own prices and papers, and the workflows you taught it.
+
+Every Mac has its own two, and no Jarvis can see those of another one. To begin again from zero: `./install stop`, move `~/Jarvis` and everything in the first folder except `Jarvis Start.app` and `kannada` to the Trash, then `./install allow-claude` and `./install start`. The names in `checks/` and in the examples are made up.
+
+The help in sales calls is written for a small film studio. Everything else is for anybody.
+
 ## What it does
 
 - **Do**: open apps, websites, folders, drives and Chrome profiles, press anything that has a name on the screen, scroll, volume, undo, copy, close, minimise, arrange windows, show the wallpaper and bring everything back, drag things, sort a board, type something, write a post or a text by itself, a WhatsApp message, a film or a screen recording to a friend.

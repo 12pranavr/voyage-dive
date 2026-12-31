@@ -1,9 +1,9 @@
 import json, subprocess, sys, time, re
 B = sys.argv[1] if len(sys.argv) > 1 else './brain'
 S = {
- 'chrome': ('Google Chrome', 'Home - YouTube', "Back, Forward, Reload, Address and search bar, Profile: Voyage, New Tab, Home, Shorts, Subscriptions, Library, History, Watch later, Liked videos, Trending, Music, Gaming, Search, Create, Notifications, V12 engine explained, How to price a biscuit, Relaxing rain sounds, Basketball highlights, Sign out"),
- 'whatsapp': ('WhatsApp', 'WhatsApp', "Chats, Calls, Updates, Archived, Starred, Settings, Search, New Chat, Rohan 101, Mum, Voyage Team, Meera, Attach, Compose message, Voice message, Start voice call with Rohan 101, Start video call with Rohan 101"),
- 'finder': ('Finder', 'Downloads', "Recents, Applications, Desktop, Documents, Downloads, AirDrop, invoice march.pdf, reel final.mp4, biscuit costs.numbers, voyage-dive, live-whiteboard, Search, Back, Forward, Share, View as icons, New Folder"),
+ 'chrome': ('Google Chrome', 'Home - YouTube', "Back, Forward, Reload, Address and search bar, Profile: Harbour, New Tab, Home, Shorts, Subscriptions, Library, History, Watch later, Liked videos, Trending, Music, Gaming, Search, Create, Notifications, V12 engine explained, How to price a biscuit, Relaxing rain sounds, Basketball highlights, Sign out"),
+ 'whatsapp': ('WhatsApp', 'WhatsApp', "Chats, Calls, Updates, Archived, Starred, Settings, Search, New Chat, Rohan 101, Mum, Harbour Team, Meera, Attach, Compose message, Voice message, Start voice call with Rohan 101, Start video call with Rohan 101"),
+ 'finder': ('Finder', 'Downloads', "Recents, Applications, Desktop, Documents, Downloads, AirDrop, invoice march.pdf, reel final.mp4, biscuit costs.numbers, voyage-dive, team-planner, Search, Back, Forward, Share, View as icons, New Folder"),
  'freeform': ('Freeform', 'Biscuit business', "New Board, All Boards, Recents, Shared, Favourites, Shapes, Pen, Text Box, Sticky Note, Insert Media, Share, Zoom In, Zoom Out, Delete Board"),
 }
 Q = [('chrome', 'can you go a little bit down', 'scroll', 'down'), ('chrome', 'uh I want to see the things I saved for later', 'click', 'watch later'), ('chrome', 'open that music thing', 'click', 'music'), ('chrome', 'play the one about the engine', 'click', 'v12'),

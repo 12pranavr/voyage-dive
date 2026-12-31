@@ -3,7 +3,7 @@ import sys, time, os, json, threading
 sys.dont_write_bytecode = True; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import mind
 from PIL import Image, ImageDraw, ImageFont
 f = lambda n: ImageFont.truetype('/System/Library/Fonts/Helvetica.ttc', n)
-im = Image.new('RGB', (1400, 900), (15, 15, 15)); g = ImageDraw.Draw(im); g.rectangle((300, 14, 900, 54), fill=(35, 35, 35)); g.text((320, 22), 'Search', fill=(170, 170, 170), font=f(22)); T = ['V12 engine explained', 'How to price a biscuit', 'Relaxing rain sounds', 'Dhurandhar title track', 'Camera moves for beginners', 'Goa in 4K']
+im = Image.new('RGB', (1400, 900), (15, 15, 15)); g = ImageDraw.Draw(im); g.rectangle((300, 14, 900, 54), fill=(35, 35, 35)); g.text((320, 22), 'Search', fill=(170, 170, 170), font=f(22)); T = ['V12 engine explained', 'How to price a biscuit', 'Relaxing rain sounds', 'Samudra title track', 'Camera moves for beginners', 'Goa in 4K']
 L = ['1 field "Search" 600,34', '2 button "Search" 930,34', '3 link "Home" 60,100', '4 link "Shorts" 60,150', '5 link "Subscriptions" 60,200']
 for i, t in enumerate(T):
     x, y = 200 + (i % 3) * 400, 100 + (i // 3) * 380; g.rectangle((x, y, x + 370, y + 210), fill=(60 + i * 25, 90, 160 - i * 20)); g.text((x, y + 225), t, fill='white', font=f(22)); L.append(f'{6 + i} link "{t}" {x + 185},{y + 105}')
@@ -22,6 +22,6 @@ def turn(words, pic=None, stop=None, show=True):
         time.sleep(.005)
     print('  no end', got)
 m.start(); time.sleep(4)
-for w, p in (('They said: "open the second video"\n' + S, B), ('They said: "which of these is about cooking"\n' + S, B), ('They said: "play that Durandar one"\n' + S, None), ('They said: "go to my subscriptions"\n' + S, B), ('They said: "find me something about lighting for interviews"\n' + S, None)): print(w.split('\n')[0], '(picture)' if p else ''); turn(w, p)
+for w, p in (('They said: "open the second video"\n' + S, B), ('They said: "which of these is about cooking"\n' + S, B), ('They said: "play that Samudhra one"\n' + S, None), ('They said: "go to my subscriptions"\n' + S, B), ('They said: "find me something about lighting for interviews"\n' + S, None)): print(w.split('\n')[0], '(picture)' if p else ''); turn(w, p)
 print('interrupt:'); turn('They said: "tell me in ten long lines what a V12 engine is"', stop=1.4); print('process still there:', m.p and m.p.poll() is None); turn('They said: "open the rain one"\n' + S)
 m.p.kill()

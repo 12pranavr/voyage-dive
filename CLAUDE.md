@@ -20,6 +20,11 @@ Jarvis is a voice helper for macOS. When the person you work for asks you to ins
 - Every permission of macOS, their password and Touch ID, the sign-in to Claude, and the three rows in the window of Voyage Advance. Never click these for them, never change them with a script, and never create `claude-allowed` without their yes.
 - Do not run what lies in `checks/` on their Mac without asking: some of it moves windows.
 
+## Its memory is theirs alone
+
+- A new Jarvis begins empty. What it learns lies in `~/Library/Application Support/VoyageDive` and in `~/Jarvis` on their own Mac, never in this folder. Never copy these two from another person's Mac, and never put anything out of them into this project, a check or a commit.
+- Do not fill them by yourself. Jarvis learns when they talk to it. When they ask you to, `words.txt` in the first folder takes names that they say often, one in a line.
+
 ## When something does not work
 
 - `./jarvis.py log` shows the last things Jarvis did. `~/Library/Application Support/VoyageDive/jarvis.out` holds its reports.

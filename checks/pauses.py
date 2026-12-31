@@ -9,7 +9,7 @@ path = HERE + '/ask.py'; src = open(path).read().split("\nif '/' in group[0]")[0
 sys.argv = ['x', 'none']; g = {'__file__': path, '__name__': 'talks'}
 exec(compile(src, path, 'exec'), g)
 j, J, M, d, now, spin, did, logs, shows, prompts, events = (g[k] for k in ('j', 'J', 'M', 'd', 'now', 'spin', 'did', 'logs', 'shows', 'prompts', 'events'))
-j.people = lambda: {'Default': 'Voyage', 'Profile 1': 'Rohan', 'Profile 2': 'Meera'}
+j.people = lambda: {'Default': 'Harbour', 'Profile 1': 'Rohan', 'Profile 2': 'Meera'}
 def talk(*parts, after=2.6, gap=.17, by=lambda: False):
     """("close", 1.0), ("all the tabs", 0): the words, and how long it is quiet after them. Gives when the last word of every part was heard."""
     a, done, ends = now[0], [], []

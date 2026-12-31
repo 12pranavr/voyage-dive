@@ -187,9 +187,9 @@
 ],
 [
 "whatsapp",
-"the Voyage team group, open it",
+"the Harbour team group, open it",
 "click",
-"Voyage Team"
+"Harbour Team"
 ],
 [
 "whatsapp",
@@ -265,7 +265,7 @@
 ],
 [
 "whatsapp",
-"who sent the last message in the Voyage Team",
+"who sent the last message in the Harbour Team",
 "ask",
 ""
 ],
@@ -349,9 +349,9 @@
 ],
 [
 "finder",
-"live whiteboard folder, click it",
+"team planner folder, click it",
 "click",
-"live-whiteboard"
+"team-planner"
 ],
 [
 "finder",
