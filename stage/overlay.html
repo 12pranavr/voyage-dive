@@ -107,6 +107,7 @@ svg.ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointe
 #card p.h{font-weight:700;margin-top:13px}#card p.h:first-child{margin-top:0}#card p small{margin-left:.45em;font-size:.82em;font-weight:520;opacity:.68}#card hr{border:0;height:1px;margin:14px 0 13px;background:currentColor;opacity:.16}
 #card.bubble p{font-size:calc(19px*var(--k,1));line-height:1.55;font-weight:420;letter-spacing:-.05px;margin-top:0}#card.bubble p.h{font-weight:650}#card.bubble:not(.many) p.i{display:block}#card.bubble:not(.many) p.i::before{content:none}
 #card.bubble.many{padding:12px 19px 14px}#card.bubble.many p{line-height:1.42}#card.bubble.many p+p{margin-top:4px}#card.bubble.many p+p.h{margin-top:14px}#card.bubble.many p.i::before{width:6px;height:6px;margin-top:.58em}#card.bubble.wraps:not(.many){padding:10px 16px 12px}#card.bubble.wraps p{line-height:1.36;text-wrap:pretty}#card.bubble.wraps p+p{margin-top:7px}#card.bubble.small p{font-size:calc(16.5px*var(--k,1))}
+#card.tiny.tiny.tiny p{font-size:calc(13.5px*var(--k,1));line-height:1.34}
 #card:is(.call,.small) p{font-size:calc(18px*var(--k,1))}#card.small .row{font-size:calc(16px*var(--k,1))}#card .b:is(.cut,.up){--m:linear-gradient(transparent,#000 var(--u,0px),#000 calc(100% - var(--d,0px)),transparent);-webkit-mask-image:var(--m);mask-image:var(--m)}#card .b.cut{--d:54px}#card .b.up{--u:26px}
 /* In a call: the words to say have the letters of a line, not the quiet ones. New words come one by one. When it gets too long the space between the lines gives way first, then the oldest points, never the answer. */
 #card p.say small{margin-left:.32em;font-size:1em;font-weight:inherit;opacity:1}#card p u{text-decoration:none;opacity:0;animation:w .12s ease-out forwards}#card [hidden]{display:none!important}
@@ -131,6 +132,8 @@ svg.ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointe
 @keyframes breathe{from{opacity:.55}to{opacity:1}}
 .out{opacity:0!important;transition:opacity .2s!important}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}#glow i{animation:none!important}}
+/* an address has no spaces, and goes on in the next line all the same */
+.note,.word,#say,#task,#jarvis .t,#card .row,#card h4,.pick{overflow-wrap:anywhere}#card .row{min-width:0}
 </style></head><body>
 <svg id="dim"><defs><mask id="hole"><rect width="100%" height="100%" fill="#fff"/><g id="holes"></g></mask></defs><rect width="100%" height="100%" fill="rgba(18,10,6,.5)" mask="url(#hole)"/></svg>
 <div id="edge"></div><div id="glow"><i class="air"></i><i class="rim"></i></div>
@@ -245,7 +248,7 @@ function seatTag(t){
 function move(q){for(const m of q.items||[]){const t=tags.find(t=>t.n===m.n);if(!t)continue;const ok=m.r&&m.r.length===4&&m.r[2]>0;t.el.classList.toggle('gone',!ok);t.off=!ok;if(ok){t.r=m.r;seatTag(t)}}zones()}
 
 // ---- drawn marks, with a slightly human line
-const NS='http://www.w3.org/2000/svg';let holes=0,lies=()=>null,hides=()=>null,mingles=null,seatWords=null,boarded=()=>false,lifts=0;     // lies: what is under a place, hides: how much of the screen a card would cover there, boarded: whether that is the dark board, see pen.js
+const NS='http://www.w3.org/2000/svg';let holes=0,lies=()=>null,hides=()=>null,fills=()=>()=>0,mingles=null,seatWords=null,boarded=()=>false,lifts=0;     // lies: what is under a place, hides: how much of the screen a card would cover there, boarded: whether that is the dark board, see pen.js
 const paint=document.createElement('canvas').getContext('2d'),plain=c=>{paint.fillStyle='#E8734F';if(c)paint.fillStyle=c;return paint.fillStyle};     // any way to write a colour, as #rrggbb
 /** The thin rim: white round strong and dark colours, dark round white and yellow. So every stroke can be seen on every window. */
 const rim=c=>{const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255).map(v=>v<.04?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b>.42?'rgba(34,22,15,.82)':'rgba(255,255,255,.92)'};
@@ -323,20 +326,38 @@ function lift(){
 const j=n=>(Math.random()-.5)*n;
 function oval([x,y,w,h]){const p=11,a=x-p,b=y-p,W=w+2*p,H=h+2*p,cx=a+W/2,cy=b+H/2,pts=[];for(let i=0;i<=27;i++){const t=-2+i/25*Math.PI*2.13,r=1+(i/27)*.035;pts.push([cx+Math.cos(t)*W/2*1.07*r+j(1.6),cy+Math.sin(t)*H/2*1.14*r+j(1.6)])}return smooth(pts)}
 function smooth(p){let d=`M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;for(let i=1;i<p.length-1;i++){const a=p[i],b=p[i+1];d+=`Q${a[0].toFixed(1)} ${a[1].toFixed(1)} ${((a[0]+b[0])/2).toFixed(1)} ${((a[1]+b[1])/2).toFixed(1)}`}const e=p[p.length-1];return d+`L${e[0].toFixed(1)} ${e[1].toFixed(1)}`}
-function word(q,r){
-  if(!q.text)return;const [x,y,w,h]=r,el=document.createElement('div');el.className='word';el.textContent=q.text;things.append(el);
-  const p=el.offsetWidth,s=el.offsetHeight;let a=x+w/2-p/2,b=y+h+24;if(b+s>H()-12)b=y-s-24;el.style.left=clamp(a,12,W()-p-12)+'px';el.style.top=clamp(b,40,H()-s-12)+'px';
+function word(q,r){if(!q.text)return;const el=document.createElement('div');el.className='word';el.textContent=q.text;el.r=r;things.append(el);seatWord(el)}
+/** Under its mark, else above it, else beside it, else as near to it as there is room: never on other words, on another mark or on a sign. The answer makes room for it (aside), and only where it cannot do that the words go (past). */
+function seatWord(el,past){
+  const [x,y,w,h]=el.r,p=el.offsetWidth,s=el.offsetHeight,old=[...signs(0),...[...things.querySelectorAll('.word:not(.out),.note:not(.out)')].filter(e=>e!==el).flatMap(e=>e.r&&!e.matches('.note')?[stands(e),e.r]:[stands(e)]),...(past&&shows(card)?[stands(card)]:[])];
+  const mid=x+w/2-p/2,at=(l,o)=>[clamp(l,12,Math.max(12,W()-p-12)),clamp(o,40,Math.max(40,H()-s-12))],ok=([l,o])=>!old.some(r=>meet([l,o,p,s],r,5)),own=([l,o])=>meet([l,o,p,s],el.r,8);
+  let best=[[mid,y+h+24],[mid,y-s-24],[x+w+26,y+h/2-s/2],[x-p-26,y+h/2-s/2]].map(a=>at(...a)).find(a=>ok(a)&&!own(a)),near=1e9;
+  if(!best)for(let o=40;o<=H()-s-12;o+=10)for(let l=12;l<=W()-p-12;l+=14){const d=Math.hypot(Math.max(0,x-l-p,l-x-w),Math.max(0,y-o-s,o-y-h))+.1*Math.abs(l-mid);if(d<near&&ok([l,o])&&!own([l,o]))near=d,best=[l,o]}
+  best=best||at(mid,y+h+24+s>H()-12?y-s-24:y+h+24);el.style.left=best[0]+'px';el.style.top=best[1]+'px';
 }
 // Right of the thing, else left of it, else on its far end, else below: the first place that is free and on the screen.
 // Notes stand in one tidy column: a new one takes the side of the one before. It never lies on another note or the words by a mark, on the sign or on the card, and rather not on other things (q.avoid).
 // One that cannot stand right beside its thing gets a thin line to it. When the card comes later and needs its place, the note moves away, with its line.
 /** The strokes of a drawing, as many small places, so that no note lies on them. */
-function inked(){const out=[];for(const e of marks.querySelectorAll('g[data-kind=inks] text,g[data-kind=tops] text')){const b=e.getBBox(),[dx,dy]=e.closest('g[data-own]')?.shift||[0,0];for(let i=0;i<b.width;i+=14)out.push([b.x+dx+i,b.y+dy,Math.min(14,b.width-i),b.height])}
-  for(const p of marks.querySelectorAll('g[data-kind=inks] path')){if(p.light)continue;const [dx,dy]=p.closest('g[data-own]')?.shift||[0,0],L=p.getTotalLength(),ways=p.ways||p.parentNode.sweep||[],had=new Set();for(let i=0;i<=L;i+=13){const a=p.getPointAtLength(i);out.push([a.x+dx-4,a.y+dy-4,8,8]);for(const f of ways){const s=f(a.x,a.y),x=s[0]+dx,y=s[1]+dy,k=Math.round(x/8)+' '+Math.round(y/8);if(!had.has(k))had.add(k),out.push([x-4,y-4,8,8])}}}return out}     // what moves counts wherever it comes
+// Many ask for it in the same moment, and a large drawing takes a while to read. So it is read again only when a stroke has come, gone or changed.
+let inkWas=null,inkAt=0;const inky=e=>!!e.closest?.('g[data-kind=inks],g[data-kind=tops]'),watch=typeof MutationObserver==='undefined'?null:new MutationObserver(l=>{if(l.some(fresh))inkWas=null}),fresh=r=>inky(r.target)||[...r.addedNodes,...r.removedNodes].some(n=>n.dataset?.kind==='doodle'||n.querySelector?.('g[data-kind=inks],g[data-kind=tops]'));
+watch?.observe(marks,{childList:true,subtree:true,attributes:true,attributeFilter:['d']});
+function inked(){if(watch?.takeRecords().some(fresh)||!watch||performance.now()-inkAt>1000)inkWas=null;if(inkWas)return inkWas;inkAt=performance.now();const out=inkWas=[];for(const e of marks.querySelectorAll('g[data-kind=inks] text,g[data-kind=tops] text')){const b=e.getBBox(),[dx,dy]=e.closest('g[data-own]')?.shift||[0,0];for(let i=0;i<b.width;i+=14)out.push([b.x+dx+i,b.y+dy,Math.min(14,b.width-i),b.height])}
+  for(const p of marks.querySelectorAll('g[data-kind=inks] path')){if(p.light)continue;const [dx,dy]=p.closest('g[data-own]')?.shift||[0,0],ways=p.ways||p.parentNode.sweep||null,d=p.getAttribute('d');let w=p.spots;
+    if(!w||w.d!==d||w.ways!==ways){w=p.spots={d,ways,at:[]};const had=new Set();for(let i=0,L=p.getTotalLength();i<=L;i+=13){const a=p.getPointAtLength(i);w.at.push([a.x-4,a.y-4]);for(const f of ways||[]){const [x,y]=f(a.x,a.y),k=Math.round(x/8)+' '+Math.round(y/8);if(!had.has(k))had.add(k),w.at.push([x-4,y-4])}}}     // what moves counts wherever it comes. To walk along a stroke takes long, so it is done once for each
+    for(const [x,y] of w.at)out.push([x+dx,y+dy,8,8])}return out}
+/** The same for many questions in a short time: how many small squares with ink lie under a place, or not farther from it than m. */
+const CELL=6;
+function net(ink=inked()){
+  const n=Math.ceil(W()/CELL)+2,m=Math.ceil(H()/CELL)+2,s=new Int32Array(n*m),at=(v,most)=>clamp(Math.floor(v/CELL),0,most);
+  for(const [x,y,w,h] of ink){if(x>W()||y>H()||x+w<0||y+h<0)continue;const c=at(x+w,n-2),d=at(y+h,m-2);for(let j=at(y,m-2);j<=d;j++)for(let i=at(x,n-2);i<=c;i++)s[(j+1)*n+i+1]=1}
+  for(let j=1;j<m;j++)for(let i=1;i<n;i++)s[j*n+i]+=s[j*n+i-1]+s[(j-1)*n+i]-s[(j-1)*n+i-1];
+  return ([x,y,w,h],p=0)=>{const a=at(x-p,n-2),b=at(y-p,m-2),c=at(x+w+p,n-2)+1,d=at(y+h+p,m-2)+1;return s[d*n+c]-s[b*n+c]-s[d*n+a]+s[b*n+a]};
+}
 function seatNote(el){
   if(el.q.keep&&seatWords)return seatWords(el);     // the words of a drawing stand free, see pen.js
   const q=el.q,[x,y,w,h]=q.r,wide=w>620,a=el.offsetWidth,b=el.offsetHeight,mid=y+h/2-Math.min(b,36)/2,notes=[...things.querySelectorAll('.note')].filter(n=>n!==el&&!n.classList.contains('out')),old=notes.map(stands);
-  if(!notes.length)lane=null;if(shows(jarvis)){const [p,r,s,v]=stands(jarvis),m=Math.max(s,460);old.push([p-m/2,r,m,v])}if(shows(card))old.push(room());for(const e of [ask,task])if(shows(e))old.push(stands(e));old.push(...[...things.querySelectorAll('.word:not(.out)')].map(stands),...inked());
+  if(!notes.length)lane=null;const firm=[...signs(),...(shows(card)?[room()]:[])];old.push(...firm,...[...things.querySelectorAll('.word:not(.out)')].map(stands),...inked());
   const hit=(l,o)=>old.some(([p,r,s,v])=>l<p+s+4&&l+a+4>p&&o<r+v+3&&o+b+3>r),fits=(l,o)=>l>=10&&o>=34&&l+a<=W()-10&&o+b<=H()-8,edge=Math.min(x+w-a-14,lane?.side==='in'?lane.x:1e9);
   const other=(q.avoid||[]).filter(r=>r.length===4&&!(r[0]<=x&&r[1]<=y&&r[0]+r[2]>=x+w&&r[1]+r[3]>=y+h)),on=(l,o)=>other.reduce((m,[p,r,s,v])=>m+Math.max(0,Math.min(l+a,p+s)-Math.max(l,p))*Math.max(0,Math.min(o+b,r+v)-Math.max(o,r)),0)/(a*b);
   const sides=[['right',x+w+14,wide?30:0],['left',x-a-14,wide?36:8],['in',edge,wide?0:w>a+60?24:400]],shifts=[0,4,-4,8,-8,13,-13,18,-18,24,30,36];let best=null;
@@ -344,6 +365,8 @@ function seatNote(el){
   for(const [side,l,c] of sides)for(const d of shifts)tryAt(l,mid+d,c+Math.abs(d)*1.5+(lane&&lane.side!==side?45:0),side);
   for(const l of [x,x+w-a,x+w/2-a/2])for(const o of [y+h+8,y-b-8])tryAt(l,o,wide?70:34);
   if(!best)for(let d=0;d<=420&&!best;d+=14)for(const l of [x+w/2-a/2,x+w+14,x-a-14])for(const o of [y-b-8-d,y+h+8+d])tryAt(clamp(l,10,W()-a-10),o,d);
+  // Nothing free near its thing: the nearest free place of the whole screen, and when everything is full at least none under the answer, the signs or the other notes.
+  if(!best)for(const no of [old,[...firm,...notes.map(stands)],firm]){for(let o=34;o<=H()-b-8;o+=12)for(let l=10;l<=W()-a-10;l+=16){const d=Math.hypot(Math.max(0,x-l-a,l-x-w),Math.max(0,y-o-b,o-y-h));if((!best||d<best.cost)&&!no.some(r=>meet([l,o,a,b],r,3)))best={l,o,cost:d}}if(best)break}
   best=best||{l:clamp(x+w+14,10,W()-a-10),o:clamp(mid,34,H()-b-8)};if(best.side)lane={side:best.side,x:best.l};
   el.style.left=best.l+'px';el.style.top=best.o+'px';
   // An arrow shows which thing it is about, and the letters are light on dark or dark on light, whichever the ground there is not.
@@ -394,13 +417,13 @@ function pill(q){
   if(q.state==='gone'){jarvis.className='';hideCard();zones();return busy()}
   const open=ask.classList.contains('on');jarvis.className='on '+q.state+(open?' typing':q.dot?' dot':'');jarvis.dataset.tip=q.state==='off'?'Click to wake Jarvis':'Jarvis';const t=jarvis.querySelector('.t');t.textContent=q.text||'';jarvis.querySelector('.e').textContent=FACE[q.state]||'';
   if(q.small){const s=document.createElement('small');s.textContent=q.small;t.append(s)}
-  if(open)seatAsk();seatCard(true);zones();busy();
+  if(open)seatAsk();seatCard(true);tidy();zones();busy();
 }
 // ---- the field under the sign. The keyboard goes back to the app in front before the words go out, so nothing that Jarvis types can land here.
 const ask=$('ask'),box=ask.querySelector('textarea'),past=[];let back=0,draft='',keyed=0,alone=0;
 function seatAsk(){ask.style.top=(jarvis.classList.contains('on')&&!jarvis.classList.contains('dot')?jarvis.offsetTop+jarvis.offsetHeight+10:86)+'px'}
 const row=()=>parseFloat(getComputedStyle(box).lineHeight);
-function grow(end){const at=box.scrollTop,h=row();box.style.height='0';box.style.height=clamp(box.scrollHeight,h,5*h)+'px';box.scrollTop=end?9999:at;seatCard();zones()}
+function grow(end){const at=box.scrollTop,h=row();box.style.height='0';box.style.height=clamp(box.scrollHeight,h,5*h)+'px';box.scrollTop=end?9999:at;seatCard();if(ask.classList.contains('on'))tidy();zones()}
 /** Opens or closes it. What was typed and not sent is still there the next time, marked, so that new words take its place. */
 function field(on,how){
   if(on===ask.classList.contains('on'))return;
@@ -426,7 +449,7 @@ function tell(q){
   const all=[...String(q.text??'').replace(/\s+/g,' ').trim()],[a,,b]=task.children,has=all.join('');taskAt=Array.isArray(q.r)&&q.r.length===4?q.r:null;
   if(!has){doing='';clearTimeout(writes);task.classList.remove('on');glaze();setTimeout(busy,220);return}
   if(has===doing)return seatTask();     // the same words are not written twice
-  doing=has;clearTimeout(writes);a.textContent='';b.textContent=has;
+  doing=has;clearTimeout(writes);task.style.maxWidth='';a.textContent='';b.textContent=has;
   const most=2.5*parseFloat(getComputedStyle(task).lineHeight)+20;
   while(task.offsetHeight>most&&all.length>12){const cut=all.lastIndexOf(' ',all.length-3);all.length=cut>12?cut:all.length-4;b.textContent=all.join('')+'…'}
   if(b.textContent.endsWith('…')&&all[all.length-1]!=='…')all.push('…');
@@ -436,12 +459,17 @@ function tell(q){
 }
 /** 110 points below the top of the window, and lower where the sign, even with two rows, or the field would cover it. Where the card is it stands right under that, or beside it when there is no room left. */
 function seatTask(){
+  task.style.maxWidth='';
   const [x,y,w,h]=taskAt||[0,0,W(),H()],p=task.offsetWidth,s=task.offsetHeight,meets=m=>l<W()/2+m&&l+p>W()/2-m;
   let l=clamp(x+18,12,Math.max(12,W()-p-12)),t=y+Math.min(110,Math.max(12,h-s-12));
   if(jarvis.classList.contains('on')&&!jarvis.classList.contains('dot')&&meets(372))t=Math.max(t,Math.max(jarvis.offsetHeight,21+43*scale)+96);
   if(ask.classList.contains('on')&&meets(ask.offsetWidth/2+12))t=Math.max(t,ask.offsetTop+ask.offsetHeight+12);
   const c=stands(card);if(shows(card)&&meet([l,t,p,s],c,12)){if(c[1]+c[3]+s+24<H()){l=c[0];t=c[1]+c[3]+12}else l=c[0]>p+24?c[0]-p-12:c[0]+c[2]+12}
-  task.style.left=clamp(l,12,Math.max(12,W()-p-12))+'px';task.style.top=clamp(t,34,Math.max(34,H()-s-12))+'px';glaze();
+  l=clamp(l,12,Math.max(12,W()-p-12));t=clamp(t,34,Math.max(34,H()-s-12));
+  // No room there: the nearest free place, and where it is too wide for every one it gets narrower and has more rows.
+  const no=[...signs(0).slice(0,shows(jarvis)+shows(ask)),...(shows(card)?[c]:[])],hit=(l,t,p,s)=>no.some(r=>meet([l,t,p,s],r,6));
+  if(hit(l,t,p,s)){let best=null;for(const wide of ['',520,400,300,230]){task.style.maxWidth=wide&&wide+'px';const p=task.offsetWidth,s=task.offsetHeight;for(let o=34;o<=H()-s-12;o+=10)for(let k=12;k<=W()-p-12;k+=12){const d=Math.hypot(k-l,o-t);if((!best||d<best[0])&&!hit(k,o,p,s))best=[d,k,o]}if(best)break}if(best)[,l,t]=best}
+  task.style.left=l+'px';task.style.top=t+'px';tidy();glaze();
 }
 /** The owner's own pointer seems to stay where it is while the real one is away. The app adds its picture (img, at, size), so that a text cursor stays a text cursor. */
 function stand(q){
@@ -459,6 +487,7 @@ let cardTimer=0,cardRows=[],cardEnds=0,grows=false,lane=null,slide=null,born=0;
 const stands=e=>[e.offsetLeft,e.offsetTop,e.offsetWidth,e===card&&runs(slide)?slide.to:e.offsetHeight].map((v,i)=>i===2&&e===card&&runs(slide)&&slide.wide||v),runs=a=>a?.playState==='running',shows=e=>e.classList.contains('on')&&!e.classList.contains('dot'),meet=([a,b,c,d],[x,y,w,h],m)=>a<x+w+m&&a+c>x-m&&b<y+h+m&&b+d>y-m;
 /** One line of its text. `like`: what it is about, so that the next line about the same can take its place. */
 function cardLine(s,side){
+  s=s.replace(/\s+\|\s*$/,'');
   if(/^-{3,}$/.test(s))return Object.assign(document.createElement('hr'),{s:'---'});
   const m=s.match(/^(#{1,6}|[-*•+]|\d+[.)])\s+(.*)/),[t,...rest]=m?m[2].split(' | '):[s],p=document.createElement('p'),w=document.createElement('span');w.textContent=t;if(m)p.className=m[1][0]==='#'?'h':'i';
   if(rest.length){const e=document.createElement('small');e.textContent=rest.join(' · ');w.append(e);if(side&&/^(say|ask)$/i.test(t))p.classList.add('say')}
@@ -498,8 +527,8 @@ function showCard(q){
   const fresh=lines.filter(Boolean).map(s=>cardLine(s,side)),was=goesOn?changeCard(b,fresh):b.replaceChildren(...fresh);
   cardRows.forEach((r,i)=>{const e=document.createElement('div'),n=document.createElement('b');e.className='row';e.dataset.i=i;n.textContent=i+1;e.append(n,document.createTextNode(r));b.append(e)});
   card.classList.toggle('call',!!q.sales);card.classList.toggle('many',lines.filter(Boolean).length>5);grows=!!q.more;
-  if(!card.classList.contains('on')||!q.more&&q.rows||side!==card.dataset.side){card.dataset.side=side;card.style.left=spot(r,side,q.draws)+'px';card.classList.add('on');seatCard()}else if(!goesOn){if(newer&&!side)glides(()=>{card.style.left=spot(r,side,q.draws)+'px';seatCard(false,size[0],undefined,size[1])});else seatCard(true,size[0],undefined,size[1]);if(!q.more&&!side&&(onInk(stands(card))||!card.free&&card.from&&bar.classList.contains('on')))glides(()=>{card.style.left=spot(r,side,q.draws)+'px';seatCard()});if(!q.more||marks.children.length)aside()}     // beside a drawing it may have become too long for the place it had. Everywhere else it stays
-  else seatCard(true,from,was);
+  if(!card.classList.contains('on')||!q.more&&q.rows||side!==card.dataset.side){card.dataset.side=side;card.style.left=spot(r,side,q.draws)+'px';card.classList.add('on');seatCard()}else if(!goesOn){if(newer&&!side)glides(()=>{card.style.left=spot(r,side,q.draws)+'px';seatCard(false,size[0],undefined,size[1])});else seatCard(true,size[0],undefined,size[1]);if(!q.more&&!side&&(onInk(stands(card))||spoken().some(p=>meet(p,stands(card),0))||!card.free&&card.from&&bar.classList.contains('on')))glides(()=>{card.style.left=spot(r,side,q.draws)+'px';seatCard()});if(!q.more||marks.children.length)aside()}     // beside a drawing it may have become too long for the place it had. Everywhere else it stays
+  else{seatCard(true,from,was);if(!side&&marked().some(m=>m[1]>1&&meet(m[0],stands(card),2)))aside()}
   b.scrollTop=at;slider();     // a longer answer goes on where they read, a new one begins at its top
   // A question is taken away by Jarvis itself, so it only goes by itself when that is forgotten. An answer is there to be read, for as long as they want: it stays until the next one comes or until they close it. Only one that nobody looks at any more goes after ten minutes (lasts, in jarvis.py).
   cardEnds=q.keep?Infinity:performance.now()+(q.more?60000:0)+(cardRows.length?90000:Math.max(600000,String(q.text||'').length*1000));stay();zones();busy();
@@ -507,6 +536,8 @@ function showCard(q){
 /** Right of the window when there is room, else left of it, else over its right end. Not on a drawing, as long as the other side is free. `side` is what its owner wants, and in a call it is the left. */
 /** Next to the window, when there is room for the card. */
 const beside=(r,w=card.offsetWidth)=>!r?null:W()-(r[0]+r[2])>w+32?r[0]+r[2]+16:r[0]>w+32?r[0]-w-16:null;
+/** How wide the usual column of the answers is. The large letters of the look make it wider, and this is where that ends. */
+const columnWide=()=>Math.min(560,390*scale,W()-40);
 function column(r,side){
   const w=card.offsetWidth,end=W()-w-20,x=side==='left'?20:side==='right'?end:beside(r)??end;if(side)return x;
   const lines=new Set([...things.querySelectorAll('.note')].map(n=>n.line)),drawn=pieces().filter(e=>!e.matches('.note')&&!lines.has(e)&&e.dataset.kind!=='doodle'&&e.dataset.kind!=='board').map(rect).filter(d=>d[2]>0),ink=inked(),low=92+H()*.3,free=x=>!drawn.some(d=>meet([x,92,w,H()*.72],d,6))&&!over(x);
@@ -519,20 +550,20 @@ function column(r,side){
 const onInk=(r,ink=inked())=>ink.reduce((n,p)=>n+meet(p,r,8),0);
 /** The shapes that a card can have: how wide it is, whether with the smaller letters, and how much worse it reads than the usual one. */
 const SHAPES=[[390,0,0],[480,0,.06],[560,0,.1],[330,0,.08],[390,1,.15],[330,1,.2],[280,1,.28],[560,1,.22]],LINES=[[560,0,0],[440,0,.2],[350,0,.3],[290,0,.4]];     // LINES: how wide the few lines of an answer may get, before they go on below
-const tailor=(w,small,snug)=>{const most=Math.min(snug?1e9:560,w*scale,W()-40)+'px';card.style.width=snug?'max-content':w===390?'':most;card.style.maxWidth=snug?most:'';card.room=snug?parseFloat(most):0;card.small=!!small;card.classList.toggle('small',card.small)};
+const tailor=(w,small,snug)=>{const most=Math.min(snug?1e9:560,w*scale,W()-40)+'px';card.style.width=snug?'max-content':w===390?'':most;card.style.maxWidth=snug?most:'';card.room=snug?parseFloat(most):0;card.small=!!small;card.tiny=small>1;card.classList.toggle('small',card.small);card.classList.toggle('tiny',card.tiny)};
 /** The room that a card takes, or will take: three lines of an answer, however few there are yet, so that the next one finds room there as well. */
-const wants=()=>{const w=card.offsetWidth,h=card.offsetHeight,small=card.small;if(card.snug&&card.room){const w=card.room;return [w,Math.min(H()*.76,Math.max(h,13+29.5*scale*3*Math.ceil(500*scale/(w-30))))]}return [w,Math.min(H()*.76,Math.max(h,grows?90+260*390*scale/w*(small?.75:1):0))]};
+const wants=()=>{const w=card.offsetWidth,h=card.offsetHeight,small=card.small;if(card.snug&&card.room){const w=card.room,[line,long]=card.tiny?[18.1,.71]:small?[24,.87]:[29.5,1];return [w,Math.min(H()*.76,Math.max(h,13+line*scale*3*Math.ceil(500*long*scale/(w-30))))]}return [w,Math.min(H()*.76,Math.max(h,grows?90+260*390*scale/w*(small?.75:1):0))]};
 /** The one place of the answers: where the last one stood the next one stands as well, so that nobody has to look for it. l, o: left and top, sure: it was chosen by somebody who knew how full the screen is. */
 let nest=null;
 const settles=(l,o,sure)=>{nest={l,o,sure,at:performance.now(),of:W()+' '+H()};return l};
 /** What the card must not hide: the marks with their words, and the things that the notes are about. A note itself makes room. */
-const marked=()=>{const lines=new Set([...things.querySelectorAll('.note')].map(n=>n.line));return pieces().filter(e=>!lines.has(e)&&e.dataset.kind!=='doodle'&&e.dataset.kind!=='board').flatMap(e=>e.matches('.note')?[[rect(e),.5],...e.q.r?.length===4&&!e.q.keep?[[e.q.r,1]]:[]]:[[rect(e),3]]).filter(([d])=>d[2]>0)};
+const marked=()=>{const lines=new Set([...things.querySelectorAll('.note')].map(n=>n.line));return pieces().filter(e=>!lines.has(e)&&e.dataset.kind!=='doodle'&&e.dataset.kind!=='board').flatMap(e=>e.matches('.note.free')?[[e.at||rect(e),e.q.big?4:2]]:e.matches('.note')?[[rect(e),.5],...e.q.r?.length===4&&!e.q.keep?[[e.q.r,1]]:[]]:[[rect(e),3]]).filter(([d])=>d[2]>0)};
 /** What it costs to stand at a place. Nothing covered is better than any other wish. Then not across the edge of a picture, and rather on the page than on a picture. Then an edge of the screen, because the middle is where they look, and rather the left one and high up. Another shape than the usual one is only for a place that is really free. */
 function costs(r){
-  const known=hides(r),hide=known||(()=>0),tone=known?mingles():()=>[0,0],marks=marked(),ink=inked(),signs=[];for(const e of [jarvis,ask])if(shows(e)){const [p,o,s,v]=stands(e),m=e===jarvis?Math.max(s,460):s;signs.push([p-m/2,o,m,v])}
+  const known=hides(r),hide=known||(()=>0),tone=known?mingles():()=>[0,0],marks=marked(),web=net(),signs=[];for(const e of [jarvis,ask])if(shows(e)){const [p,o,s,v]=stands(e),m=e===jarvis?Math.max(s,460):s;signs.push([p-m/2,o,m,v])}
   signs.push([W()/2-280,86,560,130]);     // the sign comes back with the next word, it can have two lines, and the typing field opens below it. Then the card would have to go down
-  return ([l,o,w,h],worse,most=1e9)=>{const place=worse+.3*l/W()+.8*Math.max(0,Math.min(l-16,W()-16-l-w))/Math.max(1,W()/2-16-w/2)+.2*(o-92)/H();if(place>=most)return place;const n=hide([l-4,o-4,w+8,h+8])/117000,below=grows?Math.min(H()-12,o+(card.snug?300:620))-o-h-4:0,[edge,strange]=tone([l,o,w,h]);
-    return (n>1e-6?.4+14*n:0)+.8*edge+.12*strange+(worse&&n>.12?50:0)+place+(below>0?hide([l-4,o+h+4,w+8,below])/39000:0)+marks.reduce((c,[d,k])=>c+(meet(d,[l,o,w,h],6)?k:0),0)+(ink.length?Math.min(6,1.5*onInk([l,o,w,h],ink)):0)+(signs.some(s=>meet(s,[l,o,w,h],12))?90:0)};
+  return ([l,o,w,h],worse,most=1e9)=>{const place=worse+.3*l/W()+.8*Math.max(0,Math.min(l-16,W()-16-l-w))/Math.max(1,W()/2-16-w/2)+.2*(o-92)/H();if(place>=most)return place;const n=hide([l-4,o-4,w+8,h+8])/117000,low=Math.min(300*scale,H()*.45),below=grows?Math.min(H()-12,o+(card.snug?300:620))-o-h-4:0,tight=grows?4*Math.max(0,low-(H()-12-o))/low:0,[edge,strange]=tone([l,o,w,h]);
+    return (n>1e-6?.4+14*n:0)+.8*edge+.12*strange+tight+(worse&&n>.12?50:0)+place+(below>0?hide([l-4,o+h+4,w+8,below])/39000:0)+marks.reduce((c,[d,k])=>c+(meet(d,[l,o,w,h],6)?k:0),0)+Math.min(6,1.5*web([l,o,w,h],8))+(signs.some(s=>meet(s,[l,o,w,h],12))?90:0)};
 }
 /** The free space of the screen: where the card covers no words and no buttons, in the shape that fits there. The place that it had is kept unless it would cover a good deal more there. Null: nobody knows how full the screen is. */
 function freest(r){
@@ -541,11 +572,11 @@ function freest(r){
   for(const [width,small,worse] of all){
     tailor(width,small,card.snug);const [w,h]=wants(),more=over(),at=(l,o)=>[more+price([l,o,w,h],worse,best[0])+(o+h>H()-12?1.2:0),l,o,width,small];
     for(let o=92;o<=H()-h-12;o+=step)for(let l=16;l<=W()-w-16;l+=step){const c=at(l,o);if(c[0]<best[0]-1e-6)best=c}
-    if(nest&&(nest.sure||!known)&&nest.l+w<=W()-16){const c=[more+price([nest.l,nest.o,w,h],worse)+(nest.o+h>H()-12?1.2:0),nest.l,nest.o,width,small];if(c[0]<same[0])same=c}
+    if(nest&&(nest.sure||!known)&&nest.l+w<=W()-16&&h<=H()-104){const o=Math.min(nest.o,H()-12-h),c=[more+price([nest.l,o,w,h],worse),nest.l,o,width,small];if(c[0]<same[0])same=c}
   }
   if(same[0]<=1.35*best[0]+1)best=same;
   if(best[0]===1e9)return null;
-  tailor(best[3],best[4],card.snug);card.from=best[2];if(card.snug&&best[3]===LINES[0][0]){const w=card.room,more=Math.min(660*scale,W()-16-best[1])-w;if(more>0&&!((hides(r)||(()=>0))([best[1]+w,best[2],more,wants()[1]])>0))card.style.maxWidth=w+more+'px'}
+  tailor(best[3],best[4],card.snug);card.from=best[2];if(card.snug&&best[3]===LINES[0][0]){const w=card.room,more=Math.min(660*scale,W()-16-best[1])-w;const beyond=[best[1]+w,best[2],more,wants()[1]];if(more>0&&!((hides(r)||(()=>0))(beyond)>0)&&!net()(beyond,8)&&![...spoken(),...signs(),...marked().map(([d])=>d)].some(p=>meet(p,beyond,8)))card.style.maxWidth=w+more+'px'}     // wider lines, when nothing of the page and nothing of Jarvis stands there
   return settles(best[1],best[2],known||!!nest?.sure&&best===same);
 }
 /** Whatever changes its place in there, the card glides over. */
@@ -553,11 +584,11 @@ function glides(change){const [x,y]=stands(card);change();const [a,b]=stands(car
 /** Jarvis shows them a thing, and the card lies on it. When there is enough of the card above that thing it only ends there. Else it makes room, as it is and no further than it has to, and that is its place from then on. */
 function aside(){
   if(!card.classList.contains('on')||card.dataset.side)return;
-  const all=marked().filter(m=>m[1]>1).map(m=>m[0]),[x,y,w,h]=stands(card),hidden=at=>all.filter(d=>meet(d,at,4)),ends=(l,o)=>Math.min(...all.filter(d=>d[1]>o&&d[0]<l+w+4&&d[0]+d[2]>l-4).map(d=>d[1]-10)),was=hidden([x,y,w,h]);if(!was.length)return;
-  if(ends(x,y)-y>=(card.snug?Math.min(h,190):300)&&was.every(d=>d[1]>y)){card.end=ends(x,y);return seatCard(true)}
-  const price=costs(card.r),ink=inked(),[wide,high]=grows||card.snug&&h<200?wants():[w,h];let best=[1e9];
+  const all=marked().filter(m=>m[1]>1||m[1]===1&&m[0][2]*m[0][3]<.1*W()*H()).map(m=>m[0]),[x,y,w,h]=stands(card),hidden=at=>all.filter(d=>meet(d,at,4)),ends=(l,o)=>Math.min(...all.filter(d=>d[1]>o&&d[0]<l+w+4&&d[0]+d[2]>l-4).map(d=>d[1]-10)),was=hidden([x,y,w,h]);if(!was.length)return;
+  if(ends(x,y)-y>=(card.snug?Math.min(h,190*scale):300)&&was.every(d=>d[1]>y)){card.end=ends(x,y);return seatCard(true)}
+  const price=costs(card.r),web=net(),[wide,high]=grows||card.snug&&h<200?wants():[w,h];let best=[1e9];
   for(const tall of new Set([high,Math.min(high,330)])){
-    for(let o=92;o<=H()-tall-12;o+=8)for(let l=16;l<=W()-wide-16;l+=8){const at=[l,o,wide,tall],c=price(at,0,best[0])+Math.hypot(l-x,o-y)/W()+onInk(at,ink)/4;if(c<best[0]-1e-6)best=[c,l,o,tall]}
+    for(let o=92;o<=H()-tall-12;o+=8)for(let l=16;l<=W()-wide-16;l+=8){const at=[l,o,wide,tall],c=price(at,0,best[0])+Math.hypot(l-x,o-y)/W()+web(at,8)/4;if(c<best[0]-1e-6)best=[c,l,o,tall]}
     if(best[0]<1e9&&!hidden([best[1],best[2],w,best[3]]).length)break;
   }
   if(best[0]===1e9||hidden([best[1],best[2],w,best[3]]).length>=was.length)return;
@@ -566,14 +597,29 @@ function aside(){
 /** The free space, wherever that is. When they want a drawing, or one is there, it is the column, and beside a drawing that fills every column at its top the emptiest place further down. `card.from`: the card does not begin above this. */
 function spot(r,side,draws){
   if(nest&&(performance.now()-nest.at>600000||nest.of!==W()+' '+H()))nest=null;const usual=nest;slide?.cancel();long.style.width='';
-  card.from=card.end=0;card.free=false;card.style.maxHeight='';tailor(390,0);if(!side&&!draws&&(card.snug&&!boarded([W()/2,H()/2,1,1])||!inked().length)){
-    const l=freest(r);if(l!==null){card.free=true;if(cardRows.length)nest=usual;return l}     // a question may stand elsewhere, and the answers keep their place
-    if(!nest)settles(beside(r,390)??20,92,false);card.free=true;tailor(card.snug?clamp((W()-16-nest.l)/scale,290,660):390,0,card.snug);card.from=nest.o;return clamp(nest.l,16,W()-16-wants()[0])     // nobody knows what lies there, so it stands where it stood, or else at the left edge
+  card.from=card.end=0;card.free=false;card.style.maxHeight='';tailor(390,0);const ink=inked().length>0;if(!side&&!draws&&(!ink||card.snug&&!boarded([W()/2,H()/2,1,1]))){
+    const l=freest(r);if(l!==null){if(!ink||!crowds([l,card.from||92,...wants()])){card.free=true;if(cardRows.length)nest=usual;return l}nest=usual;card.from=0}     // a question may stand elsewhere, and the answers keep their place. Beside a drawing the place of the last answer is only kept when nothing of the drawing is covered there, else see nook
+    if(!ink){
+      if(!nest)settles(beside(r,390)??20,92,false);card.free=true;tailor(card.snug?clamp((W()-16-nest.l)/scale,290,660):390,0,card.snug);card.from=nest.o;return clamp(nest.l,16,W()-16-wants()[0])     // nobody knows what lies there, so it stands where it stood, or else at the left edge
+    }
   }
-  const x=column(r,side),ink=inked(),w=card.offsetWidth,h=Math.max(card.offsetHeight,grows?230:0);const fits=x=>{if(card.snug)tailor(390,0,true);return x};if(side||!onInk([x,92,w,h],ink))return fits(x);
-  const words=[...things.querySelectorAll('.note:not(.out)')].map(stands),signs=[];if(shows(jarvis)){const [p,o,s,v]=stands(jarvis),m=Math.max(s,460);signs.push([p-m/2,o,m,v])}for(const e of [ask,task])if(shows(e)){const [p,o,s,v]=stands(e);signs.push([p-s/2,o,s,v])}
-  let best=[1e9,x,0];for(let o=92;o<=H()-h-12;o+=24)for(let l=20;l<=W()-w-20;l+=30){const at=[l,o,w,h];if(signs.some(s=>meet(s,at,12)))continue;const s=onInk(at,ink)+4*words.reduce((n,p)=>n+meet(p,at,6),0)+8*(lies(at)?.full||0)+.6*Math.abs(l-x)/W()+(o>92?.6+.4*o/H():0);if(s<best[0])best=[s,l,o]}
-  card.from=best[2];return fits(best[1]);
+  const x=column(r,side);if(side)return x;if(card.snug)tailor(columnWide()/scale,0,true);const [w,h]=wants(),here=clamp(x,16,W()-16-w);
+  if(!crowds([here,92,w,h]))return here;return nook(here);
+}
+/** Whether an answer there would lie on the drawing, on its words or on the signs. */
+const spoken=()=>[...things.querySelectorAll('.note.free:not(.out)')].map(e=>e.at||stands(e)),signs=(least=460)=>{const out=[];if(shows(jarvis)){const [p,o,s,v]=stands(jarvis),m=Math.max(s,least);out.push([p-m/2,o,m,v])}for(const e of [ask,task])if(shows(e)){const [p,o,s,v]=stands(e);out.push(e===ask?[p-s/2,o,s,v]:[p,o,s,v])}return out};
+const crowds=(r,drawn)=>onInk(r)>0||drawn&&spoken().some(p=>meet(p,r,4))||!drawn&&(spoken().some(p=>meet(p,r,4))||signs().some(p=>meet(p,r,4)));
+/** Beside a drawing: the place where the answer covers nothing of it, as near to its column as can be, in the shape that fits there. It rather gets narrower, and its letters smaller, than lie on something. */
+function nook(x){
+  const wall=marks.querySelector('g[data-kind=board] rect')?.getBBox(),within=([x,y,w,h])=>!!wall&&x>=wall.x+6&&y>=wall.y+6&&x+w<=wall.x+wall.width-6&&y+h<=wall.y+wall.height-6,web=net(),full=fills(),words=spoken(),no=signs(),c=columnWide()/scale,all=card.snug?[[c,0,0],[c*1.35,0,.06],[c*.84,0,.05],[c*.7,0,.12],[c,1,.2],[c*1.35,1,.24],[c*.7,1,.3],[c*.55,1,.42],...(scale>1.2?[[c*.8,2,.55],[c*.55,2,.65],[c*.42,2,.8]]:[])]:SHAPES;let best=[1e9];
+  for(const [width,small,worse] of all){
+    if(worse>=best[0])continue;tailor(width,small,card.snug);const [w,h]=wants(),end=Math.max(x,W()-w-20);
+    for(let o=92;o<=H()-h-12;o+=12)for(let l=16;l<=W()-w-16;l+=12){
+      let cost=worse+.6*Math.abs(l-end)/W()+(o>92?.04+.5*(o-92)/H():0);if(cost>=best[0])continue;const at=[l,o,w,h];if(no.some(s=>meet(s,at,12)))continue;
+      const n=web(at,4);if(n)cost+=3+n*.05;for(const p of words)if(meet(p,at,8))cost+=3;if(cost>=best[0])continue;if(!within(at))cost+=wall?2:.5*full(at);if(cost<best[0])best=[cost,l,o,width,small]}
+  }
+  if(best[0]===1e9){tailor(card.snug?c:390,0,card.snug);return clamp(x,16,Math.max(16,W()-16-card.offsetWidth))}
+  tailor(best[3],best[4],card.snug);card.from=best[2];return best[1];
 }
 /** What stays glides to its new place, together with the lower edge. The timer ends it also in a page that nobody sees, where every movement stands still. */
 const calm=(e,from,to)=>{const a=e.animate([from,to],{duration:200,easing:'cubic-bezier(.25,.8,.35,1)'});setTimeout(()=>{a.cancel();if(e===card){slider();zones(true)}},260);return a};
@@ -583,9 +629,13 @@ function stay(){clearTimeout(cardTimer);if(cardEnds<Infinity)cardTimer=setTimeou
 function seatCard(still,from=runs(slide)?card.offsetHeight:0,was,wide=runs(slide)&&slide.wide?card.offsetWidth:0){
   if(!card.classList.contains('on'))return;const b=card.querySelector('.b'),much=()=>b.scrollHeight>b.clientHeight+1,all=[...b.children],read=b.scrollTop;
   was??=new Map(all.filter(e=>runs(e.glide)).map(e=>[e,seenAt(e)]));slide?.cancel();for(const e of all)e.glide?.cancel();b.style.zoom=b.style.width=card.style.maxHeight='';for(const e of all)e.hidden=false;
+  if(card.offsetLeft+card.offsetWidth>W()-12||card.offsetLeft<12){const room=W()-12-Math.max(12,card.offsetLeft);if(card.snug&&room>=280*scale)card.style.maxWidth=room+'px';if(card.offsetWidth>W()-24)card.style.width=W()-24+'px';card.style.left=clamp(card.offsetLeft,12,Math.max(12,W()-12-card.offsetWidth))+'px'}
   const x=card.offsetLeft,w=card.offsetWidth,under=(e,least)=>{const m=Math.max(e.offsetWidth,least)/2+12;return x<W()/2+m&&x+w>W()/2-m?e.offsetTop+e.offsetHeight+12:0};
-  const top=Math.max(still?card.offsetTop:0,92,card.from||0,shows(jarvis)?under(jarvis,460):0,shows(ask)?under(ask,0):0),low=Math.min(H()-12,card.end>top+120?card.end:1e9)-top;card.style.top=top+'px';if(low<H()*.76)card.style.maxHeight=Math.max(low,120)+'px';     // it ends on the screen
-  card.classList.toggle('firm',boarded([x,top,w,60]));card.classList.remove('tight');card.classList.toggle('small',!!card.small);card.classList.remove('wraps');card.classList.toggle('wraps',card.snug&&all.length>1&&all.some(e=>e.offsetHeight>40*scale));if(much())card.classList.add('small');     // wraps: a line goes on below, so the next one stands a little apart
+  card.classList.remove('tight');card.classList.toggle('small',!!card.small);card.classList.toggle('tiny',!!card.tiny);card.classList.remove('wraps');card.classList.toggle('wraps',card.snug&&all.length>1&&all.some(e=>e.offsetHeight>40*scale));     // wraps: a line goes on below, so the next one stands a little apart. All this comes first, because the height depends on it
+  const least=Math.max(92,shows(jarvis)?under(jarvis,460):0,shows(ask)?under(ask,0):0),need=Math.min(card.offsetHeight,H()*.76);let top=Math.max(still?card.offsetTop:0,least,card.from||0);const wish=top;
+  const roof=Math.max(least,...(H()-12-need<top&&!card.dataset.side?marked():[]).filter(([d,k])=>k>=1&&d[1]+d[3]<=wish+4&&d[0]<x+w+4&&d[0]+d[2]>x-4).map(([d])=>d[1]+d[3]+10)),up=Math.max(roof,H()-12-need),far=grows?Math.max(roof,H()*.24-12):up;     // it does not go up over a mark
+  if(top>up&&!card.dataset.side&&!(card.end>top+120)&&!crowds([x,far,w,H()-12-far],true))top=far;else if(top>up&&!card.dataset.side&&!(card.end>top+120)&&!crowds([x,up,w,need],true))top=up;top=Math.min(top,H()-132);if(top<wish)card.from=Math.min(card.from||0,top);const low=Math.min(H()-12,card.end>top+120?card.end:1e9)-top;card.style.top=top+'px';if(low<H()*.76)card.style.maxHeight=Math.max(low,120)+'px';     // it ends on the screen
+  card.classList.toggle('firm',boarded([x,top,w,60]));if(much()){card.classList.add('small');if(!grows&&top<wish){top=Math.max(top,Math.min(wish,H()-12-card.offsetHeight));card.style.top=top+'px'}}     // with small letters it may not have to go up as far
   if(card.dataset.side&&much()){
     card.classList.add('tight');const at=all.findIndex(e=>e.localName==='hr'||e.s==='# Their points'),rest=at<0?[]:all.slice(at),points=rest.filter(e=>e.matches('.i')).sort((a,b)=>a.no-b.no);
     for(const e of points)if(much())e.hidden=true;if(points.every(e=>e.hidden))for(const e of rest)e.hidden=true;
@@ -595,10 +645,16 @@ function seatCard(still,from=runs(slide)?card.offsetHeight:0,was,wide=runs(slide
   if(wide&&Math.abs(wide-w)>1){b.style.width=b.offsetWidth+1+'px';slide=calm(card,{height:(from||to)+'px',width:wide+'px'},{height:to+'px',width:w+'px'});slide.to=to;slide.wide=w}     // the lines stay whole while it gets wider
   else if(from&&Math.abs(from-to)>1){slide=calm(card,{height:from+'px'},{height:to+'px'});slide.to=to}
   for(const [e,y] of was){const d=y-e.offsetTop;if(e.isConnected&&!e.hidden&&Math.abs(d)>=1)e.glide=calm(e,{transform:`translateY(${d}px)`},{transform:'none'})}
-  if(doing)seatTask();for(const n of things.querySelectorAll('.note:not(.out)'))if(meet(stands(n),room(),0))seatNote(n);
+  if(doing)seatTask();tidy();
 }
 /** The place that the card needs: most of its column while it still grows. */
-const room=()=>{const r=stands(card);if(grows){if(card.snug)[r[2],r[3]]=wants();else r[3]=Math.max(r[3],H()*.72)}return r};
+const room=()=>{const r=stands(card);if(grows){if(card.snug){const [w,h]=wants();r[2]=Math.max(r[2],w);r[3]=Math.max(r[3],h)}else r[3]=Math.max(r[3],H()*.72)}return r};
+/** Notes and the words by a mark make room for the signs, the typing field, the line about the work and the answer. */
+function tidy(){
+  const no=signs(0),c=shows(card)?room():null,on=(e,r)=>meet(stands(e),r,0);
+  for(const n of things.querySelectorAll('.note:not(.out)'))if(c&&on(n,c)||no.some(r=>on(n,r)))seatNote(n);
+  for(const e of things.querySelectorAll('.word:not(.out)'))if(e.r&&(c&&on(e,stands(card))||no.some(r=>on(e,r))))seatWord(e,true);
+}
 function hideCard(){const was=card.classList.contains('on');clearTimeout(cardTimer);card.classList.remove('on','over');cardRows=[];grows=false;if(was)post({ev:'jarvis_card',on:false});zones();setTimeout(busy,220)}     // Jarvis has to know that nobody can read it any more
 // ---- the glass. A page cannot blur the windows of other apps. So as long as a card or a sign moves, grows or fades, the page tells the app in every frame where it is, how round, how visible, and whether it is light or dark, and the app lays the blur under it.
 const somebody=document.documentElement.classList.contains('glass'),whites=document.documentElement.classList.contains('white'),light={card:false,note:true,sign:false},px=(e,k)=>parseFloat(getComputedStyle(e)[k])||0;let blurs=somebody,lastGlass='',moves=0;     // somebody: there is an app that blurs
@@ -692,8 +748,8 @@ const stage=window.stage={
       case'wait':await wait(q.ms);break;
       case'clear':if(q.rest)rest(works.find(w=>w.doodle&&performance.now()-w.last<PAUSE));else if(!q.what||q.what==='marks'||q.what==='all')gone=0;drop(q.what);break;     // rest: also what is still being drawn
       case'state':out={tags:tags.length,marks:marks.children.length,words:things.children.length,works:works.length,task:doing,say:say.classList.contains('on'),me:c.on,edge:$('edge').classList.contains('on'),size:[W(),H()]};break;
-      default:{if(!Object.hasOwn(draw,q.a))throw new Error('unknown drawing '+q.a);if((q.a==='line'||q.a==='write'||q.a==='board'||q.a==='label')&&performance.now()<gone){gone=performance.now()+PAUSE;break}const was=new Set(pieces()),drawn=draw[q.a](q);own(pieces().filter(e=>!was.has(e)),q);await drawn;shown||=['ring','box','underline','arrow','spot'].includes(q.a)}}}
-    if(shown)aside();
+      default:{if(!Object.hasOwn(draw,q.a))throw new Error('unknown drawing '+q.a);if((q.a==='line'||q.a==='write'||q.a==='board'||q.a==='label')&&performance.now()<gone){gone=performance.now()+PAUSE;break}const was=new Set(pieces()),drawn=draw[q.a](q);own(pieces().filter(e=>!was.has(e)),q);await drawn;shown||=['ring','box','underline','arrow','spot'].includes(q.a)||q.a==='note'&&!q.keep}}}
+    if(shown){aside();tidy()}
     // Left alone, my arrow goes away by itself.
     clearTimeout(idle);idle=setTimeout(()=>{if(!tags.length&&!marks.children.length&&!things.children.length&&!say.classList.contains('on'))drop('me')},4500);
     return out},

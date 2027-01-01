@@ -35,7 +35,7 @@ def check(name, last, *want):
     global bad
     did = [str(l[1][1]) for l in logs]; ok = len(did) == len(want) and all(w.lower() in g.lower() for w, g in zip(want, did)); bad += not ok; first = next((t for t, c in shows if c.get('a') == 'card'), None)
     print('ok ' if ok else 'BAD', name, '->', [g[:90] for g in did] or 'nothing', '' if ok else f'WANTED {want}', f'| {(logs[0][0] - last) * 1000:.0f} ms after the last word' if did and last else '', f'| card after {(first - last) * 1000:.0f} ms' if first and last else '', flush=True); logs.clear(); shows.clear()
-def rest(): j.front.card = 0; J.awake = J.near = J.hold = J.other = J.shy = J.crowd = J.asks = 0; J.lately.clear(); J.last = J.hey = -999; J.always = True; J.skips.clear(); J.mind.signed = False; J.eyes.now['behind'] = False; J.offer = []; J.asking = None; J.done(); spin(.3); logs.clear(); shows.clear(); J.stay = False; slow.clear()
+def rest(): j.front.card = 0; J.woke = J.awake = J.near = J.hold = J.other = J.shy = J.crowd = J.asks = 0; J.lately.clear(); J.last = J.hey = -999; J.always = True; J.skips.clear(); J.mind.signed = False; J.eyes.now['behind'] = False; J.offer = []; J.asking = None; J.done(); spin(.3); logs.clear(); shows.clear(); J.stay = False; slow.clear()
 def signs(): return [(c['state'], c['text'], c.get('dot')) for _, c in shows if c['a'] == 'jarvis']
 page = ['YouTube', 'V12 engine explained', '1.2M views', 'How to price a biscuit', 'A small bakery owner shows how to work out the cost of flour, butter and packing, and the profit on every packet', 'Relaxing rain sounds']
 other = 'today we are going to look at how this company raised so much money in only twelve days because nobody believed in it at first'

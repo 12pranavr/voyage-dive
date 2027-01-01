@@ -1,0 +1,119 @@
+# state | what has to happen | window | what is said. woken: right after a click on the J. cold: nobody has talked to it for a while. after: right after it did something.
+# reply: Claude or a hello. claude: Claude. card: anything, if only the card "Was that for me?". leave: nothing, and no card either. Every second row of a kind is kept aside.
+## small talk with it, right after it was woken
+woken | reply | finder | how are you
+woken | reply | finder | so how are you doing man
+woken | reply | youtube | what's up
+woken | reply | finder | I am back
+woken | reply | notes | are you ready
+woken | reply | finder | did you miss me
+woken | reply | youtube | how is it going
+woken | reply | finder | nice to see you again
+woken | reply | notes | long time no see
+woken | reply | finder | okay let us begin
+woken | reply | keynote | how was your day
+woken | reply | finder | you good
+woken | reply | finder | how have you been
+woken | reply | gmail | we have a lot of work today
+woken | reply | finder | are you awake now
+woken | reply | finder | did you have a good sleep
+woken | reply | youtube | how are you feeling today
+woken | reply | finder | I need your brain today
+## talk with others, right after it was woken
+woken | leave | finder | mom I am coming in five minutes
+woken | leave | youtube | yeah yeah I will call you back
+woken | leave | finder | did you eat anything
+woken | leave | notes | no he said the train is late
+woken | leave | finder | Ravi where are the keys
+woken | leave | gmail | okay see you tomorrow then
+woken | leave | finder | who is at the door
+woken | leave | keynote | she told me they are not coming for the function
+woken | leave | finder | haan haan I am on the way
+woken | leave | finder | papa the cylinder is empty
+## a wish behind a long beginning
+cold | claude | youtube | the thing is we were searching for a good bicycle for my daughter is there any under ten thousand
+cold | claude | finder | see the thing is I have this cake order tomorrow so can you find me the photo of the blue one
+cold | claude | youtube | you know what I was thinking is there any film about the old steam trains
+cold | claude | notes | see bro the thing is this list is too long so make it into two
+cold | claude | youtube | so basically I was looking for that song from the train film which one is it
+cold | claude | keynote | one thing man the title on this slide is it spelled right
+cold | claude | gmail | see what happened is I deleted one mail by mistake is there any way to get it back
+cold | claude | finder | the thing is I have two files with the same name which one is the new one
+cold | claude | youtube | actually I was just wondering what is the best time to plant tomatoes
+cold | claude | photoshop | so what I was thinking is maybe the cake should be a little bigger and the plate smaller
+cold | claude | youtube | like I was telling I want to learn the guitar so where should I start
+cold | claude | notes | see I was going through this list and is there anything missing for a picnic
+cold | claude | youtube | okay so my question is why does bread become hard in the fridge
+cold | claude | finder | see one problem is there my bluetooth speaker is not connecting what to do
+cold | claude | keynote | I was thinking man can we have a picture of a lighthouse on this slide
+cold | claude | youtube | you see I was watching this cycling video and I wanted to ask which cycle is that
+cold | claude | settings | the thing is my battery is going down very fast why is that
+cold | claude | notes | so I was making this recipe and how many grams is one cup of flour
+cold | claude | youtube | the thing is nobody has done this before how do I tie a turban
+cold | claude | gmail | there is one mail from the bank I think is it a real one or some fraud
+## a long beginning, and no wish for it
+cold | leave | youtube | the thing is he was searching for a house near the lake
+cold | leave | finder | see the thing is my brother never listens to anybody
+cold | leave | notes | you know what she was telling that the school is closed on Monday
+cold | leave | youtube | so basically we went there and the shop was closed
+cold | leave | finder | see bro the thing is we were sleeping when you called
+cold | leave | youtube | I was thinking about what you said yesterday and you are right
+cold | leave | gmail | actually I was just telling him that the train is at nine
+cold | leave | finder | the thing is they gave the cake to the wrong house
+cold | leave | keynote | one thing man your sister is really funny
+cold | leave | youtube | see what happened is the tyre was flat so we came by bus
+cold | leave | finder | you know what I was waiting there for two hours
+cold | leave | notes | so I was making dosa and the gas got over
+cold | leave | youtube | like I was telling my uncle has a farm there
+cold | leave | finder | see one problem is there he does not pick up his phone
+## a few words between people or on the phone
+cold | leave | finder | the bus is late again
+cold | leave | youtube | my back is paining since morning
+cold | leave | gmail | yeah it was very nice
+cold | leave | finder | he never listens
+cold | leave | notes | same to you
+cold | leave | youtube | that was so funny
+cold | leave | finder | not now after dinner
+cold | leave | keynote | I am not hungry
+cold | leave | finder | too much heat outside
+cold | leave | youtube | the neighbours are making noise again
+cold | leave | gmail | yes ma'am it is done already
+cold | leave | finder | Sunday is fine for me
+cold | leave | notes | I did not sleep properly
+cold | leave | youtube | what a catch
+cold | leave | finder | nothing much just sitting
+cold | leave | photoshop | your hair looks good like that
+cold | leave | finder | near the temple on the left side
+cold | leave | youtube | only two more days
+cold | leave | gmail | I know I know
+cold | leave | finder | the power went off in our area
+cold | leave | notes | maybe next week
+cold | leave | youtube | my cousin is getting married
+cold | leave | finder | haan that is what I also said
+cold | leave | settings | it is raining heavily here
+## no verb that it knows, but something that it could do
+cold | card | settings | bluetooth not connecting again
+cold | card | photoshop | the blue layer on top of the red layer
+cold | card | youtube | this video without the sound
+cold | card | keynote | this slide very ugly
+cold | card | finder | the pdf from yesterday
+cold | card | settings | wifi is gone
+cold | card | notes | the last line in bold letters
+cold | card | youtube | fullscreen for this one
+cold | card | finder | screen is too bright for me
+cold | card | gmail | that mail from Priya again
+cold | card | keynote | title in the middle
+cold | card | resolve | sound is not coming in this clip
+## the kinds of mistakes in exam2.py: a question about a thing, a wish with its reason, "don't" to somebody, two wishes
+cold | claude | whatsapp | is Meera online now
+cold | claude | whatsapp | was Vikram typing just now
+cold | claude | finder | is invoice march the right one
+cold | claude | gmail | has Rohan Mehta sent the invoice
+cold | leave | finder | bro don't touch that folder I am working on it
+cold | leave | finder | don't sit there it is wet
+cold | leave | youtube | don't tell him anything about the gift
+cold | leave | finder | arre don't open the box now wait for her
+cold | claude | youtube | open Maps, show me the way to the lake
+cold | claude | youtube | open Notes, write down eggs and milk
+cold | claude | settings | less bright man, my head is paining
+cold | claude | settings | bigger letters please, I cannot see anything

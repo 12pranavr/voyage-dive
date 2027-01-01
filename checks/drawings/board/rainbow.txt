@@ -1,0 +1,57 @@
+how does a rainbow work | air | 24 | free
+@5.87 sketch new
+@5.89 piece sun
+@6.04 sketch thick orange circle 120,235 48
+@6.17 sketch yellow fill circle 120,235 40
+@6.59 sketch orange 104,226 108,222 112,226 / 128,226 132,222 136,226 / 102,246 120,258 138,246
+@6.74 moving spin 120,235 slow
+@7.33 sketch thick orange 120,172 120,156 / 165,190 177,178 / 75,190 63,178 / 57,235 41,235 / 75,280 63,292 / 120,298 120,314 / 165,280 177,292
+@7.33 still
+@7.43 piece raindrop
+@7.53 sketch thick blue circle 600,340 130
+@7.7 sketch light blue 640,238 680,266 702,305
+@7.8 piece sunlight
+@7.85 moving flow
+@8.1 sketch thick yellow 185,240 330,254 490,270
+@8.1 still
+@8.31 note 330,254 White sunlight | all the colours are hidden inside it
+@8.37 piece light inside
+@8.48 moving flow
+@8.67 sketch red 490,270 610,326 724,378 / 724,378 630,420 536,453
+@8.91 sketch green 490,270 610,321 727,368 / 727,368 630,414 530,449
+@9.19 sketch purple 490,270 610,316 729,358 / 729,358 630,407 524,445
+@9.19 still
+@9.34 note 490,270 It bends going in | each colour bends a little differently
+@9.54 note 727,368 It bounces | the back of the drop acts like a mirror
+@9.57 piece colours out
+@9.57 moving flow
+@9.71 sketch thick red 536,453 400,580 270,702
+@9.87 sketch thick orange 533,451 392,567 262,682
+@10.06 sketch thick yellow 530,449 384,554 254,662
+@10.13 sketch thick green 527,447 376,541 246,642
+@10.29 sketch thick blue 525,446 368,528 238,622
+@10.49 sketch thick purple 522,444 360,515 230,602
+@10.49 still
+@10.71 note 384,554 Out comes a fan | red at the bottom, violet at the top
+@10.76 piece you
+@10.92 sketch thick brown circle 165,690 30
+@11.2 sketch brown 138,680 146,658 166,654 186,660 194,678
+@11.4 sketch black 178,684 / 176,702 184,704 190,698
+@11.63 sketch thick pink 165,720 163,755 165,785
+@11.85 sketch thick blue 165,785 150,818 / 165,785 182,818
+@12.07 sketch pink 165,738 190,742 210,728 / 165,738 142,752 134,770
+@12.21 note 165,755 You | the sun is always behind you
+@12.26 piece rain
+@12.35 moving travel -10,40
+@12.78 sketch light blue 480,600 475,618 / 570,560 565,578 / 660,530 655,548 / 750,550 745,568 / 800,610 795,628
+@12.78 still
+@12.87 piece rainbow
+@13.07 sketch thick red 490,815 530,700 640,645 750,700 790,815
+@13.28 sketch thick orange 506,815 543,712 640,661 737,712 774,815
+@13.41 sketch thick yellow 522,815 556,724 640,677 724,724 758,815
+@13.61 sketch thick green 538,815 569,736 640,693 711,736 742,815
+@13.74 sketch thick blue 554,815 582,748 640,709 698,748 726,815
+@13.99 sketch thick purple 570,815 595,760 640,725 685,760 710,815
+@14.16 note 640,645 Millions of drops | each one sends you just one colour
+@14.43 say Raindrops split sunlight into its colours and bounce them back to you 🌈
+@14.56 - So look for one with the sun behind you and rain in front.

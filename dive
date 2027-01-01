@@ -38,6 +38,7 @@ class Wire:
     def __init__(self, name, app):
         self.name, self.app, self.s, self.rest, self.pen, self.shut = name, app, None, b'', threading.RLock(), False
         self.version, self.reflex, self.extra = 0, False, dict     # what the app can do, whether it has live eyes (still) and the reflex (react), and what goes along with every step
+        self.said = ''     # what the last step says about itself, such as that nothing moved
         self.ai, self.along = False, {}     # whether it writes in ChatGPT and knows the narrow way for Claude, and what goes along with every request: {'claude': True} only while a wish of the owner names Claude
 
     def connect(self):
@@ -254,7 +255,7 @@ def act(line, rect=None, grace=0):
             if n == 2 or not passing(t): raise
             time.sleep(.12 * (n + 1))
     if r.get('rect'): page({'a': 'go', 'fast': True, **middle(r['rect'])}, {'a': 'ripple', **middle(r['rect'])}) if not rect else page({'a': 'ripple', **middle(r['rect'])})
-    print(f'{r["did"]} ({(time.monotonic() - began) * 1000:.0f} ms)', flush=True)
+    hands.said = r['did']; print(f'{r["did"]} ({(time.monotonic() - began) * 1000:.0f} ms)', flush=True)
     return r
 
 

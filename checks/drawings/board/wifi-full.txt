@@ -1,0 +1,51 @@
+explain how wifi works | air | 24 | full
+@4.68 title 40,150 How Wi-Fi works | Your internet, riding on invisible radio waves
+@4.74 piece router
+@5.05 sketch thick white 150,640 270,634 390,640 394,705 270,712 148,705 150,640
+@5.34 doing Internet, router, flying waves and a happy phone
+@5.44 sketch white 185,638 178,570 172,505
+@5.58 sketch white 355,638 362,570 368,505
+@5.71 sketch fill orange circle 172,497 8
+@5.87 sketch fill orange circle 368,497 8
+@5.92 sketch white 235,665 / 300,665
+@6.07 sketch white 245,685 268,696 292,685
+@6.21 sketch white 180,712 180,724 / 360,712 360,724
+@6.31 piece router lamp
+@6.31 moving blink
+@6.45 sketch fill green circle 365,675 7
+@6.45 still
+@6.5 piece internet
+@6.64 sketch thick light blue circle 110,330 62
+@6.78 sketch light blue circle 110,330 26,62
+@6.92 sketch light blue 50,330 110,336 171,330
+@7.17 sketch light blue 62,295 110,301 158,295 / 62,365 110,371 158,365
+@7.35 note 110,330 The internet | All the videos and chats live out there
+@7.44 piece cable
+@7.45 moving flow
+@7.68 sketch thick yellow 95,393 70,480 62,580 85,665 148,680
+@7.74 still
+@7.96 note 70,500 Cable | Brings the data into your home
+@8.1 note 270,675 Router | Turns data into radio waves
+@8.16 piece phone
+@8.54 sketch thick white 690,440 790,440 800,452 800,668 788,680 692,680 680,668 680,452 690,440
+@8.62 sketch white 725,456 755,456
+@9.0 sketch pink 705,560 702,512 722,530 758,530 778,512 775,560 740,588 705,560
+@9.08 sketch pink 724,550 / 756,550
+@9.27 sketch pink 730,565 740,571 750,565
+@9.53 sketch pink 712,566 690,562 / 768,566 790,562
+@9.7 sketch fill red 728,620 728,650 756,635 728,620
+@9.75 piece waves
+@9.83 moving travel 150,0
+@10.05 sketch thick light blue 420,470 438,505 420,540
+@10.22 sketch thick light blue 455,450 482,505 455,560
+@10.37 sketch thick light blue 490,430 526,505 490,580
+@10.37 still
+@10.62 note 510,470 Radio waves | Like light, but your eyes can't see them
+@10.66 piece reply
+@10.76 moving travel -130,0 slow
+@10.91 sketch green 650,635 638,655 650,675
+@11.11 sketch green 625,625 608,655 625,685
+@11.11 still
+@11.32 note 740,640 Your phone | Reads the waves, and sends its own back
+@11.64 say Wi-Fi is a radio chat between your router and your phone.
+@11.82 - Walls and distance weaken the waves, so sit closer 😄

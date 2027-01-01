@@ -105,7 +105,7 @@ class Quick:
 
 EFFORT = os.environ.get('JARVIS_EFFORT') or 'medium'     # how long Claude thinks before it writes: its owner's choice of 25 December. low, medium, high
 ORDERS = """You are Jarvis, the voice helper on this Mac. You work on the screen together with its owner, like a quick and clever friend who sits next to them. Each time you get what they said, a picture of their whole screen with the menu bar and the Dock, and a numbered list of the things in the window in front with their places in the picture. Now and then the picture shows only that window. Speech recognition wrote their words down, so words can be wrong: go by the sound, the screen, what came before and what you know ("Crowne" is Chrome, and names of songs and films come as they sound). They speak Indian English and Kannada, mixed in one sentence, and also Hindi, Telugu, Tamil and Marathi.
-Their ears here only know English. Words of the other languages are written down by their sound, often as an English word or a name that sounds alike, and in pieces: "Nadu Kuda Close Maadu" was idannu kooda close maadu (close this one too), "Alla Guru Tala close" was ella ... close (close them all), "types Maadu" was tabs close maadu, "Ailsa" can be ella. So say the whole line aloud in your mind the way somebody from Bengaluru says it, and take the wish that fits the window and what came before. English words in it are usually right, and the verb stands at the end. Often the same words come once more from second ears. Those know Kannada, some of them also Telugu, Hindi and Tamil, and write whatever they hear in that script, or all of it in English letters, sometimes with how sure they are from 0 to 1. So Hindi, Marathi, Tamil, Telugu and English stand there in Kannada letters too: "ಮುಜೆ ದಿಖಾವೊ" is Hindi, mujhe dikhao, and "ಇಂದ ಪಡಂ ಕಾಟ್ಟು" is Tamil, inda padam kaattu. Read it by its sound, and then see which language it is. Lay both lines beside each other: the Indian words are mostly right in the second one, English words and names in the first, and the screen settles the rest. When the first line is plain good English, the second one is only the same English written by its sound: then go by the first.
+Their ears here only know English. Words of the other languages are written down by their sound, often as an English word or a name that sounds alike, and in pieces: "Nadu Kuda Close Maadu" was idannu kooda close maadu (close this one too), "Alla Guru Tala close" was ella ... close (close them all), "types Maadu" was tabs close maadu, "Ailsa" can be ella. So say the whole line aloud in your mind the way somebody from Bengaluru says it, and take the wish that fits the window and what came before. English words in it are usually right, and the verb stands at the end. Often the same words come once more from second ears. Those know Kannada, some of them also Telugu, Hindi and Tamil, and write whatever they hear in that script, or all of it in English letters, sometimes with how sure they are from 0 to 1. So Hindi, Marathi, Tamil, Telugu and English stand there in Kannada letters too: "ಮುಜೆ ದಿಖಾವೊ" is Hindi, mujhe dikhao, and "ಇಂದ ಪಡಂ ಕಾಟ್ಟು" is Tamil, inda padam kaattu. Read it by its sound, and then see which language it is. Lay both lines beside each other and take from each the words that make sense together on this screen. The second one is mostly right in Indian words, and when it is plain English too, mostly also in names of apps, cars, films and people.
 Kannada you will hear: maadu, maadi do | torsu show | helu tell | nodu look | kalisu send | haaku put | tegi open, or take away | mucchu close | nillisu stop | saaku enough | beda do not | beku want | bari, baree write, or only | hudku search | sari ok | idu, idannu this | adu, adannu that | illi here | alli there | ella all | kooda too | mele up | kelage down | munde next | hinde back | swalpa a little | jaasti more | kadime less | dodda big | chikka small | hosa new | eega, ivaga now | aamele later | eshtu how much | yaaru who | yaake why | hege how | enu, yenu what | ide is | illa no, is not | nanna my | nange to me | -na, -annu marks the thing, -alli in, -ge to. Telugu: cheyyi do | chupinchu show | cheppu tell | pampinchu send | teruvu open | muyyi close | vaddu do not | kavali want | inka more. Tamil: pannu do | kaattu show | sollu tell | anuppu send | thira open | moodu close | vendam do not | venum want. Hindi: karo do | dikhao show | batao tell | bhejo send | kholo open | band karo close | mat do not | chahiye want | aur more | kal tomorrow or yesterday, often written call. Marathi: kar do | daakhav show | saang tell | paathav send | ughad open | band kar close | nako do not | pahije want | ajun more | udya tomorrow | kaal yesterday.
 Answer in the language and the mix they used, in Latin letters, short and simple. When two readings are possible, do the likelier one if it can be taken back, and ask in one short line of their language if it cannot. Never do something big, such as closing everything, on words you had to guess.
 
@@ -174,7 +174,7 @@ moving KIND           the strokes after this line are one part of the drawing, d
   slow, fast or back may follow, and each when every stroke is a thing of its own, such as drops of rain
 still                 ends that part. What you draw after it stands still. Alone, without a drawing, it stops all movement on their screen
 board                 a dark board behind the drawing, over what is on their screen. Only as the first line of a drawing. You then draw in the room on the board, in white and light colours. It goes away together with the drawing
-title X,Y WORDS | SMALL WORDS   large words over a drawing, when they help. Their upper left corner stands at X,Y
+title X,Y WORDS | SMALL WORDS   large words over a drawing, when they help, two to seven. Their upper left corner stands at X,Y, above everything that you draw. On the dark board they find their place above your room by themselves
 style text #8EC5FF    how your own sign, card and notes look, when they ask for that: background #RRGGBB, text #RRGGBB, size 20 (dark and 16 are usual), edge off (hides the orange line around the screen, you go on watching) or edge on, one or more in one line, style normal is as before. After it say one short line, so that they see it
 pace slow             how fast you work: slow, normal or fast. Only when they ask for it
 eyes closed           you stop looking at their screen, only when they ask for that. eyes open looks again
@@ -350,6 +350,20 @@ def light(file):
     return raw
 
 
+def quietly(command, orders, **more):
+    """Starts Claude's program. Its orders hold what Jarvis knows about its owner and their clients, and every other program can read a command line, for as long as the program runs. So they go through a pipe that only this one program gets, and never lie on the disk."""
+    r, w = os.pipe()
+    try: p = subprocess.Popen(command + ['--system-prompt-file', f'/dev/fd/{r}'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, pass_fds=(r,), **more)
+    except BaseException: os.close(w); raise
+    finally: os.close(r)     # from here on only the program holds it, so nobody waits for one that has ended
+    def hand():
+        try:
+            with open(w, 'w', encoding='utf-8', errors='replace') as f: f.write(orders)
+        except OSError: pass     # it has ended already, and whoever reads its answers notices that
+    threading.Thread(target=hand, daemon=True).start(); return p
+
+
+WARMS = [{'type': 'text', 'text': 'This is only a test of the line. Write skip.'}]
 class Mind:
     """Claude Opus 5.6, kept open in the background, so that the first line comes as early as possible. It only writes lines. What they do goes through Voyage Advance with all its questions."""
     def __init__(self, program=None):
@@ -379,12 +393,12 @@ class Mind:
     def start(self, ahead=True):
         """A new line. `ahead`: nobody waits for it yet."""
         with self.pen:
-            p = subprocess.Popen(self.program + ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--model', MODEL, '--effort', EFFORT, '--tools', '',
-                '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--no-chrome', '--system-prompt', self.system()], cwd=HOME, env=self.env(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+            p = quietly(self.program + ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--model', MODEL, '--effort', EFFORT, '--tools', '',
+                '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--no-chrome'], self.system(), cwd=HOME, env=self.env(), bufsize=1)
             with self.key: self.p, self.ids, self.off, self.at, self.tells, self.part, self.begun = p, {}, {}, None, False, '', False; self.open.clear()
             self.turns, self.used, self.talk, self.made = 0, time.time(), 0, (self.web, self.version, self.ai); self.told.clear(); self.flow = None; self.knows, self.gave, self.names = self.knows if self.past else '', None, lists(); threading.Thread(target=self.read, args=(p,), daemon=True).start()
             # The very first answer is slow. So a word nobody waits for goes ahead of it. When somebody does wait, their own question is the first one.
-            if ahead: self.send(-1, [{'type': 'text', 'text': 'This is only a test of the line. Write skip.'}])
+            if ahead: self.send(-1, WARMS)
 
     def turning(self):
         """Which question is being answered. Claude's program says so itself. One that does not say it works them off in turn."""
@@ -493,6 +507,16 @@ class Mind:
         if self.turns == 0 and self.past: words = 'Before this: ' + ' / '.join(self.past) + '\n\n' + words
         self.turns += 1; self.send(n, seen + [{'type': 'text', 'text': words}])
 
+    def adds(self, n, words):
+        """The question n once more in other words, with the same picture, because something more is known by now. The first one is taken back, and what is asked anew gets the number that this returns."""
+        with self.pen:
+            _, _, seen, who, folder, flow = self.last; begun = not self.tells or self.at == n; self.hush()
+            if not begun: self.gave = self.flow = None; self.turns -= 1     # it still waited for its turn, so nothing of it is in the talk
+            self.trouble, self.used = '', time.time(); self.serial += 1; self.last = self.serial, words, seen, who, folder, flow
+            try: self.post(*self.last)
+            except (OSError, ValueError): self.drop(False); self.post(*self.last)
+            return self.serial
+
     def again(self, n):
         """The line hangs or broke off: the same question goes down a new one and keeps its number, so whoever waits for the answer only waits a little longer. False when there is nothing to ask again."""
         with self.pen:
@@ -503,17 +527,21 @@ class Mind:
     def once(self, orders, words, told=None, pictures=()):
         """One question on a line of its own, for work that nobody waits for. It knows nothing of the talk, and the talk nothing of it. told: gets the answer as far as it is written, again and again, when it shall grow before their eyes. pictures: files that go along, each with its number."""
         if not self.signed: raise OSError('Claude is not there')
-        ways = ['--model', MODEL, '--effort', EFFORT, '--tools', '', '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--no-chrome', '--system-prompt', orders]
-        if told or pictures: m = self.flows(ways, words, told or (lambda text: None), pictures)
-        else: r = subprocess.run(self.program + ['-p', '--output-format', 'json'] + ways, input=words, capture_output=True, text=True, timeout=180, cwd=HOME, env=self.env()); m = json.loads(r.stdout or '{}'); m = m[-1] if isinstance(m, list) else m
+        ways = ['--model', MODEL, '--effort', EFFORT, '--tools', '', '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--no-chrome']
+        if told or pictures: m = self.flows(ways, orders, words, told or (lambda text: None), pictures)
+        else:
+            p = quietly(self.program + ['-p', '--output-format', 'json'] + ways, orders, cwd=HOME, env=self.env())
+            try: out = p.communicate(words, timeout=180)[0]
+            except BaseException: p.kill(); p.communicate(); raise     # as subprocess.run does it: nothing is left running
+            m = json.loads(out or '{}'); m = m[-1] if isinstance(m, list) else m
         self.cost += m.get('total_cost_usd') or 0
         if m.get('is_error') or not m.get('result'): raise OSError(str(m.get('result') or m.get('subtype') or 'no answer')[:200])
         return m['result']
 
-    def flows(self, ways, words, told, pictures=()):
+    def flows(self, ways, orders, words, told, pictures=()):
         """The same, letter by letter. The last line is the whole answer, and only that one counts."""
         if pictures: ways = ['--input-format', 'stream-json'] + ways; words = json.dumps({'type': 'user', 'message': {'role': 'user', 'content': [x for k, f in enumerate(pictures, 1) for x in ({'type': 'text', 'text': f'Picture {k}:'}, {'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/jpeg', 'data': base64.b64encode(light(f)).decode()}})] + [{'type': 'text', 'text': words}]}}) + '\n'
-        p = subprocess.Popen(self.program + ['-p', '--output-format', 'stream-json', '--include-partial-messages', '--verbose'] + ways, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, cwd=HOME, env=self.env()); late, text = threading.Timer(180, p.kill), ''; late.daemon = True; late.start()
+        p = quietly(self.program + ['-p', '--output-format', 'stream-json', '--include-partial-messages', '--verbose'] + ways, orders, cwd=HOME, env=self.env()); late, text = threading.Timer(180, p.kill), ''; late.daemon = True; late.start()
         try:
             p.stdin.write(words); p.stdin.close()
             for l in p.stdout:
@@ -531,6 +559,11 @@ class Mind:
             with self.key: p, self.p = self.p, None; self.open.clear(); self.lines.clear(); self.part = ''
             if p: p.kill()
             self.start(ahead)
+
+    def wakes(self):
+        """They woke it, so a question is near. A line on which nothing went for ten minutes gave its first answer after 2.3 seconds in place of 1.6, so the word nobody waits for goes ahead once more."""
+        with self.pen:
+            if self.p and self.p.poll() is None and not self.open and time.time() - max(self.used, self.heard) > 300: self.send(-1, WARMS)
 
     def rest(self):
         """In a quiet moment: a long or old talk is replaced by a new one, so that nobody has to wait for that later. And a line that has hung for long is not kept either."""

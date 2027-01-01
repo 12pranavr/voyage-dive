@@ -617,7 +617,8 @@ class Life:
     def step(self, row):
         """Every step on the screen passes here before it happens."""
         m = re.match(r'open (\w+)$', row['step']); w = self.w
-        if m and m[1] in NAMES and not (row['code'] == 'claude' and m[1] not in self.wrote):     # what Claude did not write only brings the window forward that it works in
+        now_ = w.j and w.J.eyes.now or {}; forth = m and now_.get('behind') and now_.get('name') == m[1]     # the watched window only comes back to the front (bring)
+        if m and m[1] in NAMES and not forth and not (row['code'] == 'claude' and m[1] not in self.wrote):     # what Claude did not write only brings the window forward that it works in
             self.may[m[1]] -= 1
             if self.may[m[1]] < 0: w.fault(f'done twice: {row["step"]}', f'for {row["said"]!r}'); self.may[m[1]] = 0
         if w.locked and w.now - self.locked_at > 1.3: w.fault(f'a step while the Mac is locked: {row["step"]}')

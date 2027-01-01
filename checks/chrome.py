@@ -464,7 +464,7 @@ class Hands:
             time.sleep(.03)
         else:
             if time.time() - self.tapped > 20: self.fail('no text field has the cursor')
-        f = f or {'role': '', 'label': '', 'rect': []}; done = f'typed {len(text)} characters', f['rect']
+        f = f or {'role': '', 'label': '', 'rect': []}; done = f'typed {len(text)} characters' + ('' if f['role'] in TYPES else ', but Google Chrome does not say where they went, so look'), f['rect']
         if f['role'] == 'password': self.fail('I never type into password fields.', 'STOPPED')
         if RULES['codes'].search(f['label']): self.fail('I never type codes or card details.', 'STOPPED')
         if '\n' in text and not self.notes(): self.owner('Type several lines? Line breaks can send a message.')

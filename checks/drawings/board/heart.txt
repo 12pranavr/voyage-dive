@@ -1,0 +1,47 @@
+explain how the heart works on the dark board | air | 32 | full
+@1.35 board
+@1.86 title 40,120 Your heart is a double pump | One side for the lungs, one for the body
+@1.86 piece heart
+@1.86 moving beat
+@2.34 sketch red thick 440,400 385,345 315,365 295,450 335,560 440,690
+@2.41 sketch red thick 440,400 495,340 570,360 592,450 550,565 440,690
+@2.41 still
+@2.58 piece wall
+@2.75 sketch pink thick 440,405 446,480 438,560 440,670
+@2.8 piece valves
+@2.89 moving blink slow
+@3.15 sketch yellow thick 325,478 355,492 / 415,478 385,492
+@3.31 sketch yellow thick 465,478 495,492 / 555,478 525,492
+@3.31 still
+@3.36 piece blue blood in
+@3.42 moving flow
+@3.83 sketch light blue thick 130,330 210,335 290,375 350,425 368,510 395,600
+@3.83 still
+@4.17 note 150,331 Tired blood comes in | It gave its oxygen to the body
+@4.26 piece blue blood out
+@4.31 moving flow
+@4.67 sketch light blue thick 395,600 412,500 405,400 375,310 300,262 215,255
+@4.67 still
+@4.74 piece lungs
+@4.83 moving beat slow
+@5.2 sketch pink 690,250 655,290 645,350 675,375 710,350 708,285 690,250
+@5.51 sketch pink 745,250 780,290 790,350 760,375 725,350 727,285 745,250
+@5.51 still
+@5.81 sketch white 717,235 717,290 / 717,290 700,310 / 717,290 735,310
+@6.04 note 760,300 Lungs | Blood picks up fresh oxygen here
+@6.12 piece red blood in
+@6.25 moving flow
+@6.44 sketch orange thick 645,345 590,375 535,420 515,500 490,600
+@6.44 still
+@6.52 piece red blood out
+@6.57 moving flow
+@6.86 sketch orange thick 490,600 468,500 462,390 480,300 540,255 590,262
+@6.92 still
+@7.13 note 490,600 Strong left side | Pushes fresh blood to the whole body
+@7.32 note 340,485 Valves | Little doors, blood goes only one way
+@7.38 piece face
+@7.52 sketch white 400,635 / 480,635
+@7.65 sketch white 418,650 440,660 462,650
+@7.81 say Right side sends blood to the lungs, left side to the body.
+@7.92 - Lub-dub is the sound of the valves closing ❤️
+@8.07 - It does this about 100,000 times a day, no Sunday off!

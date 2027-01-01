@@ -1,6 +1,7 @@
 #!/usr/bin/python3 -B
 """Do the parts of a drawing move as they should, and does the dark board come and go with the drawing? The page is drawn by a Chrome of its own that nobody sees, with made-up words. checks/moving.py"""
 import base64, json, os, re, shutil, subprocess, sys, tempfile
+import dom
 W = os.path.dirname(os.path.dirname(os.path.realpath(__file__))); where = tempfile.mkdtemp(prefix='mv'); CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 if not os.path.exists(CHROME): print('no Chrome here, nothing checked'); sys.exit(0)
 page = re.sub('<html[^>]*>', '<html class="glass white">', open(W + '/stage/overlay.html', encoding='utf-8').read(), count=1).replace('<script src="pen.js"></script>', '<script>\n' + open(W + '/stage/pen.js', encoding='utf-8').read() + '</script>')
@@ -42,7 +43,7 @@ await fresh();const squares=[...Array(100)].map((_,i)=>[205+i%10*60,165+Math.flo
 await stage.take([L([[300,300],[600,300]],{part:9,ms:100}),{a:'alive',id:9,kind:'slide',dx:0,dy:50,delay:900},N(450,300,'Later | comes with its part',{delay:900})]);await nap(300);T('a word waits for its part',!!word()&&+getComputedStyle(word().querySelector('u')).opacity<.05,word()&&getComputedStyle(word().querySelector('u')).opacity);await stage.take([{a:'lift'}]);await nap(1600);T('stopped, no part begins to move',!g(9).length);T('and no word comes any more',!word());
 }catch(e){T('no error: '+e.message,false,e.stack)}document.body.dataset.res=btoa(unescape(encodeURIComponent(JSON.stringify(R))))},60)</script>'''
 with open(where + '/p.html', 'w', encoding='utf-8') as f: f.write(page.replace('</body>', TEST + '</body>'))
-out = subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--no-first-run', f'--user-data-dir={where}/profile', '--window-size=1512,982', '--virtual-time-budget=150000', '--dump-dom', f'file://{where}/p.html'], capture_output=True, text=True, timeout=120).stdout
+out = dom.read([CHROME, '--headless=new', '--disable-gpu', '--no-first-run', f'--user-data-dir={where}/profile', '--window-size=1512,982', '--virtual-time-budget=150000', '--dump-dom', f'file://{where}/p.html'])
 shutil.rmtree(where, ignore_errors=True); g = re.search(r'data-res="([^"]*)"', out)
 rows = json.loads(base64.b64decode(g[1]).decode()) if g else [['the page answered', False, out[-300:]]]
 for what, ok, more in rows:

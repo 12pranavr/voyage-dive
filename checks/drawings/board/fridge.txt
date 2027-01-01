@@ -1,0 +1,49 @@
+how does a fridge get cold, dark board please | small | 32 | full
+@3.85 board
+@4.2 title 60,120 How a fridge gets cold | It doesn't make cold, it throws heat out
+@4.24 piece fridge
+@4.71 sketch white thick 190,262 300,256 420,262 424,460 420,668 300,674 190,668 186,460 190,262
+@4.92 sketch white 200,520 300,524 412,520
+@5.3 sketch white 212,668 210,688 230,688 232,670 / 380,670 380,688 400,688 402,668
+@5.34 piece milk
+@5.77 sketch white 222,512 222,462 236,444 250,462 250,512 222,512 / 224,480 248,480
+@6.0 sketch yellow 262,512 276,484 306,512 262,512
+@6.17 sketch orange circle 276,503 3
+@6.26 piece cold coil
+@6.81 sketch light blue thick 400,300 300,300 290,314 300,328 380,328 390,342 380,356 300,356 290,370 300,384 400,384
+@6.81 moving flow
+@7.22 sketch light blue 400,300 300,300 290,314 300,328 380,328 390,342 380,356 300,356 290,370 300,384 400,384
+@7.22 still
+@7.52 note 300,342 Cold pipe inside | Liquid turns to gas and soaks up heat
+@7.54 piece pipe down
+@7.6 moving flow
+@7.91 sketch light blue thick 400,384 448,390 456,480 458,590 480,620
+@7.92 still
+@8.04 piece compressor
+@8.21 sketch yellow thick circle 510,630 34
+@8.56 sketch yellow 486,662 482,680 / 534,662 538,680
+@8.61 moving spin 510,630 fast
+@8.9 sketch orange thick 510,630 510,608 / 510,630 529,641 / 510,630 491,641
+@8.9 still
+@9.14 note 510,630 Compressor | The humming pump squeezes the gas hot
+@9.2 piece hot coil
+@9.75 sketch red thick 540,612 590,590 590,560 500,545 500,520 590,505 590,480 500,465 500,440 590,425 590,400 500,385 500,350
+@9.75 moving flow
+@10.14 sketch orange 540,612 590,590 590,560 500,545 500,520 590,505 590,480 500,465 500,440 590,425 590,400 500,385 500,350
+@10.14 still
+@10.37 note 590,480 Hot pipe behind | Heat leaves into your kitchen
+@10.43 piece heat waves
+@10.52 moving travel 36,-10 slow
+@10.96 sketch orange 610,420 618,412 626,420 634,412 / 610,500 618,492 626,500 634,492 / 610,575 618,567 626,575 634,567
+@11.01 still
+@11.01 piece valve
+@11.2 sketch green thick 500,350 498,310 470,300
+@11.37 sketch green thick 470,286 470,314 446,286 446,314 470,286
+@11.42 moving flow
+@11.55 sketch light blue thick 446,300 424,300 400,300
+@11.62 still
+@11.82 note 458,300 Tiny valve | Pressure drops, so it turns icy cold
+@11.87 piece happy face
+@12.23 sketch white 262,580 262,588 / 340,580 340,588 / 274,606 300,622 328,606
+@12.38 say A fridge moves heat from your food into the kitchen, round and round.
+@12.49 - That's why its back feels warm 😄

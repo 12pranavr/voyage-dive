@@ -1,0 +1,50 @@
+how does a rocket fly, use the black board | small | 24 | full
+@3.12 board
+@3.41 title 36,250 How a rocket flies | It throws gas down, and the gas pushes it up
+@3.49 piece rocket body
+@3.8 sketch white thick 360,262 326,310 316,370 318,440 328,486
+@3.97 sketch white thick 360,262 394,310 404,370 402,440 392,486
+@4.16 sketch white 328,486 360,490 392,486
+@4.4 sketch red fill 360,266 338,300 360,306 382,300 360,266
+@4.45 piece fins
+@4.74 sketch orange thick 317,425 284,470 280,512 326,484
+@4.97 sketch orange thick 403,425 436,470 440,512 394,484
+@5.02 piece window
+@5.15 sketch light blue thick circle 360,338 19
+@5.38 sketch yellow circle 360,340 9
+@5.55 sketch white 355,338 / 365,338 / 355,344 360,347 365,344
+@5.59 piece fuel tanks
+@5.89 sketch green 334,380 386,380 386,412 334,412 334,380
+@6.04 sketch green 336,392 348,388 360,393 372,388 384,392
+@6.23 sketch light blue 334,420 386,420 386,452 334,452 334,420
+@6.47 sketch light blue 336,432 348,428 360,433 372,428 384,432
+@6.66 note 384,398 Fuel and oxygen | It carries its own air to burn
+@6.71 piece engine
+@6.94 sketch orange thick 346,490 332,516 388,516 374,490
+@6.99 piece flame
+@7.1 moving slide 0,10 fast
+@7.37 sketch orange thick 336,522 326,560 346,584 360,618 374,584 394,560 384,522
+@7.57 sketch yellow thick 350,524 346,552 360,586 374,552 370,524
+@7.62 still
+@7.85 note 338,556 Hot gas shoots down | Burning fuel makes very fast gas
+@7.9 piece gas
+@7.99 moving travel 0,60 fast
+@8.09 sketch white 330,600 326,626
+@8.2 sketch white 360,626 360,650
+@8.34 sketch white 390,600 394,626
+@8.34 still
+@8.39 piece push arrow
+@8.51 moving travel 0,-50
+@8.77 sketch green thick 230,400 230,320 / 212,342 230,318 248,342
+@8.77 still
+@9.05 note 230,360 Push goes up | Gas goes down, rocket goes up
+@9.06 piece smoke
+@9.35 sketch light blue 200,690 210,664 240,668 256,650 284,664 306,684
+@9.62 sketch light blue 414,684 436,662 464,650 482,668 512,664 522,690
+@9.66 piece stars
+@9.76 moving blink slow
+@9.98 sketch yellow 500,280 500,296 / 492,288 508,288
+@10.17 sketch yellow 140,300 140,314 / 133,307 147,307
+@10.17 still
+@10.44 say Like a balloon you let go: air rushes out one way, it flies the other 🚀
+@10.62 - It even works in space, the rocket pushes on its own gas.

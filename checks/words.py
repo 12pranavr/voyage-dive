@@ -15,7 +15,7 @@ P = lambda s: j.POLITE.sub('', s.lower().strip(' .,!?'))
 for s in off: ok(f'closes the eyes: {s}', bool(j.UNWATCH.fullmatch(P(s))))
 for s in no: ok(f'does not: {s}', not j.UNWATCH.fullmatch(P(s)))
 for s in on: ok(f'opens them: {s}', bool(j.REWATCH.fullmatch(P(s))) and not j.UNWATCH.fullmatch(P(s)))
-for s in noton: ok(f'does not open them: {s}', not j.REWATCH.fullmatch(P(s)))
+for s in noton: ok(f'does not open them: {s}', not j.REWATCH.fullmatch(P(s)) or bool(j.CAN_IT.search(s)))     # a question whether it can is no order, see think_about
 for s in ('close yourself', 'close jarvis', 'close your eyes and ears', 'close your ears'): ok(f'closes all of it: {s}', bool(j.SHUT.fullmatch(P(s))) and not j.UNWATCH.fullmatch(P(s)))
 for s in ('good night close yourself', "that's all close yourself", 'okay now turn yourself off', 'thank you jarvis close yourself'): ok(f'closes all of it, with a goodbye: {s}', bool(j.SHUT.fullmatch(P(s))))
 for s in ('go to sleep', 'sleep', 'okay close it and sleep', 'good night go to sleep now'): ok(f'asleep is the small J: {s}', bool(j.SLEEPS.fullmatch(P(s))))

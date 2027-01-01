@@ -17,7 +17,7 @@ class Talker:
     """A Claude that plays somebody, kept open."""
     def __init__(self, system, model=BUYER, effort='low'):
         env = {k: v for k, v in os.environ.items() if not k.startswith(('CLAUDE', 'ANTHROPIC'))}
-        self.p = subprocess.Popen([mind.CLAUDE, '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--model', model, '--effort', effort, '--tools', '', '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--no-chrome', '--system-prompt', system], cwd=OUT, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1); self.cost = 0
+        self.p = mind.quietly([mind.CLAUDE, '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--model', model, '--effort', effort, '--tools', '', '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence', '--no-chrome'], system, cwd=OUT, env=env, bufsize=1); self.cost = 0
     def ask(self, text):
         self.p.stdin.write(json.dumps({'type': 'user', 'message': {'role': 'user', 'content': [{'type': 'text', 'text': text}]}}) + '\n'); self.p.stdin.flush()
         for l in self.p.stdout:

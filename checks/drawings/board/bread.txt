@@ -1,0 +1,40 @@
+on the dark board, how does yeast make bread rise | air | 24 | full
+@1.57 board
+@2.04 title 40,120 Why bread rises | tiny yeast, lots of gas
+@2.04 piece bowl
+@2.55 sketch light blue thick 190,560 215,680 290,765 400,785 510,765 585,680 610,560
+@2.55 sketch light blue 175,558 400,572 625,558
+@2.55 piece dough
+@2.62 moving slide 0,-28 slow
+@2.86 sketch yellow thick 205,555 225,450 300,385 400,365 500,385 575,450 595,555
+@3.08 sketch yellow 300,420 335,402 370,396
+@3.08 still
+@3.45 note 400,366 Dough puffs up | trapped gas pushes it higher
+@3.45 piece yeast
+@3.53 sketch orange thick circle 300,660 42,34
+@3.62 sketch orange circle 346,632 16
+@3.83 sketch white 286,652 / 312,652
+@3.86 moving beat
+@4.06 sketch white fill circle 300,674 9,6
+@4.13 still
+@4.43 note 275,672 Hungry yeast | a tiny living fungus, always snacking
+@4.53 piece sugar
+@4.67 moving slide -28,0 slow
+@4.91 sketch white 425,690 450,690 450,715 425,715 425,690
+@5.18 sketch white 462,660 482,660 482,680 462,680 462,660
+@5.18 still
+@5.35 note 482,672 Sugar | yeast eats it out of the flour
+@5.4 piece gas
+@5.48 moving travel 0,-95 slow
+@5.57 sketch light blue circle 350,575 13
+@5.7 moving travel 0,-110 slow
+@5.78 sketch light blue circle 420,590 18
+@5.87 moving travel 0,-85 slow
+@5.97 sketch light blue circle 490,570 11
+@5.97 still
+@6.24 note 490,530 Gas bubbles | yeast burps out carbon dioxide
+@6.29 piece gluten
+@6.62 sketch pink 245,500 290,485 335,500 380,485 425,500 470,485 515,500 555,488
+@6.81 note 245,500 Stretchy net | gluten holds the bubbles inside
+@7.08 say Yeast eats sugar and burps gas, and the stretchy dough traps it. 🍞
+@7.28 - In the oven the bubbles swell, then the bread sets.

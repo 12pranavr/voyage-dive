@@ -1,0 +1,61 @@
+explain dns like I am five | air | 24 | full
+@3.87 board
+@4.09 title 40,60 DNS is the internet's phone book | It turns names into numbers
+@4.13 piece kid
+@4.39 sketch thick yellow circle 130,560 42
+@4.48 sketch white 116,552 / 144,552
+@4.64 sketch orange 112,574 130,586 150,572
+@4.91 sketch brown 90,545 104,516 130,508 158,518 170,545
+@5.09 sketch thick light blue 130,604 128,660 130,710
+@5.44 sketch light blue 130,710 112,750 104,782 / 130,710 150,750 158,782
+@5.58 sketch light blue 130,630 104,655 90,680
+@5.68 moving swing 130,630 15
+@5.88 sketch light blue 130,630 160,612 182,586
+@5.88 still
+@6.08 note 130,560 You | "Where does google.com live?"
+@6.14 piece owl
+@6.61 sketch thick orange 385,330 378,390 400,440 440,452 480,438 500,390 492,330
+@7.04 sketch orange 385,330 380,292 408,312 440,306 470,312 498,292 492,330
+@7.18 sketch white circle 418,346 20
+@7.29 sketch white circle 462,346 20
+@7.43 sketch thick white 422,348
+@7.53 sketch thick white 458,348
+@7.72 sketch yellow fill 434,364 446,364 440,378 434,364
+@7.92 sketch brown 420,404 430,412 440,404 450,412 460,404
+@8.06 piece phone book
+@8.29 sketch thick pink 360,470 440,484 520,470 520,520 440,534 360,520 360,470
+@8.4 sketch pink 440,484 440,534
+@8.71 sketch white 376,488 424,496 / 376,504 424,512 / 456,496 504,488 / 456,512 504,504
+@8.91 note 440,400 DNS, the wise owl | Knows the number of every website
+@8.97 piece question
+@8.97 moving flow
+@9.14 sketch light blue 180,520 220,440 280,385 350,360
+@9.35 sketch light blue 330,350 352,360 336,378
+@9.4 still
+@9.45 piece answer
+@9.49 moving flow
+@9.69 sketch green 350,545 300,590 250,606 195,600
+@9.86 sketch green 212,586 194,600 212,614
+@9.86 still
+@10.16 note 275,600 The number | "It lives at 142.250.0.1" or so
+@10.16 piece house
+@10.43 sketch thick green 650,620 650,775 800,775 800,620
+@10.68 sketch thick red 632,624 725,540 818,624 632,624
+@10.88 sketch yellow 706,775 706,705 746,705 746,775
+@10.97 sketch yellow 736,742
+@11.36 sketch light blue 666,645 694,645 694,675 666,675 666,645 / 758,645 786,645 786,675 758,675 758,645
+@11.64 sketch red 770,574 770,540 790,540 790,594
+@11.83 moving travel 14,-50 slow
+@12.04 sketch white 780,528 772,516 786,506 778,494
+@12.08 still
+@12.28 note 725,640 The website's house | The page opens its door to you
+@12.31 piece road
+@12.51 sketch white 190,790 320,796 460,790 630,794
+@12.51 piece car
+@12.68 moving travel 330,0 slow
+@13.23 sketch thick purple 210,770 212,748 232,746 244,728 274,728 286,746 306,750 306,770 210,770
+@13.31 sketch white circle 232,774 9
+@13.46 sketch white circle 284,774 9
+@13.46 still
+@13.68 note 420,780 Off you go | All this in a blink, every time
+@14.09 say You remember names, computers need numbers. DNS looks up the number for you, like a phone book 🦉

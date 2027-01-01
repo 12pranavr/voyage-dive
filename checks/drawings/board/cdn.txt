@@ -1,0 +1,52 @@
+what is a cdn, explain in a blackboard for a beginner | air | 16 | full
+@1.72 board
+@2.22 title 40,120 What is a CDN? | copies of a website, kept close to you
+@2.22 piece main kitchen
+@2.22 sketch orange thick 70,400 70,290 210,290 210,400 70,400
+@2.32 sketch orange 55,292 140,225 225,292
+@2.66 sketch yellow 125,400 125,345 158,345 158,400
+@2.93 sketch white 85,310 112,310 112,332 85,332 85,310 / 168,310 195,310 195,332 168,332 168,310
+@3.05 label orange 140,425 main server
+@3.24 note 140,290 The main kitchen | the original website lives here, far away
+@3.24 piece slow road
+@3.8 sketch red 225,345 330,260 450,310 570,235 700,250 830,300 875,370
+@4.06 note 570,235 The long way | every visit from far away takes longer
+@4.16 piece slow snail
+@4.32 moving travel 90,-50 slow
+@4.54 sketch pink 255,318 circle 268,300 13
+@4.69 sketch pink circle 268,300 13
+@4.89 sketch pink 245,316 270,318 292,312 298,298
+@4.89 still
+@5.03 piece corner shop
+@5.21 sketch light blue thick 520,640 520,530 660,530 660,640 520,640
+@5.41 sketch light blue 505,530 525,490 655,490 675,530 505,530
+@5.69 sketch white 540,490 535,530 / 575,490 573,530 / 610,490 612,530 / 642,490 648,530
+@5.95 sketch yellow 540,560 585,560 585,595 540,595 540,560
+@6.1 sketch green 612,640 612,575 643,575 643,640
+@6.18 label light blue 590,665 CDN server
+@6.42 note 590,530 The corner shop | keeps a copy of the site near you
+@6.47 piece copies road
+@6.51 moving flow
+@6.68 sketch yellow 200,440 270,530 380,590 505,590
+@6.71 still
+@6.89 sketch yellow 488,578 506,590 488,602
+@7.13 note 330,568 Copies go out | pictures, videos and pages, saved ahead
+@7.14 piece you
+@7.25 sketch white circle 890,470 30
+@7.77 sketch white 890,500 890,590 / 890,590 865,645 / 890,590 915,645 / 890,530 850,555 / 890,530 925,550
+@7.99 sketch white 879,464 880,466 / 900,464 901,466
+@8.18 sketch green 876,480 890,490 905,479
+@8.39 sketch light blue 828,540 852,540 852,578 828,578 828,540
+@8.44 label white 890,670 you
+@8.54 piece fast road
+@8.58 moving flow fast
+@8.78 sketch green thick 680,585 740,560 815,560
+@8.78 still
+@8.97 sketch green 798,548 817,560 798,572
+@9.12 note 745,560 The short way | the page opens quickly
+@9.23 piece other shops
+@9.55 sketch purple 300,750 300,705 355,705 355,750 300,750 / 292,705 327,682 363,705
+@9.9 sketch pink 430,770 430,725 485,725 485,770 430,770 / 422,725 457,702 493,725
+@10.11 note 457,725 Shops everywhere | each visitor gets the nearest one
+@10.28 say A CDN keeps copies of a site in many cities.
+@10.4 - You get it from the nearest one, so it loads faster.

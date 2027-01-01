@@ -1,0 +1,61 @@
+explain why traffic jams happen on the blackboard, with a title | air | 24 | full
+@1.54 board
+@1.93 title 40,120 Why traffic jams happen | One small brake, one big jam
+@1.93 piece road
+@2.03 sketch thick white 40,640 240,636 440,642 640,637 840,640
+@2.43 sketch thick white 40,500 240,503 440,498 640,502 840,499
+@2.43 doing A sleepy cow, one brake, and a wave of stopping cars
+@2.46 piece cow
+@2.94 sketch white 748,560 752,535 785,528 815,536 818,562 785,572 748,560
+@3.03 sketch white circle 738,540 13
+@3.2 sketch white 730,529 724,518 / 744,528 750,517
+@3.6 sketch white 758,570 757,594 / 774,572 774,595 / 796,572 797,595 / 811,568 812,593
+@3.75 sketch brown fill circle 785,548 9
+@3.94 sketch white 733,540 738,541 / 731,547 738,549
+@4.08 moving swing 818,545 20
+@4.23 sketch white 818,545 832,556 830,574
+@4.23 still
+@4.5 note 785,530 A cow strolls in | she is in no hurry at all
+@4.59 piece first car
+@4.98 sketch thick red 590,598 592,572 612,568 624,546 660,546 674,569 694,574 695,598 590,598
+@5.19 sketch light blue 620,567 630,553 655,553 664,567 620,567
+@5.28 sketch white circle 615,602 11
+@5.37 sketch white circle 672,602 11
+@5.45 moving blink
+@5.55 sketch thick red fill circle 586,582 6
+@5.8 sketch red 574,572 562,566 / 572,583 558,583 / 574,594 562,600
+@5.8 still
+@5.99 note 640,548 First car brakes | just a little tap
+@5.99 piece second car
+@6.27 sketch thick yellow 420,598 422,572 442,568 454,546 490,546 504,569 522,574 523,598 420,598
+@6.42 sketch light blue 450,567 460,553 485,553 494,567 450,567
+@6.51 sketch white circle 445,602 11
+@6.61 sketch white circle 500,602 11
+@6.65 moving blink slow
+@6.75 sketch thick red fill circle 416,582 6
+@6.95 sketch red 404,572 392,566 / 402,583 388,583 / 404,594 392,600
+@7.03 still
+@7.14 note 470,600 Next one brakes harder | he saw it a moment late
+@7.2 piece third car
+@7.28 moving slide 14,0 slow
+@7.64 sketch thick green 240,598 242,572 262,568 274,546 310,546 324,569 342,574 343,598 240,598
+@7.82 sketch light blue 270,567 280,553 305,553 314,567 270,567
+@7.93 sketch white circle 265,602 11
+@8.09 sketch white circle 320,602 11
+@8.09 still
+@8.25 sketch orange 285,532 278,520 / 296,530 297,516 / 307,532 315,521
+@8.25 piece last car
+@8.6 sketch thick pink 70,598 72,572 92,568 104,546 140,546 154,569 172,574 173,598 70,598
+@8.73 sketch light blue 100,567 110,553 135,553 144,567 100,567
+@8.82 sketch white circle 95,602 11
+@8.97 sketch white circle 150,602 11
+@9.15 sketch white 116,559 117,560 / 129,559 130,560
+@9.39 note 120,600 Far back: full stop | he never even sees the cow
+@9.48 piece jam wave
+@9.57 moving flow
+@9.98 sketch thick orange 640,440 540,405 440,425 340,395 240,420 130,440
+@10.17 sketch thick orange 152,422 130,440 156,452
+@10.17 still
+@10.36 note 340,397 The jam rolls backwards | cars go forward, the stop goes back
+@10.59 say Each driver brakes a bit harder than the one in front, until someone stops.
+@10.9 - Keep a gap, and the wave dies out. The cow is innocent 🐄

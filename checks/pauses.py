@@ -1,7 +1,7 @@
 # Sentences with a breath in the middle, words while a question is open, Claude that is not there, a fan and typing. On the stand-ins of ask.py: no microphone, no screen, no Claude. pauses.py runs all at the same time, pauses.py close fan only these.
 import sys, time, os, re, io, contextlib, random, math, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__)); W = os.path.dirname(HERE); cases = sys.argv[1:]; sys.dont_write_bytecode = True
-GROUPS = 'call', 'chrome fails', 'close close2 bigger', 'close3 other man', 'able rohan meera long', 'fast', 'question', 'gone gone2', 'fan typing stuck', 'answer'
+GROUPS = 'call', 'chrome fails', 'close close2 bigger', 'close3 other man', 'able rohan meera long', 'fast', 'question', 'gone gone2', 'fan typing stuck', 'answer', 'pieces aside', 'early back', 'nothing named ears', 'late guest', 'stopped woken'
 if not cases:
     all = [subprocess.Popen([sys.executable, '-u', __file__] + x.split(), stdout=subprocess.PIPE, text=True) for x in GROUPS]; text = ''.join(p.communicate()[0] for p in all); print('\n'.join(l[:300] for l in text.split('\n') if l.startswith(('ok', 'BAD', 'BROKEN'))))
     n = sum(l.startswith(('BAD', 'BROKEN')) for l in text.split('\n')); print('ALL GOOD' if not n else f'{n} BAD'); sys.exit(bool(n))
@@ -80,12 +80,61 @@ def c_fails():
         if p.code == 'open Notes': raise d.Trouble('FAILED', 'nothing has that name')
         return real_act(p)
     J.hand.act = act; rows('click A'); t = talk(('Jarvis open Notes', 0), after=3); show('a small command that fails goes to Claude', t, has('open Notes', 'that failed: nothing has that name') and 'A' in did)
+LONG = ('see the thing is I want to make a cake for my sister', 1), ('and she does not like chocolate at all', .9), ('so maybe something with mango in it', 1.1), ('and it should be ready in one hour', .9), ('can you find me a recipe for that', 1), ('with a picture of how it looks', 0)
+def last(): return (re.findall(r'They said[^"]*: "([^"]+)"', prompts[-1]) or [''])[0] if prompts else ''
+def c_pieces():
+    """Claude is never quick enough to answer before the next piece, and the last pieces alone are nothing that it could do."""
+    keep = M.ask; M.ask = lambda words, *a, **k: (M.script.clear(), M.script.append(['click A'] if 'make a cake' in words.split('\n')[0] else ['skip']), keep(words, *a, **k))[2]
+    M.wait = 3; J.awake = j.clock() + 30; t = talk(*LONG, after=6); M.ask = keep; whole = ' '.join(x for x, _ in LONG); show('a long wish in six pieces is one wish', t, last() == whole and did == ['A'])
+def c_aside():
+    """The same, and then somebody talks on for so long that it can no longer be one wish. Claude says of that talk that it was not for it."""
+    M.wait = 3.5; J.grows = lambda j_: False; M.script.clear(); M.script.extend([['click A'], ['skip'], ['click B']]); J.awake = j.clock() + 30; t = talk(('can you find me a recipe for a mango cake', 1), ('and then the bicycle was standing in the rain all night', 0), after=12)
+    show('what was cut off goes along with the next words', t, len(prompts) > 1 and 'find me a recipe for a mango cake" was not finished' in prompts[1]); show('and after a skip it is asked once more, alone', t, len(prompts) == 3 and last() == 'can you find me a recipe for a mango cake' and did == ['B']); del J.grows
+def c_back():
+    """It comes back once, and not at all when they took it back."""
+    M.wait = 3.5; J.grows = lambda j_: False; M.script.clear(); J.awake = j.clock() + 30; t = talk(('can you find me a recipe for a mango cake', 1), ('and then the bicycle was standing in the rain all night', 0), after=14); show('three times skip: then it is quiet', t, len(prompts) == 3 and not did)
+    fresh(); M.wait = 3.5; J.awake = j.clock() + 30; t = talk(('can you find me a recipe for a mango cake', 1), ('no leave that I do it on my phone', 0), after=5); show('they took it back: it does not come again', t, len(prompts) < 3 and not did); del J.grows
+def c_early():
+    """Claude is slow to let go of the first piece, because the second ears still listen to it. What comes in that time must not get lost or go alone."""
+    def ears(s, **k): time.sleep(2); return {'ok': True, 'texts': [], 'ms': 9}
+    J.ears, J.second = type('E', (), {'ask': ears})(), True; M.wait = .6; M.script.clear(); M.script.extend([['click A']] * 5); J.awake = j.clock() + 30; t = talk(('find me a film about a train', .8), ('that is not too long', .8), ('and for children', 0), after=7); J.ears, J.second = None, False
+    show('three pieces while the first one still comes to its end', t, last() == 'find me a film about a train that is not too long and for children' and did == ['A'])
+def c_nothing():
+    M.wait = 1.3; M.script.clear(); M.script.extend([['skip']] * 5); J.awake = 0; t = talk(('did you see the match yesterday', 1), ('he was running like a horse', 1), ('and she was laughing all the time', 0), after=4); show('people who talk in the room stay alone', t, not prompts and not did)
+def c_named():
+    M.wait = 1.3; M.script.clear(); M.script.extend([['skip']] * 5); t = talk(('Jarvis find the blue bicycle', 1), ('with the small basket', 0), after=4); show('called by its name in the first piece: never silence', t, last() == 'find the blue bicycle with the small basket' and any('I did not get that' in s for s in g['signs']()))
+def c_ears():
+    """The second ears remember 20 seconds. What they wrote about the first pieces stays."""
+    spans = []
+    def ears(s, **k): spans.append((k['from'], k['to'])); return {'ok': True, 'texts': [{'lang': 'hi', 'text': f'piece {len(spans)}', 'share': 1}], 'ms': 9}
+    J.ears, J.second = type('E', (), {'ask': ears})(), True; M.wait = 1.3; M.script.clear(); M.script.extend([['click A']] * 5); J.awake = j.clock() + 30; t = talk(('find me a film about a train', 1), ('that is not too long', 1), ('and for children', 0), after=4); J.ears, J.second = None, False
+    show('the second ears hear every piece once, and all of it goes to Claude', t, len(spans) == 3 and spans[1][0] > spans[0][1] - 1 and has('second ears: Hindi "piece 1".', 'after that: Hindi "piece 2".', 'after that: Hindi "piece 3".'))
+def c_stopped():
+    """What Claude left alone does not come back when they said stop after it, and then its name."""
+    M.wait = .3; M.script.clear(); M.script.extend([['skip'], ['click A']]); J.awake = j.clock() + 9; t = talk(('make it full screen at the office now', 0), after=2); was = J.missed[1]; talk(('stop', 0), after=1); talk(('Jarvis', 0), after=4); show('stop, and then its name: what was left alone stays alone', t, bool(was) and len(prompts) == 1 and not did)
+def c_woken():
+    """Right after the click on the J. While Claude listens as well a question can still be for Claude, and only a greeting is a greeting."""
+    g['hears_too']('claude'); J.eyes.now['behind'] = True; J.woke = j.clock() + 30; t = talk(('what is the update man', 0), after=1.5); show('woken by a click while Claude listens: a question is left alone', t, not prompts and not did); fresh()
+    J.room.known = True; J.eyes.now['behind'] = True; J.woke = j.clock() + 30; t = talk(('what is new in the chat', 0), after=1.5); show('woken by a click, Claude in front: that is no greeting', t, has('the window of Claude is in front')); fresh()
+    J.eyes.now['behind'] = True; J.woke = j.clock() + 30; t = talk(('what is new man', 0), after=1.5); show('and this is one', t, has('right after they woke you with a click')); J.woke = 0
+def c_guest():
+    """In a call a wish does not go on and on: after two more pieces the words are for the client again."""
+    M.wait = 3; M.script.clear(); M.script.extend([['skip']] * 9); J.others_hear = lambda *a: True; t = talk(('Jarvis find me a film about a train', 1), ('that is not too long', 1), ('and for children', 1), ('we could send you the offer', 1), ('and the cake is for free', 0), after=8); del J.others_hear
+    show('in a call a wish takes two more pieces at most', t, bool(prompts) and not any('about a train' in x and ('the offer' in x or 'the cake' in x) for p in prompts for x in re.findall(r'They said[^"]*: "([^"]+)"', p)))
+def c_late():
+    """What it left alone and was for it after all goes to Claude with the words of the second ears too."""
+    def ears(s, **k): return {'ok': True, 'texts': [{'lang': 'hi', 'text': 'this slide is very ugly', 'share': 1}], 'ms': 9}
+    J.ears, J.second = type('E', (), {'ask': ears})(), True; M.script.clear(); M.script.extend([['click A']] * 5); J.awake = 0; t = talk(('this slide very early', 0), after=2); asks = any('Was that for me' in s for s in g['signs']()); talk(('yes', 0), after=2)
+    show('the card asks, they say yes', t, asks and has('said yes', 'Hindi "this slide is very ugly"') and did == ['A']); fresh(); M.script.extend([['click A']] * 5); J.awake = 0; J.unanswered = [5, j.clock()]; t = talk(('this slide very early', 0), after=2); talk(('Jarvis', 0), after=4)
+    show('they call it by its name', t, has('So do not answer with skip', 'Hindi "this slide is very ugly"') and did == ['A']); J.ears, J.second = None, False; J.unanswered = [0, 0]
 def c_call():
     """A call that it hears by itself. No line and no sound: the words of the client are put in where the small app would give them."""
     who = 'com.google.Chrome.helper'; name = who + ' 1'; J.room.who['call'] = who; g['hears_too']('call'); J.phone = (who, j.clock(), name); J.meets = j.clock(); J.far.who, J.far.name, J.far.line = who, name, type('W', (), {'cut': lambda s: None, 'drop': lambda s: None})()
     C = J.call; C.begins(name); them = lambda t: (C.adds('them', t, 0, .95), setattr(J.far, 'spoke', time.time() - 3)); coach = lambda: (setattr(J, 'coached', 0), J.coach()); cards = lambda: [c for _, c in g['shows'] if c['a'] == 'card']
     def ok(what, yes, got=''): print('ok ' if yes else 'BAD', 'in a call:', what, '' if yes else got, flush=True)
-    coach(); ok('it goes on hearing', J.far.line is not None and J.met == name, (J.far.line, J.met)); them('Your price is too much for us.'); coach(); top = cards()[-1:]
+    coach(); ok('it goes on hearing', J.far.line is not None and J.met == name, (J.far.line, J.met)); them('Your price is too much for us.')
+    for _ in range(50): cards() or (coach(), spin(.1))     # the card waits until the client has finished
+    top = cards()[-1:]
     ok('too expensive brings the card, on the left, by itself', bool(top) and 'too expensive' in top[0]['text'] and top[0].get('side') == 'left', top)
     talk(('we can do four reels every month for your brand', 0)); ok('talk with the client does nothing, and is kept as theirs', not did and not prompts and C.said[-1][1:] == ('me', 'we can do four reels every month for your brand'), (did, prompts, list(C.said)[-1:]))
     n = len(cards()); talk(('what should I say', 0)); ok('what should I say: the tip is there at once, without Claude', not prompts and did == ['sales tip'] or len(cards()) > n and not prompts, (did, prompts, cards()[-1:])); did.clear()

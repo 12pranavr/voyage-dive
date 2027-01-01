@@ -35,7 +35,8 @@ Jarvis is a voice helper for macOS. When the person you work for asks you to ins
 
 ## Update
 
-- `git pull`, then `./install stop` and `./install start`. That is enough when only `.py`, `.json`, `.txt` or `stage/` changed.
+- **Since 1 January 2027 Jarvis does it by itself:** "Jarvis, check for updates", and then their yes on the card. An older one does not know that sentence yet: update it once by hand, as the next line says.
+- **By hand:** look at `git status` first. When something in the folder was changed on this Mac, show them what it is, and keep it. Then `git pull --ff-only`, `./install stop`, `./install start` and `./install check`. What it knows about them lies in other folders and stays. That is enough when only `.py`, `.json`, `.txt` or `stage/` changed.
 - When `Sources/VoyageStage` changed: `./build-app stage`. It has no permission.
 - **Never rebuild `Jarvis.app` or `Voyage Advance.app` without a reason:** macOS then forgets their switches. When `Sources/Jarvis`, `Sources/Words`, `Sources/Listening`, `Sources/HandsCore` or `Sources/VoyageHands` changed, tell them that the switches have to be allowed again. After their yes: `./build-app jarvis again`, then `./build-app advance again`.
 

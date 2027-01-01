@@ -1,0 +1,42 @@
+explain compound interest easy on a blackboard | air | 24 | full
+@6.59 board
+@6.79 title 60,120 Compound interest | Your interest earns interest too
+@6.85 piece hill
+@7.29 sketch thick white 40,385 160,418 270,462 380,530 500,625 620,712 730,748 840,765
+@7.34 piece kid
+@7.54 sketch thick yellow circle 92,300 22
+@7.91 sketch yellow 84,296 / 100,296 / 82,307 92,314 103,306
+@8.35 sketch thick orange 72,284 92,266 113,284 72,284 / 92,266 92,256
+@8.77 sketch thick light blue 92,323 90,362 / 90,362 78,392 / 90,362 106,400 / 91,336 122,350 150,384
+@8.83 piece small ball
+@9.01 sketch thick white circle 176,398 20
+@9.21 sketch light blue 168,394 176,402 186,396
+@9.49 note 176,398 Start: ₹100 | a tiny snowball, 10% a year
+@9.58 piece first arrow
+@10.02 sketch orange 215,392 270,394 325,428 / 306,426 325,428 322,409
+@10.1 piece middle ball
+@10.26 moving spin 404,484 slow
+@10.39 sketch thick light blue circle 404,484 44
+@10.69 sketch white 404,484 418,466 432,474 428,498 402,510 382,494
+@10.88 sketch yellow 384,462 392,456
+@10.95 still
+@11.22 note 404,484 10 years: ₹259 | old snow picks up new snow
+@11.3 piece second arrow
+@11.47 sketch orange 462,462 530,470 592,520 / 571,517 592,520 589,498
+@11.53 piece big ball
+@11.64 moving spin 712,628 slow
+@11.75 sketch thick green circle 712,628 104
+@12.12 sketch white 712,628 738,600 768,622 756,672 706,688 656,654 654,594 704,552 764,562
+@12.37 sketch yellow 640,590 654,570 / 770,690 784,672
+@12.51 sketch pink 690,712 712,716
+@12.51 still
+@12.79 note 712,628 30 years: ₹1,745 | same ₹100, you added nothing
+@12.87 piece snow
+@12.99 moving travel 50,40 slow
+@13.4 sketch white 300,300 / 520,350 / 620,400 / 240,330 / 460,400
+@13.43 still
+@13.47 piece flag
+@13.76 sketch thick pink 300,478 300,425 332,436 300,448
+@14.19 note 300,436 Year 2: ₹121 | ₹10 on your 100, ₹1 on the interest
+@14.46 say Interest joins your money, then earns interest itself.
+@14.58 - Start early: the long hill does the work ⛄

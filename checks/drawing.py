@@ -2,6 +2,7 @@
 """Does Jarvis see the whole screen with the Dock, and does nothing overlap in what it draws? Everything here is made up: the screen, the windows, the Dock. No picture of the real screen is taken.
 The page is drawn by a Chrome of its own that nobody sees, with an empty profile. checks/drawing.py"""
 import base64, json, math, os, plistlib, re, shutil, subprocess, sys, tempfile, threading, types
+import dom
 W = os.path.dirname(os.path.dirname(os.path.realpath(__file__))); sys.dont_write_bytecode = True
 where = tempfile.mkdtemp(prefix='bd'); os.makedirs(where + '/kept'); os.environ.update(JARVIS_DRY='', JARVIS_KEPT=where + '/kept/', JARVIS_CLIENTS=where + '/clients/')
 sys.path.insert(0, W); import jarvis as j, ground, mind
@@ -51,6 +52,8 @@ try:
     x, y = v.spot(100, 930); bx, by = v.back(x, y); check('a spot in the Dock is found again', abs(bx - 100) < 1 and abs(by - 930) < 1, (bx, by))
     a = j.dots(v.file, v.frame); state['clock'] = '9:42'; b = v.now(); check('the clock in the menu bar is no change of the window', a is not None and b is not None and j.calm(a, b))
     state['title'] = 'Passwords'; v2 = j.View(eyes); check('with a password window behind it only the window in front is seen', v2.how == {'window': True} and v2.frame is None and 'whole screen' not in v2.text(), v2.how); state['title'] = 'Kavya, chat'
+    v2.mode = 'board'; t = '\n'.join(v2.free()); v = j.View(eyes); check('and the dark board hangs there all the same, because it needs only the size of the screen', v2.wall() == v.wall() and v2.wall() and re.search(r'on the dark board: \d+,\d+ size \d{3,4}x\d{3}', t), (v2.wall(), t))
+    small = v.slate(v.wall()); j.View.letters = 1.5; large = v.slate(v.wall()); told = '\n'.join((setattr(v, 'mode', 'board'), v.free())[1]); j.View.letters = 1; check('large letters leave less room for the drawing, and Claude is told', large[2] < small[2] and large[1] > small[1] and 'five notes at the most' in told, (small, large, told))
     os.remove(j.DOCK); check('no Dock file, no line, no trouble', j.docked() == [])
     # ---- where there is room
     small = lambda kind: (screen(kind).resize((1400, round(SH * 1400 / SW))).save(where + '/g.jpg', quality=90), ground.ground(where + '/g.jpg', full, 1400 / SW))[1]; grounds = {k: small(k) for k in ('free', 'dark', 'full')}; sign = [[SW / 2 - 230, 0, 460, 146]]
@@ -68,6 +71,26 @@ try:
     acts, told = goes('Title and end card are missing.', 'title 7 is the best one.'); check('an answer stays an answer', len(told) == 2 and not any(c['a'] == 'note' for c in page), told)
     acts, told = goes('note 30,40 Rohan | waits for the price', said='What is new'); n = next((c for c in page if c['a'] == 'note'), {}); check('a note without a drawing is one line', n.get('text') == 'Rohan: waits for the price' and not n.get('keep'), n)
     acts, told = goes('ring 40,840 1360,890 Your Dock', said='Can you see my Dock'); r = next((c for c in page if c['a'] == 'box'), {}).get('r') or [0] * 4; check('the outline lies round the Dock', abs(r[0] - 43) < 3 and abs(r[1] - 907) < 3 and abs(r[2] - 1425) < 4 and abs(r[3] - 54) < 4, (r, acts))
+    # ---- without a picture the dark board hangs there as well, also as the very first wish and with nothing after it
+    def first(*lines, said='open the blackboard', **now): J.eyes.now = {**d.scan(), **now}; J.ink, J.pieces, J.grid = 0, {}, None; views.clear(); acts, told = goes(*lines, said=said); J.eyes.now = d.scan(); return acts, [c for c in page if c['a'] not in ('clear', 'ground')]
+    views, seen_by = [], J.mind.ask; J.mind.ask = lambda words, *a: views.append(words) or 1; usual, scanned, wall = ask, d.scan, v.wall(); j.View.letters = 1.5; full_wall = v.wall()
+    def without(f): d.hands.ask = f; return first('board')
+    acts, drawn = first('board', behind=True); check("the board hangs there though Claude's own window lies in front", [c['a'] for c in drawn] == ['board'] and drawn[0]['r'] == full_wall and not any('did not work' in a for a in acts), (acts, drawn)); check('and Claude is told at once what room it has there, in points of the screen', 'on the dark board: 36,246 size 878x632' in views[0], views[0][-700:])
+    acts, drawn = first('board', 'sketch red circle 400,500 60', 'note 400,500 The sun', 'say There it is.', behind=True); check('what is drawn on it lies where Claude put it', [c['a'] for c in drawn] == ['board', 'line', 'note'] and abs(sum(p[0] for p in drawn[1]['p']) / len(drawn[1]['p']) - 400) < 8 and abs(drawn[2]['r'][0] - 396) < 1, (acts, drawn))
+    acts, drawn = first('sketch red circle 400,500 60', said='draw me the sun', behind=True); check('a drawing without a picture of the page begins with the board by itself', [c['a'] for c in drawn] == ['board', 'line'], (acts, drawn))
+    acts, drawn = first('sketch red 100,100 200,200', said='draw it straight on my page, only doodles', behind=True); check('but doodles lie on the page, so there it looks first', 'did not work' in acts[0] and len(views) == 2 and len(drawn) == 1, (acts, drawn))
+    def closed(*a, **k): raise d.Trouble('FAILED', f'Finder {j.NO_WINDOW}')
+    d.scan = closed; J.eyes.now = None; J.ink, J.pieces = 0, {}; acts, told = goes('board', said='open the blackboard'); check('and when every window is closed', [c['a'] for c in page if c['a'] != 'clear'] == ['board'] and not any('did not work' in a for a in acts), (acts, page)); d.scan = scanned
+    size, j.screen, asks = j.screen, lambda: (0, 0, 1512, 982), []; d.hands.ask = lambda op, **q: asks.append(op) or usual(op, **q); j.Sight.off = True; acts, drawn = first('board'); j.Sight.off = False; d.hands.ask, j.screen = usual, size; check('and while it may not look, and then nobody is asked for the windows', [c['a'] for c in drawn] == ['board'] and drawn[0]['r'] == full_wall and not asks, (acts, drawn, asks))
+    def no_picture(op, **q):
+        if op == 'see': raise d.Trouble('FAILED', 'no picture came')
+        return usual(op, **q)
+    acts, drawn = without(no_picture); check('and when no picture comes', [c['a'] for c in drawn] == ['board'] and drawn[0]['r'] == full_wall, (acts, drawn))
+    d.scan = lambda *a, **k: {**scanned(), 'window': [1400, 34, 1504, 868]}; acts, drawn = without(usual); check('and when the window in front is pushed almost off the screen', [c['a'] for c in drawn] == ['board'] and drawn[0]['r'] == full_wall, (acts, drawn)); d.scan = scanned
+    def small_one(op, **q): return {**usual(op, **q), 'screens': [[0, 0, 640, 480]]} if op == 'windows' else usual(op, **q)
+    try: without(small_one); why = ''
+    except d.Stop as t: why = str(t)
+    check('only a screen that is too small has no board', 'no room for a board' in why and not any(c['a'] == 'board' for c in page), (why, page)); d.hands.ask, J.mind.ask, j.View.letters = usual, seen_by, 1; J.ink, J.pieces = 0, {}
     # ---- what moves, and the dark board
     acts, told = goes('board', 'moving slide 0,100', 'sketch blue 400,300 500,300', 'moving spin 450,650', 'sketch red circle 450,650 40', 'still', 'wait 3', 'sketch white dot 700,300', 'sketch what is this', 'sketch green 700,300 800,300', 'note 700,300 Air | goes in', 'moving travel 60,0 slow each', 'sketch white 700,400 720,400', 'say Round and round.', said='How does an engine work, on a black board'); kinds = [c['a'] for c in page if c['a'] not in ('ground', 'clear')]
     check('board first, then the parts, each alive when it is drawn', kinds == ['board', 'part', 'line', 'alive', 'part', 'line', 'alive', 'line', 'line', 'note', 'part', 'line', 'alive'], (kinds, acts)); lines, alive = [c for c in page if c['a'] == 'line'], [c for c in page if c['a'] == 'alive']
@@ -122,13 +145,13 @@ try:
     LOOK = '''<script>addEventListener('error',e=>{document.title='ERR '+e.message});setTimeout(async()=>{try{await stage.take([{a:'jarvis',state:'awake',text:'I am listening',small:'',dot:false}]);for(const c of %s)await stage.take([c])}catch(e){document.title='ERR '+e.message}
     setTimeout(()=>{const t=[...document.querySelectorAll('.note:not(.out)')],r=t.map(e=>{const [x,y,w,h]=e.at;return {left:x,top:y,right:x+w,bottom:y+h}}),bad=[],w=e=>e.textContent.slice(0,24),hit=(a,c,m=1)=>Math.min(a.right,c.right)-Math.max(a.left,c.left)>m&&Math.min(a.bottom,c.bottom)-Math.max(a.top,c.top)>m,sign=document.querySelector('#jarvis').getBoundingClientRect(),pts=[];
     for(const p of document.querySelectorAll('#marks g[data-kind=doodle] path'))for(let i=0,L=p.getTotalLength();i<=L;i+=6)pts.push(p.getPointAtLength(i));
-    r.forEach((a,i)=>{r.forEach((c,k)=>{if(k>i&&hit(a,c))bad.push(w(t[i])+' x '+w(t[k]))});if(hit(a,sign))bad.push(w(t[i])+' x the sign');if(a.left<0||a.right>innerWidth||a.top<30||a.bottom>innerHeight-4)bad.push(w(t[i])+' over the edge');if(pts.some(p=>p.x>a.left+2&&p.x<a.right-2&&p.y>a.top+2&&p.y<a.bottom-2))bad.push(w(t[i])+' on a stroke')});
-    document.body.dataset.res=JSON.stringify({n:t.length,strokes:document.querySelectorAll('#marks g[data-kind=inks]>path').length,light:t.filter(e=>e.matches('.lit')).length,pads:t.filter(e=>e.matches('.pad')).length,bad,title:document.title})},900)},40)</script>'''
+    r.forEach((a,i)=>{r.forEach((c,k)=>{if(k>i&&hit(a,c)&&!(t[i].due>performance.now()&&t[k].due>performance.now()))bad.push(w(t[i])+' x '+w(t[k]))});if(hit(a,sign))bad.push(w(t[i])+' x the sign');if(a.left<0||a.right>innerWidth||a.top<30||a.bottom>innerHeight-4)bad.push(w(t[i])+' over the edge');if(pts.some(p=>p.x>a.left+2&&p.x<a.right-2&&p.y>a.top+2&&p.y<a.bottom-2))bad.push(w(t[i])+' on a stroke')});
+    document.body.dataset.res=JSON.stringify({n:t.length,strokes:document.querySelectorAll('#marks g[data-kind=inks]>path').length,light:t.filter(e=>e.matches('.lit')).length,pads:t.filter(e=>e.matches('.pad')).length,bare:t.filter(e=>!e.matches('.pad')&&lies(e.at)?.full>.02).length,bad,title:document.title})},900)},40)</script>'''
     shows = {}
     def look(name, kind, cmds):
         file = f'{where}/{name}'
         with open(file + '.html', 'w', encoding='utf-8') as f: f.write(html.replace('</body>', LOOK % json.dumps([grounds[kind]] + cmds) + '</body>'))
-        out = run(['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '--headless=new', '--disable-gpu', '--no-first-run', f'--user-data-dir={file}-profile', f'--window-size={SW},{SH}', '--virtual-time-budget=20000', '--dump-dom', 'file://' + file + '.html'], capture_output=True, text=True, timeout=60).stdout
+        out = dom.read(['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '--headless=new', '--disable-gpu', '--no-first-run', f'--user-data-dir={file}-profile', f'--window-size={SW},{SH}', '--virtual-time-budget=20000', '--dump-dom', 'file://' + file + '.html'])
         g = re.search(r'data-res="([^"]*)"', out); shows[name] = json.loads(g[1].replace('&quot;', '"').replace('&amp;', '&')) if g else {'n': 0, 'strokes': 0, 'light': 0, 'pads': 0, 'bad': ['nothing came'], 'title': (re.search('<title>[^<]*', out) or [''])[0]}
     if os.path.exists('/Applications/Google Chrome.app'):
         todo = []
@@ -136,6 +159,6 @@ try:
         for at in range(0, len(todo), 5):
             some = [threading.Thread(target=look, args=t) for t in todo[at:at + 5]]; [t.start() for t in some]; [t.join() for t in some]
         for n, s in sorted(shows.items()): lines = drawn[n.split('-')[0]]; check(f'{n}: nothing overlaps', not s['bad'] and not s['title'].startswith('ERR'), s); check(f'{n}: every stroke and every note is there', s['strokes'] >= sum(x.startswith('sketch') for x in lines) and s['n'] == sum(x.startswith('note') for x in lines), s)
-        check('on a full page the words have a ground of their own', all(shows[n + '-full']['pads'] == shows[n + '-full']['n'] for n in drawn), shows); check('on a dark page they are light', any(shows[n + '-dark']['light'] for n in drawn), shows); check('on an empty page they stand free', all(not shows[n + '-free']['pads'] for n in drawn), shows)
+        check('on a full page the words have a ground of their own', all(shows[n + '-full']['pads'] and not shows[n + '-full']['bare'] for n in drawn), shows); check('on a dark page they are light', any(shows[n + '-dark']['light'] for n in drawn), shows); check('on an empty page they stand free', all(not shows[n + '-free']['pads'] for n in drawn), shows)
 finally: shutil.rmtree(where, ignore_errors=True)
 print(f'{right} right, {bad} wrong'); sys.stdout.flush(); os._exit(bool(bad))

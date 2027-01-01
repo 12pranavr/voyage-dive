@@ -1,0 +1,58 @@
+explain aperture and depth of field on the black board | wide | 24 | full
+@4.08 board
+@4.45 title 40,60 Aperture & Depth of Field | big hole = blurry background, tiny hole = all sharp
+@4.55 piece big aperture
+@4.7 sketch white thick circle 130,295 82
+@4.73 moving beat slow
+@4.91 sketch yellow fill circle 130,295 52
+@4.91 still
+@5.6 sketch light blue 130,243 165,222 188,238 / 175,269 205,282 207,312 / 175,321 176,352 152,374 / 130,347 95,368 72,352 / 85,321 55,308 53,278 / 85,269 84,238 108,216
+@5.74 note 130,295 f/1.8, big hole | lots of light comes in
+@5.81 piece sharp friend
+@5.93 sketch orange thick circle 450,262 32
+@6.17 sketch white 438,256 / 462,256 / 436,272 450,281 464,272
+@6.42 sketch pink thick 420,250 430,226 452,222 474,230 481,250
+@6.95 sketch orange thick 450,294 450,352 / 450,310 420,334 / 450,310 482,290 490,268 / 450,352 430,390 / 450,352 470,390
+@6.99 piece big light
+@7.03 moving flow
+@7.18 sketch yellow 225,255 310,262 405,290
+@7.33 sketch yellow 225,335 310,325 405,300
+@7.38 still
+@7.42 piece blurry tree
+@7.47 moving beat slow
+@7.67 sketch green circle 800,262 56
+@7.74 sketch light blue circle 782,250 40
+@7.9 sketch green circle 824,278 44
+@8.04 sketch yellow circle 764,290 24
+@8.2 sketch pink circle 842,232 20
+@8.2 still
+@8.39 sketch brown thick 792,322 790,388 / 810,322 812,388
+@8.63 note 800,262 Soft, creamy blur | only your friend stays sharp
+@8.72 piece thin zone
+@8.84 sketch green thick 405,398 405,412 495,412 495,398
+@8.89 piece small aperture
+@9.0 sketch white thick circle 130,570 82
+@9.09 sketch yellow fill circle 130,570 13
+@10.1 sketch light blue 130,557 172,530 196,522 / 142,564 182,590 204,606 / 140,579 142,622 136,652 / 126,583 88,610 66,621 / 117,574 78,550 56,535 / 120,561 118,518 124,488
+@10.3 note 130,570 f/16, tiny hole | only a little light comes in
+@10.39 piece second friend
+@10.49 sketch orange thick circle 450,537 32
+@10.69 sketch white 438,531 / 462,531 / 436,547 450,556 464,547
+@10.83 sketch pink thick 420,525 430,501 452,497 474,505 481,525
+@11.21 sketch orange thick 450,569 450,627 / 450,585 420,609 / 450,585 482,565 490,543 / 450,627 430,665 / 450,627 470,665
+@11.25 piece small light
+@11.34 moving flow slow
+@11.44 sketch yellow thin 225,570 310,570 405,570
+@11.44 still
+@11.51 piece sharp tree
+@11.96 sketch green thick 740,560 745,515 785,482 830,490 860,525 852,568 805,585 760,580 740,560
+@12.43 sketch green 770,530 785,520 798,532 / 812,515 826,508 838,522 / 790,560 806,550 822,562
+@12.59 sketch red fill circle 772,552 6
+@12.74 sketch red fill circle 832,545 6
+@12.92 sketch brown thick 790,585 786,665 / 812,585 816,665
+@13.16 note 800,535 Every leaf is sharp | near and far, both in focus
+@13.21 piece deep zone
+@13.35 sketch green thick 405,674 405,690 870,690 870,674
+@13.54 note 640,690 Depth of field | the green zone is what looks sharp
+@13.8 say Small f-number: big hole, blurry background. Big f-number: tiny hole, all sharp.
+@14.03 - f/1.8 for a dreamy portrait, f/16 for a landscape 📷

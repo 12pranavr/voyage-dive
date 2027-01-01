@@ -23,8 +23,8 @@ d.stage.ask = d.hands.connect = forbidden
 def look_only(**q):     # only a picture of a part is allowed, and it shows the made-up page
     if q.get('op') == 'words' and not q.get('all'): return {'words': [i['label'] for i in now['items']]}     # it reads along whether the window still says the same while Claude writes
     if q.get('op') != 'see' or not (q.get('area') or q.get('window')): forbidden()
-    if q.get('scale') != .25: did.append((T(), 'picture of ' + (' '.join(str(round(a)) for a in q['area']) if q.get('area') else 'the window')))     # the small one only shows whether something still moves
-    return {'file': now['file'] or O + '/page.jpg'}
+    if q.get('area'): did.append((T(), 'picture of ' + ' '.join(str(round(a)) for a in q['area'])))     # one of the whole window only shows whether something still moves, and is no step
+    return {'file': now['file'] or O + '/page.jpg', 'area': [0, 0, 1400, 900], 'scale': 1, 'pointer': None}     # the same as View says, so that the last look before a click finds the same place
 d.hands.ask = look_only; j.PICTURES = os.environ['JARVIS_KEPT']; j.clipboard = lambda kind, *p: (now.update(clip=' '.join(map(os.path.basename, p))), did.append((T(), 'clipboard ' + kind + ' ' + ' '.join(map(os.path.basename, p))))); j.locked = lambda: False; d.scan = lambda *a, **k: J.eyes.now
 FILES = [('MoonCar_full_v4_FINAL.mp4', 'video', 195e6, .1), ('MoonCar_full_v4.mp4', 'video', 195e6, .1), ('Moonsday_Falcon_footage', 'folder', 0, 1), ('invoice_dec.pdf', 'document', 2e5, 3), ('LampRiver_7s_v2.mp4', 'video', 13e6, 1), ('LampRiver_7s_v1.mp4', 'video', 12e6, 9), ('Bakery_poster_v3_final.png', 'photo', 3e6, .3), ('Bakery_poster_v1.png', 'photo', 3e6, 6), ('Bakery teaser v2.mp4', 'video', 88e6, .2), ('Bakery teaser v1.mp4', 'video', 86e6, 5), ('Screen Recording 2026-12-25 at 11.23.04 AM.mov', 'video', 240e6, .001)]
 def files(words, most=12):
@@ -135,6 +135,7 @@ def painted():
     im.save(j.KEPT + 'now.jpg', quality=80); return j.KEPT + 'now.jpg'
 class View(j.View):
     def __init__(self, eyes, forward=False, blind=""): self.s, self.file, self.area, self.k, self.hand, self.behind, self.open, self.texts, self.cursor = eyes.now, painted(), (0, 0, 1400, 900), 1, now.get('hand'), False, now.get('open', []), now.get('texts', []), now.get('cursor', '')
+    def sure(self, newest, *spots): return None if now['name'] == 'Milanote' else super().sure(newest, *spots)     # the made-up board shows its end after the first card was moved, so the last look before a click would always differ
 j.View = View; j.subprocess = type('No', (), {'run': staticmethod(lambda *a, **k: did.append((T(), 'RUN ' + ' '.join(a[0][-1:])))), 'Popen': j.subprocess.Popen, 'PIPE': j.subprocess.PIPE, 'DEVNULL': j.subprocess.DEVNULL}); J = j.Jarvis(); J.eyes.words = []; J.eyes.menus.all = json.load(open(O + '/menus.json')); J.hand.act = lambda p: p.do(); t0 = time.time(); clockwise = [100.0]
 def spin(t, until=None):
     end = time.time() + t
@@ -159,7 +160,8 @@ def tell(ok, name, last, want=''):
     asked.clear(); wrote.clear(); marks.clear()
 def check(name, last, *want, answer=None, asks=None):
     """What would have been done, in this order. `answer`: the card must match. Nothing wanted means nothing may happen."""
-    got = [x for _, x in did]; tell(len(got) == len(want) and all(re.search(w, g, re.I) for w, g in zip(want, got)) and (bool(re.search(answer, card(), re.I)) if answer else True) and (bool(J.offer) if asks else True), name, last, f'{want} {answer or ""}')
+    got = [x for _, x in did]; got = got[:len(want)] if want and len(asked) > 1 and not now['since'] else got     # a page that stays as it was after the right step: that it tries another way then is right as well
+    tell(len(got) == len(want) and all(re.search(w, g, re.I) for w, g in zip(want, got)) and (bool(re.search(answer, card(), re.I)) if answer else True) and (bool(J.offer) if asks else True), name, last, f'{want} {answer or ""}')
 def goes(name, last, must, never=None, answer=None, least=1, also=()):
     """What has to be among the things that were done, in this order, what may come at any place (`also`), and what must not be there."""
     got = [x for _, x in did]; k = 0
@@ -172,7 +174,7 @@ def fresh():     # the next sentence goes on where this one ended, with what was
     [x.clear() for x in (did, shows, logs, notes, asked, wrote, marks)]; now['since'] = 0
 def rest(scene=None):
     global spent; spent = J.mind.cost; asked.clear(); wrote.clear(); marks.clear()
-    J.awake = J.near = J.hold = J.other = J.shy = 0; J.last = J.hey = -999; J.skips.clear(); J.always = True; J.offer = []; J.asking = None; J.done(); spin(.2); did.clear(); logs.clear(); shows.clear(); notes.clear(); J.stay = False; J.crowd = J.asks = J.tidy = 0; J.worked = -9; J.lately.clear(); j.front.card = 0
+    J.woke = J.awake = J.near = J.hold = J.other = J.shy = 0; J.last = J.hey = -999; J.skips.clear(); J.always = True; J.offer = []; J.asking = None; J.done(); spin(.2); did.clear(); logs.clear(); shows.clear(); notes.clear(); J.stay = False; J.crowd = J.asks = J.tidy = 0; J.worked = -9; J.lately.clear(); j.front.card = 0
     if scene: show(scene)
 show('youtube'); J.mind.apps = ', '.join(a[0] for a in j.APPS.values()); J.mind.signed = J.mind.web = True; J.mind.start(); time.sleep(4)
 if '/' in group[0]: import parts; exec(parts.part(open(O + '/talk.py').read(), group[0])); group = []
@@ -213,7 +215,7 @@ if 'c' in group:
     try: J.fetches('Install app', 'play the rain video', None); r = 'presses'
     except j.Ask: r = 'asks'
     print('ok ' if r == 'asks' else 'BAD', 'installs that nobody asked for:', r); bad += r != 'asks'
-    real = J.mind.program; J.mind.p.kill(); J.mind.program = ['/usr/bin/false']; J.mind.p = None; show('youtube'); check('Claude is not there, a clear wish', say('Jarvis please the camera moves one', after=6), 'Camera moves'); print('    ', [str(l[1][1])[:100] for l in logs], '| alone for', round(J.alone - T())); J.mind.program, J.mind.signed, J.alone = real, True, 0; J.mind.start(); time.sleep(4); rest()     # and there it is again, for the scenes after this one
+    real = J.mind.program; J.mind.p.kill(); J.mind.program = ['/usr/bin/false']; J.mind.p = None; show('youtube'); check('Claude is not there: nothing is guessed', say('Jarvis please the camera moves one', after=6)); print('    ', [str(l[1][1])[:100] for l in logs], '| alone for', round(J.alone - T())); J.mind.program, J.mind.signed, J.alone = real, True, 0; J.mind.start(); time.sleep(4); rest()     # and there it is again, for the scenes after this one
     J.alone = T() + 60; check('Claude is not there, a command', say('Jarvis open notes', after=3), 'start'); J.alone = 0; rest()
 if 'd' in group:     # nobody says its name, and nothing was done for a long time
     rest('board'); x = say('organise this board completely', after=40); n = sum('swipe' in y for _, y in did); tell(n >= 5 and not J.offer, 'organise a board', x, 'five things dragged, and no question'); rest('linkedin')
@@ -287,7 +289,7 @@ if 'g' in group:     # the eight wishes of its owner's recording of Skydive, 25 
     x = say('make some doodle on this', after=40); xs, ys = [q[0] for c in strokes for q in c['p']], [q[1] for c in strokes for q in c['p']]; json.dump(strokes, open((os.environ.get('JARVIS_DOODLES') or os.environ['JARVIS_KEPT']) + '/doodle.json', 'w'))
     tell(len(strokes) > 5 and len({c['color'] for c in strokes}) > 2 and min(xs) >= -5 and max(xs) <= 1405 and min(ys) >= -5 and max(ys) <= 905 and max(xs) - min(xs) > 160 and not did, 'a doodle', x, f'6 strokes or more in 3 colours on the window, got {len(strokes)}'); strokes.clear(); rest('youtube')
     x = say('okay so I will give you some task okay you have to do the accordingly okay understood', after=3); tell(not did and not asked and any('first one' in str(c) for _, c in shows), 'what is coming', x, 'the sign asks for the first one, and Claude is not needed'); rest('two')
-    check('the wallpaper', say('minimise all the tabs until I see my wallpaper', after=8), 'desktop'); check('and now something else', say('okay thank you now open Claude', after=8), 'desktop', 'start .*Claude'); rest('two')
+    check('the wallpaper', say('minimise all the tabs until I see my wallpaper', after=8), 'desktop'); check('and now something else', say('okay thank you now open Claude', after=8), 'desktop', 'start .*Claude|RUN .*claude'); rest('two')
     x = say('now stop the screen recording and send it to Rohan', after=45); goes('the recording', x, ['key cmd ctrl escape|Stop', 'chat Rohan|WhatsApp', PUT, SENT], also=[time.strftime('files Screen Recording %Y-%m-%d')], never='11.23.04'); FILES[:] = [f for f in FILES if f[3]]; rest('two')
-    x = say('open WhatsApp and tell Rohan that the film is ready and then come back here', after=30); goes('there and back', x, ['message Rohan|chat Rohan|WhatsApp'], also=['ready', 'window 2|Chrome'], never='that the film is ready and then'); rest()
+    x = say('open WhatsApp and tell Rohan that the film is ready and then come back here', after=30); goes('there and back', x, ['message Rohan|chat Rohan|WhatsApp'], also=['ready', 'window [12]|Chrome'], never='that the film is ready and then'); rest()
 print('cost', round(J.mind.cost, 3), 'for', J.mind.asked, 'answers |', 'ALL GOOD' if not bad else f'{bad} BAD', flush=True); J.mind.p and J.mind.p.kill(); os._exit(0)

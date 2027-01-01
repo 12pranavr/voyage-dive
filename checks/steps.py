@@ -115,6 +115,21 @@ def several_pages(s):
 
 
 @scene
+def what_became_of_it(s):
+    """What Claude hears of a step that did nothing, or that was never done."""
+    told = lambda k: s.m.asks[k][1] if len(s.m.asks) > k else ''
+    s.play('<button onclick="said(1)">One</button><button onclick="said(2)">Two</button>', [['click 9999', 'click {One}', 'click {Two}'], ['click {Two}']])
+    check('the lines after one that failed are not done, and Claude hears that', s.noted() == [2] and 'The lines you wrote after that one were not done either' in told(1), (s.noted(), told(1)[:400]))
+    s.play('<button onclick="said(1)">One</button>', [['click {One}', 'click 9999'], ['skip']]); check('when it was the last line, nothing is said of others', 'did not work' in told(1) and 'not done either' not in told(1), told(1)[:400])
+    s.play('<p>All of it</p>', [['scroll down 12', 'look'], ['say That is all.']]); check('a page that is at its end is said to be there', 'scroll down 12, but nothing moved, because that is its end' in told(1), told(1)[:300])
+    s.play('<p>All of it</p>' + '<p>and more</p>' * 90, [['scroll down 12', 'look'], ['say That is all.']]); check('and one that goes on is not', 'After your last lines: scroll down 12. ' in told(1), told(1)[:300])
+    s.play('<button id=b tabindex=-1 style="outline:none;border:0;background:#eee" onmousedown="event.preventDefault()">Pad</button>', [['tap {@Pad} Pad', 'type - Kavya'], ['say It takes no words.']]); check('words that no field took, and that stand nowhere, are noticed', len(s.m.asks) == 2 and 'looks exactly as it did before' in told(1), (len(s.m.asks), told(1)[:300], s.h.times[-3:]))
+    s.play('<input aria-label="Name">', [['type {Name} Kavya'], ['say I looked again.']]); check('and words that do need no second look', len(s.m.asks) == 1, len(s.m.asks))
+    s.play('''<div style="position:relative"><canvas id=c width=600 height=300></canvas><button id=b onclick="said('stopped');clearInterval(t)" style="position:absolute;left:200px;top:100px;width:120px;background:none;border:0">Pause</button></div><script>let k=0;const t=setInterval(()=>{const g=c.getContext('2d');g.fillStyle=`hsl(${k+=70} 90% ${30+k%50}%)`;g.fillRect(0,0,600,300)},40)</script>''', [['tap {@Pause} Pause']] * 2 + [lambda words: ['click {Pause}' if 'hardly ever gets through' in words else 'tap {@Pause} Pause']] * 8, most=25)
+    check('on something that moves by itself it soon takes another way than its place', s.noted() == ['stopped'] and len(s.m.asks) == 3, (s.noted(), len(s.m.asks), [w[:200] for _, w, _ in s.m.asks][-1]))
+
+
+@scene
 def a_long_job(s):
     page = '<h2>Press the number that is asked for</h2><p id=p>1</p>' + ''.join(f'<button onclick="go({k})">{k}</button>' for k in range(1, 41)) + '<script>let n=1;function go(k){if(k===n){said(k);p.textContent=++n}}</script>'
     s.play(page, [y for k in range(1, 9) for y in ([f'click {{{k}}}', 'look'], ['click 9999', 'look'])] + [['say all eight']], wait=.05, most=40)

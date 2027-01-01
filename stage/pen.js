@@ -24,6 +24,12 @@ lies=([x,y,w,h])=>{
   for(let j=b;j<d;j++)for(let i=a;i<c;i++){const k=j*f.w+i;n++;if(dark&&slated(f.x+(i+.5)*f.c,f.y+(j+.5)*f.c)){l+=SLATE;continue}l+=f.lum[k]/15;u+=f.full[k]>=FULL}
   return {lum:l/n,full:u/n};
 };
+/** The same as the full of lies, for many questions in a short time. */
+fills=()=>{
+  const f=floor;if(!f)return()=>0;const n=f.w+1,sum=new Int32Array(n*(f.h+1)),dark=hung().length>0;
+  for(let j=0;j<f.h;j++)for(let i=0,row=0;i<f.w;i++){if(f.full[j*f.w+i]>=FULL&&!(dark&&slated(f.x+(i+.5)*f.c,f.y+(j+.5)*f.c)))row++;sum[(j+1)*n+i+1]=sum[j*n+i+1]+row}
+  return ([x,y,w,h])=>{const a=clamp(Math.floor((x-f.x)/f.c),0,f.w-1),b=clamp(Math.floor((y-f.y)/f.c),0,f.h-1),c=clamp(Math.ceil((x+w-f.x)/f.c),a+1,f.w),d=clamp(Math.ceil((y+h-f.y)/f.c),b+1,f.h);return(sum[d*n+c]-sum[b*n+c]-sum[d*n+a]+sum[b*n+a])/((c-a)*(d-b))};
+};
 /** Tells of every place how much it would cover there, in square points. Beside the window in front (r) that counts less. Null: nobody has looked for a while, or the dark board hangs there. */
 hides=r=>{
   const f=floor;if(!f||performance.now()-f.since>90000||hung().length)return null;const n=f.w+1,sum=new Float64Array(n*(f.h+1));
@@ -76,7 +82,9 @@ draw.line=q=>{
   const xs=w.map(a=>a[0]),ys=w.map(a=>a[1]),small=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))<30;     // a pupil or a button is simply full
   if(q.fill&&small)stroke(path(w)+'Z',{color:q.color,w:width,ms:q.fill,delay:delay+ms,into:g}),g.children[0].lastChild.style.opacity=0,g.children[1].lastChild.style.fill=q.color;
   else if(q.fill){const d=scribble(w);if(d){stroke(d,{color:q.color,w:2.7,ms:q.fill,delay:delay+ms,into:g});const s=g.children[1].lastChild,r=g.children[0].lastChild;r.style.opacity=0;s.style.strokeOpacity=.5;ink.before(s)}}
-  if(q.part!=null||q.own){const n=++strokes;for(const e of g.querySelectorAll('path'))if(!were.has(e)){if(q.own)e.own=q.own;if(q.part!=null){e.piece=+q.part;e.nth=n;e.ways=plans.get(+q.part)?.ways}}}
+  if(q.part!=null||q.own){const n=++strokes;for(const e of g.querySelectorAll('path'))if(!were.has(e)){if(q.own)e.own=q.own;if(q.part!=null){e.piece=+q.part;e.nth=n;e.ways=plans.get(+q.part)?.ways}}
+    // What beats swells around its middle, and the middle moves with every new stroke. Words keep clear of it at its largest.
+    const beat=plans.get(+q.part)?.q;if(beat?.kind==='beat'&&(beat.each||!isFinite(beat.x)||!isFinite(beat.y))){const set=[...marks.querySelectorAll('g[data-kind=doodle] path')].filter(p=>p.piece===+q.part&&(!beat.each||p.nth===n));if(set.length){const w=motion(beat,box(set)).ways;for(const p of set)p.ways=w}}}
   settle();
 };
 // ---- the pieces of a drawing: what has a name can go somewhere else or disappear, and everything else stays as it is
@@ -136,7 +144,7 @@ function motion(q,[x,y]){
   if(q.kind==='swing'){const d=clamp(Math.abs(+q.deg||18),1,170)*(q.back?-1:1),r=d*Math.PI/180;return{frames:[{transform:'rotate(0deg)',easing:'cubic-bezier(.33,.6,.65,1)'},{transform:`rotate(${d}deg)`,offset:.25,easing:ease},{transform:`rotate(${-d}deg)`,offset:.75,easing:'cubic-bezier(.35,0,.67,.4)'},{transform:'rotate(0deg)'}],T,ways:[-1,-.5,.5,1].map(k=>turn(x,y,k*r))}}
   if(q.kind==='slide')return{frames:[{transform:'translate(0,0)',easing:ease},{transform:to,offset:.5,easing:ease},{transform:'translate(0,0)'}],T,ways:[.5,1].map(k=>(a,b)=>[a+k*dx,b+k*dy])};
   if(q.kind==='travel')return{frames:[{transform:'translate(0,0)',opacity:0},{transform:'translate(0,0)',opacity:1,offset:.1},{opacity:1,offset:.84},{transform:to,opacity:0}],T:clamp(Math.hypot(dx,dy)/T*1000,900,16000),from:.1,ways:[.34,.67,1].map(k=>(a,b)=>[a+k*dx,b+k*dy])};
-  if(q.kind==='beat')return{frames:q.pace==='slow'?[{transform:'scale(1)',easing:ease},{transform:'scale(1.09)',offset:.5,easing:ease},{transform:'scale(1)'}]:[{transform:'scale(1)',easing:'ease-out'},{transform:'scale(1.13)',offset:.16,easing:'ease-in'},{transform:'scale(1)',offset:.34,easing:'ease-out'},{transform:'scale(1.07)',offset:.48,easing:'ease-in'},{transform:'scale(1)',offset:.68},{transform:'scale(1)'}],T,ways:[]};
+  if(q.kind==='beat')return{frames:q.pace==='slow'?[{transform:'scale(1)',easing:ease},{transform:'scale(1.09)',offset:.5,easing:ease},{transform:'scale(1)'}]:[{transform:'scale(1)',easing:'ease-out'},{transform:'scale(1.13)',offset:.16,easing:'ease-in'},{transform:'scale(1)',offset:.34,easing:'ease-out'},{transform:'scale(1.07)',offset:.48,easing:'ease-in'},{transform:'scale(1)',offset:.68},{transform:'scale(1)'}],T,ways:isFinite(x)&&isFinite(y)?(q.pace==='slow'?[1.045,1.09]:[1.065,1.13]).map(k=>(a,b)=>[x+k*(a-x),y+k*(b-y)]):[]};
   return{frames:[{opacity:1,easing:ease},{opacity:.1,offset:.5,easing:ease},{opacity:1}],T,ways:[]};
 }
 /** Light that runs along the lines, the way they were drawn. */
@@ -174,7 +182,7 @@ draw.calm=()=>calm2(moving);
 // Words that still glide count where they will stand.
 const seat=e=>e.at||stands(e);let late=0;const said=()=>[...things.querySelectorAll('.note.free:not(.out)')];
 /** When the drawing has grown under words, they step aside. */
-function settle(){clearTimeout(late);late=setTimeout(()=>{const ink=inked();for(const e of said()){const [x,y,w,h]=seat(e);if(ink.some(p=>meet(p,[x,y,w,h],1)))seatWords(e,ink)}},40)}
+function settle(){clearTimeout(late);late=setTimeout(()=>{const ink=inked(),web=net(ink);for(const e of said())if(web(seat(e)))seatWords(e,ink)},40)}
 /** The smallest closed shape round this spot: the head for a word about the face, the heart for a word about the heart. A pointer line ends at its edge. */
 function shape(P){
   let best=null;for(const p of marks.querySelectorAll('g[data-kind=inks] path')){
@@ -183,36 +191,74 @@ function shape(P){
     if(is){const xs=w.map(a=>a[0]),ys=w.map(a=>a[1]),size=(Math.max(...xs)-Math.min(...xs))*(Math.max(...ys)-Math.min(...ys));if(!best||size<best.size)best={size,w}}
   }return best?.w;
 }
+/** Every closed shape of the drawing that is large enough for words, with the place that it takes. */
+const rooms=()=>[...marks.querySelectorAll('g[data-kind=inks] path')].flatMap(p=>{const [dx,dy]=shift(p),w=p.way;if(!w||w.length<8||Math.hypot(w[0][0]-w[w.length-1][0],w[0][1]-w[w.length-1][1])>.2*long(w))return[];const at=dx||dy?w.map(([x,y])=>[x+dx,y+dy]):w,xs=at.map(a=>a[0]),ys=at.map(a=>a[1]),a=Math.min(...xs),b=Math.min(...ys);return [{w:at,r:[a,b,Math.max(...xs)-a,Math.max(...ys)-b]}]}).filter(s=>s.r[2]>70&&s.r[3]>34);
+const within=({w,r},x,y)=>{if(!inside(r,x,y))return false;let is=false;for(let i=0,k=w.length-1;i<w.length;k=i++)if(w[i][1]>y!==w[k][1]>y&&x<(w[k][0]-w[i][0])*(y-w[i][1])/(w[k][1]-w[i][1])+w[i][0])is=!is;return is};
 /** How far a pointer line runs from F towards P until it is there. */
 const reach=(F,P,far,edge)=>{let n=far;if(edge)for(const [a,b] of edge){const x=a-F[0],y=b-F[1],t=(x*(P[0]-F[0])+y*(P[1]-F[1]))/far;if(t>0&&t<n&&Math.abs(x*(P[1]-F[1])-y*(P[0]-F[0]))/far<5)n=t}return n};
 const cross=(a,b,c,d)=>{const o=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));return o(a,b,c)!==o(a,b,d)&&o(c,d,a)!==o(c,d,b)};
+/** Where words may stand: on the board when their spot lies on it, else on the whole screen. Left, top, right, bottom. */
+const field=(x,y)=>{const b=hung().find(b=>inside(b.r,x,y))?.r;return b?[b[0]+14,b[1]+12,b[0]+b[2]-14,b[1]+b[3]-12]:[12,40,W()-12,H()-12]};
+/** At the upper right of the board hangs the answer, and mostly it comes last. So its place is kept free from the beginning. */
+const answers=()=>W()>1000&&hung().length?[W()-20-columnWide(),92,columnWide(),Math.min(H()*.42,200*scale)]:null;
+/** As wide as its words, and not as wide as it may be. Measured without the movement it comes with, which makes everything a little smaller. */
+function tight(el){
+  el.style.width='';const high=()=>el.offsetHeight,was=high(),move=el.style.animation;el.style.animation='none';el.style.transform='none';const lines=[...el.querySelectorAll('u')].flatMap(u=>[...u.getClientRects()]);let w=Math.ceil(Math.max(...lines.map(r=>r.right))-Math.min(...lines.map(r=>r.left)))+1;el.style.width=w+'px';for(let i=0;i<12&&high()>was;i++)el.style.width=++w+'px';el.style.animation=move;el.style.transform='';return w;
+}
+/** The shapes that words can have: how large, how wide, and how much worse that is than the usual one. Large letters get smaller before they lie on anything, but never too small to read. */
+function shapes(big,room){
+  const out=[];if(big){for(const f of [1,.9,.8,.7,.6])out.push([f,0,(1-f)*130]);for(const f of [1,.86,.74,.62,.52])for(const w of [room,room*.62])out.push([f,w,46+(1-f)*150+(w<room?24:0)])}
+  else for(const f of [1,.9,.8,.7,.62])for(const w of [250,175,370])out.push([f,w*Math.max(1,scale*f),(1-f)*330+(w===250?0:12)]);
+  const least=big?19:14;return out.filter(([f])=>f===1||f*scale*(big?38:17)>=least).sort((a,b)=>a[2]-b[2]);
+}
+/** Gives words this shape and tells how much room they take then. */
+function shaped(el,[f,wide],pad){
+  const big=el.q.big,key=[f,wide,pad,scale].join(),all=el.sizes||={};el.classList.toggle('pad',pad);el.style.fontSize=f===1?'':`calc(${big?38:17}px*var(--k,1)*${f})`;el.style.maxWidth=wide?wide+'px':'';el.style.whiteSpace=big&&wide?'normal':'';
+  if(all[key])el.style.width=all[key][2]+'px';else{const w=tight(el);all[key]=[el.offsetWidth,el.offsetHeight,w]}return all[key];
+}
+/** Nobody has seen these words yet: their turn has not come, or they are on their way with their piece. */
+const unseen=e=>!e.sure&&((e.due||0)>performance.now()+30||e.style.visibility==='hidden');
+/** The place of these words, and their shape. Every place of the board or the screen is looked at. On a stroke, on other words, on the sign or on the answer is none. Of the others the nearest one is taken, and what was seen already stays as near as it can to where it was. */
 seatWords=(el,ink=inked())=>{
-  el.classList.remove('pad');const q=el.q,big=q.big,P=[q.r[0]+q.r[2]/2,q.r[1]+q.r[3]/2],old=said().filter(e=>e!==el),bad=[...old.map(seat),...[...things.querySelectorAll('.word:not(.out),.note:not(.free):not(.out)')].map(stands)];
-  if(shows(jarvis)){const [p,r,s,v]=stands(jarvis),m=Math.max(s,420);bad.push([p-m/2,r,m,v])}if(shows(card))bad.push(room());for(const e of [ask,task])if(shows(e))bad.push(stands(e));
-  let mx=P[0],my=P[1];if(ink.length){mx=my=0;for(const p of ink){mx+=p[0]/ink.length;my+=p[1]/ink.length}}const ox=P[0]-mx,oy=P[1]-my,on=Math.hypot(ox,oy)||1,edge=big?null:shape(P);let best=null,alt=null,a=el.offsetWidth,b=el.offsetHeight;
-  const look=(l,o,cost,near)=>{
-    if(l<12||o<40||l+a>W()-12||o+b>H()-12)return;const r=[l,o,a,b];if(bad.some(x=>meet(r,x,7)))return;
-    if(ink.some(p=>meet(p,r,big?8:6))){const hits=ink.reduce((n,p)=>n+meet(p,r,2),0)+cost/200;if(!alt||hits<alt.hits)alt={l,o,hits,from:P,far:0};return}
-    const g=lies(r);cost+=g?230*g.full:0;const from=[clamp(P[0],l,l+a),clamp(P[1],o,o+b)],all=Math.hypot(from[0]-P[0],from[1]-P[1]),far=all&&reach(from,P,all,edge);
-    if(!big&&far>26){for(const e of old)if(e.lead&&cross(from,P,...e.lead))cost+=160;for(const x of bad)if(cross(from,P,[x[0],x[1]],[x[0]+x[2],x[1]+x[3]])||cross(from,P,[x[0]+x[2],x[1]],[x[0],x[1]+x[3]]))cost+=400;let n=0;for(const p of ink)if(Math.abs((P[0]-from[0])*(p[1]+4-from[1])-(P[1]-from[1])*(p[0]+4-from[0]))/all<4&&(p[0]+4-from[0])*(P[0]-from[0])+(p[1]+4-from[1])*(P[1]-from[1])>0&&Math.hypot(p[0]+4-from[0],p[1]+4-from[1])<far)n++;cost+=11*n+Math.max(0,far-110)*.9}     // near what they name, even when the line has to pass a stroke on its way
-    if(!best||cost<best.cost)best={l,o,cost,from,far,all}};
-  const seek=()=>{if(big)for(let d=0;d<=420&&!best;d+=16)for(const [x,y] of d?[[0,-1],[0,1],[1,0],[-1,0],[1,-1],[-1,-1]]:[[0,0]])look(q.r[0]+x*d,q.r[1]+y*d,d);
-  else for(let d=9;d<=(best?380:640)&&(!best||d<best.cost+30);d+=13)for(let k=0;k<20;k++){const t=k/20*2*Math.PI,x=Math.cos(t),y=Math.sin(t),away=d+Math.abs(x)*a/2+Math.abs(y)*b/2;look(P[0]+x*away-a/2,P[1]+y*away-b/2,d+16*(1-(x*ox+y*oy)/on)+(Math.abs(x)>.35&&Math.abs(y)>.35?5:0))}
-  // Far away or on the Dock: then every small gap near by is looked at as well.
-  if(!big&&(!best||best.cost>150))for(let l=P[0]-a-190;l<=P[0]+190;l+=11)for(let o=P[1]-b-190;o<=P[1]+190;o+=11)look(l,o,14+Math.hypot(clamp(P[0],l,l+a)-P[0],clamp(P[1],o,o+b)-P[1]));
-  };
-  seek();let g=best&&lies([best.l,best.o,a,b]);if(!g||g.full>.02){el.classList.add('pad');a=el.offsetWidth;b=el.offsetHeight;best=null;seek();g=best&&lies([best.l,best.o,a,b]);if(g&&g.full<=.02){el.classList.remove('pad');a=el.offsetWidth;b=el.offsetHeight}}     // on a full place the words need a ground of their own, and that takes room as well
-  best=best||alt||{l:clamp(P[0]+20,12,W()-a-12),o:clamp(P[1]+20,40,H()-b-12),from:P,far:0};if(el.style.left)el.classList.add('moves');el.style.left=best.l+'px';el.style.top=best.o+'px';el.at=[best.l,best.o,a,b];
-  g=lies([best.l,best.o,a,b]);const dark=!!g&&g.lum<.5;el.classList.toggle('lit',dark);el.style.setProperty('--g',paper(el.at,dark));el.classList.toggle('left',best.l+a<=P[0]-6);
+  const q=el.q,big=!!q.big,P=[q.r[0]+q.r[2]/2,q.r[1]+q.r[3]/2],lim=field(...P),web=net(ink),there=el.at&&!unseen(el)?el.at:null,hard=[],soft=[],kept=answers(),board=hung().length>0&&slated(...P);
+  for(const e of said())if(e!==el&&e.at)(unseen(e)&&!e.q.big?soft:hard).push(seat(e));hard.push(...[...things.querySelectorAll('.word:not(.out),.note:not(.free):not(.out)')].map(stands));
+  if(shows(jarvis)){const [p,r,s,v]=stands(jarvis),m=Math.max(s,420);hard.push([p-m/2,r,m,v])}if(shows(card))hard.push(room());for(const e of [ask,task])if(shows(e)){const [p,r,s,v]=stands(e);hard.push(e===ask?[p-s/2,r,s,v]:[p,r,s,v])}
+  // The title of a board has a strip of its own above the drawing, left of the answer. Elsewhere it stands where Claude wants it.
+  if(big&&board){const b=hung()[0].r;P[0]=b[0]+44;P[1]=b[1]+104;if(kept)lim[2]=Math.min(lim[2],kept[0]-16)}
+  let mx=P[0],my=P[1];if(ink.length){mx=my=0;for(const p of ink){mx+=p[0]/ink.length;my+=p[1]/ink.length}}const ox=P[0]-mx,oy=P[1]-my,on=Math.hypot(ox,oy)||1,edge=big?null:shape(P),round=edge?Math.max(...edge.map(a=>Math.hypot(a[0]-P[0],a[1]-P[1]))):0;
+  const full=fills(),leads=said().filter(e=>e!==el&&e.lead).map(e=>[!unseen(e),e.lead]);
+  const others=rooms().filter(s=>!within(s,...P));     // P on the very line of a shape counts as outside, and then its words stand outside as well
+  const list=shapes(big,lim[2]-Math.max(lim[0],Math.min(P[0],lim[2]-320)));let best=null,alt=null;
+  /** How often a pointer line would run over a stroke before it is where it points. */
+  const crossed=(F,all,far)=>{let n=0,was=false;for(let i=8;i<far-14;i+=5){const now=web([F[0]+(P[0]-F[0])*i/all-1,F[1]+(P[1]-F[1])*i/all-1,2,2])>0;if(now&&!was)n++;was=now}return n};
+  const seek=pad=>{best=null;for(const s of list){
+    if(best&&s[2]>=best.cost)break;const [a,b]=shaped(el,s,pad);if(a>lim[2]-lim[0]||b>lim[3]-lim[1])continue;
+    const look=(l,o)=>{
+      const F=[clamp(P[0],l,l+a),clamp(P[1],o,o+b)],all=big?Math.hypot(l-P[0],o-P[1]):Math.hypot(F[0]-P[0],F[1]-P[1]);let cost=s[2]+(big?all*.6:Math.max(0,all-round));if(there)cost+=.4*Math.hypot(l-there[0],o-there[1]);if(best&&cost>=best.cost)return;
+      const r=[l,o,a,b];if(hard.some(x=>meet(r,x,7)))return;const hits=web(r,big?7:5);if(hits){const c=hits+cost/300;if(!alt||c<alt.cost)alt={l,o,a,b,s,cost:c,from:P,far:0};return}
+      let far=0;if(!big){const x=l+a/2-P[0],y=o+b/2-P[1],side=Math.abs(x)*b>Math.abs(y)*a;far=all&&reach(F,P,all,edge);cost+=far-Math.max(0,all-round)+16*(1-(x*ox+y*oy)/(on*(Math.hypot(x,y)||1)))+.05*Math.abs(side?y:x)}
+      if(kept&&meet(r,kept,4))cost+=170;for(const x of soft)if(meet(r,x,7))cost+=260;if(!board)cost+=230*full(r);if(best&&cost>=best.cost)return;for(const [,w] of leads)if(cross(...w,[l,o],[l+a,o+b])||cross(...w,[l+a,o],[l,o+b]))cost+=200;if(best&&cost>=best.cost)return;     // not on the line of other words
+      if(others.some(s=>within(s,l+a/2,o+b/2)))cost+=190;if(best&&cost>=best.cost)return;
+      if(!big&&far>26){cost+=14+Math.max(0,far-110)*.9+42*crossed(F,all,far);for(const [seen,w] of leads)if(seen&&cross(F,P,...w))cost+=160;for(const x of hard)if(cross(F,P,[x[0],x[1]],[x[0]+x[2],x[1]+x[3]])||cross(F,P,[x[0]+x[2],x[1]],[x[0],x[1]+x[3]]))cost+=400}
+      if(!best||cost<best.cost)best={l,o,a,b,s,cost,from:F,far,all}};
+    if(there)look(clamp(there[0],lim[0],lim[2]-a),clamp(there[1],lim[1],lim[3]-b));look(clamp(big?P[0]:P[0]-a/2,lim[0],lim[2]-a),clamp(big?P[1]:P[1]-b-12,lim[1],lim[3]-b));
+    // First a few places far apart. Then closely, but only as far away as a better place can still be.
+    for(const k of [5,1]){const far=best?(best.cost-s[2])/(big?.6:1)+round+1:1e9,from=(p,d,at)=>at+Math.max(0,Math.floor((p-far-d-at)/k/9))*k*9;
+      for(let o=lim[1]+Math.max(0,Math.floor((P[1]-far-b-lim[1])/(7*k)))*7*k;o<=Math.min(lim[3]-b,P[1]+far);o+=7*k)for(let l=from(P[0],a,lim[0]);l<=Math.min(lim[2]-a,P[0]+far);l+=9*k)look(l,o)}}
+    return best};
+  let pad=false;seek(false);if(!board&&(!best||(lies([best.l,best.o,best.a,best.b])?.full||0)>.02)){pad=true;seek(true);if(best&&(lies([best.l,best.o,best.a,best.b])?.full||0)<=.02)pad=false}     // on a full place the words need a ground of their own, and that takes room as well
+  const nowhere=!best;best=best||alt||{l:clamp(P[0]+20,lim[0],lim[2]-60),o:clamp(P[1]+20,lim[1],lim[3]-30),s:list[list.length-1],from:P,far:0};const [a,b]=shaped(el,best.s,pad&&!nowhere);
+  el.classList.toggle('moves',!!there);el.style.left=best.l+'px';el.style.top=best.o+'px';el.at=[best.l,best.o,a,b];
+  const g=lies(el.at),dark=!!g&&g.lum<.5;el.classList.toggle('lit',dark);el.style.setProperty('--g',paper(el.at,dark));el.classList.toggle('left',!big&&best.l+a<=P[0]-6);
   const was=el.line;was?.remove();el.line=el.lead=null;
   if(!big&&best.far>(best.far<best.all?20:30)){const f=best.from,u=[(P[0]-f[0])/best.all,(P[1]-f[1])/best.all];let n=best.far-(best.far<best.all?5:3);if(best.far===best.all)for(const p of ink){const x=p[0]+4-f[0],y=p[1]+4-f[1],t=x*u[0]+y*u[1];if(Math.abs(x*u[1]-y*u[0])<7&&t>14&&t>best.far-30&&t-7<n&&t<best.far)n=t-7}const s=[f[0]+u[0]*7,f[1]+u[1]*7],e=[f[0]+u[0]*n,f[1]+u[1]*n],m=[(s[0]+e[0])/2-u[1]*any(n*.07),(s[1]+e[1])/2+u[0]*any(n*.07)];if(n-7>=16){el.lead=[f,e];const h=lies([m[0]-24,m[1]-24,48,48]);el.line=stroke(path(sway(walk([s,m,e]))),{color:h&&h.lum<.5?'#c9ccd1':'#7d828a',w:1.6,ms:200,delay:Math.max(120,(el.due||0)-performance.now()+120)});el.line.firstChild.style.opacity=0}}
   const work=works.find(w=>w.els.includes(el));if(work){work.els=work.els.filter(e=>e!==was);if(el.line)work.els.push(el.line);frame(work)}
 };
-const pill=draw.note;
+const pill=draw.note,WAITS=700;     // a word comes this long after its line at the earliest. By then the next things of the drawing are known, and it need not step aside for them
 draw.note=q=>{
-  if(!q.keep)return pill(q);const el=document.createElement('div'),[t,s]=String(q.text).split('|').map(x=>x.trim());el.className='note free done'+(q.big?' big':'');el.q=q;const later=clamp(+q.delay||0,0,60000);el.due=performance.now()+later;
-  el.innerHTML=t.split(' ').map((x,i)=>`<u style="animation-delay:${later+60+i*40}ms">${esc(x)} </u>`).join('')+(s?`<small><u style="animation-delay:${later+140+t.split(' ').length*40}ms">${esc(s)}</u></small>`:'');things.append(el);
-  // As wide as its words, and not as wide as it may be. Measured without the movement it comes with, which makes everything a little smaller.
-  const high=()=>el.offsetHeight,was=high();el.style.animation='none';el.style.transform='none';const lines=[...el.querySelectorAll('u')].flatMap(u=>[...u.getClientRects()]);let w=Math.ceil(Math.max(...lines.map(r=>r.right))-Math.min(...lines.map(r=>r.left)))+1;el.style.width=w+'px';for(let i=0;i<12&&high()>was;i++)el.style.width=++w+'px';el.style.animation=el.style.transform='';if(later)el.style.animationDelay=later+'ms';seatWords(el);
+  if(!q.keep)return pill(q);const el=document.createElement('div'),[t,s]=String(q.text).split('|').map(x=>x.trim());el.className='note free done'+(q.big?' big':'');el.q=q;const later=clamp(Math.max(+q.delay||0,q.big?0:WAITS),0,60000);el.due=performance.now()+later;
+  el.innerHTML=t.split(' ').map((x,i)=>`<u style="animation-delay:${later+60+i*40}ms">${esc(x)} </u>`).join('')+(s?`<small><u style="animation-delay:${later+140+t.split(' ').length*40}ms">${esc(s)}</u></small>`:'');things.append(el);if(later)el.style.animationDelay=later+'ms';
+  // Claude writes faster than the pen draws. So right before these words are seen, much more of the drawing is known, and they get their place once more.
+  if(later>90){const now=lifts;setTimeout(()=>{if(el.isConnected&&!el.classList.contains('out')&&lifts===now){seatWords(el);el.sure=true}},later-45)}seatWords(el);
 };
 })();

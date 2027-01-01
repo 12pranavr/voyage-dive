@@ -1,0 +1,51 @@
+draw a doodle that explains how tea is made | air | 24 | free
+@5.12 sketch thick blue circle 290,430 150,30
+@5.17 piece pot
+@5.6 sketch thick blue 140,432 148,520 175,590 290,604 405,590 432,520 440,432
+@5.88 sketch thick blue 438,465 500,452 565,440 572,456 505,472 438,486
+@5.94 piece chai in pot
+@6.41 sketch brown fill 175,432 230,418 290,414 350,418 405,432 350,446 290,450 230,446 175,432
+@6.69 sketch orange circle 235,431 8 / 300,436 10 / 350,428 7
+@6.75 piece flame
+@7.58 sketch thick orange 205,690 190,655 215,622 228,655 240,690 / 265,690 255,650 290,615 318,650 312,690 / 340,690 342,655 365,622 388,655 372,690
+@7.86 sketch yellow 282,688 278,664 291,644 302,664 298,688
+@8.21 sketch thick black 160,702 290,706 420,702 / 185,704 175,745 / 395,704 405,745
+@8.44 note 290,665 Boil the water | Small bubbles mean it is ready
+@8.49 piece tea leaves
+@8.78 sketch thick green 120,290 135,255 175,245 168,282 120,290
+@8.91 sketch green 120,290 145,268 175,245
+@9.39 sketch brown 172,315 178,325 / 190,340 197,349 / 208,362 214,372 / 165,350 171,360
+@9.62 note 145,268 Tea leaves | Two spoons give colour and kick
+@9.66 piece ginger
+@10.1 sketch thick brown 255,275 262,245 285,250 295,222 315,232 310,255 338,262 325,285 285,280 255,275
+@10.42 sketch brown 275,262 284,268 / 303,262 312,270
+@10.74 sketch brown 292,305 292,340 / 284,330 292,342 300,330
+@10.97 note 297,255 Ginger, crushed | The bit that wakes up your nose
+@11.03 piece milk
+@11.36 sketch thick light blue 425,215 490,190 525,275 460,302 425,215
+@11.53 sketch light blue 425,215 412,232 436,243
+@11.79 sketch thick light blue 412,236 394,280 384,340 380,405
+@11.96 sketch pink circle 476,246 16
+@12.41 sketch black 470,243 470,244 / 482,240 482,241 / 470,251 477,255 484,249
+@12.66 note 476,246 Milk and sugar | Let it rise, but never run away!
+@12.75 piece pouring arrow
+@12.99 sketch thick red 520,420 590,385 660,410 690,480
+@13.18 sketch thick red 672,466 691,484 702,460
+@13.22 piece strainer
+@13.38 sketch thick purple circle 690,520 52,11
+@13.65 sketch thick purple 640,524 658,556 690,568 722,556 740,524
+@13.99 sketch purple 665,532 678,560 / 690,532 690,566 / 715,532 702,560
+@14.18 sketch thick purple 742,518 785,505 822,496
+@14.44 note 690,545 Strain it | Leaves stay up here, tea goes down
+@14.5 piece glass
+@14.67 sketch brown 690,572 690,600 690,632
+@15.04 sketch thick black 638,615 645,690 655,775 690,782 725,775 735,690 742,615
+@15.33 sketch thick brown fill 645,655 690,660 735,655 722,770 690,775 658,770 645,655
+@15.71 sketch white 672,705 672,706 / 708,705 708,706 / 672,728 690,740 708,728
+@16.01 note 690,715 Chai is ready | Sip it hot, biscuit on the side
+@16.08 piece biscuit
+@16.34 sketch thick orange 555,770 560,735 610,730 618,768 555,770
+@16.6 sketch brown 575,748 575,749 / 595,746 595,747 / 585,759 585,760
+@16.76 sketch orange 628,778 629,779 / 540,779 541,780
+@17.0 say Boil, add, let it rise, strain, sip. ☕
+@17.2 - The slow boil with the leaves is where the taste comes from.
